@@ -1,7 +1,7 @@
 {
   "name": "bubs",
   "version": "1.0.0",
-  "displayName": "Bubs: Agent Squad",
+  "displayName": "Bubs: Bubs",
   "description": "A token-efficient agent squad, or a whole mini company (idea analyst, architect, developer, DB engineer, marketing, sales, calling), with cute corner bots.",
   "author": {
     "name": "rachitjha20"
@@ -18,19 +18,29 @@
     "skills"
   ],
   "agents": [
-    "./claude-agents/squad-architect.md",
-    "./claude-agents/squad-builder.md",
-    "./claude-agents/squad-caller.md",
-    "./claude-agents/squad-critic.md",
-    "./claude-agents/squad-db-engineer.md",
-    "./claude-agents/squad-developer.md",
-    "./claude-agents/squad-idea-analyst.md",
-    "./claude-agents/squad-marketer.md",
-    "./claude-agents/squad-monitor.md",
-    "./claude-agents/squad-researcher.md",
-    "./claude-agents/squad-sales.md",
-    "./claude-agents/squad-skill-scout.md",
-    "./claude-agents/squad-token-economist.md"
+    "./claude-agents/bubs-architect.md",
+    "./claude-agents/bubs-builder.md",
+    "./claude-agents/bubs-caller.md",
+    "./claude-agents/bubs-content-writer.md",
+    "./claude-agents/bubs-critic.md",
+    "./claude-agents/bubs-data-analyst.md",
+    "./claude-agents/bubs-db-engineer.md",
+    "./claude-agents/bubs-designer.md",
+    "./claude-agents/bubs-developer.md",
+    "./claude-agents/bubs-devops.md",
+    "./claude-agents/bubs-finance.md",
+    "./claude-agents/bubs-idea-analyst.md",
+    "./claude-agents/bubs-legal.md",
+    "./claude-agents/bubs-marketer.md",
+    "./claude-agents/bubs-monitor.md",
+    "./claude-agents/bubs-product-manager.md",
+    "./claude-agents/bubs-qa-tester.md",
+    "./claude-agents/bubs-researcher.md",
+    "./claude-agents/bubs-sales.md",
+    "./claude-agents/bubs-security.md",
+    "./claude-agents/bubs-skill-scout.md",
+    "./claude-agents/bubs-support.md",
+    "./claude-agents/bubs-token-economist.md"
   ],
   "hooks": {
     "PreToolUse": [
@@ -39,7 +49,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/agent-squad/scripts/squad.py\" hook"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/bubs/scripts/bubs.py\" hook"
           }
         ]
       }
@@ -50,7 +60,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/agent-squad/scripts/squad.py\" hook"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/bubs/scripts/bubs.py\" hook"
           }
         ]
       }
@@ -60,7 +70,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/agent-squad/scripts/squad.py\" hook"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/bubs/scripts/bubs.py\" hook"
           }
         ]
       }
@@ -70,7 +80,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/agent-squad/scripts/squad.py\" hook"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/bubs/scripts/bubs.py\" hook"
           }
         ]
       }

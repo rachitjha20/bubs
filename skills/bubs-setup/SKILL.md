@@ -1,12 +1,12 @@
 ---
 name: bubs-setup
-description: One-time setup for Bubs (the agent-squad skill). Lets the user choose how GitHub skill installs work (ask, trusted or direct), turns on the status-line bots in Claude Code, adds custom roles, and starts the cute corner widget. Use when the user says "set up bubs", "configure agent squad", "turn on the bots", "change install mode", or asks how to see the squad widget.
+description: One-time setup for Bubs (the bubs skill). Lets the user choose how GitHub skill installs work (ask, trusted or direct), turns on the status-line bots in Claude Code, adds custom roles, and starts the cute corner widget. Use when the user says "set up bubs", "configure agent squad", "turn on the bots", "change install mode", or asks how to see the squad widget.
 ---
 
 # Bubs setup
 
-The squad engine is `../agent-squad/scripts/squad.py`, relative to this file. In Claude Code that is
-`${CLAUDE_SKILL_DIR}/../agent-squad/scripts/squad.py`. Call it `SQ` below.
+The squad engine is `../bubs/scripts/bubs.py`, relative to this file. In Claude Code that is
+`${CLAUDE_SKILL_DIR}/../bubs/scripts/bubs.py`. Call it `SQ` below.
 
 Walk the user through these, one short question at a time, and skip anything they decline.
 
@@ -21,7 +21,7 @@ Walk the user through these, one short question at a time, and skip anything the
    the command says so and leaves it alone. Only pass `--force` if they say to replace it.
 3. **Corner widget**: `SQ serve`, then tell them to open http://localhost:8765. To put the bots on their
    own web page, give them:
-   `<script src="http://localhost:8765/squad-widget.js" data-src="http://localhost:8765/status.json"></script>`
+   `<script src="http://localhost:8765/bubs-widget.js" data-src="http://localhost:8765/status.json"></script>`
 4. **Custom roles** (optional): if they want a role like "lawyer" or "designer", ask for its job in one
    sentence and the team it belongs to, then run
    `SQ roles add <id> --name <Name> --emoji <emoji> --team <team> --summary "<job>" --prompt "<instructions + return format>"`.

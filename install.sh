@@ -19,7 +19,7 @@ done
 
 mkdir -p "$TARGET/skills" "$TARGET/agents"
 OLD_CFG=""
-[ -f "$HOME/.agent-squad/config.json" ] && OLD_CFG="$(cat "$HOME/.agent-squad/config.json")"
+[ -f "$HOME/.bubs/config.json" ] && OLD_CFG="$(cat "$HOME/.bubs/config.json")"
 
 if [ -z "$MODE" ] && [ -z "$OLD_CFG" ] && [ -t 0 ]; then
   echo "When the squad finds a skill on GitHub you asked it to install, what should it do?"
@@ -30,30 +30,31 @@ if [ -z "$MODE" ] && [ -z "$OLD_CFG" ] && [ -t 0 ]; then
   case "$ans" in 1) MODE=ask ;; 3) MODE=direct ;; *) MODE=trusted ;; esac
 fi
 case "${MODE:-}" in ""|ask|trusted|direct) ;; *) echo "--install-mode must be ask, trusted or direct"; exit 1 ;; esac
-rm -rf "$TARGET/skills/agent-squad"
-cp -R "$HERE/skills/agent-squad" "$TARGET/skills/agent-squad"
-rm -rf "$TARGET/skills/bubs-setup" && cp -R "$HERE/skills/bubs-setup" "$TARGET/skills/bubs-setup"
-SKILL_DIR="$TARGET/skills/agent-squad"
+for d in "$HERE"/skills/*/; do
+  name="$(basename "$d")"
+  rm -rf "$TARGET/skills/$name" && cp -R "$d" "$TARGET/skills/$name"
+done
+SKILL_DIR="$TARGET/skills/bubs"
 # generate one Claude Code agent per role card (built-in + your custom roles), with real paths baked in
-python3 "$SKILL_DIR/scripts/squad.py" roles sync --out "$TARGET/agents" >/dev/null
-chmod +x "$SKILL_DIR/scripts/squad.py"
+python3 "$SKILL_DIR/scripts/bubs.py" roles sync --out "$TARGET/agents" >/dev/null
+chmod +x "$SKILL_DIR/scripts/bubs.py"
 if [ -n "$MODE" ] || [ -z "$OLD_CFG" ]; then
-  python3 "$SKILL_DIR/scripts/squad.py" config set install_mode "${MODE:-trusted}" >/dev/null
+  python3 "$SKILL_DIR/scripts/bubs.py" config set install_mode "${MODE:-trusted}" >/dev/null
 fi
-echo "✓ install mode → $(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.agent-squad/config.json')))['install_mode'])")  (change later: squad.py config set install_mode ask|trusted|direct)"
-echo "✓ skill  → $SKILL_DIR"
-echo "✓ agents → $TARGET/agents/squad-*.md ($(ls "$TARGET"/agents/squad-*.md | wc -l) roles; add your own: squad.py roles add <id> ...)"
+echo "✓ install mode → $(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.bubs/config.json')))['install_mode'])")  (change later: bubs.py config set install_mode ask|trusted|direct)"
+echo "✓ skills → $TARGET/skills ($(ls -d "$HERE"/skills/*/ | wc -l): bubs, bubs-setup and the quick-start skills)"
+echo "✓ agents → $TARGET/agents/bubs-*.md ($(ls "$TARGET"/agents/bubs-*.md | wc -l) roles; add your own: bubs.py roles add <id> ...)"
 
 if [ $HOOKS = 1 ] || [ $STATUS = 1 ]; then
   SETTINGS="$TARGET/settings.json"
-  python3 - "$SETTINGS" "$SKILL_DIR/scripts/squad.py" "$HOOKS" "$STATUS" <<'PY'
+  python3 - "$SETTINGS" "$SKILL_DIR/scripts/bubs.py" "$HOOKS" "$STATUS" <<'PY'
 import json, os, sys
 path, script, hooks, status = sys.argv[1], sys.argv[2], sys.argv[3] == "1", sys.argv[4] == "1"
 cfg = {}
 if os.path.exists(path):
     with open(path) as f:
         cfg = json.load(f)
-    with open(path + ".squad-backup", "w") as f:
+    with open(path + ".bubs-backup", "w") as f:
         json.dump(cfg, f, indent=2)
 cmd = f'python3 "{script}"'
 if status and "statusLine" not in cfg:
@@ -65,17 +66,17 @@ if hooks:
         if matcher:
             entry["matcher"] = matcher
         lst = h.setdefault(event, [])
-        if not any("squad.py" in json.dumps(e) for e in lst):
+        if not any("bubs.py" in json.dumps(e) for e in lst):
             lst.append(entry)
     add("PreToolUse", "Task|Agent"); add("PostToolUse", "Task|Agent")
     add("UserPromptSubmit"); add("Stop")
 os.makedirs(os.path.dirname(path), exist_ok=True)
 with open(path, "w") as f:
     json.dump(cfg, f, indent=2)
-print(f"✓ settings → {path} (backup: settings.json.squad-backup)")
+print(f"✓ settings → {path} (backup: settings.json.bubs-backup)")
 PY
 fi
 
 echo
-echo "Done. In Claude Code say:  use agent-squad to <your task>"
-echo "Corner widget:  python3 \"$SKILL_DIR/scripts/squad.py\" serve   → http://localhost:8765"
+echo "Done. In Claude Code try /bubs-idea-check, /bubs-build-mvp, or just say: use bubs to <your task>"
+echo "Corner widget:  python3 \"$SKILL_DIR/scripts/bubs.py\" serve   → http://localhost:8765"

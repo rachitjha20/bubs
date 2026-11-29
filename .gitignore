@@ -1,6 +1,6 @@
-agent-squad-workspace/
+bubs-workspace/
 review-*.html
-.squad/
+.bubs/
 __pycache__/
 *.pyc
 .pytest_cache/

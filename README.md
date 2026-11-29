@@ -1,29 +1,70 @@
-# 🤖 Bubs: Agent Squad
+# 🤖 Bubs
 
-**One skill gives your AI a small, token-efficient team.** A Manager takes your instruction, splits
+**Bubs gives your AI a small, token-efficient team, or a whole mini company.** A Manager takes your instruction, splits
 it into tasks, picks only the specialists it needs, delegates, checks the work, and reports. A row
 of cute bots sits in the corner of your screen and shows who is doing what.
 
 ![widget](preview-light.png)
 
-## The squad
+## ⚡ Quick-start skills
 
-| Bot | Role | What it does | Default model |
-|---|---|---|---|
-| 🧠 **Captain** | Manager | Triage → plan → pick the smallest team → delegate → verify → deliver | your main model |
-| 🔎 **Scout-R** | Researcher | Facts, docs and APIs, returned as ≤8 sourced bullets | haiku |
-| ⚖️ **Judge** | Critical thinker | Finds errors, unsafe steps and weak claims; returns PASS or ≤6 fixes | opus |
-| 🧩 **Finder** | Skill-scout | Searches GitHub for existing skills before anything gets built | haiku |
-| 🛠️ **Bolt** | Builder | Writes the code, files or docs | sonnet |
-| 📡 **Watch** | Monitor | Flags stuck, failed or duplicated tasks | haiku |
-| 💰 **Penny** | Token-economist | Audits spend and proposes cuts; switches the squad to "tighten" or "finish solo" | haiku |
+| Skill | What it does | Team it calls |
+|---|---|---|
+| `bubs` | The manager: any multi-step job, any team | whoever the job needs |
+| `bubs-idea-check` | GO / PIVOT / NO-GO on an idea: trend, pain, usability, competition, audience | 🔮 📊 |
+| `bubs-build-mvp` | Scope → architecture → DB + code → QA → security → working first version | 🧭 📐 🗄️ 💻 🧪 🛡️ ⚖️ |
+| `bubs-launch-plan` | Positioning, content, pricing, outreach, call scripts, 2-week launch calendar | 📣 ✍️ 💼 📞 🧾 📜 🎧 |
+| `bubs-pitch-deck` | Investor or customer deck, slide by slide, with sourced numbers and speaker notes | 🔮 📊 🧾 💼 ⚖️ |
+| `bubs-research-report` | Parallel researchers plus a fact-checker, as a sourced report | 🔎×4 📊 ⚖️ |
+| `bubs-code-review` | Multi-angle review where every finding is verified before it's reported | 🧪 🛡️ ⚖️ |
+| `bubs-setup` | Install mode, status-line bots, widget, custom roles | — |
+
+In Claude Code they're `/bubs:bubs-idea-check` and so on. You can also just describe what you want.
+
+## 🤖 The team: 23 roles
+
+| Team | Bots |
+|---|---|
+| **Lead** | 🧠 Captain (manager) |
+| **Core helpers** | 🔎 Scout-R researcher · ⚖️ Judge critic · 🧩 Finder skill-scout · 🛠️ Bolt builder · 📡 Watch monitor · 💰 Penny token-economist |
+| **Strategy** | 🔮 Oracle idea-analyst · 📊 Lens data-analyst |
+| **Product** | 🧭 Compass product-manager · 🎨 Pixel designer |
+| **Engineering** | 📐 Blueprint architect · 💻 Dev developer · 🗄️ Schema DB engineer · 🧪 Probe QA tester · 🚀 Pipeline DevOps · 🛡️ Shield security |
+| **Growth** | 📣 Buzz marketer · ✍️ Quill content & SEO · 💼 Closer sales · 📞 Ring calling |
+| **Operations** | 🧾 Ledger finance · 📜 Lex legal · 🎧 Echo support |
+
+Each role uses the cheapest model that can do its job: Haiku for search, QA, monitoring and support;
+Sonnet for building and writing; Opus for the critic, architect, security and legal.
+
+## 👥 Team presets
+
+Pick a team and only those roles are on the table, which means fewer tokens spent considering the rest:
+
+```bash
+bubs.py team list                 # see presets
+bubs.py team use dev-team         # this project
+bubs.py team use startup --global # everywhere
+bubs.py team save my-crew --roles researcher,designer,legal --summary "tiny crew"
+```
+
+| Preset | Roles |
+|---|---|
+| `startup` | 🔮 🧭 📐 💻 🗄️ 📣 💼 ⚖️ 🔎 |
+| `dev-team` | 🧭 📐 💻 🗄️ 🧪 🚀 🛡️ ⚖️ 🔎 |
+| `marketing-agency` | 🔎 📊 📣 ✍️ 🎨 ⚖️ |
+| `sales-team` | 🔎 📣 💼 📞 ✍️ ⚖️ |
+| `research-lab` | 🔎 📊 ⚖️ 🧩 |
+| `launch-ops` | 📜 🧾 🎧 🚀 ✍️ ⚖️ |
+| `core` | 🔎 ⚖️ 🧩 🛠️ 📡 💰 |
+
+Or just tell your AI: "use my dev team" or "act like a marketing agency".
 
 ## 🏢 Company mode
 
 Give it a product idea and the squad runs like a small startup:
 
 ```
-use agent-squad: I want to build AI appointment reminders for dental clinics. judge it, then plan the launch
+use bubs: I want to build AI appointment reminders for dental clinics. judge it, then plan the launch
 ```
 
 1. **Idea gate first.** 🔮 *Oracle* researches the market trend, user pain, usability, competition and
@@ -44,14 +85,14 @@ trade events, demos to the named buyer, and targeted calls.
 ## 🧑‍💼 Add your own roles
 
 ```bash
-squad.py roles add lawyer --name Lex --emoji 📜 --team strategy \
+bubs.py roles add lawyer --name Lex --emoji 📜 --team strategy \
   --summary "Checks contracts and regulatory risk" \
   --prompt "You are Lex, the legal reviewer. Flag legal risks in ≤6 bullets, naming the law."
 ```
-The role appears in `squad.py roles list`, in the widget under its team, and as a real Claude Code agent
-(`squad-lawyer`). Roles are plain Markdown cards in `skills/agent-squad/roles/`. Copy one to
-`~/.agent-squad/roles/` (yours, everywhere) or `.squad/roles/` (one project) and edit it, or override a
-built-in role by reusing its id. `squad.py roles remove <id>` deletes a custom role.
+The role appears in `bubs.py roles list`, in the widget under its team, and as a real Claude Code agent
+(`bubs-lawyer`). Roles are plain Markdown cards in `skills/bubs/roles/`. Copy one to
+`~/.bubs/roles/` (yours, everywhere) or `.bubs/roles/` (one project) and edit it, or override a
+built-in role by reusing its id. `bubs.py roles remove <id>` deletes a custom role.
 
 ### How it saves tokens
 - **Triage first.** Small requests get no squad at all. Agents are only spawned when a task's steps,
@@ -68,9 +109,9 @@ built-in role by reusing its id. `squad.py roles remove <id>` deletes a custom r
 
 | Where | How | What you get |
 |---|---|---|
-| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` | everything: 13 real subagents, live hooks, widget, setup skill |
-| **Claude.ai / Claude desktop** | upload [`dist/agent-squad.zip`](dist/agent-squad.zip) | the skill; roles run one after another |
-| **ChatGPT** | upload [`dist/agent-squad.zip`](dist/agent-squad.zip) as a skill, or paste [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) into a GPT | the skill or a Custom GPT |
+| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` | everything: 8 skills, 23 real subagents, live hooks, widget |
+| **Claude.ai / Claude desktop** | upload [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
+| **ChatGPT** | upload [`dist/bubs.zip`](dist/bubs.zip) as a skill, or paste [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) into a GPT | the skill or a Custom GPT |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` | both skills plus a context file |
 | **Cursor, Copilot, Codex, Windsurf, Cline, OpenCode, Amp…** | `npx skills add rachitjha20/bubs` | both skills, in each tool's skills folder |
 
@@ -87,7 +128,7 @@ On older versions:
 /plugin install bubs@bubs
 ```
 Then run `/bubs:bubs-setup` once. It asks how GitHub skill installs should work (ask, trusted or direct),
-turns on the status-line bots, and shows you the corner widget. Start working with `/bubs:agent-squad`,
+turns on the status-line bots, and shows you the corner widget. Start working with `/bubs:bubs` or a quick-start skill like `/bubs:bubs-idea-check`,
 or just ask for a squad, a team or a company.
 
 Prefer plain files instead of a plugin? `./install.sh` copies the skills and agents into `~/.claude`
@@ -95,11 +136,12 @@ Prefer plain files instead of a plugin? `./install.sh` copies the skills and age
 
 ### Claude.ai and the Claude desktop app
 Settings → Capabilities: turn on **Code execution and file creation**. Then Customize → Skills → **+** →
-**Upload a skill** → choose `dist/agent-squad.zip`. Optionally upload `dist/bubs-setup.zip` too.
+**Upload a skill** → choose `dist/bubs.zip`. Then upload any quick-start skills you want
+(`dist/bubs-idea-check.zip`, `dist/bubs-build-mvp.zip`, …). They rely on `bubs`, so upload that one first.
 There are no subagents here, so the Manager plays each role in turn, still briefing each one tightly.
 
 ### ChatGPT
-If your plan has Skills: Skills → Create → **Upload from your computer** → `dist/agent-squad.zip`.
+If your plan has Skills: Skills → Create → **Upload from your computer** → `dist/bubs.zip`.
 Otherwise make a Custom GPT and paste [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md)
 into its Instructions. **Codex CLI:** `npx skills add rachitjha20/bubs -a codex`.
 
@@ -117,13 +159,13 @@ This uses the open [Agent Skills](https://agentskills.io) format. Pick tools wit
 install for all your projects with `-g`. Needs Node 22.20+. *(Not yet tested end to end from this repo.)*
 
 ### Any other agent framework
-`skills/agent-squad/SKILL.md` and `skills/agent-squad/roles/*.md` are plain Markdown. Load SKILL.md as the
+`skills/bubs/SKILL.md` and `skills/bubs/roles/*.md` are plain Markdown. Load SKILL.md as the
 manager's system prompt and each role card as a subagent prompt.
 
 ## The corner UI
 
 ```bash
-python3 <skills folder>/agent-squad/scripts/squad.py serve      # or ask: "start the bubs widget"
+python3 <skills folder>/bubs/scripts/bubs.py serve      # or ask: "start the bubs widget"
 ```
 Open http://localhost:8765. Bots hop and show typing dots while working, look up while thinking, doze
 with a "z" when idle, smile when done, and get ✗ eyes on error. Click them for the panel: goal,
@@ -131,7 +173,7 @@ tokens, tasks and efficiency, plus each agent's current task and spend.
 
 Put it on **any** page (a dashboard, your app's dev build):
 ```html
-<script src="http://localhost:8765/squad-widget.js" data-src="http://localhost:8765/status.json"></script>
+<script src="http://localhost:8765/bubs-widget.js" data-src="http://localhost:8765/status.json"></script>
 ```
 Options: `data-position="bottom-left|top-right|top-left"`. Opened as a plain file, it runs a demo.
 
@@ -140,20 +182,22 @@ In the **Claude Code terminal**, the bots also appear in the status line:
 🧠● 🔎✓ ⚖️✓ 🛠️●  ▰▰▱▱▱▱▱▱▱▱ 9.6k/40.0k  ⚡1.04  ✓1/2
 ```
 
-## CLI reference (`scripts/squad.py`, stdlib only)
+## CLI reference (`skills/bubs/scripts/bubs.py`, Python standard library only)
 ```
-init "goal" [--budget N]                 start a squad session (.squad/state.json in cwd)
-task add "title" --agent X [--id T1]     register a planned task
-task done|fail T1 [--tokens N]           close it and record its spend
-set <agent> <state> ["task"] [--tokens]  manual status update
-report [--json]                          one-line squad report / full JSON
-statusline | hook | serve [--port]       Claude Code status line, hook handler, widget server
-skills search "kw" [--limit 8]           find SKILL.md repos on GitHub (uses gh if logged in)
-skills install owner/repo path --yes     install pinned to a commit SHA (after review + user OK)
+task add "title" --agent X [--id T1]     register a planned task (starts a session)
+task done|fail T1                        close it
+report [--json]                          one-line Bubs report / full JSON
+roles list [--all] | add | remove | sync manage roles; sync writes Claude Code agent files
+team list | show | use <name> | save     team presets (--global for everywhere)
+setup --install-mode M | --statusline    one-time setup
+config [set key value]                   install_mode, trusted_owners, budget, team
+skills search "kw" | install repo path   find / install GitHub skills (mode-gated, commit-pinned)
+serve [--port 8765]                      corner widget
+statusline | hook                        used by Claude Code
 ```
 
 ## Skill installs: you choose how much control
-Setup asks once (change it any time with `squad.py config set install_mode <mode>`):
+Setup asks once (change it any time with `bubs.py config set install_mode <mode>`):
 
 | Mode | What happens after the Critic reviews a skill |
 |---|---|
@@ -162,19 +206,21 @@ Setup asks once (change it any time with `squad.py config set install_mode <mode
 | `direct` | Installs straight away whenever it passes. |
 
 A failed review always blocks the install. Installs are pinned to an exact commit, recorded in
-`.squad-source`, and fetched with `git clone` (falling back from the GitHub API). Edit the trusted list
-with `squad.py config set trusted_owners anthropics,openai,yourorg`. The widget server binds to
+`.bubs-source`, and fetched with `git clone` (falling back from the GitHub API). Edit the trusted list
+with `bubs.py config set trusted_owners anthropics,openai,yourorg`. The widget server binds to
 `127.0.0.1` only.
 
 ## Layout
 ```
 .claude-plugin/                     Claude Code plugin + marketplace manifests, icon
 gemini-extension.json, GEMINI.md    Gemini CLI extension
-skills/agent-squad/SKILL.md         manager protocol (Agent Skills format, works everywhere)
-skills/agent-squad/roles/*.md       role cards: 13 built-in; edit or add your own
-skills/agent-squad/references/      company mode, delegation patterns, token playbook (loaded on demand)
-skills/agent-squad/scripts/squad.py ledger, hooks, status line, widget server, skill scout, roles, setup
-skills/agent-squad/ui/              squad-widget.js (embeddable) + widget.html
+skills/bubs/SKILL.md         manager protocol
+skills/bubs/teams.json       team presets
+skills/bubs-*/               quick-start skills + setup (Agent Skills format, works everywhere)
+skills/bubs/roles/*.md       role cards: 23 built-in; edit or add your own
+skills/bubs/references/      company mode, delegation patterns, token playbook (loaded on demand)
+skills/bubs/scripts/bubs.py ledger, hooks, status line, widget server, skill scout, roles, setup
+skills/bubs/ui/              bubs-widget.js (embeddable) + widget.html
 skills/bubs-setup/                  one-time setup skill
 claude-agents/                      generated Claude Code subagents (tools/build.sh)
 dist/                               upload zips for Claude.ai and ChatGPT (tools/build.sh)
