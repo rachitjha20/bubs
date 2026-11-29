@@ -443,6 +443,9 @@ class JournalSafety(Sandbox):
             f.write('{"type": "half')
         self.run_bubs("task", "add", "b", "--id", "T2")
         self.assertIn("task_created", self.run_bubs("events").stdout)
+        # regression (found in A1): the event written right after a torn line must survive
+        created = [e["task_id"] for e in K.read_journal(self.state_dir) if e["type"] == "task_created"]
+        self.assertEqual(created, ["T1", "T2"])
 
     def test_events_command_and_task_show(self):
         self.run_bubs("task", "add", "a", "--id", "T1")

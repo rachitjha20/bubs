@@ -67,7 +67,8 @@ not go into it).
 All tests are deterministic and offline. `claude -p` is replaced by a fake executable in tests; one
 optional live test runs only with `BUBS_LIVE=1`.
 
-**A1. Project identity and project memory**
+**A1. Project identity and project memory**: **done**. See [MEMORY.md](MEMORY.md);
+`tests/test_a1_memory.py` (23 tests); full suite 118/118.
 - `bubs.py project` shows the id. The id survives moving the folder (tested by copying the tree),
   and two folders with the same name get different ids.
 - `memory add --scope project|captain|agent:<id> --kind fact|decision|assumption|finding|… --source …`,

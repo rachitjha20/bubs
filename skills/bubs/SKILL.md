@@ -100,6 +100,10 @@ RETURN: <shape + hard cap, e.g. "≤8 bullets with URLs" or "paths + 3 lines">
   `max_corrections` failures (default 2) the task escalates: tell the user instead of looping.
   Give risky tasks acceptance criteria when you add them (`--accept "…"`, repeatable).
 - Never tell the user work is "verified" unless `SQ task list` says so.
+- Make it remember what matters across sessions: the user's decisions
+  (`SQ memory add "…" --kind decision`), and agents' durable findings or failed approaches
+  (`--scope agent:<id> --by <id> --kind finding|failed_approach`). Check `SQ memory list` before
+  re-deciding something. Agents can't override a user decision; they record `--status proposed`.
 - Lead with the result. For Duo and Squad, end with the line from `SQ report`.
 
 ## 6. Token rules

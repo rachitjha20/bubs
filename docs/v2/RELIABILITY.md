@@ -160,7 +160,10 @@ fsynced. Fields: `event_id`, `ts`, `type`, `session_id`, `task_id`, `data`. Type
 `correction_created`, `correction_duplicate_ignored`, `approval_granted`, `approval_denied`.
 Every value passes through `K.redact()`, which masks API keys, GitHub and Slack tokens, AWS keys,
 bearer tokens, `password=`/`token=` pairs and private keys, and truncates text over 500 characters.
-A torn last line is skipped on read. The journal isn't rotated yet (see Known limitations).
+A torn last line is skipped on read, and the next append starts on a fresh line, so a torn record can
+never swallow the next valid one (bug found and fixed in A1, with a regression test). The journal
+isn't rotated yet (see Known limitations). A1 adds the event types `project_created`,
+`project_relocated`, `project_forked`, `memory_added`, `memory_superseded` and `memory_marked_stale`.
 
 ## Known limitations
 

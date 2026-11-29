@@ -22,6 +22,7 @@ skills/bubs/
   SKILL.md, roles/, teams.json, references/   protocol (Markdown, portable to every platform)
   scripts/bubs.py          CLI: commands, hooks, widget server, roles, teams, skills installer
   scripts/bubs_kernel.py   reliability kernel: paths, lock, atomic store, schema, lifecycle, journal
+  scripts/bubs_memory.py   project identity and project-scoped memory (append-only JSONL)
   scripts/squad.py         V1 entry-point shim
   ui/                      widget (vanilla JS, Shadow DOM)
 skills/bubs-*/             quick-start skills and setup
@@ -37,7 +38,7 @@ tests/                     deterministic tests (unittest, standard library only)
 | B. Agent registry | role cards + `roster()` in `bubs.py` | V1. Capability and contract fields: Milestone 4 |
 | C. Reliability engine | `bubs_kernel.py` + `task`/`recover` commands | **Implemented (M1–M3)** |
 | C′. Verification and self-correction | verification machine in `bubs_kernel.py`; `task verify`, corrections and approvals in `bubs.py` | **Implemented (M5)** |
-| D. Memory engine | — | not started (M6) |
+| D. Memory engine | `bubs_memory.py`: project identity plus scoped, append-only memory | **Implemented (A1)**; retrieval for briefings is A3, invalidation is A6 |
 | E. Governance engine | install modes + review gate (V1); secret redaction in the journal (V2) | partial (M8) |
 | F. Evaluation engine | `tests/` (95 deterministic tests), `evals/` (LLM-graded cases) | deterministic suite started; benchmark groups M10 |
 | G. Observability | journal `events.jsonl`, `events` command, measured-vs-estimated tokens from hooks | partial (M9) |

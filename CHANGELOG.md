@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased: Milestone 5, independent verification and self-correction
+## Unreleased: A1, project identity and project memory
+
+### Added
+- `bubs.py project [show|fork]`: a stable project id that survives moving or renaming the folder,
+  a git fingerprint (root commit, credential-free remote), a warning for copied projects, and `fork`.
+- `bubs.py memory add|list|show|supersede|stale`: append-only memory in three scopes (`project`,
+  `captain`, `agent:<id>`), with kind, status, provenance, confidence, tags, task link and expiry.
+  Only humans can record or replace user decisions; agent entries start unverified; other
+  projects' records are never shown; secrets are redacted; the journal never stores memory content.
+- `tests/test_a1_memory.py` (23 tests).
+
+### Fixed
+- An append after a torn last line in `events.jsonl` landed on the same line, so the next valid
+  event was lost. Appends now start on a fresh line (regression test added; it fails on the
+  previous kernel).
+
+## Milestone 5: independent verification and self-correction, commit 7c258bb
 
 ### Added
 - `task verify T1 --by <agent> --pass --evidence <ref>` / `--fail --reason … [--criterion …]`. Exactly

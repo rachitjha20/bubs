@@ -31,9 +31,9 @@ class Sandbox(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def run_bubs(self, *args, stdin=None, env=None, script=BUBS, check=True, timeout=30):
+    def run_bubs(self, *args, stdin=None, env=None, script=BUBS, check=True, timeout=30, cwd=None):
         r = subprocess.run([sys.executable, script, *args], input=stdin, capture_output=True,
-                           text=True, cwd=self.proj, env=env or self.env, timeout=timeout)
+                           text=True, cwd=cwd or self.proj, env=env or self.env, timeout=timeout)
         if check and r.returncode != 0:
             self.fail(f"bubs {' '.join(args)} exited {r.returncode}\nstdout: {r.stdout}\nstderr: {r.stderr}")
         return r

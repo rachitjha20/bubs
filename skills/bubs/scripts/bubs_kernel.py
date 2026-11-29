@@ -400,17 +400,33 @@ _SECRET_PATTERNS = [
 MAX_FIELD = 500
 
 
-def redact(value):
-    """Mask secret-looking strings and truncate long text, recursively."""
+def redact(value, max_len=MAX_FIELD):
+    """Mask secret-looking strings, recursively. Truncates text over max_len (None = never truncate)."""
     if isinstance(value, str):
         for pat in _SECRET_PATTERNS:
             value = pat.sub("[REDACTED]", value)
-        return value if len(value) <= MAX_FIELD else value[:MAX_FIELD] + f"…[+{len(value) - MAX_FIELD} chars]"
+        if max_len is None or len(value) <= max_len:
+            return value
+        return value[:max_len] + f"…[+{len(value) - max_len} chars]"
     if isinstance(value, dict):
-        return {k: redact(v) for k, v in value.items()}
+        return {k: redact(v, max_len) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
-        return [redact(v) for v in value]
+        return [redact(v, max_len) for v in value]
     return value
+
+
+def append_line(path, line):
+    """Append one JSON line durably. If an earlier write was torn (no trailing newline), start on a
+    fresh line first, so a torn record can never swallow the next, valid one."""
+    with open(path, "a+b") as f:
+        f.seek(0, os.SEEK_END)
+        if f.tell():
+            f.seek(-1, os.SEEK_END)
+            if f.read(1) != b"\n":
+                f.write(b"\n")
+        f.write(line.encode("utf-8") + b"\n")
+        f.flush()
+        os.fsync(f.fileno())
 
 
 def journal(directory, event_type, session_id=None, task_id=None, **data):
@@ -420,10 +436,7 @@ def journal(directory, event_type, session_id=None, task_id=None, **data):
     if data:
         ev["data"] = redact(data)
     os.makedirs(directory, exist_ok=True)
-    with open(os.path.join(directory, "events.jsonl"), "a", encoding="utf-8") as f:
-        f.write(json.dumps(ev, ensure_ascii=False) + "\n")
-        f.flush()
-        os.fsync(f.fileno())
+    append_line(os.path.join(directory, "events.jsonl"), json.dumps(ev, ensure_ascii=False))
     return ev
 
 

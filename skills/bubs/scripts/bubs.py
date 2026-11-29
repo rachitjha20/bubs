@@ -17,6 +17,8 @@ Standard library only. State lives in ./.bubs/state.json (override with BUBS_DIR
   bubs.py task start|cancel|show|list|reconcile …   # V2 task lifecycle
   bubs.py task verify T1 --by critic --pass --evidence REF | --fail --reason "…"   # independent check
   bubs.py recover | events                          # V2 crash recovery and execution journal
+  bubs.py project [show|fork]                        # stable project identity
+  bubs.py memory add|list|show|supersede|stale …     # project, captain and per-agent memory
 
 V1 names still work: scripts/squad.py, SQUAD_DIR, SQUAD_CONFIG, ./.squad/, ~/.agent-squad/.
 """
@@ -34,6 +36,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bubs_kernel as K  # noqa: E402  (reliability kernel: locking, atomic state, lifecycle, journal)
+import bubs_memory as M  # noqa: E402  (project identity and project-scoped memory)
 UI_DIR = os.path.join(os.path.dirname(HERE), "ui")
 
 SKILL_ROOT = os.path.dirname(HERE)
@@ -663,6 +666,87 @@ def cmd_recover(a):
               f"→ bubs.py task reconcile {t['id']} --outcome done|not-done|failed")
 
 
+def cmd_project(a):
+    if a.action == "fork":
+        ident = M.fork_project(squad_dir())
+        print(f"new project id {ident['project_id']} (was {ident['lineage'][0]}); earlier memory stays readable")
+        return
+    ident, notes = M.project_identity(squad_dir())
+    if a.json:
+        print(json.dumps({**ident, "notes": notes}, indent=1))
+        return
+    print(f"project  {ident['project_id']}  ({ident['name']})")
+    print(f"path     {ident['paths'][-1]['path']}")
+    if len(ident["paths"]) > 1:
+        print(f"moved    from {ident['paths'][-2]['path']}")
+    if ident.get("git"):
+        g = ident["git"]
+        print(f"git      root {str(g.get('root_commit') or 'no commits yet')[:12]}  {g.get('remote') or ''}".rstrip())
+    if ident.get("lineage"):
+        print(f"forked   from {ident['lineage'][0]}")
+    if "copy_suspected" in notes:
+        print(f"⚠ this folder looks like a copy of {ident['paths'][-1]['path']} (same project id). "
+              f"If it's a separate project now: bubs.py project fork")
+
+
+def _memory_line(r):
+    st = r["effective_status"]
+    who = r.get("agent_id") or r["scope"]
+    return f"{r['id']}  {r['kind']:15} {st:13} {who:12} {r['content'][:110]}"
+
+
+def cmd_memory(a):
+    try:
+        mem = M.Memory(squad_dir())
+        if a.action == "add":
+            if not a.text:
+                raise M.MemoryError_('usage: bubs.py memory add "<what to remember>" --kind decision --by human')
+            rec = mem.add(a.text, kind=a.kind, scope=a.scope, by=a.by, status=a.status, source=a.source,
+                          confidence=a.confidence, tags=(a.tags or "").split(","), task=a.task,
+                          expires_days=a.expires)
+            print(rec["id"])
+        elif a.action == "supersede":
+            if not (a.text and a.record):
+                raise M.MemoryError_('usage: bubs.py memory supersede <id> "<new content>" --by human')
+            print(mem.supersede(a.record, a.text, by=a.by, status=a.status, source=a.source)["id"])
+        elif a.action == "stale":
+            if not a.record:
+                raise M.MemoryError_('usage: bubs.py memory stale <id> --reason "…"')
+            r = mem.mark_stale(a.record, a.reason, by=a.by)
+            print(f"{r['id']} stale")
+        elif a.action == "show":
+            if not a.record:
+                raise M.MemoryError_("usage: bubs.py memory show <id>")
+            view, _ = mem.view()
+            if a.record not in view:
+                raise M.MemoryError_(f"no memory record {a.record}")
+            chain, cur = [], view[a.record]
+            while cur:  # walk back through what this record replaced
+                chain.append(cur)
+                cur = view.get(cur.get("supersedes"))
+            print(json.dumps({"record": view[a.record], "replaces": chain[1:]}, indent=1))
+        else:  # list
+            view, foreign = mem.view(a.scope_filter)
+            rows = [r for r in view.values()
+                    if (a.all or r["effective_status"] not in ("superseded", "stale", "expired"))
+                    and (not a.kind_filter or r["kind"] == a.kind_filter)
+                    and (not a.status_filter or r["effective_status"] == a.status_filter)
+                    and (not a.grep or a.grep.lower() in r["content"].lower())]
+            rows.sort(key=lambda r: r["ts"])
+            rows = rows[-a.limit:] if a.limit else rows
+            if a.json:
+                print(json.dumps(rows, indent=1))
+            else:
+                print("\n".join(_memory_line(r) for r in rows) or "no memory yet")
+            if foreign:
+                print(f"⚠ ignored {foreign} record(s) belonging to another project", file=sys.stderr)
+    except M.MemoryError_ as e:
+        print(f"bubs: {e}", file=sys.stderr)
+        sys.exit(2)
+    except K.LockTimeout as e:
+        sys.exit(f"bubs: {e}")
+
+
 def cmd_events(a):
     for ev in K.read_journal(squad_dir(), limit=a.limit, task_id=a.task):
         when = time.strftime("%H:%M:%S", time.localtime(ev["ts"]))
@@ -1119,6 +1203,28 @@ def main():
     s.set_defaults(fn=cmd_task)
 
     s = sub.add_parser("recover", help="handle interrupted, expired or overdue tasks"); s.set_defaults(fn=cmd_recover)
+    s = sub.add_parser("project", help="stable project identity")
+    s.add_argument("action", nargs="?", choices=["show", "fork"], default="show")
+    s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_project)
+
+    s = sub.add_parser("memory", help="project, captain and per-agent memory")
+    s.add_argument("action", choices=["add", "list", "show", "supersede", "stale"])
+    s.add_argument("arg1", nargs="?"); s.add_argument("arg2", nargs="?")
+    s.add_argument("--kind", default="note", choices=M.KINDS)
+    s.add_argument("--scope", default="project", help="project | captain | agent:<id>")
+    s.add_argument("--by", default="human", help="who is recording it: human, or an agent id")
+    s.add_argument("--status", choices=M.STATUSES)
+    s.add_argument("--source", help="where it came from: file, URL, task id, 'user message'")
+    s.add_argument("--confidence", type=float); s.add_argument("--tags"); s.add_argument("--task")
+    s.add_argument("--expires", type=float, help="days until this record expires")
+    s.add_argument("--reason", help="stale: why it no longer holds")
+    s.add_argument("--all", action="store_true", help="list: include superseded, stale and expired")
+    s.add_argument("--json", action="store_true"); s.add_argument("--limit", type=int)
+    s.add_argument("--grep"); s.add_argument("--for-kind", dest="kind_filter", choices=M.KINDS)
+    s.add_argument("--for-status", dest="status_filter")
+    s.add_argument("--in", dest="scope_filter", help="list: only this scope")
+    s.set_defaults(fn=cmd_memory)
+
     s = sub.add_parser("events", help="show the execution journal")
     s.add_argument("--limit", type=int, default=30); s.add_argument("--task"); s.set_defaults(fn=cmd_events)
 
@@ -1164,6 +1270,9 @@ def main():
     s.add_argument("key", nargs="?"); s.add_argument("value", nargs="?"); s.set_defaults(fn=cmd_config)
 
     a = p.parse_args()
+    if a.cmd == "memory":  # add "<text>" | supersede <id> "<text>" | show/stale <id>
+        a.text, a.record = ((a.arg1, None) if a.action == "add" else
+                            (a.arg2, a.arg1) if a.action == "supersede" else (None, a.arg1))
     a.fn(a)
 
 

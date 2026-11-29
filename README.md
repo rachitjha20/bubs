@@ -194,6 +194,9 @@ task approve|deny T1                     let a correction that repeats side effe
 task list | task show T1                 ledger views (show includes the task's journal)
 recover                                  handle crashed, expired or overdue tasks
 events [--task T1]                       append-only execution journal (.bubs/events.jsonl)
+project [fork]                           stable project id (survives moves; git-aware)
+memory add "…" --kind decision [--scope project|captain|agent:<id>] [--by human|<agent>]
+memory list | show | supersede | stale   append-only project memory; user decisions can't be overridden by agents
 report [--json]                          one-line Bubs report / full JSON
 roles list [--all] | add | remove | sync manage roles; sync writes Claude Code agent files
 team list | show | use <name> | save     team presets (--global for everywhere)
@@ -218,7 +221,7 @@ work.
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests   # 95 deterministic tests, offline, about 30 s
+python3 -m unittest discover -s tests   # 118 deterministic tests, offline, about 30 s
 ```
 ```bash
 tools/build.sh                          # regenerate agents and reproducible zips, validate the plugin
