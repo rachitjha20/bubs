@@ -1,6 +1,20 @@
 # Changelog
 
-## Unreleased: A5, real wakers (opt-in)
+## Unreleased: A6, versions and invalidation
+
+### Added
+- `bubs.py memory versions`: requirements, architecture, project, per-scope and task-graph versions,
+  computed from the log and the ledger.
+- When a human adds or supersedes a requirement or architecture record, agents' older next actions
+  go stale and their older affected records (decisions, findings, statuses; plus files and test
+  results for architecture changes) become `needs_review`. Nothing is deleted, human records are never
+  touched, agents can't trigger it, and task-scoped changes stay within their task.
+- `bubs.py memory confirm <id>`: re-check a flagged record and keep it.
+- Briefings: `[re-check: … changed]` tags, the agent's own decisions, a one-time "CHANGED since your
+  last briefing" line, and a "Re-plan" next action after a change.
+- `tests/test_a6_invalidation.py` (14 tests).
+
+## A5: real wakers (opt-in), commit 76d2dad
 
 ### Added
 - `waker: claude-hook`: the SessionStart, UserPromptSubmit, PostToolUse(Agent) and Stop hooks hand

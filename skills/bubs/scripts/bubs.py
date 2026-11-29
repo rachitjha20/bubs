@@ -792,6 +792,16 @@ def cmd_agent(a):
         sys.exit(getattr(err, "code", 2))
 
 
+def context_topics(st, mem):
+    """A6: versions of what agents' work depends on. Memory topics are counts; the task graph is a hash."""
+    import hashlib
+    v = mem.versions()
+    graph = sorted((t["id"], t["agent"], tuple(t.get("deps", [])), t["state"] in K.TERMINAL) for t in st["tasks"])
+    return {"requirements": v["requirements"], "architecture": v["architecture"],
+            "project": v["scopes"].get("project", 0),
+            "task_graph": hashlib.sha256(repr(graph).encode()).hexdigest()[:10]}
+
+
 def cmd_brief(a):
     """Startup briefing for the agent that will work on a task. Records which context versions it used."""
     try:
@@ -809,7 +819,8 @@ def cmd_brief(a):
             view, _ = mem.view()
             budget = a.budget or int(load_config().get("briefing_budget", 1500))
             b = BR.build(st, a.task, roster(), view, mem.identity, session=sess, budget=budget,
-                         latest_instruction=K.clean_reference(a.instruction, "instruction"))
+                         latest_instruction=K.clean_reference(a.instruction, "instruction"),
+                         topics=context_topics(st, mem), previous=(sess or {}).get("last_briefing"))
             if sess:
                 sess["last_briefing"] = {"ts": time.time(), "task": a.task, "versions": b["context_versions"],
                                          "tokens_estimated": b["tokens_estimated"]}
@@ -1087,6 +1098,14 @@ def cmd_memory(a):
                 raise M.MemoryError_('usage: bubs.py memory stale <id> --reason "…"')
             r = mem.mark_stale(a.record, a.reason, by=a.by)
             print(f"{r['id']} stale")
+        elif a.action == "confirm":
+            if not a.record:
+                raise M.MemoryError_('usage: bubs.py memory confirm <id> [--by <agent>] [--reason "why it still holds"]')
+            r, changed = mem.confirm(a.record, by=a.by, note=a.reason)
+            print(f"{r['id']} {'re-checked: still holds' if changed else 'was not flagged'} ({r['effective_status']})")
+        elif a.action == "versions":
+            st = load()
+            print(json.dumps({**context_topics(st, mem), "scopes": mem.versions()["scopes"]}, indent=1))
         elif a.action == "show":
             if not a.record:
                 raise M.MemoryError_("usage: bubs.py memory show <id>")
@@ -1691,7 +1710,7 @@ def main():
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_project)
 
     s = sub.add_parser("memory", help="project, captain and per-agent memory")
-    s.add_argument("action", choices=["add", "list", "show", "supersede", "stale"])
+    s.add_argument("action", choices=["add", "list", "show", "supersede", "stale", "confirm", "versions"])
     s.add_argument("arg1", nargs="?"); s.add_argument("arg2", nargs="?")
     s.add_argument("--kind", default="note", choices=M.KINDS)
     s.add_argument("--scope", default="project", help="project | captain | agent:<id>")
@@ -1755,7 +1774,7 @@ def main():
 
     a = p.parse_args()
     if a.cmd == "memory":  # add "<text>" | supersede <id> "<text>" | show/stale <id>
-        a.text, a.record = ((a.arg1, None) if a.action == "add" else
+        a.text, a.record = ((a.arg1, None) if a.action in ("add", "versions") else
                             (a.arg2, a.arg1) if a.action == "supersede" else (None, a.arg1))
     a.fn(a)
 

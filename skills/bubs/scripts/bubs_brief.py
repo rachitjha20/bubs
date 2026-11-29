@@ -21,7 +21,12 @@ SECTIONS = (
 DROP_ORDER = {"Done so far": 1, "Test results": 2, "Files touched": 3, "Conventions": 4,
               "Failures and failed approaches": 5, "Decisions": 6, "Still pending": 7,
               "Dependencies and blockers": 8, "Objective": 9}
-LIVE = ("confirmed", "assumption", "user_decision", "proposed", "verified", "unverified")
+LIVE = ("confirmed", "assumption", "user_decision", "proposed", "verified", "unverified", "needs_review")
+
+
+def _topic_kinds(topic):
+    import bubs_memory as M
+    return M.TOPICS.get(topic, ())
 
 
 def estimate_tokens(text):
@@ -31,14 +36,18 @@ def estimate_tokens(text):
 def _tag(r):
     by = r.get("by") or "?"
     who = "you" if by == "human" and r["status"] == "user_decision" else by
-    return f"[{r['status']} · by {who}]" if r["status"] != "user_decision" else "[user decision]"
+    tag = f"[{r['status']} · by {who}]" if r["status"] != "user_decision" else "[user decision]"
+    if r.get("review"):  # A6: an authoritative change happened after this was written
+        tag += f" [re-check: {r['review'][-1].get('topic') or 'context'} changed]"
+    return tag
 
 
 def _item(text, ts=0, protected=False):
     return {"text": text, "ts": ts or 0, "protected": protected}
 
 
-def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, latest_instruction=None):
+def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, latest_instruction=None,
+          topics=None, previous=None):
     tasks = {t["id"]: t for t in st["tasks"]}
     if task_id not in tasks:
         raise KeyError(task_id)
@@ -69,6 +78,23 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
         s["User instructions"].append(_item(f"{r['content']} {_tag(r)}", r["ts"], protected=True))
     if latest_instruction:
         s["User instructions"].insert(0, _item(f"Latest: {latest_instruction}", time.time(), protected=True))
+    prev_topics = ((previous or {}).get("versions") or {}).get("topics") or {}
+    changed = []
+    if topics and prev_topics:  # A6: tell a returning agent what changed while it was away
+        since = (previous or {}).get("ts") or 0
+        changed = [t for t in ("requirements", "architecture") if topics.get(t, 0) > prev_topics.get(t, 0)]
+        for topic in changed:
+            new = [r for r in instructions + [r for r in project if r["by"] == "human"]
+                   if r["ts"] > since and r["kind"] in _topic_kinds(topic)]
+            seen, names = set(), []
+            for r in sorted(new, key=lambda r: r["ts"]):
+                if r["id"] not in seen:
+                    seen.add(r["id"])
+                    names.append(r["content"][:80])
+            s["User instructions"].insert(0, _item(
+                f"CHANGED since your last briefing: {topic} v{prev_topics.get(topic, 0)}→v{topics[topic]}"
+                + (": " + "; ".join(names) if names else "") + ". Re-check anything marked re-check below.",
+                time.time(), protected=True))
     caps = card.get("capabilities") or "(none declared)"
     who = f"{session['id']} ({role})" if session else role
     s["Your role"].append(_item(f"{who}: {card.get('summary', '')}. Capabilities: {caps}", protected=True))
@@ -94,7 +120,7 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
             s["Done so far"].append(_item(f"{other['id']} {other['title']} (succeeded, {v})", other.get("completed_at") or 0))
         elif other["agent"] == role and other["id"] != task_id and other["state"] not in K.TERMINAL:
             s["Still pending"].append(_item(f"{other['id']} {other['title']} ({other['state']})", other.get("created") or 0))
-    for r in pick(project, "decision", "architecture"):
+    for r in pick(project, "decision", "architecture") + pick(own, "decision", "architecture", task_only=True):
         if r["by"] != "human":  # human ones are already under User instructions
             s["Decisions"].append(_item(f"{r['content']} {_tag(r)}", r["ts"]))
     for r in pick(own + project, "file", task_only=True):
@@ -121,15 +147,22 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
         s["Conventions"].append(_item(r["content"], r["ts"]))
 
     versions = {"session_id": st.get("session_id"), "task_updated_at": t.get("updated_at"),
-                "memory": {}, "generated_at": round(time.time(), 3)}
+                "memory": {}, "topics": dict(topics or {}), "generated_at": round(time.time(), 3)}
     for r in mem_view.values():
         versions["memory"][r["scope"]] = max(versions["memory"].get(r["scope"], 0), r.get("version") or 0)
-    s["Context versions"].append(_item(", ".join(f"{k} v{v}" for k, v in sorted(versions["memory"].items()))
-                                       or "no memory yet", protected=True))
+    parts = [f"{k} v{v}" for k, v in sorted((topics or {}).items()) if k in ("requirements", "architecture")]
+    parts += [f"{k} v{v}" for k, v in sorted(versions["memory"].items())]
+    if (topics or {}).get("task_graph"):
+        parts.append(f"task graph {topics['task_graph']}")
+    s["Context versions"].append(_item(", ".join(parts) or "no memory yet", protected=True))
 
     nxt = [r for r in own if r["kind"] == "next_action" and r.get("task") in (task_id, None)]
     if nxt:
         s["Next action"].append(_item(f"{nxt[-1]['content']} {_tag(nxt[-1])}", nxt[-1]["ts"], protected=True))
+    elif changed:
+        s["Next action"].append(_item(f"Re-plan {task_id}: {' and '.join(changed)} changed since you last worked on "
+                                      f"it. Re-check items marked re-check, then confirm or replace them.",
+                                      protected=True))
     elif brief:
         s["Next action"].append(_item("Fix only the failed criteria above, rerun the check, then report with evidence.",
                                       protected=True))

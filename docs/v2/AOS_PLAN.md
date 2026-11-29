@@ -123,7 +123,8 @@ full suite 199/199.
   wakes per hour and a token cap. The result is recorded as delivered or failed, with the exit code.
 - Tested with a fake `claude` executable. A live test runs only when you enable it. Off by default.
 
-**A6. Versions and invalidation**
+**A6. Versions and invalidation**: **done**. See [MEMORY.md](MEMORY.md#versions-and-invalidation-milestone-a6);
+`tests/test_a6_invalidation.py` (14 tests); full suite 213/213.
 - Requirements, architecture, project memory, the task graph and agent memory are versioned.
   Changing one (for example `memory add --kind requirement`) marks dependent agent records stale,
   never deletes them, and the next briefing says what changed (tested).

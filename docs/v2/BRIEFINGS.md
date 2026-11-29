@@ -60,9 +60,19 @@ dropping a user decision (tested).
 - The journal records `briefing_generated` with task, session, token estimate, budget, dropped
   counts and versions. **Never the text.**
 
+## After a change (A6)
+
+Each briefing stores the versions it was built from on the session (`last_briefing`). When the same
+agent is briefed again and the requirements or architecture version has risen, the briefing opens
+with a protected line: `CHANGED since your last briefing: requirements v1→v2: <what the human
+added>`. Records flagged by that change carry `[re-check: requirements changed]`, and the agent's
+old next action has gone stale, so the next action becomes "Re-plan T…". The change note is shown
+once; the next briefing records the new versions.
+
 ## Next action, in order of preference
 
-1. The agent's own latest `next_action` checkpoint for this task.
-2. For a correction task: "Fix only the failed criteria above, rerun the check, then report with evidence."
-3. Waiting on dependencies: "Wait: T1 not done yet."
-4. Otherwise: "Start T2: meet the acceptance criteria, then report with evidence."
+1. The agent's own latest `next_action` checkpoint for this task (if it isn't stale).
+2. Requirements or architecture changed since the agent's last briefing: "Re-plan T…".
+3. For a correction task: "Fix only the failed criteria above, rerun the check, then report with evidence."
+4. Waiting on dependencies: "Wait: T1 not done yet."
+5. Otherwise: "Start T2: meet the acceptance criteria, then report with evidence."

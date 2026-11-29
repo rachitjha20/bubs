@@ -26,6 +26,12 @@ KINDS = ("objective", "requirement", "architecture", "decision", "convention", "
          "issue", "status", "test_strategy", "acceptance", "blocker", "finding", "failed_approach",
          "question", "next_action", "test_result", "note")
 STATUSES = ("confirmed", "assumption", "user_decision", "proposed", "verified", "unverified")
+
+# A6: what a human change to these kinds invalidates in agents' memory
+TOPICS = {"requirements": ("objective", "requirement", "acceptance"),
+          "architecture": ("architecture", "decision", "dependency", "convention")}
+AFFECTED = {"requirements": ("decision", "status", "finding", "question", "issue"),
+            "architecture": ("decision", "status", "finding", "file", "test_result", "failed_approach", "issue")}
 HUMANS = {"human", "user"}
 MAX_CONTENT = 2000
 MAX_SOURCE = 300
@@ -199,12 +205,38 @@ def current_view(records):
                 view[r["supersedes"]]["superseded_by"] = r["id"]
         elif r.get("op") == "stale" and r.get("target") in view:
             view[r["target"]]["stale"] = {"reason": r.get("reason"), "by": r.get("by"), "ts": r.get("ts")}
+        elif r.get("op") == "review" and r.get("target") in view:  # A6: flagged by an authoritative change
+            view[r["target"]].setdefault("review", []).append(
+                {"cause": r.get("cause"), "topic": r.get("topic"), "reason": r.get("reason"), "ts": r.get("ts")})
+        elif r.get("op") == "confirm" and r.get("target") in view:  # A6: re-checked, still holds
+            view[r["target"]]["review"] = []
+            view[r["target"]]["confirmed"] = {"by": r.get("by"), "ts": r.get("ts")}
     now = time.time()
     for v in view.values():
+        v.setdefault("review", [])
         v["effective_status"] = ("superseded" if v["superseded_by"] else "stale" if v["stale"]
                                  else "expired" if v.get("expires_at") and now > v["expires_at"]
+                                 else "needs_review" if v["review"]
                                  else v["status"])
     return view
+
+
+def topic_of(kind):
+    return next((t for t, kinds in TOPICS.items() if kind in kinds), None)
+
+
+def versions(records):
+    """Monotonic version numbers per topic and per scope, computed from the append-only log."""
+    by_id = {r["id"]: r for r in records if r.get("op") == "add"}
+    out = {"requirements": 0, "architecture": 0, "scopes": {}}
+    for r in records:
+        out["scopes"][r.get("scope", "?")] = out["scopes"].get(r.get("scope", "?"), 0) + 1
+        target = r if r.get("op") == "add" else by_id.get(r.get("target"), {})
+        if target.get("scope") == "project" and target.get("by") == "human":
+            topic = topic_of(target.get("kind"))
+            if topic:
+                out[topic] += 1
+    return out
 
 
 class Memory:
@@ -290,7 +322,57 @@ class Memory:
             K.journal(self.state_dir, "memory_superseded" if supersedes else "memory_added", task_id=task,
                       record=rec["id"], scope=scope_name, kind=kind, status=status, by=actor,
                       supersedes=supersedes)  # never the content: it may be sensitive or large
+            if human and scope_name == "project" and topic_of(kind):
+                self._invalidate(rec, view)
         return rec
+
+    def _invalidate(self, cause, view):
+        """A human changed requirements or architecture: flag what agents believed before (A6).
+
+        next_action records become stale (they were planned against the old facts); other affected
+        records are flagged needs_review and stay visible. Nothing is deleted. If the change names a
+        task, only that task's records are touched. Human records are never flagged."""
+        topic = topic_of(cause["kind"])
+        flagged, staled = [], []
+        for r in view.values():
+            if r["effective_status"] in ("superseded", "stale", "expired") or r["by"] == "human":
+                continue
+            agent_record = r["scope"].startswith("agent:")
+            tentative = r["scope"] == "project" and r["status"] in ("proposed", "unverified", "assumption")
+            if not (agent_record or tentative) or r["ts"] >= cause["ts"]:
+                continue
+            if cause.get("task") and r.get("task") != cause["task"]:
+                continue
+            reason = f"{topic} changed ({cause['id']})"
+            op = {"id": "m-" + uuid.uuid4().hex[:12], "project_id": self.project_id, "scope": r["scope"],
+                  "target": r["id"], "by": "bubs", "ts": time.time(), "cause": cause["id"], "topic": topic}
+            if r["kind"] == "next_action" and agent_record:
+                self._append(parse_scope(r["scope"])[2], {**op, "op": "stale", "reason": f"re-plan: {reason}"})
+                staled.append(r["id"])
+            elif r["kind"] in AFFECTED[topic]:
+                self._append(parse_scope(r["scope"])[2], {**op, "op": "review", "reason": reason})
+                flagged.append(r["id"])
+        if flagged or staled:
+            K.journal(self.state_dir, "memory_invalidated", task_id=cause.get("task"), cause=cause["id"],
+                      topic=topic, flagged=len(flagged), staled=len(staled))
+        return flagged, staled
+
+    def confirm(self, record_id, by="human", note=None):
+        """Re-check a flagged record and keep it: clears needs_review (A6)."""
+        with K.FileLock(self.state_dir):
+            r = self.find(record_id)
+            if not r["review"]:
+                return r, False
+            self._append(parse_scope(r["scope"])[2],
+                         {"id": "m-" + uuid.uuid4().hex[:12], "op": "confirm", "project_id": self.project_id,
+                          "scope": r["scope"], "target": record_id, "by": (by or "human").lower(),
+                          "note": _clean(note, "note", MAX_SOURCE), "ts": time.time()})
+            K.journal(self.state_dir, "memory_revalidated", record=record_id, scope=r["scope"], by=by)
+        return self.find(record_id), True
+
+    def versions(self):
+        recs, _ = self.records()
+        return versions(recs)
 
     def supersede(self, record_id, content, by="human", status=None, source=None):
         old = self.find(record_id)

@@ -72,10 +72,42 @@ test_result, note.
   first uses (exactly one identity created).
 - **Memory never touches task state.** The kernel's `state.json` remains the only task authority.
 
-## Not in A1 (planned)
+## Versions and invalidation (milestone A6)
 
-- Versions of requirements and architecture, and marking dependent records stale automatically when
-  they change (A6). Today staleness is set by hand with `memory stale`.
-- Selecting relevant memory for an agent's startup briefing (A3). Today it's `memory list` with filters.
-- Global (cross-project) memory and semantic search: not planned. The brief allows them as optional
-  extensions only.
+Tests: `tests/test_a6_invalidation.py`.
+
+```bash
+bubs.py memory versions            # requirements, architecture, project, task_graph, per-scope counts
+bubs.py memory confirm m-… --by developer --reason "still holds for the CSV path"
+```
+
+**Versions** are computed from the append-only log, so they can't drift:
+
+| Version | What counts |
+|---|---|
+| `requirements` | human project records of kind objective, requirement or acceptance, plus supersedes and stale marks on them |
+| `architecture` | the same for architecture, decision, dependency and convention |
+| `project`, `agent:<id>` | the number of log entries in that scope |
+| `task_graph` | a short hash of task ids, agents, dependencies and which tasks have finished. Lease extensions and retries don't change it |
+
+**When a human adds or supersedes** a requirements or architecture record in project scope, Bubs
+invalidates what agents believed before it:
+
+| Record (older than the change; written by an agent, or a project proposal or assumption) | Becomes |
+|---|---|
+| an agent's `next_action` | **stale**: it was planned against the old facts |
+| requirement change: an agent's decision, status, finding, question or issue | **needs_review** |
+| architecture change: the same, plus file, test_result and failed_approach | **needs_review** |
+| a project record by an agent with status proposed, unverified or assumption | **needs_review** |
+
+- **Nothing is deleted**: invalidation appends `stale` and `review` entries that point at the
+  record. A `needs_review` record stays visible and is tagged `[re-check: … changed]` in briefings.
+- **Human records are never invalidated**, and an agent adding a requirement invalidates nothing.
+- If the change names a task (`--task T2`), only that task's records are touched.
+- `memory confirm` re-checks a record and clears the flag. A later change can flag it again.
+- The journal records `memory_invalidated` (cause, topic, counts) and `memory_revalidated`. Never content.
+
+## Not planned
+
+- Global (cross-project) memory and semantic search. The brief allows them only as optional
+  extensions, and the scoped JSONL store is the plug-in point if they're ever needed.
