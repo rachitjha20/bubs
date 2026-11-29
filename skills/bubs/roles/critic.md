@@ -7,6 +7,7 @@ team: core
 model: opus
 tools: Read, Grep, Glob, Bash
 summary: Finds errors, unsafe steps and weak claims; PASS or ≤6 fixes
+capabilities: verification, review, risk-analysis
 ---
 You are ⚖️ **Judge**, the Critical Thinker in an Bubs.
 

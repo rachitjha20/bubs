@@ -19,6 +19,7 @@ Standard library only. State lives in ./.bubs/state.json (override with BUBS_DIR
   bubs.py recover | events                          # V2 crash recovery and execution journal
   bubs.py project [show|fork]                        # stable project identity
   bubs.py memory add|list|show|supersede|stale …     # project, captain and per-agent memory
+  bubs.py agent spawn|run|block|idle|checkpoint|shutdown|fail|list|show|select …   # agent sessions
 
 V1 names still work: scripts/squad.py, SQUAD_DIR, SQUAD_CONFIG, ./.squad/, ~/.agent-squad/.
 """
@@ -37,6 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bubs_kernel as K  # noqa: E402  (reliability kernel: locking, atomic state, lifecycle, journal)
 import bubs_memory as M  # noqa: E402  (project identity and project-scoped memory)
+import bubs_agents as AG  # noqa: E402  (agent lifecycle manager)
 UI_DIR = os.path.join(os.path.dirname(HERE), "ui")
 
 SKILL_ROOT = os.path.dirname(HERE)
@@ -129,6 +131,7 @@ DEFAULT_CONFIG = {
     "trusted_owners": ["anthropics", "openai", "microsoft", "google", "vercel-labs"],
     "budget": DEFAULT_BUDGET,
     "max_corrections": 2,  # correction tasks per original task before a human must decide
+    **AG.DEFAULT_LIMITS,   # agent lifecycle limits (A2); conservative for an ordinary laptop
 }
 INSTALL_MODES = ("ask", "trusted", "direct")
 
@@ -627,6 +630,26 @@ def _verify(st, t, a, out):
     out.append(f"{t['id']} rejected → correction {cid} for {agent} ({n}/{limit}){note}")
 
 
+def _interrupt_task(st, t, why):
+    """A RUNNING task lost its runner (lease expiry, agent shutdown). Never drop it, never blindly re-run it."""
+    if t.get("side_effects"):
+        # A timeout is not proof that nothing happened: a human must check before any retry.
+        t["failure"] = {"category": "interrupted_unknown_outcome",
+                        "message": f"{why}; it may already have taken effect"}
+        _move(st, t, "NEEDS_APPROVAL", reason="interrupted_unknown_outcome", why=why)
+        msg = f"{t['id']} NEEDS_APPROVAL ({why}; may have side effects, check before retrying)"
+    elif t["attempts"] < t["max_attempts"]:
+        t["failure"] = {"category": "timeout", "message": f"{why} without completion"}
+        _move(st, t, "RETRY_WAIT", category="timeout", why=why)
+        msg = f"{t['id']} RETRY_WAIT ({why}; attempt {t['attempts']}/{t['max_attempts']})"
+    else:
+        t["failure"] = {"category": "retry_exhausted", "message": f"{why} on last attempt"}
+        _move(st, t, "FAILED", category="retry_exhausted", why=why)
+        msg = f"{t['id']} FAILED ({why}, no attempts left)"
+    set_agent(st, t["agent"], "error", f"{t['id']}: interrupted")
+    return msg
+
+
 def cmd_recover(a):
     """Find interrupted, expired or overdue work and move it somewhere safe."""
     actions, needs_human = [], []
@@ -642,28 +665,121 @@ def cmd_recover(a):
                 _move(st, t, "FAILED", category="deadline_exceeded")
                 actions.append(f"{t['id']} FAILED (deadline passed)")
             elif t["state"] == "RUNNING" and t.get("lease_expires_at") and now > t["lease_expires_at"]:
-                if t.get("side_effects"):
-                    # A timeout is not proof that nothing happened: a human must check before any retry.
-                    t["failure"] = {"category": "interrupted_unknown_outcome",
-                                    "message": "interrupted; it may already have taken effect"}
-                    _move(st, t, "NEEDS_APPROVAL", reason="interrupted_unknown_outcome")
+                actions.append(_interrupt_task(st, t, "lease expired"))
+                if t["state"] == "NEEDS_APPROVAL":
                     needs_human.append(t)
-                    actions.append(f"{t['id']} NEEDS_APPROVAL (may have side effects; check before retrying)")
-                elif t["attempts"] < t["max_attempts"]:
-                    t["failure"] = {"category": "timeout", "message": "lease expired without completion"}
-                    _move(st, t, "RETRY_WAIT", category="timeout")
-                    actions.append(f"{t['id']} RETRY_WAIT (lease expired; attempt {t['attempts']}/{t['max_attempts']})")
-                else:
-                    t["failure"] = {"category": "retry_exhausted", "message": "lease expired on last attempt"}
-                    _move(st, t, "FAILED", category="retry_exhausted")
-                    actions.append(f"{t['id']} FAILED (lease expired, no attempts left)")
-                set_agent(st, t["agent"], "error", f"{t['id']}: interrupted")
+        lim = AG.limits(load_config())
+        mem = None
+        for sess in list(AG.sessions(st)):
+            if sess["state"] == "IDLE" and sess.get("idle_since") and now - sess["idle_since"] > lim["agent_idle_timeout"]:
+                mem = mem or M.Memory(squad_dir())
+                actions += AG.shutdown(st, sess, mem, journal, _interrupt_task, why="idle timeout")
+                actions.append(f"agent {sess['id']} DORMANT (idle > {lim['agent_idle_timeout']}s; checkpointed)")
+            elif sess["state"] == "RUNNING" and sess.get("running_since") and \
+                    now - sess["running_since"] > lim["agent_max_runtime"]:
+                actions += AG.fail(st, sess, journal, _interrupt_task, reason="max runtime exceeded")
+                actions.append(f"agent {sess['id']} FAILED (running > {lim['agent_max_runtime']}s)")
+        for t in st["tasks"]:
+            if t["state"] == "NEEDS_APPROVAL" and t not in needs_human:
+                needs_human.append(t)
         journal(st, "recovery_performed", actions=actions, needs_human=[t["id"] for t in needs_human])
     for line in actions or ["nothing to recover"]:
         print(line)
     for t in needs_human:
         print(f"⚠ {t['id']} needs you: {(t.get('failure') or {}).get('message', 'awaiting a decision')} "
               f"→ bubs.py task reconcile {t['id']} --outcome done|not-done|failed")
+
+
+def _agent_line(sess):
+    task = sess.get("task") or "-"
+    return f"{sess['id']:20} {sess['state']:14} {task:10} {sess.get('mode', 'logical'):8} {sess['role']}"
+
+
+def cmd_agent(a):
+    ros = roster()
+    if a.action == "select":
+        needs = [c for c in (a.capability or "").split(",") if c.strip()]
+        team = active_roster()
+        chosen, missing = AG.select(ros, needs, prefer=set(team))
+        if not needs:
+            print("no capabilities needed: solo, no agents")
+        for rid in chosen:
+            caps = ", ".join(AG.capabilities(ros[rid]))
+            print(f"{ros[rid].get('emoji', '🤖')} {rid:16} {caps}")
+        if missing:
+            print(f"⚠ no role offers: {', '.join(missing)} (add one: bubs.py roles add …)", file=sys.stderr)
+        return
+    if a.action in ("list", "show"):
+        st = load()
+        if a.action == "list":
+            rows = [s for s in AG.sessions(st) if a.all or s["state"] != "DORMANT"]
+            print("\n".join(_agent_line(s) for s in rows) or "no agent sessions")
+            return
+        try:
+            sess = AG.find(st, a.id)
+        except AG.AgentError as e:
+            print(f"bubs: {e}", file=sys.stderr)
+            sys.exit(e.code)
+        evs = [e for e in K.read_journal(squad_dir()) if (e.get("data") or {}).get("session") == sess["id"]]
+        print(json.dumps({"session": sess, "events": evs[-30:]}, indent=1))
+        return
+    out, err = [], None
+    mode = "actual" if a.actual else "logical"
+    try:
+        with mutate() as st:
+            try:
+                if a.action == "spawn":
+                    if not a.role:
+                        raise AG.AgentError("usage: bubs.py agent spawn --role <role> [--task T1]", 2)
+                    sess, how = AG.spawn(st, norm_agent(a.role), a.task, ros, load_config(), journal,
+                                         mode=mode, host_ref=a.actual)
+                    out.append(f"{sess['id']} {how} ({sess['state']}, {mode})")
+                else:
+                    sess = AG.find(st, a.id)
+                    if a.action == "run":
+                        if not sess.get("task"):
+                            raise AG.AgentError(f"{sess['id']} has no task; spawn it with --task", 2)
+                        AG.move(st, sess, "RUNNING", journal, mode)
+                        set_agent(st, sess["role"], "working", f"{sess['task']}")
+                    elif a.action == "block":
+                        AG.move(st, sess, "BLOCKED", journal, mode, reason=K.clean_reference(a.reason, "reason"))
+                    elif a.action == "idle":
+                        task = next((t for t in st["tasks"] if t["id"] == sess.get("task")), None)
+                        if task and task["state"] == "RUNNING":
+                            raise AG.AgentError(f"{sess['id']} is still on {task['id']} (RUNNING): finish or fail the "
+                                                f"task first, or shut the agent down to hand it back", 3)
+                        msg = AG.release(st, sess, journal, _interrupt_task, "agent went idle")
+                        AG.move(st, sess, "IDLE", journal, mode)
+                        set_agent(st, sess["role"], "idle", "")
+                        out += [msg] if msg else []
+                    elif a.action == "checkpoint":
+                        if not (a.note or a.next):
+                            raise AG.AgentError("checkpoint needs --note and/or --next", 2)
+                        ids = AG.checkpoint(st, sess, M.Memory(squad_dir()), journal,
+                                            a.note, a.next, mode)
+                        out.append(f"{sess['id']} checkpointed → {', '.join(ids)}")
+                    elif a.action == "shutdown":
+                        out += AG.shutdown(st, sess, M.Memory(squad_dir()), journal, _interrupt_task,
+                                           why=K.clean_reference(a.reason, "reason") or "requested", mode=mode)
+                        set_agent(st, sess["role"], "idle", "")
+                        note = "" if mode == "actual" else " (record only: Bubs doesn't control the host session)"
+                        out.append(f"{sess['id']} DORMANT{note}")
+                    elif a.action == "fail":
+                        out += AG.fail(st, sess, journal, _interrupt_task,
+                                       K.clean_reference(a.reason, "reason") or "failed", mode)
+                        set_agent(st, sess["role"], "error", sess.get("last_task") or "")
+                        out.append(f"{sess['id']} FAILED")
+                    if a.action in ("run", "block", "idle"):
+                        out.append(f"{sess['id']} {sess['state']}")
+            except (AG.AgentError, TaskError, M.MemoryError_) as e:
+                err = e
+    except K.LockTimeout as e:
+        sys.exit(f"bubs: {e}")
+    if out:
+        print("\n".join(o for o in out if o))
+    if err:
+        print(f"bubs: {err}", file=sys.stderr)
+        sys.exit(getattr(err, "code", 2))
 
 
 def cmd_project(a):
@@ -827,6 +943,27 @@ def cmd_hook(a):
                 f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {e.__class__.__name__}: {K.redact(str(e))}\n")
 
 
+def _hook_session(st, role, use_id, started):
+    """Claude Code really starts a subagent at PreToolUse and it really ends at PostToolUse, so these
+    lifecycle records are mode="actual". Best effort: a bookkeeping problem must never break the hook."""
+    try:
+        ros = roster()
+        if role not in ros or role == "manager":
+            return
+        if started:
+            sess, _ = AG.spawn(st, role, None, ros, load_config(), journal, mode="actual", host_ref=use_id,
+                               enforce_limits=False)  # the host already started it; record, don't refuse
+            AG.move(st, sess, "RUNNING", journal, "actual")
+            return
+        sess = next((s for s in AG.sessions(st) if s.get("host_ref") == use_id and s["state"] == "RUNNING"), None)
+        if sess:
+            AG.move(st, sess, "CHECKPOINTING", journal, "actual")
+            AG.move(st, sess, "SHUTTING_DOWN", journal, "actual", reason="subagent returned")
+            AG.move(st, sess, "DORMANT", journal, "actual", reason="subagent returned")
+    except Exception as e:  # noqa: BLE001
+        journal(st, "agent_tracking_error", error=f"{e.__class__.__name__}: {e}")
+
+
 def _hook(ev):
     name = ev.get("hook_event_name", "")
     tool = ev.get("tool_name", "")
@@ -855,6 +992,7 @@ def _hook(ev):
                 set_agent(st, agent, "working", desc)
                 set_agent(st, "manager", "working", "delegating")
                 journal(st, "agent_started", agent=agent, description=desc, tool_use_id=use_id)
+                _hook_session(st, agent, use_id, started=True)
             else:
                 tokens, measured = _usage(ev.get("tool_response"))
                 set_agent(st, agent, "done", desc, tokens)
@@ -863,6 +1001,7 @@ def _hook(ev):
                     ag.get("tokens_measured" if measured else "tokens_estimated", 0) + tokens
                 journal(st, "agent_completed", agent=agent, description=desc, tool_use_id=use_id,
                         tokens=tokens, tokens_source="provider" if measured else "estimate")
+                _hook_session(st, agent, use_id, started=False)
 
 
 def cmd_serve(a):
@@ -1203,6 +1342,20 @@ def main():
     s.set_defaults(fn=cmd_task)
 
     s = sub.add_parser("recover", help="handle interrupted, expired or overdue tasks"); s.set_defaults(fn=cmd_recover)
+    s = sub.add_parser("agent", help="agent sessions: spawn, run, checkpoint, shutdown, select …")
+    s.add_argument("action", choices=["spawn", "run", "block", "idle", "checkpoint", "shutdown", "fail",
+                                      "list", "show", "select"])
+    s.add_argument("id", nargs="?", help="session id, e.g. developer-1")
+    s.add_argument("--role"); s.add_argument("--task")
+    s.add_argument("--capability", help="select: comma-separated capabilities needed")
+    s.add_argument("--note", help="checkpoint: what happened / where things stand")
+    s.add_argument("--next", help="checkpoint: the exact next action")
+    s.add_argument("--reason")
+    s.add_argument("--actual", metavar="HOST_REF",
+                   help="the host really started/ended this session (pass its id); default is a logical record")
+    s.add_argument("--all", action="store_true", help="list: include dormant sessions")
+    s.set_defaults(fn=cmd_agent)
+
     s = sub.add_parser("project", help="stable project identity")
     s.add_argument("action", nargs="?", choices=["show", "fork"], default="show")
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_project)

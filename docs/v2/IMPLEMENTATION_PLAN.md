@@ -9,7 +9,7 @@ on intent alone.
 | 1 | State versioning and safe persistence | **Done** | atomic store, `.bak`, quarantine, `schema_version` 2, additive migration, V1 path aliases |
 | 2 | Task lifecycle and event journal | **Done** | 9-state machine, validated transitions, `events.jsonl` with redaction |
 | 3 | Locking, idempotency, checkpoint and recovery | **Done** | portable timed lock, dedup, leases, `recover`, reconcile flow |
-| 4 | Dependencies and structured handoffs | Partly | dependencies are enforced (M2). Still to do: capability fields on role cards, a handoff schema for briefs and returns, duplicate-assignment detection |
+| 4 | Dependencies and structured handoffs | Partly | dependencies enforced (M2); capability fields on every role card and duplicate-assignment detection (A2). Still to do: a structured handoff schema (A3 briefings, A4 reports) |
 | 5 | Independent verification and bounded correction | **Done** | `task verify`, a 4-state verification machine, linked deduplicated correction tasks, `max_corrections` escalation, approval gate for side-effect corrections; `tests/test_v2_verification.py` (26 tests) and full suite 95/95, three consecutive runs |
 | 6 | Memory | Partly (via agent-OS milestone A1) | project identity plus append-only project, captain and per-agent memory with provenance, status, confidence, expiry, supersede and stale ([MEMORY.md](MEMORY.md)). Still to do: versioned invalidation (A6), briefing retrieval (A3) |
 | 7 | Platform capability registry and adapters | Not started | `bubs.py platform detect`; generate Codex and Gemini agent files from role cards; one smoke test per platform |

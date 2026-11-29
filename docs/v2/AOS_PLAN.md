@@ -79,7 +79,8 @@ optional live test runs only with `BUBS_LIVE=1`.
 - Secrets are redacted. Memory written in project A is never visible from project B (tested).
 - 20 parallel writers lose nothing (tested).
 
-**A2. Agent registry and lifecycle manager**
+**A2. Agent registry and lifecycle manager**: **done**. See [AGENT_LIFECYCLE.md](AGENT_LIFECYCLE.md);
+`tests/test_a2_agents.py` (26 tests); full suite 144/144.
 - Role cards gain optional `capabilities:`. Built-in roles get them; old cards still load.
 - `agent spawn --role R --task T` creates a logical session (10 states, transitions validated and
   journaled). It reuses a compatible READY/IDLE session, and refuses a duplicate for the same task.

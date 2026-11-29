@@ -249,6 +249,7 @@ def migrate(st):
         st["schema_version"] = 2
     for t in st["tasks"]:
         upgrade_task(t, st["session_id"], now)
+    st.setdefault("agent_sessions", [])  # A2: additive key, V1 readers ignore it
     return st
 
 
@@ -310,6 +311,48 @@ def deps_status(st, task):
         return "failed", failed
     waiting = [d for d in task["deps"] if by_id[d]["state"] != "SUCCEEDED"]
     return ("waiting", waiting) if waiting else ("ok", [])
+
+
+# ------------------------------------------------------------------ agent sessions (A2)
+#
+# A role (roles/*.md) is permanent. An agent SESSION is one instance of a role doing work in this
+# project; it can sleep (DORMANT) and be restored with its memory. Bubs owns the session RECORD.
+# Whether a real host session started or ended is recorded separately as mode "logical" | "actual".
+
+AGENT_STATES = ("DORMANT", "SPAWNING", "INITIALIZING", "READY", "RUNNING", "BLOCKED", "IDLE",
+                "CHECKPOINTING", "SHUTTING_DOWN", "FAILED")
+AGENT_ACTIVE = {"SPAWNING", "INITIALIZING", "READY", "RUNNING", "BLOCKED", "IDLE", "CHECKPOINTING"}
+AGENT_TRANSITIONS = {
+    "DORMANT": {"SPAWNING"},
+    "SPAWNING": {"INITIALIZING", "FAILED"},
+    "INITIALIZING": {"READY", "FAILED"},
+    "READY": {"RUNNING", "IDLE", "CHECKPOINTING", "SHUTTING_DOWN", "FAILED"},
+    "RUNNING": {"BLOCKED", "IDLE", "CHECKPOINTING", "FAILED"},
+    "BLOCKED": {"RUNNING", "IDLE", "CHECKPOINTING", "FAILED"},
+    "IDLE": {"RUNNING", "READY", "CHECKPOINTING", "SHUTTING_DOWN"},
+    "CHECKPOINTING": {"READY", "RUNNING", "IDLE", "BLOCKED", "SHUTTING_DOWN"},
+    "SHUTTING_DOWN": {"DORMANT"},
+    "FAILED": {"SPAWNING", "DORMANT"},
+}
+
+
+def agent_transition(sess, new_state, now=None):
+    old = sess["state"]
+    if new_state not in AGENT_STATES:
+        raise InvalidTransition(f"unknown agent state {new_state}")
+    if new_state not in AGENT_TRANSITIONS[old]:
+        raise InvalidTransition(f"agent {sess['id']}: {old} → {new_state} is not allowed")
+    now = now or time.time()
+    sess["state"] = new_state
+    sess["updated"] = now
+    if new_state == "IDLE":
+        sess["idle_since"] = now
+    elif new_state == "RUNNING":
+        sess["idle_since"] = None
+        sess["running_since"] = sess.get("running_since") or now
+    if new_state in ("IDLE", "DORMANT", "FAILED", "READY"):
+        sess["running_since"] = None
+    return old
 
 
 # ------------------------------------------------------------------ verification

@@ -23,6 +23,7 @@ skills/bubs/
   scripts/bubs.py          CLI: commands, hooks, widget server, roles, teams, skills installer
   scripts/bubs_kernel.py   reliability kernel: paths, lock, atomic store, schema, lifecycle, journal
   scripts/bubs_memory.py   project identity and project-scoped memory (append-only JSONL)
+  scripts/bubs_agents.py   agent lifecycle manager: spawn/reuse/restore, limits, checkpoint, selection
   scripts/squad.py         V1 entry-point shim
   ui/                      widget (vanilla JS, Shadow DOM)
 skills/bubs-*/             quick-start skills and setup
@@ -35,7 +36,7 @@ tests/                     deterministic tests (unittest, standard library only)
 | Subsystem (brief §4) | Where it lives | Status |
 |---|---|---|
 | A. Core orchestrator | `SKILL.md` protocol, run by the host LLM | V1, unchanged |
-| B. Agent registry | role cards + `roster()` in `bubs.py` | V1. Capability and contract fields: Milestone 4 |
+| B. Agent registry | role cards (with `capabilities`) + `roster()`; sessions in `bubs_agents.py`, states in the kernel | **Implemented (A2)**: lifecycle, reuse and restore, limits, selection |
 | C. Reliability engine | `bubs_kernel.py` + `task`/`recover` commands | **Implemented (M1–M3)** |
 | C′. Verification and self-correction | verification machine in `bubs_kernel.py`; `task verify`, corrections and approvals in `bubs.py` | **Implemented (M5)** |
 | D. Memory engine | `bubs_memory.py`: project identity plus scoped, append-only memory | **Implemented (A1)**; retrieval for briefings is A3, invalidation is A6 |

@@ -47,7 +47,8 @@ growth and operations (architect, developer, QA, security, designer, marketer, s
 `roles/<id>.md` only when you're about to brief it. If the user picked a team preset, prefer its roles,
 but pull in any other role a task truly needs. A preset is a default, not a cage.
 
-Each agent file sets the cheapest model that can do its job. Move up a model tier only after a check fails.
+Pick roles by what the job needs, not by habit: `SQ agent select --capability coding,review` returns
+the smallest set. Each agent file sets the cheapest model that can do its job. Move up a model tier only after a check fails.
 If you cannot spawn agents (no Agent/Task tool), play the roles yourself in sequence, still writing the
 brief for each one, because the brief is what keeps the work scoped.
 

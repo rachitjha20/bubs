@@ -197,6 +197,9 @@ events [--task T1]                       append-only execution journal (.bubs/ev
 project [fork]                           stable project id (survives moves; git-aware)
 memory add "…" --kind decision [--scope project|captain|agent:<id>] [--by human|<agent>]
 memory list | show | supersede | stale   append-only project memory; user decisions can't be overridden by agents
+agent select --capability coding,review  smallest set of roles for the job
+agent spawn --role R --task T            reuse / restore / create a session (limits enforced, no duplicates)
+agent checkpoint|shutdown|idle|fail S    lifecycle; shutdown never drops an unfinished task
 report [--json]                          one-line Bubs report / full JSON
 roles list [--all] | add | remove | sync manage roles; sync writes Claude Code agent files
 team list | show | use <name> | save     team presets (--global for everywhere)
@@ -221,7 +224,7 @@ work.
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests   # 118 deterministic tests, offline, about 30 s
+python3 -m unittest discover -s tests   # 144 deterministic tests, offline, about 30 s
 ```
 ```bash
 tools/build.sh                          # regenerate agents and reproducible zips, validate the plugin

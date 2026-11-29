@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased: A1, project identity and project memory
+## Unreleased: A2, agent registry and lifecycle manager
+
+### Added
+- `bubs.py agent spawn|run|block|idle|checkpoint|shutdown|fail|list|show|select`: agent sessions
+  with 10 validated lifecycle states. They reuse a free session, then restore a dormant one, then
+  retry a failed one (bounded), then create one. No duplicate agents per task.
+- Every lifecycle event is marked `actual` (the host really started or ended it, e.g. Claude Code
+  subagents seen by the hooks) or `logical` (record only).
+- Shutdown, failure and max-runtime checkpoint into the agent's memory and hand unfinished tasks back
+  through the recovery rules; an assignment is never dropped.
+- Limits with conservative defaults: `max_concurrent_agents` 4, `max_agents_per_capability` 2,
+  `max_agents_per_project` 12, `agent_idle_timeout` 900 s, `agent_max_runtime` 3600 s,
+  `max_spawn_retries` 2. `recover` enforces the idle and runtime limits.
+- `capabilities:` on all 23 role cards, and capability-based `agent select` (minimal set cover).
+- `tests/test_a2_agents.py` (26 tests).
+
+## A1: project identity and project memory, commit 2dfb032
 
 ### Added
 - `bubs.py project [show|fork]`: a stable project id that survives moving or renaming the folder,
