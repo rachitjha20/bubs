@@ -109,6 +109,9 @@ RETURN: <shape + hard cap, e.g. "≤8 bullets with URLs" or "paths + 3 lines">
   (`SQ memory add "…" --kind decision`), and agents' durable findings or failed approaches
   (`--scope agent:<id> --by <id> --kind finding|failed_approach`). Check `SQ memory list` before
   re-deciding something. Agents can't override a user decision; they record `--status proposed`.
+- Specialists finish with `SQ agent report <session> --task T --status done|failed --summary … --evidence …`.
+  That completes the task as unverified and queues a wake for you. Between turns, `SQ dispatch` then
+  `SQ captain wake` shows exactly which events need you; finish with `SQ captain sleep --ack --note "…"`.
 - Lead with the result. For Duo and Squad, end with the line from `SQ report`.
 
 ## 6. Token rules

@@ -25,6 +25,7 @@ skills/bubs/
   scripts/bubs_memory.py   project identity and project-scoped memory (append-only JSONL)
   scripts/bubs_agents.py   agent lifecycle manager: spawn/reuse/restore, limits, checkpoint, selection
   scripts/bubs_brief.py    startup briefings: 16 sections from ledger + memory, token-capped
+  scripts/bubs_events.py   event registry, wake requests, one-shot dispatcher (Captain cycle in the kernel)
   scripts/squad.py         V1 entry-point shim
   ui/                      widget (vanilla JS, Shadow DOM)
 skills/bubs-*/             quick-start skills and setup
@@ -36,7 +37,7 @@ tests/                     deterministic tests (unittest, standard library only)
 
 | Subsystem (brief §4) | Where it lives | Status |
 |---|---|---|
-| A. Core orchestrator | `SKILL.md` protocol, run by the host LLM | V1, unchanged |
+| A. Core orchestrator | `SKILL.md` protocol, run by the host LLM; Captain cycle and wake requests recorded by the kernel and `bubs_events.py` | protocol V1; **event-driven cycle implemented (A4)**, real wakers A5 |
 | B. Agent registry | role cards (with `capabilities`) + `roster()`; sessions in `bubs_agents.py`, states in the kernel | **Implemented (A2)**: lifecycle, reuse and restore, limits, selection |
 | C. Reliability engine | `bubs_kernel.py` + `task`/`recover` commands | **Implemented (M1–M3)** |
 | C′. Verification and self-correction | verification machine in `bubs_kernel.py`; `task verify`, corrections and approvals in `bubs.py` | **Implemented (M5)** |

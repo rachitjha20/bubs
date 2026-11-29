@@ -250,6 +250,9 @@ def migrate(st):
     for t in st["tasks"]:
         upgrade_task(t, st["session_id"], now)
     st.setdefault("agent_sessions", [])  # A2: additive key, V1 readers ignore it
+    st.setdefault("captain", {"state": "DORMANT", "updated": None, "wake": None})   # A4
+    st.setdefault("wake_requests", [])                                              # A4
+    st.setdefault("dispatch", {"offset": 0, "seen": []})                            # A4
     return st
 
 
@@ -353,6 +356,63 @@ def agent_transition(sess, new_state, now=None):
     if new_state in ("IDLE", "DORMANT", "FAILED", "READY"):
         sess["running_since"] = None
     return old
+
+
+# ------------------------------------------------------------------ captain (A4)
+#
+# The Captain is the coordinating LLM session. It need not stay alive: it wakes for a batch of
+# events, decides, dispatches, checkpoints and sleeps. These states are Bubs' RECORD of that cycle.
+
+CAPTAIN_STATES = ("DORMANT", "WAKING", "INITIALIZING", "REVIEWING", "DECIDING", "DISPATCHING",
+                  "CHECKPOINTING", "SLEEPING", "FAILED")
+CAPTAIN_TRANSITIONS = {
+    "DORMANT": {"WAKING"},
+    "SLEEPING": {"WAKING", "DORMANT"},
+    "WAKING": {"INITIALIZING", "FAILED"},
+    "INITIALIZING": {"REVIEWING", "FAILED"},
+    "REVIEWING": {"DECIDING", "CHECKPOINTING", "FAILED"},
+    "DECIDING": {"DISPATCHING", "REVIEWING", "CHECKPOINTING", "FAILED"},
+    "DISPATCHING": {"REVIEWING", "DECIDING", "CHECKPOINTING", "FAILED"},
+    "CHECKPOINTING": {"SLEEPING", "REVIEWING", "FAILED"},
+    "FAILED": {"WAKING", "DORMANT"},
+}
+
+
+def captain_transition(cap, new_state, now=None):
+    old = cap["state"]
+    if new_state not in CAPTAIN_STATES:
+        raise InvalidTransition(f"unknown captain state {new_state}")
+    if new_state not in CAPTAIN_TRANSITIONS[old]:
+        raise InvalidTransition(f"captain: {old} → {new_state} is not allowed")
+    cap["state"] = new_state
+    cap["updated"] = now or time.time()
+    return old
+
+
+def read_journal_from(directory, offset):
+    """Events after byte `offset`, and the offset just past the last COMPLETE line.
+
+    Journal writes happen under the state lock, and so do dispatcher reads, so an unterminated last
+    line can only be a torn write from a crash. It is not consumed here; the next append terminates
+    it (append_line) and it is skipped as unparseable."""
+    path = os.path.join(directory, "events.jsonl")
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        return [], 0
+    if offset > size:  # the file was replaced or truncated: start over (event ids prevent repeats)
+        offset = 0
+    events = []
+    with open(path, "rb") as f:
+        f.seek(offset)
+        data = f.read()
+    end = data.rfind(b"\n") + 1
+    for line in data[:end].splitlines():
+        with contextlib.suppress(ValueError, UnicodeDecodeError):
+            ev = json.loads(line)
+            if isinstance(ev, dict) and ev.get("event_id"):
+                events.append(ev)
+    return events, offset + end
 
 
 # ------------------------------------------------------------------ verification

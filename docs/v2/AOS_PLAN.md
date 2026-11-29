@@ -103,7 +103,8 @@ optional live test runs only with `BUBS_LIVE=1`.
   first, and user decisions are never dropped (tested).
 - Each briefing records the context versions it used.
 
-**A4. Events, the Captain lifecycle, and the dispatcher**
+**A4. Events, the Captain lifecycle, and the dispatcher**: **done**. See [EVENTS.md](EVENTS.md);
+`tests/test_a4_events.py` (22 tests); full suite 180/180.
 - An event registry with priority and whether each event wakes the Captain: all §8.4 types, plus
   the existing ones. Progress events never wake; critical ones always do (tested).
 - Captain states (§8.1) are recorded in `state.json`, with validated transitions.

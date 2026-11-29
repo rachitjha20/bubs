@@ -1,6 +1,25 @@
 # Changelog
 
-## Unreleased: A3, startup briefings
+## Unreleased: A4, events, Captain cycle and dispatcher
+
+### Added
+- Event registry (brief §8.4 types, `CUSTOM_*`, and the kernel events that need the Captain), each
+  with a priority and a wake flag. Progress never wakes; critical always does; config `wake_threshold`.
+- `bubs.py event emit`, `dispatch [--waker none|outbox]` and `wake list|show|ack`. The dispatcher is
+  one-shot and keeps a cursor into the journal: one open wake request per project, each event
+  batched at most once, delivery at least once with acknowledgement by id, bounded retries, no
+  self-wake loops.
+- Captain states and `captain wake|decide|dispatch|sleep|fail|status`. `wake` shows the batch to
+  review; `sleep --ack --note` checkpoints into captain memory and acknowledges.
+- `agent report`: a structured completion report. It completes the task as unverified (never
+  verifies), stores files and tests in agent memory, emits AGENT_TASK_COMPLETED/FAILED, and the
+  session goes IDLE.
+- `tests/test_a4_events.py` (22 tests), including injected crashes before and after delivery.
+
+### Fixed (found while building A4)
+- A wake request whose delivery failed was only retried when new events arrived.
+
+## A3: startup briefings, commit f16f5f2
 
 ### Added
 - `bubs.py brief <task> [--session S] [--budget N] [--instruction …] [--json]`: a compact briefing

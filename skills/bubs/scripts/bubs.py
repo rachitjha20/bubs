@@ -21,6 +21,7 @@ Standard library only. State lives in ./.bubs/state.json (override with BUBS_DIR
   bubs.py memory add|list|show|supersede|stale …     # project, captain and per-agent memory
   bubs.py agent spawn|run|block|idle|checkpoint|shutdown|fail|list|show|select …   # agent sessions
   bubs.py brief T1 [--session S] [--budget 1500] [--json]   # compact startup briefing for an agent
+  bubs.py event emit TYPE … | dispatch | wake list|show|ack | captain wake|sleep|…   # event-driven Captain
 
 V1 names still work: scripts/squad.py, SQUAD_DIR, SQUAD_CONFIG, ./.squad/, ~/.agent-squad/.
 """
@@ -41,6 +42,7 @@ import bubs_kernel as K  # noqa: E402  (reliability kernel: locking, atomic stat
 import bubs_memory as M  # noqa: E402  (project identity and project-scoped memory)
 import bubs_agents as AG  # noqa: E402  (agent lifecycle manager)
 import bubs_brief as BR  # noqa: E402  (startup briefings)
+import bubs_events as EV  # noqa: E402  (event registry, wake requests, dispatcher)
 UI_DIR = os.path.join(os.path.dirname(HERE), "ui")
 
 SKILL_ROOT = os.path.dirname(HERE)
@@ -135,6 +137,8 @@ DEFAULT_CONFIG = {
     "max_corrections": 2,  # correction tasks per original task before a human must decide
     **AG.DEFAULT_LIMITS,   # agent lifecycle limits (A2); conservative for an ordinary laptop
     "briefing_budget": 1500,  # estimated tokens per startup briefing (A3)
+    "waker": "none",           # A4: none | outbox   (A5 adds real host wakers)
+    "wake_threshold": "normal",  # lowest priority that wakes the Captain; critical always does
 }
 INSTALL_MODES = ("ask", "trusted", "direct")
 
@@ -731,7 +735,9 @@ def cmd_agent(a):
     try:
         with mutate() as st:
             try:
-                if a.action == "spawn":
+                if a.action == "report":
+                    _agent_report(st, a, out)
+                elif a.action == "spawn":
                     if not a.role:
                         raise AG.AgentError("usage: bubs.py agent spawn --role <role> [--task T1]", 2)
                     sess, how = AG.spawn(st, norm_agent(a.role), a.task, ros, load_config(), journal,
@@ -774,7 +780,7 @@ def cmd_agent(a):
                         out.append(f"{sess['id']} FAILED")
                     if a.action in ("run", "block", "idle"):
                         out.append(f"{sess['id']} {sess['state']}")
-            except (AG.AgentError, TaskError, M.MemoryError_) as e:
+            except (AG.AgentError, TaskError, M.MemoryError_, K.InvalidVerification) as e:
                 err = e
     except K.LockTimeout as e:
         sys.exit(f"bubs: {e}")
@@ -821,6 +827,197 @@ def cmd_brief(a):
     if b["over_budget"]:
         note += "; over budget: only protected items remain (task, criteria, user decisions, next action)"
     print(f"\n({note})", file=sys.stderr)
+
+
+def _fault(point):
+    """Test hook: BUBS_FAULT=<point> makes the process die at that point, like a crash."""
+    if os.environ.get("BUBS_FAULT") == point:
+        os._exit(9)
+
+
+def cmd_event(a):
+    etype = (a.type or "").strip()
+    if not EV.emittable(etype):
+        print(f"bubs: unknown event type {etype!r}. Known: "
+              f"{', '.join(t for t in EV.REGISTRY if t.isupper())}, or CUSTOM_<NAME>", file=sys.stderr)
+        sys.exit(2)
+    try:
+        with mutate() as st:
+            if a.task and not any(t["id"] == a.task for t in st["tasks"]):
+                raise EV.EventError(f"no task {a.task}", 1)
+            ev = journal(st, etype, a.task, summary=K.clean_reference(a.summary, "summary"), session=a.session)
+    except EV.EventError as e:
+        print(f"bubs: {e}", file=sys.stderr)
+        sys.exit(e.code)
+    pr, wakes = EV.policy(etype)
+    print(f"{ev['event_id'][:12]} {etype} ({pr}{', wakes the Captain on dispatch' if wakes else ', recorded only'})")
+
+
+def cmd_dispatch(a):
+    cfg = load_config()
+    waker = a.waker or cfg.get("waker", "none")
+    threshold = cfg.get("wake_threshold", "normal")
+    if waker not in EV.WAKERS or threshold not in EV.PRIORITIES:
+        sys.exit(f"bubs: waker must be one of {EV.WAKERS} and wake_threshold one of {EV.PRIORITIES}")
+    with mutate() as st:
+        wr, seen, batched = EV.collect(st, squad_dir(), threshold, journal)
+        if wr and wr["status"] in ("queued", "failed") and wr["attempts"] < EV.MAX_DELIVERY_ATTEMPTS:
+            wr["attempts"] += 1
+            wr["waker"] = waker
+            snapshot = json.loads(json.dumps(wr))
+        else:
+            snapshot = None
+    if not snapshot:
+        print(f"nothing to wake the Captain for ({seen} new event(s) read)")
+        return
+    _fault("dispatch_before_deliver")
+    try:
+        status, result = EV.deliver(squad_dir(), snapshot, waker)
+    except Exception as e:  # noqa: BLE001 — a failed delivery is recorded and retried, never lost
+        status, result = "failed", f"{e.__class__.__name__}: {K.redact(str(e))}"
+    _fault("dispatch_after_deliver")
+    with mutate() as st:
+        wr = next(w for w in st["wake_requests"] if w["id"] == snapshot["id"])
+        if wr["status"] != "acked":
+            wr["status"], wr["result"] = status, result
+            if status == "delivered":
+                wr["delivered_at"] = time.time()
+        journal(st, f"wake_{status}", wake=wr["id"], waker=waker, attempt=wr["attempts"], result=result)
+    print(f"{snapshot['id']} {status} ({len(snapshot['events'])} event(s), priority {snapshot['priority']}"
+          f"{', +' + str(batched) + ' new' if batched else ''}): {result}")
+
+
+def _wake_line(w):
+    when = time.strftime("%H:%M:%S", time.localtime(w["created"]))
+    return f"{w['id']}  {w['status']:9} {w['priority']:8} {len(w['events']):3} event(s)  {when}"
+
+
+def cmd_wake(a):
+    if a.action in ("list", "show"):
+        st = load()
+        reqs = st.get("wake_requests", [])
+        if a.action == "list":
+            rows = [w for w in reqs if a.all or w["status"] != "acked"]
+            print("\n".join(_wake_line(w) for w in rows) or "no wake requests")
+            return
+        w = next((w for w in reqs if w["id"] == a.id), None)
+        if not w:
+            print(f"bubs: no wake request {a.id}", file=sys.stderr)
+            sys.exit(1)
+        print(json.dumps(w, indent=1))
+        return
+    with mutate() as st:  # ack
+        w = next((w for w in st["wake_requests"] if w["id"] == a.id), None)
+        if not w:
+            print(f"bubs: no wake request {a.id}", file=sys.stderr)
+            sys.exit(1)
+        if w["status"] == "acked":
+            print(f"{w['id']} already acked")
+            return
+        w["status"], w["acked_at"] = "acked", time.time()
+        journal(st, "wake_acked", wake=w["id"], note=K.clean_reference(a.note, "note"))
+    print(f"{a.id} acked")
+
+
+def cmd_captain(a):
+    out = []
+    with mutate() as st:
+        cap = st["captain"]
+        try:
+            if a.action == "status":
+                pending = [w for w in st["wake_requests"] if w["status"] != "acked"]
+                out.append(f"captain {cap['state']}" + (f" (wake {cap['wake']})" if cap.get("wake") else "")
+                           + f"; {len(pending)} unacknowledged wake request(s)")
+            elif a.action == "wake":
+                pending = [w for w in st["wake_requests"] if w["status"] != "acked"]
+                wr = next((w for w in pending if w["id"] == a.request), None) if a.request else \
+                    (max(pending, key=lambda w: (EV.RANK[w["priority"]], -w["created"])) if pending else None)
+                if a.request and not wr:
+                    raise EV.EventError(f"no unacknowledged wake request {a.request}", 1)
+                for nxt in ("WAKING", "INITIALIZING", "REVIEWING"):
+                    old = K.captain_transition(cap, nxt)
+                    journal(st, "captain_state_changed", **{"from": old, "to": nxt, "wake": wr and wr["id"]})
+                cap["wake"] = wr["id"] if wr else None
+                out.append(f"captain REVIEWING" + (f" {wr['id']} ({wr['priority']})" if wr else " (no pending events)"))
+                for item in (wr or {}).get("summary", []):
+                    out.append(f"  - {item['type']}" + (f" {item['task']}" if item.get("task") else "")
+                               + (f": {item['note']}" if item.get("note") else ""))
+                if wr:
+                    out.append(f"When done: bubs.py captain sleep --ack --note \"<what you decided>\"")
+            elif a.action in ("decide", "dispatch"):
+                nxt = "DECIDING" if a.action == "decide" else "DISPATCHING"
+                old = K.captain_transition(cap, nxt)
+                journal(st, "captain_state_changed", **{"from": old, "to": nxt})
+                out.append(f"captain {nxt}")
+            elif a.action == "sleep":
+                old = K.captain_transition(cap, "CHECKPOINTING")
+                journal(st, "captain_state_changed", **{"from": old, "to": "CHECKPOINTING"})
+                if a.note:
+                    rec = M.Memory(squad_dir()).add(a.note, kind="status", scope="captain", by="manager",
+                                                    status="unverified")
+                    cap["last_checkpoint"] = {"ts": time.time(), "record": rec["id"]}
+                if a.ack and cap.get("wake"):
+                    w = next((w for w in st["wake_requests"] if w["id"] == cap["wake"]), None)
+                    if w and w["status"] != "acked":
+                        w["status"], w["acked_at"] = "acked", time.time()
+                        journal(st, "wake_acked", wake=w["id"])
+                        out.append(f"{w['id']} acked")
+                K.captain_transition(cap, "SLEEPING")
+                journal(st, "captain_state_changed", **{"from": "CHECKPOINTING", "to": "SLEEPING"})
+                cap["wake"] = None
+                out.append("captain SLEEPING")
+            elif a.action == "fail":
+                old = K.captain_transition(cap, "FAILED")
+                journal(st, "captain_state_changed", **{"from": old, "to": "FAILED",
+                                                        "reason": K.clean_reference(a.reason, "reason")})
+                out.append("captain FAILED (its wake request stays unacknowledged and will be offered again)")
+                cap["wake"] = None
+        except K.InvalidTransition as e:
+            journal(st, "captain_transition_rejected", requested=a.action, current=cap["state"])
+            print(f"bubs: {e}", file=sys.stderr)
+            sys.exit(2)
+        except (EV.EventError, M.MemoryError_) as e:
+            print(f"bubs: {e}", file=sys.stderr)
+            sys.exit(getattr(e, "code", 2))
+    print("\n".join(out))
+
+
+def _agent_report(st, a, out):
+    """Structured completion report from a specialist. Completes or fails the task; never verifies it."""
+    if not a.task or a.status not in ("done", "failed"):
+        raise AG.AgentError("usage: bubs.py agent report --task T1 --status done|failed --summary \"…\" "
+                            "[--evidence REF] [--files a,b] [--tests \"…\"] [--session S]", 2)
+    t = _find(st, a.task)
+    summary = K.clean_reference(a.summary, "summary")
+    if not summary:
+        raise AG.AgentError("a report needs --summary", 2)
+    sess = AG.find(st, a.id) if a.id else None
+    by = sess["role"] if sess else t["agent"]
+    report = {"status": a.status, "summary": summary, "evidence": K.clean_reference(a.evidence),
+              "files": [f.strip() for f in (a.files or "").split(",") if f.strip()],
+              "tests": K.clean_reference(a.tests, "tests"), "by": by, "session": sess and sess["id"],
+              "at": time.time()}
+    t.setdefault("reports", []).append(report)
+    mem = M.Memory(squad_dir())
+    scope = sess["memory_scope"] if sess else "project"
+    for f in report["files"][:20]:
+        mem.add(f, kind="file", scope=scope, by=by, status="unverified", task=t["id"], source="agent report")
+    if report["tests"]:
+        mem.add(report["tests"], kind="test_result", scope=scope, by=by, status="unverified", task=t["id"],
+                source="agent report")
+    import argparse as _ap
+    if a.status == "done":
+        _task_action(_ap.Namespace(action="done", title=t["id"], tokens=0, measured=False, force=False), st, out)
+        etype = "AGENT_TASK_COMPLETED"
+    else:
+        _task_action(_ap.Namespace(action="fail", title=t["id"], tokens=0, measured=False, retry=a.retry,
+                                   category="agent_error", reason=summary), st, out)
+        etype = "AGENT_TASK_FAILED"
+    journal(st, etype, t["id"], summary=summary, evidence=report["evidence"], session=report["session"], by=by)
+    if sess and sess["state"] in ("RUNNING", "BLOCKED", "READY"):
+        AG.release(st, sess, journal, _interrupt_task, "report filed")
+        AG.move(st, sess, "IDLE", journal, sess.get("mode", "logical"))
+    out.append(f"{etype} for {t['id']} (verification: {t['verification']['status']}; the Captain decides next)")
 
 
 def cmd_project(a):
@@ -1385,7 +1582,10 @@ def main():
     s = sub.add_parser("recover", help="handle interrupted, expired or overdue tasks"); s.set_defaults(fn=cmd_recover)
     s = sub.add_parser("agent", help="agent sessions: spawn, run, checkpoint, shutdown, select …")
     s.add_argument("action", choices=["spawn", "run", "block", "idle", "checkpoint", "shutdown", "fail",
-                                      "list", "show", "select"])
+                                      "report", "list", "show", "select"])
+    s.add_argument("--status", choices=["done", "failed"], help="report: outcome")
+    s.add_argument("--summary"); s.add_argument("--evidence"); s.add_argument("--files"); s.add_argument("--tests")
+    s.add_argument("--retry", action="store_true", help="report --status failed: schedule a retry if attempts remain")
     s.add_argument("id", nargs="?", help="session id, e.g. developer-1")
     s.add_argument("--role"); s.add_argument("--task")
     s.add_argument("--capability", help="select: comma-separated capabilities needed")
@@ -1402,6 +1602,22 @@ def main():
     s.add_argument("--budget", type=int, help="estimated-token cap (default: config briefing_budget, 1500)")
     s.add_argument("--instruction", help="the user's latest message, if it matters for this task")
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_brief)
+
+    s = sub.add_parser("event", help="record an event (see the registry in bubs_events.py)")
+    s.add_argument("action", choices=["emit"]); s.add_argument("type")
+    s.add_argument("--task"); s.add_argument("--summary"); s.add_argument("--session")
+    s.set_defaults(fn=cmd_event)
+    s = sub.add_parser("dispatch", help="turn new events into a Captain wake request and deliver it")
+    s.add_argument("--waker", choices=list(EV.WAKERS)); s.set_defaults(fn=cmd_dispatch)
+    s = sub.add_parser("wake", help="wake requests: list, show, ack")
+    s.add_argument("action", choices=["list", "show", "ack"]); s.add_argument("id", nargs="?")
+    s.add_argument("--all", action="store_true"); s.add_argument("--note"); s.set_defaults(fn=cmd_wake)
+    s = sub.add_parser("captain", help="the Captain's wake/decide/dispatch/sleep cycle")
+    s.add_argument("action", choices=["status", "wake", "decide", "dispatch", "sleep", "fail"])
+    s.add_argument("--request", help="wake: a specific wake request (default: the most urgent)")
+    s.add_argument("--note", help="sleep: checkpoint note for captain memory")
+    s.add_argument("--ack", action="store_true", help="sleep: acknowledge the wake request handled")
+    s.add_argument("--reason"); s.set_defaults(fn=cmd_captain)
 
     s = sub.add_parser("project", help="stable project identity")
     s.add_argument("action", nargs="?", choices=["show", "fork"], default="show")
