@@ -112,6 +112,7 @@ RETURN: <shape + hard cap, e.g. "≤8 bullets with URLs" or "paths + 3 lines">
 - Specialists finish with `SQ agent report <session> --task T --status done|failed --summary … --evidence …`.
   That completes the task as unverified and queues a wake for you. Between turns, `SQ dispatch` then
   `SQ captain wake` shows exactly which events need you; finish with `SQ captain sleep --ack --note "…"`.
+  If a "Bubs wake request" appears in your context, a hook delivered it: handle it the same way.
 - Lead with the result. For Duo and Squad, end with the line from `SQ report`.
 
 ## 6. Token rules

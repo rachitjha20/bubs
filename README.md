@@ -204,6 +204,8 @@ brief T2 [--session S] [--budget 1500]   compact startup briefing (16 sections, 
 agent report S --task T --status done …  structured completion report (unverified; wakes the Captain)
 event emit TYPE | dispatch | wake list   events → one batched wake request (none/outbox delivery)
 captain wake | decide | sleep --ack      the Captain's event-driven cycle
+setup --waker claude-hook|claude-headless  how a sleeping Captain wakes (headless spends tokens; capped)
+dispatch --watch 60                      optional lightweight dispatcher loop
 report [--json]                          one-line Bubs report / full JSON
 roles list [--all] | add | remove | sync manage roles; sync writes Claude Code agent files
 team list | show | use <name> | save     team presets (--global for everywhere)
@@ -228,7 +230,7 @@ work.
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests   # 180 deterministic tests, offline, about 95 s
+python3 -m unittest discover -s tests   # 199 deterministic tests, offline, about 2 min
 ```
 ```bash
 tools/build.sh                          # regenerate agents and reproducible zips, validate the plugin

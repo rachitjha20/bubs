@@ -1,6 +1,24 @@
 # Changelog
 
-## Unreleased: A4, events, Captain cycle and dispatcher
+## Unreleased: A5, real wakers (opt-in)
+
+### Added
+- `waker: claude-hook`: the SessionStart, UserPromptSubmit, PostToolUse(Agent) and Stop hooks hand
+  pending wake requests to the open Claude Code session as `additionalContext`. Once per request,
+  re-offered after `wake_redeliver_after` if unacknowledged, 5 attempts at most. Opt-in
+  `wake_on_stop` keeps a session going for high or critical requests, never when
+  `stop_hook_active` is set.
+- `waker: claude-headless`: `claude -p` with `--resume` of the Captain's session, a dollar budget,
+  a timeout, an hourly rate limit, and tools limited to Read/Grep/Glob plus this project's bubs.py
+  (`--permission-prompts none`). Records session id, provider token usage and cost; failures are
+  recorded and retried. `--max-turns` is optional because not every CLI version lists it.
+- `dispatch --watch SECONDS [--max-runs N]`: an optional lightweight dispatcher loop.
+- `setup --waker …`, with a cost warning for headless.
+- A SessionStart hook, and a 10 s timeout on every plugin hook.
+- `tests/test_a5_wakers.py` (19 tests, using `tests/fake_claude.py`) and a live test, skipped
+  unless `BUBS_LIVE=1`.
+
+## A4: events, Captain cycle and dispatcher, commit 70e30ce
 
 ### Added
 - Event registry (brief §8.4 types, `CUSTOM_*`, and the kernel events that need the Captain), each

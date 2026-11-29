@@ -114,7 +114,9 @@ optional live test runs only with `BUBS_LIVE=1`.
 - `agent report T --status done --evidence …` emits `AGENT_TASK_COMPLETED`, which completes the
   task as **unverified** and queues a wake. It never verifies (tested).
 
-**A5. Real wakers (opt-in)**
+**A5. Real wakers (opt-in)**: **done** against a fake `claude`; the live run is not executed here.
+See [WAKERS.md](WAKERS.md); `tests/test_a5_wakers.py` (19 tests + 1 live, skipped by default);
+full suite 199/199.
 - `claude-hook`: the Stop, PostToolUse and SubagentStop hooks put a short summary of pending
   events into the open session as additional context.
 - `claude-headless`: runs `claude -p --resume <captain session> "<wake brief>"` under a cap on

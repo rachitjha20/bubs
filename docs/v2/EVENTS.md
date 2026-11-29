@@ -16,7 +16,7 @@ that one batch, decides, dispatches, checkpoints, acknowledges, and goes back to
 | `none` (default) | nothing leaves Bubs; the request waits in `bubs.py wake list` | `queued` |
 | `outbox` | writes `<state dir>/wake-outbox/<id>.json`, which any host or script can poll | `delivered` |
 
-Real host wakers (a Claude Code hook, `claude -p --resume`) are milestone A5.
+Real host wakers (`claude-hook`, `claude-headless`) were added in A5: see [WAKERS.md](WAKERS.md).
 
 ## Events
 
@@ -103,5 +103,6 @@ bubs.py agent report developer-1 --task T1 --status failed --summary "DB unreach
 
 ## Limits
 
-- Nothing runs `dispatch` automatically yet. A5 wires it to hooks and real wakers.
+- With `waker: claude-hook`, the Claude Code hooks run the dispatcher. Otherwise run
+  `bubs.py dispatch --watch 60` ([WAKERS.md](WAKERS.md)).
 - The outbox is a delivery, not a wake-up: something must read it.

@@ -27,7 +27,8 @@ other than Claude Code comes from the platform's documentation, not from a test 
 | Agent Skills (SKILL.md) | yes | yes | yes | yes | yes | yes | yes (upload) |
 | Native subagents Bubs can target | yes (`bubs-<role>`) | no* | preview* | yes* | yes* | unknown | no |
 | Parallel subagents | yes | no | unknown | unknown | unknown | unknown | no |
-| Hooks feeding the ledger | yes (4 events) | no | not wired | not wired | not wired | not wired | no |
+| Hooks feeding the ledger | yes (5 events) | no | not wired | not wired | not wired | not wired | no |
+| Waking a sleeping Captain | `claude-hook` (open session) and `claude-headless` (`claude -p --resume`): tested against a fake CLI; live run not executed | outbox / queue only | outbox / queue only | outbox / queue only | outbox / queue only | outbox / queue only | none (a chat can't be woken) |
 | Shell, so `bubs.py` runs | yes | yes | yes | yes | yes | yes | sandboxed code execution only |
 | Status line | yes (opt-in setup) | no | no | no | no | no | no |
 | Corner widget | yes (`bubs.py serve`) | yes | yes | yes | yes | yes | no |

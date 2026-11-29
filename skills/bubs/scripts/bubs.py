@@ -137,8 +137,9 @@ DEFAULT_CONFIG = {
     "max_corrections": 2,  # correction tasks per original task before a human must decide
     **AG.DEFAULT_LIMITS,   # agent lifecycle limits (A2); conservative for an ordinary laptop
     "briefing_budget": 1500,  # estimated tokens per startup briefing (A3)
-    "waker": "none",           # A4: none | outbox   (A5 adds real host wakers)
+    "waker": "none",           # none | outbox | claude-hook | claude-headless (the last spends tokens)
     "wake_threshold": "normal",  # lowest priority that wakes the Captain; critical always does
+    **EV.HEADLESS_DEFAULTS,    # A5: caps and switches for the real wakers
 }
 INSTALL_MODES = ("ask", "trusted", "direct")
 
@@ -853,38 +854,56 @@ def cmd_event(a):
     print(f"{ev['event_id'][:12]} {etype} ({pr}{', wakes the Captain on dispatch' if wakes else ', recorded only'})")
 
 
-def cmd_dispatch(a):
-    cfg = load_config()
-    waker = a.waker or cfg.get("waker", "none")
+def _dispatch_once(waker, cfg):
     threshold = cfg.get("wake_threshold", "normal")
-    if waker not in EV.WAKERS or threshold not in EV.PRIORITIES:
-        sys.exit(f"bubs: waker must be one of {EV.WAKERS} and wake_threshold one of {EV.PRIORITIES}")
     with mutate() as st:
         wr, seen, batched = EV.collect(st, squad_dir(), threshold, journal)
-        if wr and wr["status"] in ("queued", "failed") and wr["attempts"] < EV.MAX_DELIVERY_ATTEMPTS:
+        deliverable = wr and wr["status"] in ("queued", "failed") and wr["attempts"] < EV.MAX_DELIVERY_ATTEMPTS
+        if deliverable and waker == "claude-headless" and not EV.headless_rate_ok(st, cfg, time.time()):
+            journal(st, "wake_rate_limited", wake=wr["id"], limit=cfg.get("headless_max_wakes_per_hour"))
+            return (f"{wr['id']} waiting: headless wake limit reached "
+                    f"({cfg.get('headless_max_wakes_per_hour')}/hour); it will go out on a later dispatch")
+        snapshot = captain = None
+        if deliverable:
             wr["attempts"] += 1
             wr["waker"] = waker
             snapshot = json.loads(json.dumps(wr))
-        else:
-            snapshot = None
+            captain = dict(st["captain"])
     if not snapshot:
-        print(f"nothing to wake the Captain for ({seen} new event(s) read)")
-        return
+        return f"nothing to wake the Captain for ({seen} new event(s) read)"
     _fault("dispatch_before_deliver")
     try:
-        status, result = EV.deliver(squad_dir(), snapshot, waker)
+        status, result, extra = EV.deliver(squad_dir(), snapshot, waker, cfg, captain, os.path.abspath(__file__))
     except Exception as e:  # noqa: BLE001 — a failed delivery is recorded and retried, never lost
-        status, result = "failed", f"{e.__class__.__name__}: {K.redact(str(e))}"
+        status, result, extra = "failed", f"{e.__class__.__name__}: {K.redact(str(e))}", {}
     _fault("dispatch_after_deliver")
     with mutate() as st:
         wr = next(w for w in st["wake_requests"] if w["id"] == snapshot["id"])
-        if wr["status"] != "acked":
+        if wr["status"] != "acked":  # the Captain may already have acknowledged it during the run
             wr["status"], wr["result"] = status, result
-            if status == "delivered":
-                wr["delivered_at"] = time.time()
-        journal(st, f"wake_{status}", wake=wr["id"], waker=waker, attempt=wr["attempts"], result=result)
-    print(f"{snapshot['id']} {status} ({len(snapshot['events'])} event(s), priority {snapshot['priority']}"
-          f"{', +' + str(batched) + ' new' if batched else ''}): {result}")
+        if status == "delivered":
+            wr["delivered_at"] = time.time()
+        if extra.get("host_session"):
+            st["captain"]["host_session"] = extra["host_session"]
+        journal(st, f"wake_{status}", wake=wr["id"], waker=waker, attempt=wr["attempts"], result=result,
+                tokens=extra.get("tokens"), tokens_source=extra.get("tokens_source"), cost_usd=extra.get("cost_usd"))
+        final = wr["status"]
+    return (f"{snapshot['id']} {final} ({len(snapshot['events'])} event(s), priority {snapshot['priority']}"
+            f"{', +' + str(batched) + ' new' if batched else ''}): {result}")
+
+
+def cmd_dispatch(a):
+    cfg = load_config()
+    waker = a.waker or cfg.get("waker", "none")
+    if waker not in EV.WAKERS or cfg.get("wake_threshold", "normal") not in EV.PRIORITIES:
+        sys.exit(f"bubs: waker must be one of {EV.WAKERS} and wake_threshold one of {EV.PRIORITIES}")
+    runs = 0
+    while True:
+        print(_dispatch_once(waker, cfg), flush=True)
+        runs += 1
+        if a.watch is None or (a.max_runs and runs >= a.max_runs):
+            return
+        time.sleep(max(1.0, a.watch))
 
 
 def _wake_line(w):
@@ -1173,7 +1192,9 @@ def cmd_hook(a):
         raw = sys.stdin.read()
         ev = json.loads(raw) if raw.strip() else {}
         if isinstance(ev, dict):
-            _hook(ev)
+            reply = _hook(ev)
+            if reply:
+                print(json.dumps(reply))
     except Exception as e:  # noqa: BLE001 — record it, never raise into the host
         with contextlib.suppress(Exception):
             os.makedirs(squad_dir(), exist_ok=True)
@@ -1205,41 +1226,71 @@ def _hook_session(st, role, use_id, started):
 def _hook(ev):
     name = ev.get("hook_event_name", "")
     tool = ev.get("tool_name", "")
-    relevant = name in ("UserPromptSubmit", "Stop") or (tool in ("Task", "Agent") and
-                                                          name in ("PreToolUse", "PostToolUse"))
+    relevant = name in ("UserPromptSubmit", "Stop", "SessionStart") or (tool in ("Task", "Agent") and
+                                                                          name in ("PreToolUse", "PostToolUse"))
     if not relevant:
-        return
+        return None
+    reply = None
     with mutate(timeout=HOOK_LOCK_TIMEOUT) as st:
-        use_id = ev.get("tool_use_id")
-        if use_id:  # the same hook delivery processed twice must not count twice
-            key = f"{name}:{use_id}"
-            processed = st.setdefault("processed", [])
-            if key in processed:
-                return
-            processed.append(key)
-            del processed[:-500]
-        if name == "UserPromptSubmit":
-            set_agent(st, "manager", "thinking", "planning")
-        elif name == "Stop":
-            set_agent(st, "manager", "done", "delivered")
+        reply = _hook_state(st, ev, name)
+        offer = _hook_wake(st, ev, name)
+        if offer:
+            reply = offer
+    return reply
+
+
+def _hook_wake(st, ev, name):
+    """claude-hook waker: hand a pending wake request to the open Claude Code session."""
+    cfg = load_config()
+    if cfg.get("waker") != "claude-hook" or name == "PreToolUse":
+        return None
+    is_stop = name == "Stop"
+    if is_stop and (not cfg.get("wake_on_stop") or ev.get("stop_hook_active")):
+        return None  # never keep a session going twice in a row: no stop-hook loops
+    EV.collect(st, squad_dir(), cfg.get("wake_threshold", "normal"), journal)
+    wr = EV.hook_offer(st, time.time(), float(cfg.get("wake_redeliver_after", 600)),
+                       min_priority="high" if is_stop else "low")
+    if not wr:
+        return None
+    text = EV.wake_text(wr, f"python3 {os.path.abspath(__file__)}")
+    journal(st, "wake_delivered", wake=wr["id"], waker="claude-hook", hook=name, attempt=wr["attempts"])
+    if is_stop:
+        return {"decision": "block", "reason": text}
+    return {"hookSpecificOutput": {"hookEventName": name, "additionalContext": text}}
+
+
+def _hook_state(st, ev, name):
+    tool = ev.get("tool_name", "")
+    use_id = ev.get("tool_use_id")
+    if use_id:  # the same hook delivery processed twice must not count twice
+        key = f"{name}:{use_id}"
+        processed = st.setdefault("processed", [])
+        if key in processed:
+            return None
+        processed.append(key)
+        del processed[:-500]
+    if name == "UserPromptSubmit":
+        set_agent(st, "manager", "thinking", "planning")
+    elif name == "Stop":
+        set_agent(st, "manager", "done", "delivered")
+    else:
+        ti = ev.get("tool_input") or {}
+        agent = norm_agent(ti.get("subagent_type") or "builder")
+        desc = ti.get("description") or (ti.get("prompt") or "")[:60]
+        if name == "PreToolUse":
+            set_agent(st, agent, "working", desc)
+            set_agent(st, "manager", "working", "delegating")
+            journal(st, "agent_started", agent=agent, description=desc, tool_use_id=use_id)
+            _hook_session(st, agent, use_id, started=True)
         else:
-            ti = ev.get("tool_input") or {}
-            agent = norm_agent(ti.get("subagent_type") or "builder")
-            desc = ti.get("description") or (ti.get("prompt") or "")[:60]
-            if name == "PreToolUse":
-                set_agent(st, agent, "working", desc)
-                set_agent(st, "manager", "working", "delegating")
-                journal(st, "agent_started", agent=agent, description=desc, tool_use_id=use_id)
-                _hook_session(st, agent, use_id, started=True)
-            else:
-                tokens, measured = _usage(ev.get("tool_response"))
-                set_agent(st, agent, "done", desc, tokens)
-                ag = st["agents"][agent]
-                ag["tokens_measured" if measured else "tokens_estimated"] = \
-                    ag.get("tokens_measured" if measured else "tokens_estimated", 0) + tokens
-                journal(st, "agent_completed", agent=agent, description=desc, tool_use_id=use_id,
-                        tokens=tokens, tokens_source="provider" if measured else "estimate")
-                _hook_session(st, agent, use_id, started=False)
+            tokens, measured = _usage(ev.get("tool_response"))
+            set_agent(st, agent, "done", desc, tokens)
+            ag = st["agents"][agent]
+            ag["tokens_measured" if measured else "tokens_estimated"] = \
+                ag.get("tokens_measured" if measured else "tokens_estimated", 0) + tokens
+            journal(st, "agent_completed", agent=agent, description=desc, tool_use_id=use_id,
+                    tokens=tokens, tokens_source="provider" if measured else "estimate")
+            _hook_session(st, agent, use_id, started=False)
 
 
 def cmd_serve(a):
@@ -1533,7 +1584,20 @@ def cmd_setup(a):
             with open(path, "w") as f:
                 json.dump(settings, f, indent=2)
             print(f"status-line bots on → {path} (restart Claude Code to see them)")
-    if not (a.install_mode or a.statusline):
+    if a.waker:
+        cfg = load_config()
+        cfg["waker"] = a.waker
+        save_config(cfg)
+        print(f"waker → {a.waker}")
+        if a.waker == "claude-headless":
+            print(f"⚠ this runs `claude -p` in the background when work needs the Captain, and that costs tokens. "
+                  f"Caps: ${cfg.get('headless_max_budget_usd')} per wake (Claude Code's own estimate; it can "
+                  f"overshoot), {cfg.get('headless_max_wakes_per_hour')} wakes/hour, {cfg.get('headless_timeout')}s "
+                  f"timeout, tools limited to Read/Grep/Glob and this bubs.py. Change with bubs.py config set …")
+        if a.waker == "claude-hook":
+            print("Pending wake requests will appear in your open Claude Code session at the next prompt, session "
+                  "start or subagent return. No extra model calls.")
+    if not (a.install_mode or a.statusline or a.waker):
         print(json.dumps(cfg, indent=2))
 
 
@@ -1608,7 +1672,10 @@ def main():
     s.add_argument("--task"); s.add_argument("--summary"); s.add_argument("--session")
     s.set_defaults(fn=cmd_event)
     s = sub.add_parser("dispatch", help="turn new events into a Captain wake request and deliver it")
-    s.add_argument("--waker", choices=list(EV.WAKERS)); s.set_defaults(fn=cmd_dispatch)
+    s.add_argument("--waker", choices=list(EV.WAKERS))
+    s.add_argument("--watch", type=float, metavar="SECONDS", help="keep running, dispatching every N seconds")
+    s.add_argument("--max-runs", type=int, help="with --watch: stop after N runs")
+    s.set_defaults(fn=cmd_dispatch)
     s = sub.add_parser("wake", help="wake requests: list, show, ack")
     s.add_argument("action", choices=["list", "show", "ack"]); s.add_argument("id", nargs="?")
     s.add_argument("--all", action="store_true"); s.add_argument("--note"); s.set_defaults(fn=cmd_wake)
@@ -1679,6 +1746,7 @@ def main():
 
     s = sub.add_parser("setup", help="choose install mode, turn on status-line bots")
     s.add_argument("--install-mode", choices=list(INSTALL_MODES)); s.add_argument("--statusline", action="store_true")
+    s.add_argument("--waker", choices=list(EV.WAKERS), help="how the Captain is woken (claude-headless spends tokens)")
     s.add_argument("--settings", default="~/.claude/settings.json"); s.add_argument("--force", action="store_true")
     s.set_defaults(fn=cmd_setup)
 
