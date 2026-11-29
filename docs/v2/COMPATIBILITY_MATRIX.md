@@ -1,0 +1,39 @@
+# Compatibility matrix
+
+**Verified** means installed and exercised from this repository, with the evidence named.
+**Built, unverified** means the files follow the platform's published format but were never
+installed here, because the runtime isn't available in the build environment. Nothing in the
+unverified column should be advertised as working until it has a smoke test.
+
+## Installation
+
+| Platform | Mechanism | Status | Evidence / gap |
+|---|---|---|---|
+| Claude Code | plugin + marketplace (`.claude-plugin/`) | **Verified** | `claude plugin validate .` passes; `claude plugin marketplace add` + `install` from GitHub worked on Claude Code 2.1.332 (8 skills, 23 agents, 4 hooks) |
+| Claude Code | `install.sh` into `~/.claude` | **Verified** | run into a temp `$HOME`; skills, agents, settings and hooks written |
+| Claude.ai / desktop | upload `dist/bubs.zip` | Built, unverified | upload is a web UI; zip layout follows the published rule (folder at the zip's top level) |
+| ChatGPT | upload `dist/bubs.zip`, or Custom GPT instructions | Built, unverified | skills upload documented only in search results at audit time |
+| Codex CLI | `npx skills add … -a codex` (`.agents/skills`) | Built, unverified | `npx skills` was blocked from running in the build environment |
+| Gemini CLI | `gemini extensions install` (`gemini-extension.json`, `GEMINI.md`) | Built, unverified | `gemini` not installed in the build environment |
+| Cursor, Copilot, Windsurf, Cline, OpenCode | `npx skills add` | Built, unverified | as Codex |
+
+## Capabilities by platform
+
+What the host gives Bubs, which determines how much of Bubs can work there. "Yes" for platforms
+other than Claude Code comes from the platform's documentation, not from a test here.
+
+| Capability | Claude Code | Codex CLI | Gemini CLI | Cursor | Copilot | Windsurf / Cline / OpenCode | Claude.ai / ChatGPT |
+|---|---|---|---|---|---|---|---|
+| Agent Skills (SKILL.md) | yes | yes | yes | yes | yes | yes | yes (upload) |
+| Native subagents Bubs can target | yes (`bubs-<role>`) | no* | preview* | yes* | yes* | unknown | no |
+| Parallel subagents | yes | no | unknown | unknown | unknown | unknown | no |
+| Hooks feeding the ledger | yes (4 events) | no | not wired | not wired | not wired | not wired | no |
+| Shell, so `bubs.py` runs | yes | yes | yes | yes | yes | yes | sandboxed code execution only |
+| Status line | yes (opt-in setup) | no | no | no | no | no | no |
+| Corner widget | yes (`bubs.py serve`) | yes | yes | yes | yes | yes | no |
+| Model choice per role | yes (agent frontmatter) | no | no | no | no | no | no |
+
+\* The platform has the feature, but Bubs ships no agent files in its format yet.
+
+Where subagents or parallelism are missing, `SKILL.md` already tells the manager to play each role in
+sequence, still writing each brief. That is the defined fallback.

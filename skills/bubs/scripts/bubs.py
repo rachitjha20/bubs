@@ -14,6 +14,10 @@ Standard library only. State lives in ./.bubs/state.json (override with BUBS_DIR
   bubs.py skills search "kw" [--limit 8]
   bubs.py skills install owner/repo path/to/skill [--dest DIR] [--reviewed | --yes]
   bubs.py config [set <key> <value>]   # install_mode: ask | trusted | direct
+  bubs.py task start|cancel|show|list|reconcile …   # V2 task lifecycle
+  bubs.py recover | events                          # V2 crash recovery and execution journal
+
+V1 names still work: scripts/squad.py, SQUAD_DIR, SQUAD_CONFIG, ./.squad/, ~/.agent-squad/.
 """
 import argparse
 import contextlib
@@ -26,12 +30,9 @@ import time
 import urllib.parse
 import urllib.request
 
-try:
-    import fcntl
-except ImportError:  # Windows
-    fcntl = None
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import bubs_kernel as K  # noqa: E402  (reliability kernel: locking, atomic state, lifecycle, journal)
 UI_DIR = os.path.join(os.path.dirname(HERE), "ui")
 
 SKILL_ROOT = os.path.dirname(HERE)
@@ -46,6 +47,7 @@ def roles_dirs():
     if BUILTIN_ONLY:
         return [os.path.join(SKILL_ROOT, "roles")]
     return [os.path.join(SKILL_ROOT, "roles"),
+            os.path.expanduser("~/.agent-squad/roles"),  # V1 location, still honoured
             os.path.expanduser("~/.bubs/roles"),
             os.path.join(squad_dir(), "roles")]
 
@@ -117,7 +119,7 @@ def public_roster():
 STATES = ("idle", "thinking", "working", "done", "error")
 STATE_DOT = {"idle": "○", "thinking": "◔", "working": "●", "done": "✓", "error": "✗"}
 DEFAULT_BUDGET = 60000
-CONFIG_PATH = os.environ.get("BUBS_CONFIG") or os.path.expanduser("~/.bubs/config.json")
+CONFIG_PATH = K.config_write_path()  # kept for anything importing it; reads fall back to V1 paths
 DEFAULT_CONFIG = {
     "install_mode": "trusted",  # ask | trusted | direct
     "trusted_owners": ["anthropics", "openai", "microsoft", "google", "vercel-labs"],
@@ -129,9 +131,14 @@ INSTALL_MODES = ("ask", "trusted", "direct")
 def load_config():
     cfg = dict(DEFAULT_CONFIG)
     with contextlib.suppress(OSError, ValueError):
-        with open(CONFIG_PATH) as f:
+        with open(K.config_read_path()) as f:
             cfg.update(json.load(f))
     return cfg
+
+
+def save_config(cfg):
+    K.atomic_write_json(K.config_write_path(), cfg, keep_backup=False)
+    return K.config_write_path()
 
 
 def cmd_config(a):
@@ -147,15 +154,14 @@ def cmd_config(a):
         if a.key == "trusted_owners":
             val = [v.strip() for v in val.split(",") if v.strip()]
         cfg[a.key] = val
-        os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
-        with open(CONFIG_PATH, "w") as f:
-            json.dump(cfg, f, indent=2)
+        save_config(cfg)
     print(json.dumps(cfg, indent=2))
 
 
 # ---------------------------------------------------------------- state io
 def squad_dir():
-    return os.environ.get("BUBS_DIR") or os.path.join(os.getcwd(), ".bubs")
+    """State directory. See bubs_kernel.state_dir for the V1 fallbacks."""
+    return K.state_dir()
 
 
 def state_path():
@@ -166,40 +172,34 @@ def fresh_state(goal="", budget=None):
     now = time.time()
     budget = budget or load_config().get("budget", DEFAULT_BUDGET)
     return {
+        "schema_version": K.SCHEMA_VERSION,
+        "session_id": K.new_session_id(),
         "goal": goal,
         "budget": budget,
         "started": now,
         "agents": {k: {"state": "idle", "task": "", "tokens": 0, "updated": now} for k in roster()},
         "tasks": [],
         "events": [],
+        "processed": [],
     }
 
 
+def store():
+    return K.Store(squad_dir(), fresh_state)
+
+
 def load():
-    try:
-        with open(state_path()) as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return fresh_state()
+    """Lock-free snapshot for readers (report, status line, widget). Never writes."""
+    return store().read()
 
 
-@contextlib.contextmanager
-def mutate():
-    os.makedirs(squad_dir(), exist_ok=True)
-    lock = open(os.path.join(squad_dir(), ".lock"), "w")
-    try:
-        if fcntl:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-        st = load()
-        yield st
-        tmp = state_path() + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(st, f, indent=1)
-        os.replace(tmp, state_path())
-    finally:
-        if fcntl:
-            fcntl.flock(lock, fcntl.LOCK_UN)
-        lock.close()
+def mutate(timeout=None):
+    """Locked read-modify-write. Atomic save; corrupt files are quarantined, never overwritten."""
+    return store().mutate(timeout=timeout)
+
+
+def journal(st, event_type, task_id=None, **data):
+    return K.journal(squad_dir(), event_type, st.get("session_id"), task_id, **data)
 
 
 def norm_agent(name):
@@ -236,7 +236,7 @@ def set_agent(st, agent, state, task=None, tokens=0):
 # ---------------------------------------------------------------- metrics
 def metrics(st):
     used = sum(a.get("tokens", 0) for a in st["agents"].values())
-    done = sum(1 for t in st["tasks"] if t["status"] == "done")
+    done = sum(1 for t in st["tasks"] if t.get("status") == "done")
     budget = st.get("budget") or DEFAULT_BUDGET
     eff = round(done / (used / 10000), 2) if used else 0.0
     pct = round(100 * used / budget, 1)
@@ -252,12 +252,18 @@ def fmt_k(n):
 # ---------------------------------------------------------------- commands
 def cmd_init(a):
     with mutate() as st:
+        archived = None
+        if st.get("tasks"):  # V1 wiped the previous session here; V2 archives it first
+            archived = os.path.join(squad_dir(), "sessions", f"{st.get('session_id') or int(st.get('started', 0))}.json")
+            K.atomic_write_json(archived, st, keep_backup=False)
+            journal(st, "session_archived", path=archived, tasks=len(st["tasks"]))
         st.clear()
         st.update(fresh_state(a.goal, a.budget))
         st["agents"]["manager"]["state"] = "thinking"
         st["agents"]["manager"]["task"] = "planning"
         log(st, f"bubs started: {a.goal}")
-    print(f"bubs ready · goal: {a.goal} · budget {fmt_k(a.budget)} · state {state_path()}")
+        journal(st, "session_started", goal=a.goal, budget=st["budget"], archived_previous=archived)
+    print(f"bubs ready · goal: {a.goal} · budget {fmt_k(st['budget'])} · state {state_path()}")
 
 
 def cmd_set(a):
@@ -268,26 +274,259 @@ def cmd_set(a):
     print(f"{agent}: {a.state}")
 
 
+EVENT_FOR = {"READY": "task_ready", "RUNNING": "task_started", "SUCCEEDED": "task_succeeded",
+             "FAILED": "task_failed", "RETRY_WAIT": "retry_scheduled", "NEEDS_APPROVAL": "approval_requested",
+             "BLOCKED": "task_blocked", "CANCELLED": "task_cancelled"}
+TASK_ICON = {"SUCCEEDED": "✅", "FAILED": "❌", "CANCELLED": "⊘", "RUNNING": "▶", "RETRY_WAIT": "↻",
+             "NEEDS_APPROVAL": "✋", "BLOCKED": "⛔"}
+DEFAULT_LEASE = 1800  # seconds a RUNNING task may go without a heartbeat before `recover` acts
+
+
+class TaskError(Exception):
+    def __init__(self, msg, code=2):
+        super().__init__(msg)
+        self.code = code
+
+
+def _find(st, tid):
+    t = next((t for t in st["tasks"] if t["id"] == tid), None)
+    if not t:
+        raise TaskError(f"no task {tid}", 1)
+    return t
+
+
+def _move(st, t, new, **data):
+    try:
+        old = K.transition(t, new)
+    except K.InvalidTransition as e:
+        journal(st, "transition_rejected", t["id"], requested=new, current=t["state"])
+        raise TaskError(str(e), 2)
+    journal(st, EVENT_FOR[new], t["id"], **{"from": old, "agent": t["agent"], **data})
+    return old
+
+
+def _start(st, t, lease=DEFAULT_LEASE, force=False):
+    """Bring a task to RUNNING, respecting dependencies. Returns True if it is now running."""
+    if t["state"] == "RUNNING":
+        return True
+    if t["state"] in K.TERMINAL:
+        raise TaskError(f"{t['id']} is already {t['state']}", 2)
+    if t["state"] == "NEEDS_APPROVAL":
+        raise TaskError(f"{t['id']} needs a human decision first: bubs.py task reconcile {t['id']} "
+                        f"--outcome done|not-done", 3)
+    if t.get("deadline") and time.time() > t["deadline"]:
+        t["failure"] = {"category": "deadline_exceeded", "message": "deadline passed before start"}
+        _move(st, t, "FAILED", category="deadline_exceeded")
+        raise TaskError(f"{t['id']} missed its deadline", 3)
+    status, ids = K.deps_status(st, t)
+    if status == "missing":
+        raise TaskError(f"{t['id']} depends on unknown task(s): {', '.join(ids)}", 2)
+    if status in ("failed", "waiting") and not force:
+        if t["state"] == "RETRY_WAIT":
+            _move(st, t, "READY")
+        if t["state"] != "BLOCKED":
+            _move(st, t, "BLOCKED", reason=status, on=ids)
+        t["failure"] = ({"category": "dependency_failed", "message": f"dependency failed: {', '.join(ids)}"}
+                        if status == "failed" else None)
+        raise TaskError(f"{t['id']} is blocked: " + (f"dependency failed ({', '.join(ids)})" if status == "failed"
+                                                      else f"waiting on {', '.join(ids)}"), 3)
+    if t["state"] in ("PENDING", "BLOCKED", "RETRY_WAIT"):
+        _move(st, t, "READY")
+    _move(st, t, "RUNNING", attempt=t.get("attempts", 0) + 1)
+    t["lease_expires_at"] = time.time() + lease
+    t["failure"] = None
+    set_agent(st, t["agent"], "working", f"{t['id']}: {t['title']}")
+    return True
+
+
 def cmd_task(a):
-    with mutate() as st:
-        if a.action == "add":
-            tid = a.id or f"T{len(st['tasks']) + 1}"
-            if not st["goal"]:
-                st["goal"] = a.title
-            agent = norm_agent(a.agent)
-            st["tasks"].append({"id": tid, "title": a.title, "agent": agent, "status": "todo",
-                                "deps": [d for d in (a.deps or "").split(",") if d],
-                                "tokens": 0, "created": time.time()})
-            log(st, f"{tid} [{agent}] {a.title}")
-            print(tid)
+    out, err = [], None
+    if a.action in ("list", "show"):  # read-only: no lock, no write
+        try:
+            _task_action(a, load(), out)
+        except TaskError as e:
+            err = e
+        if out:
+            print("\n".join(out))
+        if err:
+            print(f"bubs: {err}", file=sys.stderr)
+            sys.exit(err.code)
+        return
+    try:
+        with mutate() as st:
+            try:
+                _task_action(a, st, out)
+            except TaskError as e:
+                err = e  # keep any state changes made before the error (e.g. BLOCKED), then report
+    except K.LockTimeout as e:
+        sys.exit(f"bubs: {e}")
+    if out:
+        print("\n".join(out))
+    if err:
+        print(f"bubs: {err}", file=sys.stderr)
+        sys.exit(err.code)
+
+
+def _task_action(a, st, out):
+    if a.action == "add":
+        if a.id and not a.id.replace("-", "").replace("_", "").replace(".", "").isalnum():
+            raise TaskError("task id: letters, digits, '-', '_' or '.' only", 2)
+        key = a.key or a.id
+        existing = next((t for t in st["tasks"] if (key and t.get("idempotency_key") == key)
+                         or (a.id and t["id"] == a.id)), None)
+        if existing:
+            if existing["title"] == a.title and existing["agent"] == norm_agent(a.agent):
+                journal(st, "task_duplicate_ignored", existing["id"], key=key)
+                out.append(existing["id"])
+                return
+            raise TaskError(f"task {existing['id']} already exists with a different title or agent; "
+                            f"use a new --id", 2)
+        tid = a.id or f"T{len(st['tasks']) + 1}"
+        while not a.id and any(t["id"] == tid for t in st["tasks"]):
+            tid = f"T{int(tid[1:]) + 1}"
+        if not st["goal"]:
+            st["goal"] = a.title
+        agent = norm_agent(a.agent)
+        now = time.time()
+        t = {"id": tid, "title": a.title, "agent": agent, "status": "todo",
+             "deps": [d for d in (a.deps or "").split(",") if d], "tokens": 0, "created": now}
+        K.upgrade_task(t, st["session_id"], now)
+        t["idempotency_key"] = key or tid
+        t["parent"] = a.parent
+        t["priority"] = a.priority
+        t["max_attempts"] = a.max_attempts
+        t["side_effects"] = a.side_effects
+        if a.deadline:
+            t["deadline"] = now + a.deadline
+        st["tasks"].append(t)
+        log(st, f"{tid} [{agent}] {a.title}")
+        journal(st, "task_created", tid, agent=agent, title=a.title, deps=t["deps"],
+                side_effects=a.side_effects, max_attempts=a.max_attempts)
+        out.append(tid)
+        return
+
+    if a.action == "list":
+        for t in st["tasks"]:
+            out.append(f"{t['id']:8} {t['state']:15} {t['agent']:16} {t.get('attempts', 0)}/{t.get('max_attempts', 3)}  {t['title']}")
+        return
+    t = _find(st, a.title)
+    if a.action == "show":
+        out.append(json.dumps({"task": t, "events": K.read_journal(squad_dir(), task_id=t["id"])}, indent=1))
+        return
+    if a.action == "start":
+        _start(st, t, a.lease, a.force)
+        out.append(f"{t['id']} running (attempt {t['attempts']}/{t['max_attempts']})")
+        return
+    if a.action == "heartbeat":
+        if t["state"] != "RUNNING":
+            raise TaskError(f"{t['id']} is {t['state']}, not RUNNING", 2)
+        t["lease_expires_at"] = time.time() + a.lease
+        out.append(f"{t['id']} lease extended {a.lease}s")
+        return
+    if a.action == "cancel":
+        _move(st, t, "CANCELLED", reason=a.reason)
+        t["failure"] = {"category": "cancelled", "message": a.reason or "cancelled"}
+        set_agent(st, t["agent"], "idle", f"{t['id']}: cancelled")
+        out.append(f"{t['id']} cancelled")
+        return
+    if a.action == "reconcile":
+        if t["state"] != "NEEDS_APPROVAL":
+            raise TaskError(f"{t['id']} is {t['state']}; only NEEDS_APPROVAL tasks are reconciled", 2)
+        if not a.outcome:
+            raise TaskError("say what really happened: --outcome done|not-done|failed", 2)
+        if a.outcome == "done":
+            _move(st, t, "SUCCEEDED", reconciled=True)
+            t["verification"] = {"status": "reconciled", "by": "human", "evidence": a.reason}
+        elif a.outcome == "failed":
+            _move(st, t, "FAILED", reconciled=True)
+        else:
+            _move(st, t, "READY", reconciled=True)
+            t["failure"] = None
+        out.append(f"{t['id']} {t['state'].lower()}")
+        return
+
+    tokens = int(a.tokens or 0)
+    if a.action == "done":
+        if t["state"] == "SUCCEEDED":  # repeated completion: idempotent
+            journal(st, "task_duplicate_ignored", t["id"], action="done")
+            out.append(f"{t['id']} done")
             return
-        task = next((t for t in st["tasks"] if t["id"] == a.title), None)
-        if not task:
-            sys.exit(f"no task {a.title}")
-        task["status"] = "done" if a.action == "done" else "error"
-        task["tokens"] += int(a.tokens or 0)
-        set_agent(st, task["agent"], task["status"], f"{task['id']}: {task['title']}", a.tokens)
-        print(f"{task['id']} {task['status']}")
+        if t["state"] == "NEEDS_APPROVAL":
+            raise TaskError(f"{t['id']} needs a human decision: bubs.py task reconcile {t['id']} --outcome …", 3)
+        if t["state"] != "RUNNING":
+            _start(st, t, force=a.force)  # V1 allowed todo → done directly
+        _move(st, t, "SUCCEEDED", tokens=tokens, measured=a.measured)
+        t["verification"] = {"status": "unverified", "by": None, "evidence": None}  # self-reported
+    else:  # fail
+        if t["state"] in K.TERMINAL:
+            if t["state"] == "FAILED":
+                journal(st, "task_duplicate_ignored", t["id"], action="fail")
+                out.append(f"{t['id']} error")
+                return
+            raise TaskError(f"{t['id']} is already {t['state']}", 2)
+        category = a.category or "agent_error"
+        t["failure"] = {"category": category, "message": a.reason}
+        if a.retry and t["state"] == "RUNNING" and t["attempts"] < t["max_attempts"]:
+            _move(st, t, "RETRY_WAIT", category=category, attempt=t["attempts"])
+        else:
+            if a.retry and t["state"] == "RUNNING":
+                t["failure"] = {"category": "retry_exhausted", "message": a.reason, "last": category}
+            _move(st, t, "FAILED", category=t["failure"]["category"])
+    t["tokens"] += tokens
+    t["cost"]["tokens_measured" if a.measured else "tokens_estimated"] += tokens
+    agent_state = "done" if t["state"] == "SUCCEEDED" else "error"
+    set_agent(st, t["agent"], agent_state, f"{t['id']}: {t['title']}", tokens)
+    if t["state"] == "RETRY_WAIT":
+        out.append(f"{t['id']} retry_wait (attempt {t['attempts']}/{t['max_attempts']})")
+    else:
+        out.append(f"{t['id']} {t['status']}")
+
+
+def cmd_recover(a):
+    """Find interrupted, expired or overdue work and move it somewhere safe."""
+    actions, needs_human = [], []
+    with mutate() as st:
+        now = time.time()
+        for t in st["tasks"]:
+            if t["state"] in K.TERMINAL or t["state"] == "NEEDS_APPROVAL":
+                if t["state"] == "NEEDS_APPROVAL":
+                    needs_human.append(t)
+                continue
+            if t.get("deadline") and now > t["deadline"]:
+                t["failure"] = {"category": "deadline_exceeded", "message": "deadline passed"}
+                _move(st, t, "FAILED", category="deadline_exceeded")
+                actions.append(f"{t['id']} FAILED (deadline passed)")
+            elif t["state"] == "RUNNING" and t.get("lease_expires_at") and now > t["lease_expires_at"]:
+                if t.get("side_effects"):
+                    # A timeout is not proof that nothing happened: a human must check before any retry.
+                    t["failure"] = {"category": "interrupted_unknown_outcome",
+                                    "message": "interrupted; it may already have taken effect"}
+                    _move(st, t, "NEEDS_APPROVAL", reason="interrupted_unknown_outcome")
+                    needs_human.append(t)
+                    actions.append(f"{t['id']} NEEDS_APPROVAL (may have side effects; check before retrying)")
+                elif t["attempts"] < t["max_attempts"]:
+                    t["failure"] = {"category": "timeout", "message": "lease expired without completion"}
+                    _move(st, t, "RETRY_WAIT", category="timeout")
+                    actions.append(f"{t['id']} RETRY_WAIT (lease expired; attempt {t['attempts']}/{t['max_attempts']})")
+                else:
+                    t["failure"] = {"category": "retry_exhausted", "message": "lease expired on last attempt"}
+                    _move(st, t, "FAILED", category="retry_exhausted")
+                    actions.append(f"{t['id']} FAILED (lease expired, no attempts left)")
+                set_agent(st, t["agent"], "error", f"{t['id']}: interrupted")
+        journal(st, "recovery_performed", actions=actions, needs_human=[t["id"] for t in needs_human])
+    for line in actions or ["nothing to recover"]:
+        print(line)
+    for t in needs_human:
+        print(f"⚠ {t['id']} needs you: {(t.get('failure') or {}).get('message', 'awaiting a decision')} "
+              f"→ bubs.py task reconcile {t['id']} --outcome done|not-done|failed")
+
+
+def cmd_events(a):
+    for ev in K.read_journal(squad_dir(), limit=a.limit, task_id=a.task):
+        when = time.strftime("%H:%M:%S", time.localtime(ev["ts"]))
+        data = ev.get("data") or {}
+        extra = " ".join(f"{k}={v}" for k, v in data.items() if v not in (None, [], {}, ""))
+        print(f"{when} {ev['type']:22} {ev.get('task_id') or '':8} {extra}"[:200])
 
 
 def cmd_report(a):
@@ -299,8 +538,7 @@ def cmd_report(a):
         return
     ros = roster()
     chips = " ".join(f"{ros.get(t['agent'], {}).get('emoji', '🤖')}{t['id']} "
-                     f"{'✅' if t['status'] == 'done' else '❌' if t['status'] == 'error' else '⏳'}"
-                     for t in st["tasks"])
+                     f"{TASK_ICON.get(t.get('state'), '⏳')}" for t in st["tasks"])
     if m["tokens_used"]:
         tail = (f"  |  tokens {fmt_k(m['tokens_used'])} / {fmt_k(m['budget'])}"
                 f"  |  efficiency {m['efficiency']} tasks/10k  |  mode {m['mode']}")
@@ -326,42 +564,78 @@ def cmd_statusline(a):
           f"⚡{m['efficiency']}  ✓{m['tasks_done']}/{m['tasks_total']}")
 
 
-def _usage_tokens(resp):
-    """Best-effort token count from a Task/Agent tool response."""
+def _usage(resp):
+    """(tokens, measured) from a Task/Agent tool response. measured=False means a len/4 estimate."""
     if isinstance(resp, dict):
         for k in ("totalTokens", "total_tokens", "tokens"):
             if isinstance(resp.get(k), (int, float)):
-                return int(resp[k])
+                return int(resp[k]), True
         u = resp.get("usage")
         if isinstance(u, dict):
-            return int(sum(v for k, v in u.items() if "tokens" in k and isinstance(v, (int, float))))
+            return int(sum(v for k, v in u.items() if "tokens" in k and isinstance(v, (int, float)))), True
         text = json.dumps(resp)
     else:
         text = str(resp or "")
-    return len(text) // 4  # rough fallback: ~4 chars per token of returned text
+    return len(text) // 4, False
+
+
+def _usage_tokens(resp):  # V1 name, kept for compatibility
+    return _usage(resp)[0]
+
+
+HOOK_LOCK_TIMEOUT = 2.0  # a hook must never stall the host agent
 
 
 def cmd_hook(a):
+    """Claude Code hook entry point. Always exits 0: a broken ledger must never break the user's session."""
     try:
-        ev = json.load(sys.stdin)
-    except ValueError:
-        return
+        raw = sys.stdin.read()
+        ev = json.loads(raw) if raw.strip() else {}
+        if isinstance(ev, dict):
+            _hook(ev)
+    except Exception as e:  # noqa: BLE001 — record it, never raise into the host
+        with contextlib.suppress(Exception):
+            os.makedirs(squad_dir(), exist_ok=True)
+            with open(os.path.join(squad_dir(), "hook-errors.log"), "a") as f:
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {e.__class__.__name__}: {K.redact(str(e))}\n")
+
+
+def _hook(ev):
     name = ev.get("hook_event_name", "")
     tool = ev.get("tool_name", "")
-    with mutate() as st:
+    relevant = name in ("UserPromptSubmit", "Stop") or (tool in ("Task", "Agent") and
+                                                          name in ("PreToolUse", "PostToolUse"))
+    if not relevant:
+        return
+    with mutate(timeout=HOOK_LOCK_TIMEOUT) as st:
+        use_id = ev.get("tool_use_id")
+        if use_id:  # the same hook delivery processed twice must not count twice
+            key = f"{name}:{use_id}"
+            processed = st.setdefault("processed", [])
+            if key in processed:
+                return
+            processed.append(key)
+            del processed[:-500]
         if name == "UserPromptSubmit":
             set_agent(st, "manager", "thinking", "planning")
-        elif tool in ("Task", "Agent") and name in ("PreToolUse", "PostToolUse"):
+        elif name == "Stop":
+            set_agent(st, "manager", "done", "delivered")
+        else:
             ti = ev.get("tool_input") or {}
-            agent = ti.get("subagent_type") or "builder"
+            agent = norm_agent(ti.get("subagent_type") or "builder")
             desc = ti.get("description") or (ti.get("prompt") or "")[:60]
             if name == "PreToolUse":
                 set_agent(st, agent, "working", desc)
                 set_agent(st, "manager", "working", "delegating")
+                journal(st, "agent_started", agent=agent, description=desc, tool_use_id=use_id)
             else:
-                set_agent(st, agent, "done", desc, _usage_tokens(ev.get("tool_response")))
-        elif name == "Stop":
-            set_agent(st, "manager", "done", "delivered")
+                tokens, measured = _usage(ev.get("tool_response"))
+                set_agent(st, agent, "done", desc, tokens)
+                ag = st["agents"][agent]
+                ag["tokens_measured" if measured else "tokens_estimated"] = \
+                    ag.get("tokens_measured" if measured else "tokens_estimated", 0) + tokens
+                journal(st, "agent_completed", agent=agent, description=desc, tool_use_id=use_id,
+                        tokens=tokens, tokens_source="provider" if measured else "estimate")
 
 
 def cmd_serve(a):
@@ -534,7 +808,7 @@ def cmd_roles(a):
     if not a.id:
         sys.exit("give a role id")
     if a.action == "remove":
-        for d in roles_dirs()[1:]:
+        for d in roles_dirs()[1:]:  # user and project roles only
             p = os.path.join(d, f"{a.id}.md")
             if os.path.exists(p):
                 os.remove(p)
@@ -554,7 +828,7 @@ def cmd_roles(a):
             body = f.read()
     if not body:
         sys.exit("give the role's instructions with --prompt \"...\" or --prompt-file FILE")
-    d = roles_dirs()[2] if a.scope == "project" else roles_dirs()[1]
+    d = roles_dirs()[-1] if a.scope == "project" else roles_dirs()[-2]
     os.makedirs(d, exist_ok=True)
     path = os.path.join(d, f"{rid}.md")
     with open(path, "w") as f:
@@ -621,9 +895,7 @@ def cmd_team(a):
     if a.globally:
         cfg = load_config()
         cfg["team"] = name
-        os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
-        with open(CONFIG_PATH, "w") as f:
-            json.dump(cfg, f, indent=2)
+        save_config(cfg)
     else:
         os.makedirs(squad_dir(), exist_ok=True)
         with open(os.path.join(squad_dir(), "team"), "w") as f:
@@ -639,10 +911,7 @@ def cmd_setup(a):
         if a.install_mode not in INSTALL_MODES:
             sys.exit(f"install_mode must be one of {INSTALL_MODES}")
         cfg["install_mode"] = a.install_mode
-        os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
-        with open(CONFIG_PATH, "w") as f:
-            json.dump(cfg, f, indent=2)
-        print(f"install mode → {a.install_mode}  ({CONFIG_PATH})")
+        print(f"install mode → {a.install_mode}  ({save_config(cfg)})")
     if a.statusline:
         path = os.path.expanduser(a.settings)
         settings = {}
@@ -678,10 +947,29 @@ def main():
     s = sub.add_parser("set"); s.add_argument("agent"); s.add_argument("state"); s.add_argument("task", nargs="?")
     s.add_argument("--tokens", type=int, default=0); s.set_defaults(fn=cmd_set)
 
-    s = sub.add_parser("task"); s.add_argument("action", choices=["add", "done", "fail"])
-    s.add_argument("title", help="task title (add) or task id (done/fail)")
+    s = sub.add_parser("task", help="task ledger and lifecycle")
+    s.add_argument("action", choices=["add", "start", "done", "fail", "cancel", "heartbeat", "reconcile",
+                                      "show", "list"])
+    s.add_argument("title", nargs="?", default="", help="task title (add) or task id (everything else)")
     s.add_argument("--agent", default="manager"); s.add_argument("--id"); s.add_argument("--deps")
-    s.add_argument("--tokens", type=int, default=0); s.set_defaults(fn=cmd_task)
+    s.add_argument("--tokens", type=int, default=0)
+    s.add_argument("--measured", action="store_true", help="--tokens came from the provider, not an estimate")
+    s.add_argument("--key", help="idempotency key: re-adding with the same key is a no-op")
+    s.add_argument("--parent"); s.add_argument("--priority", type=int, default=0)
+    s.add_argument("--max-attempts", type=int, default=3)
+    s.add_argument("--deadline", type=int, help="seconds from now")
+    s.add_argument("--side-effects", action="store_true",
+                   help="task changes things outside the ledger (files, APIs); interrupted runs need a human check")
+    s.add_argument("--lease", type=int, default=DEFAULT_LEASE, help="seconds before an unfinished run counts as interrupted")
+    s.add_argument("--retry", action="store_true", help="fail: schedule a retry if attempts remain")
+    s.add_argument("--category", choices=K.FAILURE_CATEGORIES); s.add_argument("--reason")
+    s.add_argument("--outcome", choices=["done", "not-done", "failed"])
+    s.add_argument("--force", action="store_true", help="start/done even if dependencies aren't finished")
+    s.set_defaults(fn=cmd_task)
+
+    s = sub.add_parser("recover", help="handle interrupted, expired or overdue tasks"); s.set_defaults(fn=cmd_recover)
+    s = sub.add_parser("events", help="show the execution journal")
+    s.add_argument("--limit", type=int, default=30); s.add_argument("--task"); s.set_defaults(fn=cmd_events)
 
     s = sub.add_parser("report"); s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_report)
     sub.add_parser("statusline").set_defaults(fn=cmd_statusline)

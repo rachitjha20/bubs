@@ -62,9 +62,14 @@ WHY: researcher = versions change; builder = separable work
 ```
 Register the tasks (the first `task add` also starts the session):
 ```bash
-SQ task add "<task>" --agent researcher --id T1
-SQ task done T1        # or: SQ task fail T1
+SQ task add "<task>" --agent researcher --id T1            # add --side-effects if it changes files/APIs
+SQ task add "<task>" --agent builder --id T2 --deps T1
+SQ task start T1       # refuses (exit 3) while a dependency isn't done: run something else meanwhile
+SQ task done T1        # or: SQ task fail T1 --retry --reason "<what went wrong>"  (attempts are capped)
 ```
+At the start of a session, run `SQ recover` once. It finds tasks a crash or timeout left behind. A
+task it marks NEEDS_APPROVAL may already have happened, so tell the user and let them decide
+(`SQ task reconcile T1 --outcome done|not-done|failed`). Don't simply re-run it.
 Don't pass `--tokens` with made-up numbers. In Claude Code the bundled hooks record real usage;
 elsewhere the report just shows tasks and leaves token figures out.
 

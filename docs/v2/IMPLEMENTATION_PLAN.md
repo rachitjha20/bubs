@@ -1,0 +1,25 @@
+# Implementation plan and status
+
+Each milestone ships on its own with tests. "Done" means its tests pass; nothing here is marked done
+on intent alone.
+
+| # | Milestone | Status | Evidence |
+|---|---|---|---|
+| 0 | Audit and baseline | **Done** | [V1_AUDIT.md](V1_AUDIT.md); baseline: 21/21 characterization pass, 7/7 bug probes fail ([baseline-tests-v1.txt](baseline-tests-v1.txt)) |
+| 1 | State versioning and safe persistence | **Done** | atomic store, `.bak`, quarantine, `schema_version` 2, additive migration, V1 path aliases |
+| 2 | Task lifecycle and event journal | **Done** | 9-state machine, validated transitions, `events.jsonl` with redaction |
+| 3 | Locking, idempotency, checkpoint and recovery | **Done** | portable timed lock, dedup, leases, `recover`, reconcile flow |
+| 4 | Dependencies and structured handoffs | Partly | dependencies are enforced (M2). Still to do: capability fields on role cards, a handoff schema for briefs and returns, duplicate-assignment detection |
+| 5 | Independent verification and bounded correction | Not started | add `task verify T1 --by critic --pass/--fail --evidence`. The verifier must differ from the task's agent; FAIL creates a correction task with a capped retry count |
+| 6 | Memory | Not started | local JSONL per scope (session, project, global) with provenance, confidence, expiry, correction; a pluggable search interface |
+| 7 | Platform capability registry and adapters | Not started | `bubs.py platform detect`; generate Codex and Gemini agent files from role cards; one smoke test per platform |
+| 8 | Governance | Not started | risk levels per action, approval ids with expiry, audit records, command and path checks |
+| 9 | Cost and observability | Partly | hooks split measured vs estimated tokens (M2). Still to do: provider/model fields, per-session and per-agent reports, retry cost, quality-weighted efficiency |
+| 10 | Evaluation lab | Partly | 69 deterministic tests. Still to do: benchmark groups, golden datasets, a V1-vs-V2 comparison report |
+| 11 | Distribution, migration and docs | Partly | reproducible zips (`tools/make_zips.py`), migration plan, changelog. Still to do: upgrade/rollback test, platform smoke tests |
+
+## Next: Milestone 5 (verification) before 4
+
+The brief's core principle is "verification over self-reported success". Today `done` records
+`verification: unverified`. Milestone 5 is the smallest change that makes "verified" mean something.
+It doesn't depend on the Milestone 4 capability registry, so it goes first.

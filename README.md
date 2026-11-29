@@ -184,8 +184,13 @@ In the **Claude Code terminal**, the bots also appear in the status line:
 
 ## CLI reference (`skills/bubs/scripts/bubs.py`, Python standard library only)
 ```
-task add "title" --agent X [--id T1]     register a planned task (starts a session)
-task done|fail T1                        close it
+task add "title" --agent X [--id T1] [--deps T0] [--key K] [--side-effects] [--max-attempts N] [--deadline S]
+task start|done|cancel|heartbeat T1      lifecycle (start respects dependencies)
+task fail T1 [--retry] [--category C]    bounded retries with failure categories
+task reconcile T1 --outcome done|not-done|failed   a human resolves an interrupted task
+task list | task show T1                 ledger views (show includes the task's journal)
+recover                                  handle crashed, expired or overdue tasks
+events [--task T1]                       append-only execution journal (.bubs/events.jsonl)
 report [--json]                          one-line Bubs report / full JSON
 roles list [--all] | add | remove | sync manage roles; sync writes Claude Code agent files
 team list | show | use <name> | save     team presets (--global for everywhere)
@@ -195,6 +200,25 @@ skills search "kw" | install repo path   find / install GitHub skills (mode-gate
 serve [--port 8765]                      corner widget
 statusline | hook                        used by Claude Code
 ```
+
+## Reliability
+
+State is written atomically with a backup, so a crash can't corrupt it. Corrupt files are
+quarantined, not overwritten. Every task has a validated lifecycle with capped retries, dependencies,
+leases and deadlines, and every change lands in an append-only journal with secrets redacted.
+Interrupted work that may have side effects goes to a human instead of being re-run. Details:
+[docs/v2/RELIABILITY.md](docs/v2/RELIABILITY.md). V1 names (`squad.py`, `SQUAD_DIR`, `.squad/`) still
+work.
+
+## Development
+
+```bash
+python3 -m unittest discover -s tests   # 69 deterministic tests, offline, about 20 s
+```
+```bash
+tools/build.sh                          # regenerate agents and reproducible zips, validate the plugin
+```
+See [AGENTS.md](AGENTS.md) and [docs/v2/](docs/v2/).
 
 ## Skill installs: you choose how much control
 Setup asks once (change it any time with `bubs.py config set install_mode <mode>`):
