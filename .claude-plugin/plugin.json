@@ -1,0 +1,86 @@
+{
+  "name": "bubs",
+  "version": "1.0.0",
+  "displayName": "Bubs: Agent Squad",
+  "description": "A token-efficient agent squad, or a whole mini company (idea analyst, architect, developer, DB engineer, marketing, sales, calling), with cute corner bots.",
+  "author": {
+    "name": "rachitjha20"
+  },
+  "homepage": "https://github.com/rachitjha20/bubs",
+  "repository": "https://github.com/rachitjha20/bubs",
+  "keywords": [
+    "agents",
+    "multi-agent",
+    "subagents",
+    "token-efficiency",
+    "company",
+    "startup",
+    "skills"
+  ],
+  "agents": [
+    "./claude-agents/squad-architect.md",
+    "./claude-agents/squad-builder.md",
+    "./claude-agents/squad-caller.md",
+    "./claude-agents/squad-critic.md",
+    "./claude-agents/squad-db-engineer.md",
+    "./claude-agents/squad-developer.md",
+    "./claude-agents/squad-idea-analyst.md",
+    "./claude-agents/squad-marketer.md",
+    "./claude-agents/squad-monitor.md",
+    "./claude-agents/squad-researcher.md",
+    "./claude-agents/squad-sales.md",
+    "./claude-agents/squad-skill-scout.md",
+    "./claude-agents/squad-token-economist.md"
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Task|Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/agent-squad/scripts/squad.py\" hook"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Task|Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/agent-squad/scripts/squad.py\" hook"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/agent-squad/scripts/squad.py\" hook"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/agent-squad/scripts/squad.py\" hook"
+          }
+        ]
+      }
+    ]
+  },
+  "icon": "./.claude-plugin/icon.png",
+  "network": {
+    "hosts": [
+      "github.com",
+      "api.github.com"
+    ]
+  }
+}

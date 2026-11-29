@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Bubs (agent squad) manual installer for Claude Code. Prefer the plugin:  /plugin install bubs --marketplace rachitjha20/bubs
+#   ./install.sh            → user-wide  (~/.claude)
+#   ./install.sh --project  → this project only (./.claude)
+#   add --no-hooks / --no-statusline to skip those parts
+#   --install-mode=ask|trusted|direct   how skill installs from GitHub are handled (asked if omitted)
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+TARGET="$HOME/.claude"; HOOKS=1; STATUS=1; MODE=""
+for a in "$@"; do
+  case "$a" in
+    --project) TARGET="$PWD/.claude" ;;
+    --no-hooks) HOOKS=0 ;;
+    --no-statusline) STATUS=0 ;;
+    --install-mode=*) MODE="${a#*=}" ;;
+    *) echo "unknown option $a"; exit 1 ;;
+  esac
+done
+
+mkdir -p "$TARGET/skills" "$TARGET/agents"
+OLD_CFG=""
+[ -f "$HOME/.agent-squad/config.json" ] && OLD_CFG="$(cat "$HOME/.agent-squad/config.json")"
+
+if [ -z "$MODE" ] && [ -z "$OLD_CFG" ] && [ -t 0 ]; then
+  echo "When the squad finds a skill on GitHub you asked it to install, what should it do?"
+  echo "  1) ask      always show me the pick and the safety review, and wait for my OK  (full control)"
+  echo "  2) trusted  install straight away from well-known sources if the review passes; ask otherwise  [default]"
+  echo "  3) direct   install straight away whenever the safety review passes"
+  read -r -p "Choose 1/2/3 [2]: " ans
+  case "$ans" in 1) MODE=ask ;; 3) MODE=direct ;; *) MODE=trusted ;; esac
+fi
+case "${MODE:-}" in ""|ask|trusted|direct) ;; *) echo "--install-mode must be ask, trusted or direct"; exit 1 ;; esac
+rm -rf "$TARGET/skills/agent-squad"
+cp -R "$HERE/skills/agent-squad" "$TARGET/skills/agent-squad"
+rm -rf "$TARGET/skills/bubs-setup" && cp -R "$HERE/skills/bubs-setup" "$TARGET/skills/bubs-setup"
+SKILL_DIR="$TARGET/skills/agent-squad"
+# generate one Claude Code agent per role card (built-in + your custom roles), with real paths baked in
+python3 "$SKILL_DIR/scripts/squad.py" roles sync --out "$TARGET/agents" >/dev/null
+chmod +x "$SKILL_DIR/scripts/squad.py"
+if [ -n "$MODE" ] || [ -z "$OLD_CFG" ]; then
+  python3 "$SKILL_DIR/scripts/squad.py" config set install_mode "${MODE:-trusted}" >/dev/null
+fi
+echo "✓ install mode → $(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.agent-squad/config.json')))['install_mode'])")  (change later: squad.py config set install_mode ask|trusted|direct)"
+echo "✓ skill  → $SKILL_DIR"
+echo "✓ agents → $TARGET/agents/squad-*.md ($(ls "$TARGET"/agents/squad-*.md | wc -l) roles; add your own: squad.py roles add <id> ...)"
+
+if [ $HOOKS = 1 ] || [ $STATUS = 1 ]; then
+  SETTINGS="$TARGET/settings.json"
+  python3 - "$SETTINGS" "$SKILL_DIR/scripts/squad.py" "$HOOKS" "$STATUS" <<'PY'
+import json, os, sys
+path, script, hooks, status = sys.argv[1], sys.argv[2], sys.argv[3] == "1", sys.argv[4] == "1"
+cfg = {}
+if os.path.exists(path):
+    with open(path) as f:
+        cfg = json.load(f)
+    with open(path + ".squad-backup", "w") as f:
+        json.dump(cfg, f, indent=2)
+cmd = f'python3 "{script}"'
+if status and "statusLine" not in cfg:
+    cfg["statusLine"] = {"type": "command", "command": f"{cmd} statusline"}
+if hooks:
+    h = cfg.setdefault("hooks", {})
+    def add(event, matcher=None):
+        entry = {"hooks": [{"type": "command", "command": f"{cmd} hook"}]}
+        if matcher:
+            entry["matcher"] = matcher
+        lst = h.setdefault(event, [])
+        if not any("squad.py" in json.dumps(e) for e in lst):
+            lst.append(entry)
+    add("PreToolUse", "Task|Agent"); add("PostToolUse", "Task|Agent")
+    add("UserPromptSubmit"); add("Stop")
+os.makedirs(os.path.dirname(path), exist_ok=True)
+with open(path, "w") as f:
+    json.dump(cfg, f, indent=2)
+print(f"✓ settings → {path} (backup: settings.json.squad-backup)")
+PY
+fi
+
+echo
+echo "Done. In Claude Code say:  use agent-squad to <your task>"
+echo "Corner widget:  python3 \"$SKILL_DIR/scripts/squad.py\" serve   → http://localhost:8765"

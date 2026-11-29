@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: small-question-stays-solo
+expected_outcome: |
+  A short, correct answer, given directly with no subagents spawned and no long planning.

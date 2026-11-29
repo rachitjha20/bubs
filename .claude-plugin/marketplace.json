@@ -1,0 +1,21 @@
+{
+  "name": "bubs",
+  "owner": {
+    "name": "rachitjha20"
+  },
+  "description": "Bubs agent squad plugins",
+  "plugins": [
+    {
+      "name": "bubs",
+      "source": "./",
+      "description": "A token-efficient agent squad, or a whole mini company (idea analyst, architect, developer, DB engineer, marketing, sales, calling), with cute corner bots.",
+      "version": "1.0.0",
+      "category": "productivity",
+      "tags": [
+        "agents",
+        "multi-agent",
+        "company"
+      ]
+    }
+  ]
+}
