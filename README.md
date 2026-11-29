@@ -16,7 +16,7 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![Tests: 220](https://img.shields.io/badge/tests-220_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
-[Install](#-install) · [What happens](#-what-actually-happens) · [The team](#-the-team-23-roles) ·
+[Demo](#-watch-the-demo) · [Install](#-install) · [What happens](#-what-actually-happens) · [The team](#-the-team-23-roles) ·
 [Company mode](#-company-mode) · [Under the hood](#-under-the-hood-an-agent-os) · [Docs](docs/v2/)
 
 <br>
@@ -27,6 +27,18 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 </picture>
 
 <sub>The squad lives in the corner of your screen. Bots hop while they work, doze when idle, and smile when they're done.</sub>
+
+</div>
+
+---
+
+## 🎥 Watch the demo
+
+<div align="center">
+
+<a href="bubs-demo.mp4"><img src="demo-poster.png" width="720" alt="Bubs demo video: how to install it, what happens when you ask, the 23 roles, quick-start skills, company mode and the widget"></a>
+
+<sub>Two minutes, captioned, no sound: install, a request from triage to verified, the team, quick-start skills, company mode and the widget. <a href="bubs-demo.mp4">Play the video</a>.</sub>
 
 </div>
 
