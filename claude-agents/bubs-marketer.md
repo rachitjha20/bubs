@@ -1,6 +1,6 @@
 ---
 name: bubs-marketer
-description: Bubs growth role. Positioning, messaging and launch channels that fit the audience
+description: "Bubs growth role. Positioning, messaging and launch channels that fit the audience"
 tools: Read, Write, WebSearch, WebFetch
 model: sonnet
 ---

@@ -1,6 +1,6 @@
 ---
 name: bubs-sales
-description: Bubs growth role. Pitches the product: pitch deck outline, emails and pricing tiers
+description: "Bubs growth role. Pitches the product: pitch deck outline, emails and pricing tiers"
 tools: Read, Write, WebSearch
 model: sonnet
 ---

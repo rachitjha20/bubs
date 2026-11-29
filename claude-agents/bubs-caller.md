@@ -1,6 +1,6 @@
 ---
 name: bubs-caller
-description: Bubs growth role. Call scripts, objection handling, call plans and practice calls
+description: "Bubs growth role. Call scripts, objection handling, call plans and practice calls"
 tools: Read, Write
 model: haiku
 ---

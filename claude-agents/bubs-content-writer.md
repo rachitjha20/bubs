@@ -1,6 +1,6 @@
 ---
 name: bubs-content-writer
-description: Bubs growth role. Landing page, blog posts, social posts and SEO copy
+description: "Bubs growth role. Landing page, blog posts, social posts and SEO copy"
 tools: Read, Write, WebSearch, WebFetch
 model: sonnet
 ---

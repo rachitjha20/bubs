@@ -1,6 +1,6 @@
 ---
 name: bubs-setup
-description: One-time setup for Bubs (the bubs skill). Lets the user choose how GitHub skill installs work (ask, trusted or direct), turns on the status-line bots in Claude Code, adds custom roles, and starts the cute corner widget. Use when the user says "set up bubs", "configure agent squad", "turn on the bots", "change install mode", or asks how to see the squad widget.
+description: "One-time setup for Bubs (the bubs skill). Lets the user choose how GitHub skill installs work (ask, trusted or direct), turns on the status-line bots in Claude Code, adds custom roles, and starts the cute corner widget. Use when the user says \"set up bubs\", \"configure agent squad\", \"turn on the bots\", \"change install mode\", or asks how to see the squad widget."
 ---
 
 # Bubs setup

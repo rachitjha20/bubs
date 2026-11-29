@@ -1,6 +1,6 @@
 ---
 name: bubs-legal
-description: Bubs operations role. Flags legal and compliance risks and drafts plain-language policies
+description: "Bubs operations role. Flags legal and compliance risks and drafts plain-language policies"
 tools: Read, Write, WebSearch, WebFetch
 model: opus
 ---

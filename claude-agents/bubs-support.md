@@ -1,6 +1,6 @@
 ---
 name: bubs-support
-description: Bubs operations role. FAQ, help docs, reply templates and escalation rules
+description: "Bubs operations role. FAQ, help docs, reply templates and escalation rules"
 tools: Read, Write
 model: haiku
 ---

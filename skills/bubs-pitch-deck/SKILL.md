@@ -1,6 +1,6 @@
 ---
 name: bubs-pitch-deck
-description: Create an investor or customer pitch deck: story, slide-by-slide content, market numbers with sources, business model, and speaker notes. Use when someone asks for a pitch deck, investor deck, sales deck, fundraising slides, or "help me pitch my startup".
+description: "Create an investor or customer pitch deck: story, slide-by-slide content, market numbers with sources, business model, and speaker notes. Use when someone asks for a pitch deck, investor deck, sales deck, fundraising slides, or \"help me pitch my startup\"."
 ---
 
 # Pitch deck

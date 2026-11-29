@@ -1,6 +1,6 @@
 ---
 name: bubs-launch-plan
-description: Plan a product launch and go-to-market: positioning, channels, content, pricing, sales outreach, call scripts, support, legal and finance basics. Use when someone says "plan my launch", "go-to-market", "how do I get customers", "marketing plan", "pricing", or "how do I sell this", for a product that exists or is being built.
+description: "Plan a product launch and go-to-market: positioning, channels, content, pricing, sales outreach, call scripts, support, legal and finance basics. Use when someone says \"plan my launch\", \"go-to-market\", \"how do I get customers\", \"marketing plan\", \"pricing\", or \"how do I sell this\", for a product that exists or is being built."
 ---
 
 # Launch plan

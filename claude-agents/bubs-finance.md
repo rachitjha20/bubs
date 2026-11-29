@@ -1,6 +1,6 @@
 ---
 name: bubs-finance
-description: Bubs operations role. Pricing math, unit economics, runway and a simple financial model
+description: "Bubs operations role. Pricing math, unit economics, runway and a simple financial model"
 tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch
 model: sonnet
 ---

@@ -1,6 +1,6 @@
 ---
 name: bubs-designer
-description: Bubs product role. UX flows, screen layouts and copy that fit the audience
+description: "Bubs product role. UX flows, screen layouts and copy that fit the audience"
 tools: Read, Write, WebSearch, WebFetch
 model: sonnet
 ---

@@ -1,6 +1,6 @@
 ---
 name: bubs-builder
-description: Bubs core role. Builds one scoped chunk of code or files
+description: "Bubs core role. Builds one scoped chunk of code or files"
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: sonnet
 ---

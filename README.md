@@ -13,7 +13,7 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
-[![Tests: 213](https://img.shields.io/badge/tests-213_deterministic-ff5c8a)](tests/)
+[![Tests: 220](https://img.shields.io/badge/tests-220_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
 [Install](#-install) · [What happens](#-what-actually-happens) · [The team](#-the-team-23-roles) ·
@@ -54,6 +54,11 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 | **Cursor, Copilot, Codex, Windsurf, Cline, OpenCode, Amp…** | `npx skills add rachitjha20/bubs` (open [Agent Skills](https://agentskills.io) format; `-a cursor`, `-g` for global) | the skills |
 | **Plain files** | `./install.sh` (`--project`, `--install-mode=ask\|trusted\|direct`) | skills, agents and hooks in `~/.claude` |
 | **Anything else** | load `skills/bubs/SKILL.md` as the manager prompt and `skills/bubs/roles/*.md` as subagent prompts | the protocol |
+
+**Two editions.** The Claude plugin directory accepts only Markdown, JSON and images from
+unverified publishers, so [`directory-edition/`](directory-edition/) packages the Captain protocol,
+23 roles, team presets and 7 skills without the Python ledger, hooks or widget. It's generated from
+the same sources by `tools/build.sh`. The full edition above is everything.
 
 Only Claude Code has been installed and exercised end to end from this repo. The other targets
 follow each platform's published format; see the
@@ -283,10 +288,11 @@ skills/bubs/                 the Captain: SKILL.md, roles/, teams.json, referenc
   scripts/bubs_brief.py      startup briefings                    scripts/bubs_events.py  events + wakers
 skills/bubs-*/               quick-start skills and setup
 claude-agents/               generated Claude Code subagents (tools/build.sh)
+directory-edition/           generated Markdown-only plugin for the Claude plugin directory
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT / Gem instructions
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       213 deterministic tests, offline (a fake `claude` stands in)
+tests/                       220 deterministic tests, offline (a fake `claude` stands in)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -297,10 +303,10 @@ evals/  examples/            LLM-graded eval cases · a full company-mode run
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 213 deterministic tests, offline, ~2 min
+python3 -m unittest discover -s tests   # 220 deterministic tests, offline, ~2 min
 ```
 ```bash
-tools/build.sh                          # regenerate agents + byte-reproducible zips, validate the plugin
+tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate
 ```
 
 Zero dependencies, by design. Start with [AGENTS.md](AGENTS.md) and [docs/v2/ARCHITECTURE.md](docs/v2/ARCHITECTURE.md).

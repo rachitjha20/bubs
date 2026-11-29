@@ -1437,7 +1437,7 @@ def cmd_skills(a):
 # ---------------------------------------------------------------- roles
 AGENT_TEMPLATE = """---
 name: bubs-{id}
-description: Bubs {team} role. {summary}
+description: {description}
 tools: {tools}
 model: {model}
 ---
@@ -1455,7 +1455,8 @@ def sync_agents(out, skill_path=None):
             continue
         body = r["body"].replace("$SKILL_DIR", skill_path or SKILL_ROOT)
         with open(os.path.join(out, f"bubs-{rid}.md"), "w") as f:
-            f.write(AGENT_TEMPLATE.format(id=rid, team=r.get("team", "custom"), summary=r.get("summary", ""),
+            desc = json.dumps(f"Bubs {r.get('team', 'custom')} role. {r.get('summary', '')}", ensure_ascii=False)
+            f.write(AGENT_TEMPLATE.format(id=rid, description=desc,
                                           tools=r.get("tools", "Read, Write, Grep, Glob, Bash, WebSearch, WebFetch"),
                                           model=r.get("model", "sonnet"), body=body))
         n += 1

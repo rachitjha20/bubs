@@ -1,6 +1,6 @@
 ---
 name: bubs-devops
-description: Bubs engineering role. Packaging, CI, deployment and monitoring for the MVP
+description: "Bubs engineering role. Packaging, CI, deployment and monitoring for the MVP"
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: sonnet
 ---

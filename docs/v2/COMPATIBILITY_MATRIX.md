@@ -11,6 +11,7 @@ unverified column should be advertised as working until it has a smoke test.
 |---|---|---|---|
 | Claude Code | plugin + marketplace (`.claude-plugin/`) | **Verified** | `claude plugin validate .` passes; `claude plugin marketplace add` + `install` from GitHub worked on Claude Code 2.1.332 (8 skills, 23 agents, 4 hooks) |
 | Claude Code | `install.sh` into `~/.claude` | **Verified** | run into a temp `$HOME`; skills, agents, settings and hooks written |
+| Claude plugin directory | `directory-edition/` (Markdown, JSON, images only; no engine, hooks or widget) | **Ready to submit; not listed yet** | `claude plugin validate --strict` passes; installs from a local marketplace (7 skills, 23 agents, 0 hooks); `tests/test_directory_edition.py` encodes the portal's rules for unverified publishers. The full edition was refused there: command hooks and scripts need a Verified organization |
 | Claude.ai / desktop | upload `dist/bubs.zip` | Built, unverified | upload is a web UI; zip layout follows the published rule (folder at the zip's top level) |
 | ChatGPT | upload `dist/bubs.zip`, or Custom GPT instructions | Built, unverified | skills upload documented only in search results at audit time |
 | Codex CLI | `npx skills add … -a codex` (`.agents/skills`) | Built, unverified | `npx skills` was blocked from running in the build environment |

@@ -1,6 +1,6 @@
 ---
 name: bubs-critic
-description: Bubs core role. Finds errors, unsafe steps and weak claims; PASS or ≤6 fixes
+description: "Bubs core role. Finds errors, unsafe steps and weak claims; PASS or ≤6 fixes"
 tools: Read, Grep, Glob, Bash
 model: opus
 ---

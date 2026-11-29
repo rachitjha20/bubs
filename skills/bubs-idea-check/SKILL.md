@@ -1,6 +1,6 @@
 ---
 name: bubs-idea-check
-description: Judge a startup, product or business idea before anyone builds it: market trend, user pain, usability, competition, feasibility, and whether the audience is the mass market, a broad segment or one sector. Gives a GO, PIVOT or NO-GO verdict with sources. Use whenever someone asks "is this a good idea", "should I build X", "validate my idea", "who would use this" or "is there a market for", even if they don't say "idea check".
+description: "Judge a startup, product or business idea before anyone builds it: market trend, user pain, usability, competition, feasibility, and whether the audience is the mass market, a broad segment or one sector. Gives a GO, PIVOT or NO-GO verdict with sources. Use whenever someone asks \"is this a good idea\", \"should I build X\", \"validate my idea\", \"who would use this\" or \"is there a market for\", even if they don't say \"idea check\"."
 ---
 
 # Idea check

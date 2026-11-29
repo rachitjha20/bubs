@@ -102,11 +102,5 @@
     ]
   },
   "icon": "./.claude-plugin/icon.png",
-  "network": {
-    "hosts": [
-      "github.com",
-      "api.github.com"
-    ]
-  },
   "license": "Apache-2.0"
 }

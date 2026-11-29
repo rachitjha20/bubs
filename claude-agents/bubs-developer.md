@@ -1,6 +1,6 @@
 ---
 name: bubs-developer
-description: Bubs engineering role. Implements features from the architecture and runs them
+description: "Bubs engineering role. Implements features from the architecture and runs them"
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: sonnet
 ---

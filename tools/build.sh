@@ -15,6 +15,8 @@ PY
 # 2. Upload zips for Claude.ai / Claude desktop / ChatGPT (folder at the top level, as they require)
 rm -f dist/*.zip
 python3 tools/make_zips.py
+# 3. Directory edition: Markdown/JSON/images only, as the Claude plugin directory accepts from unverified orgs
+python3 tools/make_directory_edition.py
 # 3. Check
 command -v claude >/dev/null && claude plugin validate . | tail -1 || true
 ls -la dist

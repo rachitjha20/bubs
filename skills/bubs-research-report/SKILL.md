@@ -1,6 +1,6 @@
 ---
 name: bubs-research-report
-description: Research a question across many sources and write a sourced report: comparisons, market or competitor research, technology choices, literature reviews, "what's the best X for Y". Uses parallel researchers and a fact-checker. Use when the answer needs current facts from several places, not just a quick lookup.
+description: "Research a question across many sources and write a sourced report: comparisons, market or competitor research, technology choices, literature reviews, \"what's the best X for Y\". Uses parallel researchers and a fact-checker. Use when the answer needs current facts from several places, not just a quick lookup."
 ---
 
 # Research report

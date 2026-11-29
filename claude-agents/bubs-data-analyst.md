@@ -1,6 +1,6 @@
 ---
 name: bubs-data-analyst
-description: Bubs strategy role. Sizes markets, analyses data files and defines metrics
+description: "Bubs strategy role. Sizes markets, analyses data files and defines metrics"
 tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch
 model: sonnet
 ---

@@ -1,6 +1,6 @@
 ---
 name: bubs-qa-tester
-description: Bubs engineering role. Tries to break what was built and reports reproducible bugs
+description: "Bubs engineering role. Tries to break what was built and reports reproducible bugs"
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: haiku
 ---

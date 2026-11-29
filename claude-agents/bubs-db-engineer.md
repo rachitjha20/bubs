@@ -1,6 +1,6 @@
 ---
 name: bubs-db-engineer
-description: Bubs engineering role. Designs the schema, migrations, indexes and seed data
+description: "Bubs engineering role. Designs the schema, migrations, indexes and seed data"
 tools: Read, Write, Edit, Bash
 model: sonnet
 ---

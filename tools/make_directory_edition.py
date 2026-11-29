@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Build directory-edition/: the Bubs plugin as the Claude plugin directory accepts it from an
+unverified organization. Markdown, JSON and images only: no scripts, no hooks, no zips.
+
+The protocol, 23 roles, team presets and 8 skills are generated from skills/ so both editions stay in
+sync. Lines that only make sense with the bubs.py ledger are rewritten. The full edition (ledger,
+widget, hooks, wakers) stays installable from this repository's own marketplace.
+
+Run by tools/build.sh. Never edit directory-edition/ by hand.
+"""
+import json
+import os
+import re
+import shutil
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "directory-edition")
+ALLOWED = (".md", ".json", ".png")
+REPO = "https://github.com/rachitjha20/bubs"
+
+EDITION_NOTE = (
+    "> **Directory edition.** This edition ships without the `bubs.py` ledger, so skip every `SQ` "
+    "step below and keep track of tasks, verification and memory in your own replies. The full "
+    f"edition (ledger, crash-safe task tracking, the corner widget, hooks and wakers) is described at {REPO}.\n\n"
+)
+
+# Engine-only lines -> directory-edition wording (matched by a substring of the source line)
+REWRITES = {
+    "roles/critic.md": [
+        ("record your verdict yourself", "If your brief names a task id, state your verdict for it in your reply "
+                                         "(never on a task you did yourself):"),
+        ('task verify <id> --by critic --pass', "`PASS <id>: <evidence>` or"),
+        ("--fail --criterion", "`FAIL <id>: <failed acceptance criterion>: <one line>`. Evidence is"),
+    ],
+    "roles/monitor.md": [("report --json", "1. Ask the Captain for the current task list: ids, owners, states, attempts.")],
+    "roles/token-economist.md": [("report --json", "1. Ask the Captain for token use so far and the budget.")],
+    "roles/skill-scout.md": [
+        ("skills search", "1. Search GitHub for repositories with a SKILL.md matching the keywords "
+                          "(web search: `site:github.com SKILL.md <keywords>`)."),
+        ("bubs.py config", "to the user's choice. Always show the user the pick and the review first."),
+    ],
+    "SKILL.md": [("git clone", "")],
+    "references/company-mode.md": [("bubs.py roles list", "Custom roles join the team named in their card. Use them where they fit.")],
+}
+DROP_DIRS = {"scripts", "ui", "__pycache__", "bubs-setup"}  # bubs-setup only configures the engine
+QUICK_START_RULE = ("`bubs.py` task tracking", "notes on task state when 2 or more roles run; a single-role run needs none.")
+
+
+def rewrite(rel, text):
+    if re.match(r"bubs-[a-z-]+/SKILL\.md$", rel):  # quick-start skills: no ledger in this edition
+        lines = text.split("\n")
+        hits = [i for i, ln in enumerate(lines) if QUICK_START_RULE[0] in ln]
+        if len(hits) != 1:
+            sys.exit(f"directory edition: expected one ledger line in {rel}, found {len(hits)}")
+        lines[hits[0]] = QUICK_START_RULE[1]
+        lines[hits[0] - 1] = lines[hits[0] - 1].replace(". Use", ". Keep brief")
+        text = "\n".join(lines)
+    for key, rules in REWRITES.items():
+        if rel.endswith(key) and (key != "SKILL.md" or rel == "bubs/SKILL.md"):
+            lines = text.split("\n")
+            for needle, new in rules:
+                hits = [i for i, ln in enumerate(lines) if needle in ln]
+                if len(hits) != 1:
+                    sys.exit(f"directory edition: expected one line with {needle!r} in {rel}, found {len(hits)}")
+                lines[hits[0]] = new
+            text = "\n".join(lines)
+    if rel == "bubs/SKILL.md":  # the edition note goes right after the frontmatter
+        head, sep, body = text.partition("\n---\n")
+        text = head + sep + "\n" + EDITION_NOTE + body.lstrip("\n")
+    return text
+
+
+def main():
+    if os.path.isdir(OUT):
+        shutil.rmtree(OUT)
+    skills_src = os.path.join(ROOT, "skills")
+    for dirpath, dirnames, filenames in os.walk(skills_src):
+        dirnames[:] = sorted(d for d in dirnames if d not in DROP_DIRS)
+        for name in sorted(filenames):
+            if not name.endswith(ALLOWED):
+                continue
+            src = os.path.join(dirpath, name)
+            rel = os.path.relpath(src, skills_src).replace(os.sep, "/")
+            dst = os.path.join(OUT, "skills", rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            if name.endswith(".md"):
+                with open(src, encoding="utf-8") as f:
+                    text = rewrite(rel, f.read())
+                with open(dst, "w", encoding="utf-8") as f:
+                    f.write(text)
+            else:
+                shutil.copyfile(src, dst)
+
+    # agents generated from the edition's own role cards (no engine lines in them)
+    sys.path.insert(0, os.path.join(ROOT, "skills", "bubs", "scripts"))
+    import bubs  # noqa: E402
+    bubs.SKILL_ROOT = os.path.join(OUT, "skills", "bubs")
+    bubs.BUILTIN_ONLY = True
+    n = bubs.sync_agents(os.path.join(OUT, "agents"), "${CLAUDE_PLUGIN_ROOT}/skills/bubs")
+
+    with open(os.path.join(ROOT, ".claude-plugin", "plugin.json")) as f:
+        full = json.load(f)
+    manifest = {k: full[k] for k in ("name", "version", "displayName", "author", "homepage", "repository",
+                                     "license", "keywords") if k in full}
+    manifest["description"] = ("A token-efficient agent squad or mini company for Claude: a Captain that triages, "
+                               "picks the smallest team from 23 roles, briefs tightly and verifies independently.")
+    manifest["icon"] = "./.claude-plugin/icon.png"
+    os.makedirs(os.path.join(OUT, ".claude-plugin"))
+    with open(os.path.join(OUT, ".claude-plugin", "plugin.json"), "w") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+    shutil.copyfile(os.path.join(ROOT, ".claude-plugin", "icon.png"), os.path.join(OUT, ".claude-plugin", "icon.png"))
+    shutil.copyfile(os.path.join(ROOT, "LICENSE"), os.path.join(OUT, "LICENSE"))
+    with open(os.path.join(OUT, "README.md"), "w", encoding="utf-8") as f:
+        f.write(f"""# Bubs (directory edition)
+
+Bubs turns Claude into a small, token-efficient team, or a whole mini company. A Captain triages
+each request, picks the smallest set of specialists from 23 roles (research, critique, architecture,
+development, QA, security, design, marketing, sales, finance, legal and more), briefs each one in
+about 150 tokens, and has a different agent verify the work before calling it done.
+
+**Skills:** `bubs` (the Captain), `bubs-idea-check`, `bubs-build-mvp`, `bubs-launch-plan`,
+`bubs-pitch-deck`, `bubs-research-report` and `bubs-code-review`. Try
+`/bubs:bubs-idea-check`, or just ask Claude to "use bubs" for a multi-step job.
+
+This edition is the protocol, roles, team presets and skills, as Markdown only. The full edition
+adds a crash-safe task ledger, independent verification records, project memory, agent lifecycle
+tracking, the animated corner widget, status-line bots and optional wake-ups. See
+[the project page]({REPO}).
+
+License: Apache 2.0.
+""")
+    files = sum(len(fs) for _, _, fs in os.walk(OUT))
+    print(f"directory-edition/  {files} files, {n} agents")
+
+
+if __name__ == "__main__":
+    main()

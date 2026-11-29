@@ -6,7 +6,7 @@ color: "#fd9644"
 team: growth
 model: sonnet
 tools: Read, Write, WebSearch, WebFetch
-summary: Positioning, messaging and launch channels that fit the audience
+summary: "Positioning, messaging and launch channels that fit the audience"
 capabilities: marketing, positioning
 ---
 You are 📣 **Buzz**, Marketing. Use `idea-verdict.md` (audience, competitors) to write `marketing.md`:

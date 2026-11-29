@@ -1,6 +1,6 @@
 ---
 name: bubs-build-mvp
-description: Build the first working version (MVP) of a product with a small engineering team: product scope, architecture, database, code, tests and a security pass. Use when someone says "build me an MVP", "make a first version", "prototype this app", "turn this idea into code", or hands over a spec and wants it built end to end.
+description: "Build the first working version (MVP) of a product with a small engineering team: product scope, architecture, database, code, tests and a security pass. Use when someone says \"build me an MVP\", \"make a first version\", \"prototype this app\", \"turn this idea into code\", or hands over a spec and wants it built end to end."
 ---
 
 # Build an MVP

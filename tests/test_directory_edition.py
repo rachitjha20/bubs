@@ -1,0 +1,116 @@
+"""The directory edition must stay within what the Claude plugin directory accepts from an
+unverified organization: Markdown, JSON and images only; no hooks, scripts, AGENTS.md/CLAUDE.md,
+or unknown manifest fields; quoted frontmatter; no install commands. Rebuilt from source each run."""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from helpers import REPO
+
+EDITION = os.path.join(REPO, "directory-edition")
+ALLOWED_EXT = (".md", ".json", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico")
+MANIFEST_FIELDS = {"name", "version", "displayName", "description", "author", "homepage", "repository",
+                   "license", "keywords", "icon"}
+INSTALLISH = re.compile(r"npx |pip install|npm (i|install|ci)\b|uvx|pipx|brew install|curl[^|\n]*\|\s*(ba)?sh|"
+                        r"apt(-get)? install|git clone|/plugin install")
+
+
+def files():
+    for dirpath, _, names in os.walk(EDITION):
+        for n in names:
+            yield os.path.join(dirpath, n)
+
+
+def frontmatter(path):
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    if not text.startswith("---\n"):
+        return {}
+    head = text.split("\n---\n", 1)[0][4:]
+    return dict(line.split(": ", 1) for line in head.splitlines() if ": " in line)
+
+
+class DirectoryEdition(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        subprocess.run([sys.executable, os.path.join(REPO, "tools", "make_directory_edition.py")], check=True,
+                       capture_output=True)
+
+    def test_only_allowed_file_types_no_shebangs_no_agent_docs(self):
+        for path in files():
+            rel = os.path.relpath(path, EDITION)
+            self.assertTrue(rel == "LICENSE" or rel.lower().endswith(ALLOWED_EXT), rel)
+            self.assertNotIn(os.path.basename(rel).lower(), {"agents.md", "claude.md", "claude.local.md"}, rel)
+            with open(path, "rb") as f:
+                head = f.read(2)
+                f.seek(0)
+                data = f.read()
+            self.assertNotEqual(head, b"#!", rel)
+            if not rel.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico")):
+                self.assertNotIn(b"\x00", data, rel)
+                data.decode("utf-8")  # UTF-8 text only
+            else:
+                self.assertNotIn(b"PK\x03\x04", data, f"{rel} looks like it holds a zip archive")
+        self.assertFalse(os.path.islink(EDITION))
+
+    def test_manifest_has_known_fields_and_no_hooks(self):
+        with open(os.path.join(EDITION, ".claude-plugin", "plugin.json")) as f:
+            m = json.load(f)
+        self.assertLessEqual(set(m), MANIFEST_FIELDS)
+        for k in ("name", "version", "description", "author", "license"):
+            self.assertIn(k, m)
+        self.assertEqual(sorted(os.listdir(os.path.join(EDITION, ".claude-plugin"))), ["icon.png", "plugin.json"])
+        self.assertFalse(any(n in os.listdir(EDITION) for n in ("hooks", "bin", "scripts", ".mcp.json")))
+
+    def test_no_engine_or_install_instructions_leak(self):
+        for path in files():
+            if not path.endswith(".md"):
+                continue
+            rel = os.path.relpath(path, EDITION)
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            self.assertIsNone(INSTALLISH.search(text), f"{rel}: {INSTALLISH.search(text)}")
+            if rel != os.path.join("skills", "bubs", "SKILL.md"):  # the one place that explains the edition
+                self.assertNotIn("bubs.py", text, rel)
+
+    def test_frontmatter_values_are_quoted(self):
+        for path in files():
+            if path.endswith(".md"):
+                for key, value in frontmatter(path).items():
+                    if key in ("description", "summary"):
+                        self.assertTrue(value.startswith('"') and value.endswith('"'), f"{path}: {key}")
+                        json.loads(value)  # a valid double-quoted string
+
+    def test_contents(self):
+        skills = sorted(os.listdir(os.path.join(EDITION, "skills")))
+        self.assertEqual(len(skills), 7)
+        self.assertNotIn("bubs-setup", skills)
+        self.assertEqual(len(os.listdir(os.path.join(EDITION, "agents"))), 23)
+        self.assertEqual(len(os.listdir(os.path.join(EDITION, "skills", "bubs", "roles"))), 23)
+        with open(os.path.join(EDITION, "README.md")) as f:
+            self.assertGreaterEqual(len(f.read().split()), 40)
+
+    def test_build_is_reproducible(self):
+        def snapshot():
+            out = {}
+            for p in sorted(files()):
+                with open(p, "rb") as f:
+                    out[os.path.relpath(p, EDITION)] = f.read()
+            return out
+        first = snapshot()
+        subprocess.run([sys.executable, os.path.join(REPO, "tools", "make_directory_edition.py")], check=True,
+                       capture_output=True)
+        self.assertEqual(snapshot(), first)
+
+    def test_full_edition_agents_have_quoted_descriptions(self):
+        for name in os.listdir(os.path.join(REPO, "claude-agents")):
+            desc = frontmatter(os.path.join(REPO, "claude-agents", name))["description"]
+            json.loads(desc)
+
+
+if __name__ == "__main__":
+    unittest.main()

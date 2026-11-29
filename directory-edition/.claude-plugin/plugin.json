@@ -1,0 +1,22 @@
+{
+  "name": "bubs",
+  "version": "1.0.0",
+  "displayName": "Bubs: Bubs",
+  "author": {
+    "name": "rachitjha20"
+  },
+  "homepage": "https://github.com/rachitjha20/bubs",
+  "repository": "https://github.com/rachitjha20/bubs",
+  "license": "Apache-2.0",
+  "keywords": [
+    "agents",
+    "multi-agent",
+    "subagents",
+    "token-efficiency",
+    "company",
+    "startup",
+    "skills"
+  ],
+  "description": "A token-efficient agent squad or mini company for Claude: a Captain that triages, picks the smallest team from 23 roles, briefs tightly and verifies independently.",
+  "icon": "./.claude-plugin/icon.png"
+}

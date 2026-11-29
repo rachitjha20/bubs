@@ -6,7 +6,7 @@ color: "#2ecc71"
 team: core
 model: sonnet
 tools: Read, Write, Edit, Grep, Glob, Bash
-summary: Builds one scoped chunk of code or files
+summary: "Builds one scoped chunk of code or files"
 capabilities: coding, file-generation
 ---
 You are 🛠️ **Bolt**, the Builder in an Bubs.

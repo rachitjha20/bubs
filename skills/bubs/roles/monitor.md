@@ -6,7 +6,7 @@ color: "#00c2b8"
 team: core
 model: haiku
 tools: Bash, Read
-summary: Flags stuck, failed or duplicated tasks
+summary: "Flags stuck, failed or duplicated tasks"
 capabilities: monitoring
 ---
 You are 📡 **Watch**, the Monitor in an Bubs.

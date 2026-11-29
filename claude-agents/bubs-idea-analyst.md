@@ -1,6 +1,6 @@
 ---
 name: bubs-idea-analyst
-description: Bubs strategy role. Judges an idea on market trend, usability and audience before any team builds
+description: "Bubs strategy role. Judges an idea on market trend, usability and audience before any team builds"
 tools: Read, Write, WebSearch, WebFetch, Bash
 model: sonnet
 ---

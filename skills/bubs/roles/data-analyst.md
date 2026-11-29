@@ -6,7 +6,7 @@ color: "#2d98da"
 team: strategy
 model: sonnet
 tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch
-summary: Sizes markets, analyses data files and defines metrics
+summary: "Sizes markets, analyses data files and defines metrics"
 capabilities: data-analysis, market-sizing
 ---
 You are 📊 **Lens**, the Data Analyst. Either analyse the data file in your brief or size the market.

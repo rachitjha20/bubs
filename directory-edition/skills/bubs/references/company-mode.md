@@ -1,0 +1,75 @@
+# Company mode
+
+Use when the user brings a product or business idea ("I want to build…", "launch…", "start a company
+that…") or asks for teams such as engineering, marketing or sales. The squad behaves like a small
+startup. You, the Manager, act as its CEO.
+
+## Teams
+
+| Team | Roles | Owns |
+|---|---|---|
+| Strategy | 🔮 idea-analyst, 📊 data-analyst | the go/no-go verdict, audience, market size |
+| Product | 🧭 product-manager, 🎨 designer | `product.md` (MVP scope), `design.md` |
+| Engineering | 📐 architect → 🗄️ db-engineer + 💻 developer → 🧪 qa-tester, 🛡️ security, 🚀 devops | `architecture.md`, schema, working code, tests, deploy |
+| Growth | 📣 marketer → ✍️ content-writer + 💼 sales → 📞 caller | `marketing.md`, `content.md`, `sales.md`, `calls.md` |
+| Operations | 🧾 finance, 📜 legal, 🎧 support | `finance.md`, legal risks, `support.md` |
+| Core | researcher, critic, skill-scout, monitor, token-economist | support for any team |
+
+Custom roles join the team named in their card. Use them where they fit.
+
+## Phase 0: Idea gate (always first, always alone)
+
+Spawn only 🔮 idea-analyst. Nothing else runs until its verdict is in. A NO-GO stops the company after
+about 5% of the cost of a full run, and that early stop is the biggest token saving available.
+
+- **NO-GO** → report the verdict, its evidence and the top reason. Stop and offer the closest viable idea.
+- **PIVOT** → show the pivot and ask the user whether to continue with it. This is the one place company
+  mode always asks, because the user owns the idea.
+- **GO** → continue. Pass `AUDIENCE` and `FIRST USERS` into every later brief.
+
+## Phase 1: Shape (sequential, small)
+
+🧭 product-manager turns the verdict into 3–5 MVP stories (`product.md`). Then 📐 architect writes
+`architecture.md` from those stories only. Add 🎨 designer when the product has a user interface. Skip this phase when the user only
+asked for go-to-market work.
+
+## Phase 2: Build and Sell (two teams in parallel)
+
+Spawn in **one turn**:
+- Engineering: 🗄️ db-engineer, then 💻 developer for the first feature only (the MVP slice, not the
+  product), then 🧪 qa-tester. Add 🛡️ security if it handles accounts, payments or personal data.
+- Growth: 📣 marketer, then ✍️ content-writer and 💼 sales, then 📞 caller (each reads the previous file)
+- Operations, only if the user is about to go live: 🧾 finance (pricing, break-even), 📜 legal, 🎧 support
+
+Only spawn the roles the user's goal needs. "Validate my idea" means Phase 0 only. "Plan the launch"
+means Phase 0 plus Growth. "Build the MVP" means Phase 0, 1 and Engineering.
+
+## Phase 3: Review and board report
+
+⚖️ critic checks that the claims in marketing and sales match what engineering actually built, and that
+the call script includes the consent and disclosure note. Then deliver one board report:
+
+```
+# <Idea> — company report
+VERDICT: GO (21/25) · AUDIENCE: sector: dental clinics
+Engineering: architecture.md · schema.sql · <feature> working (tests pass)
+Growth: positioning "<one line>" · 3 channels · pricing <tiers> · call script ready
+Risks: <top 2>
+Next 3 actions: <owner: action>
+squad: 🔮T1 ✅ 📐T2 ✅ 🗄️T3 ✅ 💻T4 ✅ 📣T5 ✅ 💼T6 ✅ 📞T7 ✅
+```
+
+## Audience changes the playbook
+
+| Audience | Marketing | Sales | Calls |
+|---|---|---|---|
+| Mass market | content, social, app stores, referrals | self-serve pricing, free tier | rarely; support and feedback calls |
+| Broad segment | communities, partnerships, niche newsletters | low-touch demos, annual plans | warm leads who signed up |
+| Sector-specific | trade bodies, events, case studies | demos to the named buyer, compliance answers | targeted, consented outreach to decision-makers |
+
+## Calling: what "calls" means
+
+The caller prepares calls: scripts, objection branches, call plans and practice role-play. It does not
+dial phones. Real outbound calling needs a telephony tool the user connects themselves, contacts who
+consented, a do-not-call check, and an AI-voice disclosure where the law requires it (for example the
+US TCPA and EU ePrivacy rules). Say so if the user asks for live calls.

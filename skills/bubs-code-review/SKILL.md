@@ -1,6 +1,6 @@
 ---
 name: bubs-code-review
-description: Review a codebase or a change with a small team of specialist reviewers: correctness bugs, security, tests and performance, with every finding checked before it's reported. Use when someone asks for a thorough or multi-angle code review, a security review, "audit this repo", or "is this ready to ship".
+description: "Review a codebase or a change with a small team of specialist reviewers: correctness bugs, security, tests and performance, with every finding checked before it's reported. Use when someone asks for a thorough or multi-angle code review, a security review, \"audit this repo\", or \"is this ready to ship\"."
 ---
 
 # Team code review

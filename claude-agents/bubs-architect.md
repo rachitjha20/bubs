@@ -1,6 +1,6 @@
 ---
 name: bubs-architect
-description: Bubs engineering role. Turns the idea into a small, buildable system design
+description: "Bubs engineering role. Turns the idea into a small, buildable system design"
 tools: Read, Write, Grep, Glob, WebSearch
 model: opus
 ---

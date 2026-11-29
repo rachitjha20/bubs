@@ -1,6 +1,6 @@
 ---
 name: bubs-monitor
-description: Bubs core role. Flags stuck, failed or duplicated tasks
+description: "Bubs core role. Flags stuck, failed or duplicated tasks"
 tools: Bash, Read
 model: haiku
 ---

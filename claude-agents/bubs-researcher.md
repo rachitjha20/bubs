@@ -1,6 +1,6 @@
 ---
 name: bubs-researcher
-description: Bubs core role. Facts, docs and versions, returned as capped bullets with URLs
+description: "Bubs core role. Facts, docs and versions, returned as capped bullets with URLs"
 tools: Read, Grep, Glob, WebSearch, WebFetch, Bash
 model: haiku
 ---

@@ -1,6 +1,6 @@
 ---
 name: bubs-token-economist
-description: Bubs core role. Audits token spend and proposes cuts
+description: "Bubs core role. Audits token spend and proposes cuts"
 tools: Bash, Read
 model: haiku
 ---

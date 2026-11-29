@@ -1,6 +1,6 @@
 ---
 name: bubs-product-manager
-description: Bubs product role. Turns a GO idea into a scoped MVP: users, must-haves, what to cut
+description: "Bubs product role. Turns a GO idea into a scoped MVP: users, must-haves, what to cut"
 tools: Read, Write, WebSearch, WebFetch, Grep, Glob
 model: sonnet
 ---

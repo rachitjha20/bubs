@@ -1,6 +1,6 @@
 ---
 name: bubs-security
-description: Bubs engineering role. Threat-models the product and audits code for security and privacy flaws
+description: "Bubs engineering role. Threat-models the product and audits code for security and privacy flaws"
 tools: Read, Grep, Glob, Bash, WebSearch
 model: opus
 ---

@@ -1,6 +1,6 @@
 ---
 name: bubs-skill-scout
-description: Bubs core role. Finds existing GitHub skills before anything gets built
+description: "Bubs core role. Finds existing GitHub skills before anything gets built"
 tools: Bash, Read, WebFetch
 model: haiku
 ---
