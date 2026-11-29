@@ -40,6 +40,10 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 
 <sub>Two minutes, captioned, no sound: install, a request from triage to verified, the team, quick-start skills, company mode and the widget. <a href="bubs-demo.mp4">Play the video</a>.</sub>
 
+<a href="bubs-reel.mp4"><img src="reel-poster.png" width="240" alt="Bubs 30-second vertical reel: one AI becomes a team of 23, and nothing counts as done until someone else verifies it"></a>
+
+<sub>Or the 30-second vertical cut with music, for Reels, Shorts and TikTok. <a href="bubs-reel.mp4">Play the reel</a>. Script and screenplay for both: <a href="docs/video/">docs/video</a>.</sub>
+
 </div>
 
 ---

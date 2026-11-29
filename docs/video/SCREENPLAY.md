@@ -76,10 +76,10 @@ SUPER: **Try Bubs.** / github.com/rachitjha20/bubs · Apache 2.0 · zero depende
 
 ---
 
-## 2. Social reel: 0:30, 9:16, music only · planned, not yet rendered
+## 2. Social reel (`bubs-reel.mp4`): 0:30, 9:16, music only
 
-128 bpm, one bar = 4 beats = 1.875 s. Every cut lands on a downbeat. The beat-by-beat shot list
-with sound cues is `docs/shotlist.md` in the film folder; this is the same film told as scenes.
+128 bpm, one bar = 4 beats = 1.875 s. Every cut lands on a downbeat. The beat-by-beat timings and
+sound cues were planned in a shot list; this is the same film told as scenes.
 
 **COLD OPEN, NO FADE.**
 
@@ -89,7 +89,7 @@ SUPER: **One AI.**
 SOUND: kick and impact on the downbeat.
 
 **SC. 2 · A WHOLE TEAM (0:02, beats 4–8)**
-CAPTAIN shrinks to the middle of a row while five bots pop out from behind it, one per half-beat,
+CAPTAIN shrinks to the middle of a row while six bots pop out from behind it, one per half-beat,
 left and right, like cards dealt from a deck.
 SUPER: **A whole team.**
 SOUND: five rising pops.
@@ -102,7 +102,8 @@ SOUND: ticks on the eighth notes; the build-up swells into the drop.
 
 **SC. 4 · INSTALL (0:07, beats 16–24, the drop)**
 On the drop, the grid collapses into one blinking cursor. A terminal card slides up from below and
-the real command types itself.
+the real command types itself over three lines: `/plugin install bubs`, `--marketplace`,
+`rachitjha20/bubs`.
 SUPER: `> /plugin install bubs` / *One line in Claude Code.*
 A green check answers on beat 22.
 SOUND: the drop; soft key clicks; a chime on the check.
@@ -134,7 +135,7 @@ SOUND: three impacts on the downbeats.
 
 **SC. 9 · END CARD (0:26, beats 56–64)**
 The words clear upward. Six smiling bots drop into a row; the wordmark lands under them. The card
-holds for nearly four seconds.
+holds for about three seconds.
 SUPER: **Bubs** / *Your AI, with a team behind it.* / github.com/rachitjha20/bubs
 SOUND: the final chord rings out.
 

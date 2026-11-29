@@ -24,7 +24,7 @@ aloud if a voice-over is added later, and are timed to fit each scene.
 
 ---
 
-## 2. Social reel (0:30, 9:16) · planned, not yet rendered
+## 2. Social reel (`bubs-reel.mp4`, 0:30, 9:16)
 
 Music: synthesized house, D dorian, 128 bpm. One bar = 1.875 s. No voice-over by default.
 
@@ -33,7 +33,7 @@ Music: synthesized house, D dorian, 128 bpm. One bar = 1.875 s. No voice-over by
 | 0:00 | **One AI.** | One AI… |
 | 0:02 | **A whole team.** | …a whole team. |
 | 0:04 | **23 specialists.** | Twenty-three specialists, |
-| 0:07 | `> /plugin install bubs` · *One line in Claude Code.* | one line to install. |
+| 0:07 | *One line in Claude Code.* · `> /plugin install bubs --marketplace rachitjha20/bubs` · ✓ installed · 23 agents | one line to install. |
 | 0:11 | **Just ask.** · "add a --month filter, with tests" · *2 steps → 2 agents, not 23.* | Ask, and it sends only the team the job needs. |
 | 0:15 | Dev: *"done"* · stamp **UNVERIFIED** · Probe: **FAIL** · *accepts 2026-13* | "Done" is just a claim. |
 | 0:19 | *pytest 9 passed* · stamp **VERIFIED** · the Captain sleeps | Someone else has to prove it. |
