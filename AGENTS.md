@@ -4,7 +4,7 @@ Bubs is an Agent Skill plus a small Python ledger. Read `docs/v2/ARCHITECTURE.md
 
 - **Engine:** `skills/bubs/scripts/bubs.py` (CLI) and `bubs_kernel.py` (state, lock, lifecycle,
   journal). Python standard library only. Don't add dependencies.
-- **Tests:** `python3 -m unittest discover -s tests`. Deterministic, offline, about 30 s. Every bug fix
+- **Tests:** `python3 -m unittest discover -s tests`. Deterministic, offline, about 80 s. Every bug fix
   gets a regression test, and failure paths get tested, not just success.
 - **Generated files:** after editing `skills/*/` or a role card, run `tools/build.sh`. It regenerates
   `claude-agents/` and `dist/*.zip` (reproducibly) and runs `claude plugin validate` if `claude` is

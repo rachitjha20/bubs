@@ -20,6 +20,7 @@ Standard library only. State lives in ./.bubs/state.json (override with BUBS_DIR
   bubs.py project [show|fork]                        # stable project identity
   bubs.py memory add|list|show|supersede|stale …     # project, captain and per-agent memory
   bubs.py agent spawn|run|block|idle|checkpoint|shutdown|fail|list|show|select …   # agent sessions
+  bubs.py brief T1 [--session S] [--budget 1500] [--json]   # compact startup briefing for an agent
 
 V1 names still work: scripts/squad.py, SQUAD_DIR, SQUAD_CONFIG, ./.squad/, ~/.agent-squad/.
 """
@@ -39,6 +40,7 @@ sys.path.insert(0, HERE)
 import bubs_kernel as K  # noqa: E402  (reliability kernel: locking, atomic state, lifecycle, journal)
 import bubs_memory as M  # noqa: E402  (project identity and project-scoped memory)
 import bubs_agents as AG  # noqa: E402  (agent lifecycle manager)
+import bubs_brief as BR  # noqa: E402  (startup briefings)
 UI_DIR = os.path.join(os.path.dirname(HERE), "ui")
 
 SKILL_ROOT = os.path.dirname(HERE)
@@ -132,6 +134,7 @@ DEFAULT_CONFIG = {
     "budget": DEFAULT_BUDGET,
     "max_corrections": 2,  # correction tasks per original task before a human must decide
     **AG.DEFAULT_LIMITS,   # agent lifecycle limits (A2); conservative for an ordinary laptop
+    "briefing_budget": 1500,  # estimated tokens per startup briefing (A3)
 }
 INSTALL_MODES = ("ask", "trusted", "direct")
 
@@ -782,6 +785,44 @@ def cmd_agent(a):
         sys.exit(getattr(err, "code", 2))
 
 
+def cmd_brief(a):
+    """Startup briefing for the agent that will work on a task. Records which context versions it used."""
+    try:
+        mem = M.Memory(squad_dir())
+        with mutate() as st:
+            if not any(t["id"] == a.task for t in st["tasks"]):
+                raise AG.AgentError(f"no task {a.task}", 1)
+            sess = None
+            if a.session:
+                sess = AG.find(st, a.session)
+            else:  # the agent on it now, else the one that last worked on it (its memory comes back)
+                cands = [x for x in AG.sessions(st) if x.get("task") == a.task and x["state"] in K.AGENT_ACTIVE] or \
+                        [x for x in AG.sessions(st) if x.get("last_task") == a.task]
+                sess = cands[-1] if cands else None
+            view, _ = mem.view()
+            budget = a.budget or int(load_config().get("briefing_budget", 1500))
+            b = BR.build(st, a.task, roster(), view, mem.identity, session=sess, budget=budget,
+                         latest_instruction=K.clean_reference(a.instruction, "instruction"))
+            if sess:
+                sess["last_briefing"] = {"ts": time.time(), "task": a.task, "versions": b["context_versions"],
+                                         "tokens_estimated": b["tokens_estimated"]}
+            journal(st, "briefing_generated", a.task, session=b["session"], tokens_estimated=b["tokens_estimated"],
+                    budget=budget, dropped=b["dropped"], versions=b["context_versions"]["memory"])
+    except (AG.AgentError, M.MemoryError_, K.InvalidVerification) as e:
+        print(f"bubs: {e}", file=sys.stderr)
+        sys.exit(getattr(e, "code", 2))
+    except K.LockTimeout as e:
+        sys.exit(f"bubs: {e}")
+    if a.json:
+        print(json.dumps({k: v for k, v in b.items() if k != "text"}, indent=1))
+        return
+    print(b["text"])
+    note = f"~{b['tokens_estimated']} tokens (estimate) of {budget}"
+    if b["over_budget"]:
+        note += "; over budget: only protected items remain (task, criteria, user decisions, next action)"
+    print(f"\n({note})", file=sys.stderr)
+
+
 def cmd_project(a):
     if a.action == "fork":
         ident = M.fork_project(squad_dir())
@@ -1355,6 +1396,12 @@ def main():
                    help="the host really started/ended this session (pass its id); default is a logical record")
     s.add_argument("--all", action="store_true", help="list: include dormant sessions")
     s.set_defaults(fn=cmd_agent)
+
+    s = sub.add_parser("brief", help="compact startup briefing for the agent working on a task")
+    s.add_argument("task"); s.add_argument("--session", help="agent session id (default: the one on the task)")
+    s.add_argument("--budget", type=int, help="estimated-token cap (default: config briefing_budget, 1500)")
+    s.add_argument("--instruction", help="the user's latest message, if it matters for this task")
+    s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_brief)
 
     s = sub.add_parser("project", help="stable project identity")
     s.add_argument("action", nargs="?", choices=["show", "fork"], default="show")

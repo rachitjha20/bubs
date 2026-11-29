@@ -1,6 +1,20 @@
 # Changelog
 
-## Unreleased: A2, agent registry and lifecycle manager
+## Unreleased: A3, startup briefings
+
+### Added
+- `bubs.py brief <task> [--session S] [--budget N] [--instruction …] [--json]`: a compact briefing
+  in 16 sections, built from the task ledger, project memory and the agent's own memory, with no
+  conversation history. A restored agent gets its own notes back.
+- Every memory item shows its status and author. Only human-entered records count as user
+  instructions, so agent-stored text can't pose as one.
+- Token cap (config `briefing_budget`, default 1500, estimated): drops the oldest low-priority
+  items first, and never drops the task, criteria, user decisions or the next action.
+- Context versions are recorded on the session (`last_briefing`) and in the journal (no text).
+- `SKILL.md` §4 tells the manager to use `brief` for registered tasks.
+- `tests/test_a3_briefing.py` (14 tests).
+
+## A2: agent registry and lifecycle manager, commit 8f056fe
 
 ### Added
 - `bubs.py agent spawn|run|block|idle|checkpoint|shutdown|fail|list|show|select`: agent sessions

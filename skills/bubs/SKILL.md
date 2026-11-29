@@ -76,6 +76,10 @@ elsewhere the report just shows tasks and leaves token figures out.
 
 ## 4. Brief (≈150 tokens, the core of the savings)
 
+If the task is registered, don't write the context by hand: `SQ brief T2` assembles it from the
+ledger and memory (criteria, user decisions, dependency evidence, the agent's own notes and next
+action) under a token cap. Paste that as INPUT and add the DO/DON'T/RETURN lines below. Otherwise:
+
 ```
 ROLE: <agent>  TASK: T2
 GOAL: <one line>

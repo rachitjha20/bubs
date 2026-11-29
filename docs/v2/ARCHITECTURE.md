@@ -24,6 +24,7 @@ skills/bubs/
   scripts/bubs_kernel.py   reliability kernel: paths, lock, atomic store, schema, lifecycle, journal
   scripts/bubs_memory.py   project identity and project-scoped memory (append-only JSONL)
   scripts/bubs_agents.py   agent lifecycle manager: spawn/reuse/restore, limits, checkpoint, selection
+  scripts/bubs_brief.py    startup briefings: 16 sections from ledger + memory, token-capped
   scripts/squad.py         V1 entry-point shim
   ui/                      widget (vanilla JS, Shadow DOM)
 skills/bubs-*/             quick-start skills and setup

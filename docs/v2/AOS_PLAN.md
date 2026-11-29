@@ -95,7 +95,8 @@ optional live test runs only with `BUBS_LIVE=1`.
   on fixed cases: a calculation picks none, a single file picks one developer, a full app picks
   architect + developer + reviewer).
 
-**A3. Startup briefings**
+**A3. Startup briefings**: **done**. See [BRIEFINGS.md](BRIEFINGS.md); `tests/test_a3_briefing.py`
+(14 tests); full suite 158/158.
 - `bubs.py brief <task>` produces the 16 sections of §7.3 from the kernel and memory. It includes
   only records relevant to that task, agent and its dependencies, never the whole conversation.
 - It has a size budget, by default 1,500 tokens, estimated: the oldest relevant items are dropped

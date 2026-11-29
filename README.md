@@ -200,6 +200,7 @@ memory list | show | supersede | stale   append-only project memory; user decisi
 agent select --capability coding,review  smallest set of roles for the job
 agent spawn --role R --task T            reuse / restore / create a session (limits enforced, no duplicates)
 agent checkpoint|shutdown|idle|fail S    lifecycle; shutdown never drops an unfinished task
+brief T2 [--session S] [--budget 1500]   compact startup briefing (16 sections, ledger + memory, capped)
 report [--json]                          one-line Bubs report / full JSON
 roles list [--all] | add | remove | sync manage roles; sync writes Claude Code agent files
 team list | show | use <name> | save     team presets (--global for everywhere)
@@ -224,7 +225,7 @@ work.
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests   # 144 deterministic tests, offline, about 30 s
+python3 -m unittest discover -s tests   # 158 deterministic tests, offline, about 80 s
 ```
 ```bash
 tools/build.sh                          # regenerate agents and reproducible zips, validate the plugin
