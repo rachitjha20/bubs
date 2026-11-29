@@ -176,6 +176,7 @@ def mutate():
 
 def norm_agent(name):
     n = (name or "manager").lower().strip()
+    n = n.rsplit(":", 1)[-1]  # plugin agents are namespaced, e.g. "bubs:squad-sales"
     for prefix in ("squad-", "agent-squad:"):
         if n.startswith(prefix):
             n = n[len(prefix):]
