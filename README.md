@@ -1,278 +1,315 @@
-# 🤖 Bubs
+<div align="center">
 
-**Bubs gives your AI a small, token-efficient team, or a whole mini company.** A Manager takes your instruction, splits
-it into tasks, picks only the specialists it needs, delegates, checks the work, and reports. A row
-of cute bots sits in the corner of your screen and shows who is doing what.
+<img src=".claude-plugin/icon.png" width="120" alt="Bubs">
 
-![widget](preview-light.png)
+# Bubs
 
-## ⚡ Quick-start skills
+### Your AI, with a team behind it.
 
-| Skill | What it does | Team it calls |
+**One assistant becomes a token-frugal squad, or a whole mini company.** A Captain plans, picks the
+smallest team that can do the job, briefs each specialist in ~150 tokens, verifies the work with
+someone *else*, remembers what matters, and goes to sleep when there's nothing to do.
+
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
+[![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
+[![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
+[![Tests: 213](https://img.shields.io/badge/tests-213_deterministic-ff5c8a)](tests/)
+[![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
+
+[Install](#-install) · [What happens](#-what-actually-happens) · [The team](#-the-team-23-roles) ·
+[Company mode](#-company-mode) · [Under the hood](#-under-the-hood-an-agent-os) · [Docs](docs/v2/)
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="preview-dark.png">
+  <img src="preview-light.png" width="720" alt="The Bubs corner widget: cute bots showing who's doing what">
+</picture>
+
+<sub>The squad lives in the corner of your screen. Bots hop while they work, doze when idle, and smile when they're done.</sub>
+
+</div>
+
+---
+
+## ⚡ Install
+
+**Claude Code.** In a session, run:
+
+```
+/plugin install bubs --marketplace rachitjha20/bubs
+```
+
+Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV summarizer with tests"*.
+
+<details>
+<summary><b>Every other platform</b>: Claude.ai, ChatGPT, Gemini CLI, Cursor, Copilot, Codex, Windsurf, Cline…</summary>
+
+| Where | How | What you get |
 |---|---|---|
-| `bubs` | The manager: any multi-step job, any team | whoever the job needs |
-| `bubs-idea-check` | GO / PIVOT / NO-GO on an idea: trend, pain, usability, competition, audience | 🔮 📊 |
-| `bubs-build-mvp` | Scope → architecture → DB + code → QA → security → working first version | 🧭 📐 🗄️ 💻 🧪 🛡️ ⚖️ |
-| `bubs-launch-plan` | Positioning, content, pricing, outreach, call scripts, 2-week launch calendar | 📣 ✍️ 💼 📞 🧾 📜 🎧 |
-| `bubs-pitch-deck` | Investor or customer deck, slide by slide, with sourced numbers and speaker notes | 🔮 📊 🧾 💼 ⚖️ |
-| `bubs-research-report` | Parallel researchers plus a fact-checker, as a sourced report | 🔎×4 📊 ⚖️ |
-| `bubs-code-review` | Multi-angle review where every finding is verified before it's reported | 🧪 🛡️ ⚖️ |
-| `bubs-setup` | Install mode, status-line bots, widget, custom roles | — |
+| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 8 skills, 23 real subagents, hooks, status line, widget |
+| **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
+| **ChatGPT** | upload [`dist/bubs.zip`](dist/bubs.zip) as a skill, or paste [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) into a Custom GPT | the skill, or a GPT |
+| **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` | skills + a context file |
+| **Cursor, Copilot, Codex, Windsurf, Cline, OpenCode, Amp…** | `npx skills add rachitjha20/bubs` (open [Agent Skills](https://agentskills.io) format; `-a cursor`, `-g` for global) | the skills |
+| **Plain files** | `./install.sh` (`--project`, `--install-mode=ask\|trusted\|direct`) | skills, agents and hooks in `~/.claude` |
+| **Anything else** | load `skills/bubs/SKILL.md` as the manager prompt and `skills/bubs/roles/*.md` as subagent prompts | the protocol |
 
-In Claude Code they're `/bubs:bubs-idea-check` and so on. You can also just describe what you want.
+Only Claude Code has been installed and exercised end to end from this repo. The other targets
+follow each platform's published format; see the
+[compatibility matrix](docs/v2/COMPATIBILITY_MATRIX.md) for what's verified.
+
+</details>
+
+---
+
+## 🎬 What actually happens
+
+<sub>An illustrative walk-through of the protocol (each step is a real command; the numbers are examples).</sub>
+
+```text
+you   ▸ use bubs: add a --month filter to summarize.py, with tests
+
+🧠 Captain   triage → 2 steps, low unknowns, medium risk → Duo, not a whole squad
+             agent select --capability coding,testing → 💻 developer + 🧪 qa-tester
+             brief T1 → 16 sections, ~270 tokens: your decisions, the criteria, last attempt's failure
+💻 Dev       builds it, reports: "done, pytest 8 passed" → recorded as UNVERIFIED
+🧪 Probe     task verify T1 --fail --criterion "rejects 2026-13" → correction T1.c1 opened for Dev
+💻 Dev       fixes only that criterion → 🧪 verify T1.c1 --pass --evidence "pytest 9 passed"
+🧠 Captain   T1 verified (via T1.c1) · 2 agents · back to sleep 💤
+```
+
+Small questions get **no squad at all**. A team only appears when the job's steps, unknowns and
+risk add up to one.
+
+---
+
+## 🧭 Principles
+
+> **No active agent without a reason.** Triage first; spawn the smallest team; reuse before creating; sleep when idle.<br>
+> **No unverified completion.** "Done" from an agent is a claim. *Verified* needs someone else and evidence.<br>
+> **No lost event, no lost work.** Atomic state, an append-only journal, crash recovery, and unfinished tasks are always handed back.<br>
+> **No project context loss.** Decisions, findings and failed approaches survive sessions, and go stale when you change your mind.<br>
+> **No pretending.** Bubs never claims it started, stopped or woke something it didn't. Every lifecycle event says `actual` or `logical`.
+
+---
 
 ## 🤖 The team: 23 roles
 
 | Team | Bots |
 |---|---|
-| **Lead** | 🧠 Captain (manager) |
-| **Core helpers** | 🔎 Scout-R researcher · ⚖️ Judge critic · 🧩 Finder skill-scout · 🛠️ Bolt builder · 📡 Watch monitor · 💰 Penny token-economist |
-| **Strategy** | 🔮 Oracle idea-analyst · 📊 Lens data-analyst |
-| **Product** | 🧭 Compass product-manager · 🎨 Pixel designer |
-| **Engineering** | 📐 Blueprint architect · 💻 Dev developer · 🗄️ Schema DB engineer · 🧪 Probe QA tester · 🚀 Pipeline DevOps · 🛡️ Shield security |
-| **Growth** | 📣 Buzz marketer · ✍️ Quill content & SEO · 💼 Closer sales · 📞 Ring calling |
-| **Operations** | 🧾 Ledger finance · 📜 Lex legal · 🎧 Echo support |
+| **Lead** | 🧠 **Captain**: plans, delegates, verifies, sleeps |
+| **Core** | 🔎 Scout-R *research* · ⚖️ Judge *critic* · 🧩 Finder *skill-scout* · 🛠️ Bolt *builder* · 📡 Watch *monitor* · 💰 Penny *token-economist* |
+| **Strategy** | 🔮 Oracle *idea analyst* · 📊 Lens *data analyst* |
+| **Product** | 🧭 Compass *product manager* · 🎨 Pixel *designer* |
+| **Engineering** | 📐 Blueprint *architect* · 💻 Dev *developer* · 🗄️ Schema *DB engineer* · 🧪 Probe *QA* · 🚀 Pipeline *DevOps* · 🛡️ Shield *security* |
+| **Growth** | 📣 Buzz *marketing* · ✍️ Quill *content & SEO* · 💼 Closer *sales* · 📞 Ring *calling* |
+| **Operations** | 🧾 Ledger *finance* · 📜 Lex *legal* · 🎧 Echo *support* |
 
-Each role uses the cheapest model that can do its job: Haiku for search, QA, monitoring and support;
-Sonnet for building and writing; Opus for the critic, architect, security and legal.
+Every role declares its **capabilities**, so the Captain picks by what the job needs
+(`agent select --capability architecture,coding,review` → architect + developer + critic). Each runs
+on the **cheapest model that can do it**: Haiku for search, QA and monitoring; Sonnet for building
+and writing; Opus for the critic, architect, security and legal.
 
-## 👥 Team presets
+**Bring your own:** `bubs.py roles add lawyer --team operations --prompt "…"` adds a role card, a
+bot in the widget and a real Claude Code agent. **Team presets** keep the table small:
+`startup`, `dev-team`, `marketing-agency`, `sales-team`, `research-lab`, `launch-ops`, `core`, or
+your own (`team save my-crew --roles …`).
 
-Pick a team and only those roles are on the table, which means fewer tokens spent considering the rest:
+---
 
-```bash
-bubs.py team list                 # see presets
-bubs.py team use dev-team         # this project
-bubs.py team use startup --global # everywhere
-bubs.py team save my-crew --roles researcher,designer,legal --summary "tiny crew"
-```
+## ⚡ Quick-start skills
 
-| Preset | Roles |
-|---|---|
-| `startup` | 🔮 🧭 📐 💻 🗄️ 📣 💼 ⚖️ 🔎 |
-| `dev-team` | 🧭 📐 💻 🗄️ 🧪 🚀 🛡️ ⚖️ 🔎 |
-| `marketing-agency` | 🔎 📊 📣 ✍️ 🎨 ⚖️ |
-| `sales-team` | 🔎 📣 💼 📞 ✍️ ⚖️ |
-| `research-lab` | 🔎 📊 ⚖️ 🧩 |
-| `launch-ops` | 📜 🧾 🎧 🚀 ✍️ ⚖️ |
-| `core` | 🔎 ⚖️ 🧩 🛠️ 📡 💰 |
+| Skill | What it does | Who it calls |
+|---|---|---|
+| `bubs` | the Captain: any multi-step job, any team | whoever the job needs |
+| `bubs-idea-check` | GO / PIVOT / NO-GO: trend, pain, usability, competition, audience, with sources | 🔮 📊 |
+| `bubs-build-mvp` | scope → architecture → DB + code → QA → security → a working first version | 🧭 📐 🗄️ 💻 🧪 🛡️ ⚖️ |
+| `bubs-launch-plan` | positioning, content, pricing, outreach, call scripts, 2-week calendar | 📣 ✍️ 💼 📞 🧾 📜 🎧 |
+| `bubs-pitch-deck` | investor or customer deck with sourced numbers and speaker notes | 🔮 📊 🧾 💼 ⚖️ |
+| `bubs-research-report` | parallel researchers plus a fact-checker → a sourced report | 🔎×4 📊 ⚖️ |
+| `bubs-code-review` | multi-angle review; every finding verified before it's reported | 🧪 🛡️ ⚖️ |
+| `bubs-setup` | install mode, status-line bots, widget, wakers, custom roles | |
 
-Or just tell your AI: "use my dev team" or "act like a marketing agency".
+In Claude Code: `/bubs:bubs-idea-check` and friends. Or just describe what you want.
+
+---
 
 ## 🏢 Company mode
 
-Give it a product idea and the squad runs like a small startup:
+Give it an idea and the squad runs like a startup:
 
 ```
 use bubs: I want to build AI appointment reminders for dental clinics. judge it, then plan the launch
 ```
 
-1. **Idea gate first.** 🔮 *Oracle* researches the market trend, user pain, usability, competition and
-   feasibility (each scored 1–5 with sources) and classifies the audience: **mass market**, **broad
-   segment**, or **sector-specific** (naming the sector). Verdict: GO, PIVOT or NO-GO. A NO-GO stops
-   everything before any other team spends a token.
-2. **Engineering:** 📐 *Blueprint* (architect) → 🗄️ *Schema* (DB engineer) + 💻 *Dev* (developer) build the MVP slice.
-3. **Growth** (in parallel): 📣 *Buzz* (marketing) → 💼 *Closer* (sales pitch, emails, pricing) → 📞 *Ring* (call scripts).
-4. **Board report:** ⚖️ *Judge* checks that marketing claims match what was built, and you get one summary.
+1. **🔮 The idea gate goes first, alone.** Market trend, pain, usability, competition and feasibility
+   are each scored 1–5 *with sources*. The audience is classified as mass market, a broad segment, or
+   a named sector. A **NO-GO stops everything** before another token is spent.
+2. **Engineering:** 📐 architecture → 🗄️ schema + 💻 the MVP slice → 🧪 QA → 🛡️ security.
+3. **Growth, in parallel:** 📣 positioning → ✍️ content + 💼 pitch, emails, pricing → 📞 call scripts.
+4. **Board report:** ⚖️ checks that what marketing promises matches what engineering built.
 
-The audience decides the go-to-market: mass market leans on content and self-serve; a sector gets
-trade events, demos to the named buyer, and targeted calls.
+See a full real run in [`examples/whatsapp-restaurant-orders/`](examples/whatsapp-restaurant-orders/):
+WhatsApp ordering for restaurants in India. GO at 18/25, a working app with 23 passing tests, and
+the critic catching five problems before launch.
 
-> 📞 *Ring* prepares calls (scripts, objection handling, call plans, practice role-play). It doesn't dial.
-> Live calling needs a phone service you connect yourself, consented contacts and AI-voice disclosure
-> where the law requires it.
+> 📞 *Ring* writes scripts, objection handling and call plans, and runs practice calls. It doesn't
+> dial. Real calls need your own phone service, consented contacts and AI-voice disclosure where
+> the law requires it.
 
-## 🧑‍💼 Add your own roles
+---
 
-```bash
-bubs.py roles add lawyer --name Lex --emoji 📜 --team strategy \
-  --summary "Checks contracts and regulatory risk" \
-  --prompt "You are Lex, the legal reviewer. Flag legal risks in ≤6 bullets, naming the law."
+## 🧠 Under the hood: an agent OS
+
+Bubs is a **protocol plus a ledger**. Your host (Claude Code, Codex, Gemini…) runs the AI;
+Bubs keeps the books, so nothing is lost, duplicated, or claimed without proof.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as You
+    participant C as 🧠 Captain
+    participant A as 💻 Specialist
+    participant L as Bubs ledger
+    participant W as Waker
+    U->>C: requirement
+    C->>L: task add · agent spawn · brief
+    C-->>C: sleep 💤
+    A->>L: agent report --status done (unverified)
+    L->>L: AGENT_TASK_COMPLETED → wake request
+    W->>C: hook context or claude -p --resume
+    C->>L: captain wake → review → verify / correct
+    C-->>C: sleep --ack 💤
 ```
-The role appears in `bubs.py roles list`, in the widget under its team, and as a real Claude Code agent
-(`bubs-lawyer`). Roles are plain Markdown cards in `skills/bubs/roles/`. Copy one to
-`~/.bubs/roles/` (yours, everywhere) or `.bubs/roles/` (one project) and edit it, or override a
-built-in role by reusing its id. `bubs.py roles remove <id>` deletes a custom role.
 
-### How it saves tokens
-- **Triage first.** Small requests get no squad at all. Agents are only spawned when a task's steps,
-  unknowns and risk add up to enough.
-- **Compact briefs.** Each agent gets about 150 tokens: goal, inputs as *paths*, a scope fence, and a
-  **capped return format**.
-- **Cheapest model that works.** Search, monitoring and ledger roles run on small models. A task only
-  moves up a tier after a failed check.
-- **Parallel when independent.** Independent tasks are spawned in the same turn.
-- **Budget modes.** Past 50% of the budget the squad tightens, and past 85% it stops spawning.
-- **Efficiency metric.** `tasks done ÷ (tokens / 10k)` is tracked live and shown in the report and the widget.
-
-## Install
-
-| Where | How | What you get |
+| Layer | What you get | Docs |
 |---|---|---|
-| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` | everything: 8 skills, 23 real subagents, live hooks, widget |
-| **Claude.ai / Claude desktop** | upload [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
-| **ChatGPT** | upload [`dist/bubs.zip`](dist/bubs.zip) as a skill, or paste [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) into a GPT | the skill or a Custom GPT |
-| **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` | both skills plus a context file |
-| **Cursor, Copilot, Codex, Windsurf, Cline, OpenCode, Amp…** | `npx skills add rachitjha20/bubs` | both skills, in each tool's skills folder |
+| **Reliability kernel** | 9-state task lifecycle, atomic saves with backups, a corrupt-file quarantine, a portable timed lock, idempotency, leases, deadlines, bounded retries, an append-only journal with secret redaction, crash recovery | [RELIABILITY](docs/v2/RELIABILITY.md) |
+| **Independent verification** | `task verify --by <someone else> --evidence`; failures open one linked correction task, bounded, then escalate to you | [RELIABILITY](docs/v2/RELIABILITY.md#independent-verification-milestone-5) |
+| **Project memory** | a stable project id (survives moves); append-only project, Captain and per-agent memory; user decisions agents can't override | [MEMORY](docs/v2/MEMORY.md) |
+| **Agent lifecycle** | spawn → reuse → restore → retire, with limits (4 concurrent by default), checkpoints and no dropped assignments | [AGENT_LIFECYCLE](docs/v2/AGENT_LIFECYCLE.md) |
+| **Startup briefings** | 16 sections from ledger + memory under a token cap; memory is shown as context, never instruction | [BRIEFINGS](docs/v2/BRIEFINGS.md) |
+| **Event-driven Captain** | an event registry, batched wake requests, exactly-once batching, at-least-once delivery with acknowledgement | [EVENTS](docs/v2/EVENTS.md) |
+| **Real wakers** *(opt-in)* | `claude-hook` hands wake-ups to your open session; `claude-headless` runs `claude -p --resume` with a $ cap, timeout, rate limit and narrow tools | [WAKERS](docs/v2/WAKERS.md) |
+| **Invalidation** | change a requirement and agents' older next actions go stale and their beliefs get flagged *re-check*; briefings say what changed | [MEMORY](docs/v2/MEMORY.md#versions-and-invalidation-milestone-a6) |
 
-### Claude Code (recommended)
-In a Claude Code session:
-```
-/plugin install bubs --marketplace rachitjha20/bubs
-```
-On older versions:
-```
-/plugin marketplace add rachitjha20/bubs
-```
-```
-/plugin install bubs@bubs
-```
-Then run `/bubs:bubs-setup` once. It asks how GitHub skill installs should work (ask, trusted or direct),
-turns on the status-line bots, and shows you the corner widget. Start working with `/bubs:bubs` or a quick-start skill like `/bubs:bubs-idea-check`,
-or just ask for a squad, a team or a company.
+**Saving tokens is built in, not bolted on:** triage before teams, ~150-token briefs with capped
+returns, the cheapest capable model, parallel only when independent, budget modes that tighten at
+50% and stop spawning at 85%, and a live efficiency metric (`tasks ÷ 10k tokens`).
 
-Prefer plain files instead of a plugin? `./install.sh` copies the skills and agents into `~/.claude`
-(`--project` for this project only, `--install-mode=ask|trusted|direct`).
+---
 
-### Claude.ai and the Claude desktop app
-Settings → Capabilities: turn on **Code execution and file creation**. Then Customize → Skills → **+** →
-**Upload a skill** → choose `dist/bubs.zip`. Then upload any quick-start skills you want
-(`dist/bubs-idea-check.zip`, `dist/bubs-build-mvp.zip`, …). They rely on `bubs`, so upload that one first.
-There are no subagents here, so the Manager plays each role in turn, still briefing each one tightly.
-
-### ChatGPT
-If your plan has Skills: Skills → Create → **Upload from your computer** → `dist/bubs.zip`.
-Otherwise make a Custom GPT and paste [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md)
-into its Instructions. **Codex CLI:** `npx skills add rachitjha20/bubs -a codex`.
-
-### Gemini CLI
-```bash
-gemini extensions install https://github.com/rachitjha20/bubs
-```
-Gemini web (Gems) has no skills, so paste the ChatGPT instructions file into a Gem.
-
-### Cursor, GitHub Copilot, Windsurf, Cline and other agentic IDEs
-```bash
-npx skills add rachitjha20/bubs
-```
-This uses the open [Agent Skills](https://agentskills.io) format. Pick tools with `-a cursor -a github-copilot`, and
-install for all your projects with `-g`. Needs Node 22.20+. *(Not yet tested end to end from this repo.)*
-
-### Any other agent framework
-`skills/bubs/SKILL.md` and `skills/bubs/roles/*.md` are plain Markdown. Load SKILL.md as the
-manager's system prompt and each role card as a subagent prompt.
-
-## The corner UI
+## 🫧 The corner widget & status line
 
 ```bash
-python3 <skills folder>/bubs/scripts/bubs.py serve      # or ask: "start the bubs widget"
+python3 <skills folder>/bubs/scripts/bubs.py serve      # → http://localhost:8765
 ```
-Open http://localhost:8765. Bots hop and show typing dots while working, look up while thinking, doze
-with a "z" when idle, smile when done, and get ✗ eyes on error. Click them for the panel: goal,
-tokens, tasks and efficiency, plus each agent's current task and spend.
 
-Put it on **any** page (a dashboard, your app's dev build):
+Click the bots for goal, tokens, tasks and efficiency per agent. Embed them on any page:
+
 ```html
 <script src="http://localhost:8765/bubs-widget.js" data-src="http://localhost:8765/status.json"></script>
 ```
-Options: `data-position="bottom-left|top-right|top-left"`. Opened as a plain file, it runs a demo.
 
-In the **Claude Code terminal**, the bots also appear in the status line:
+And in the Claude Code status line:
+
 ```
 🧠● 🔎✓ ⚖️✓ 🛠️●  ▰▰▱▱▱▱▱▱▱▱ 9.6k/40.0k  ⚡1.04  ✓1/2
 ```
 
-## CLI reference (`skills/bubs/scripts/bubs.py`, Python standard library only)
-```
-task add "title" --agent X [--id T1] [--deps T0] [--key K] [--side-effects] [--max-attempts N] [--deadline S]
-task start|done|cancel|heartbeat T1      lifecycle (start respects dependencies)
-task fail T1 [--retry] [--category C]    bounded retries with failure categories
-task reconcile T1 --outcome done|not-done|failed   a human resolves an interrupted task
-task verify T1 --by critic --pass --evidence REF   independent check (not the task's own agent)
-task verify T1 --by critic --fail --reason R       opens one correction task T1.c1 (bounded)
-task approve|deny T1                     let a correction that repeats side effects run, or not
-task list | task show T1                 ledger views (show includes the task's journal)
-recover                                  handle crashed, expired or overdue tasks
-events [--task T1]                       append-only execution journal (.bubs/events.jsonl)
-project [fork]                           stable project id (survives moves; git-aware)
-memory add "…" --kind decision [--scope project|captain|agent:<id>] [--by human|<agent>]
-memory list | show | supersede | stale   append-only project memory; user decisions can't be overridden by agents
-memory versions | confirm <id>           context versions; a human requirement change flags agents' old beliefs
-agent select --capability coding,review  smallest set of roles for the job
-agent spawn --role R --task T            reuse / restore / create a session (limits enforced, no duplicates)
-agent checkpoint|shutdown|idle|fail S    lifecycle; shutdown never drops an unfinished task
-brief T2 [--session S] [--budget 1500]   compact startup briefing (16 sections, ledger + memory, capped)
-agent report S --task T --status done …  structured completion report (unverified; wakes the Captain)
-event emit TYPE | dispatch | wake list   events → one batched wake request (none/outbox delivery)
-captain wake | decide | sleep --ack      the Captain's event-driven cycle
-setup --waker claude-hook|claude-headless  how a sleeping Captain wakes (headless spends tokens; capped)
-dispatch --watch 60                      optional lightweight dispatcher loop
-report [--json]                          one-line Bubs report / full JSON
-roles list [--all] | add | remove | sync manage roles; sync writes Claude Code agent files
-team list | show | use <name> | save     team presets (--global for everywhere)
-setup --install-mode M | --statusline    one-time setup
-config [set key value]                   install_mode, trusted_owners, budget, team
-skills search "kw" | install repo path   find / install GitHub skills (mode-gated, commit-pinned)
-serve [--port 8765]                      corner widget
-statusline | hook                        used by Claude Code
-```
+<p align="center"><img src="preview-company.png" width="560" alt="Company mode in the widget, grouped by team"></p>
 
-## Reliability
+---
 
-State is written atomically with a backup, so a crash can't corrupt it. Corrupt files are
-quarantined, not overwritten. Every task has a validated lifecycle with capped retries, dependencies,
-leases and deadlines, and every change lands in an append-only journal with secrets redacted.
-Interrupted work that may have side effects goes to a human instead of being re-run. Work counts as
-**verified** only when a different agent (or you) checks it and names the evidence. Failed checks
-become a bounded number of linked correction tasks, then escalate to you. Details:
-[docs/v2/RELIABILITY.md](docs/v2/RELIABILITY.md). V1 names (`squad.py`, `SQUAD_DIR`, `.squad/`) still
-work.
+## 🔐 Installing other skills, safely
 
-## Development
+The 🧩 Finder searches GitHub for an existing skill before anyone builds one, and ⚖️ Judge reviews
+it. **You choose how much control you keep** (`bubs.py config set install_mode …`):
 
-```bash
-python3 -m unittest discover -s tests   # 213 deterministic tests, offline, about 2 min
-```
-```bash
-tools/build.sh                          # regenerate agents and reproducible zips, validate the plugin
-```
-See [AGENTS.md](AGENTS.md) and [docs/v2/](docs/v2/).
-
-## Skill installs: you choose how much control
-Setup asks once (change it any time with `bubs.py config set install_mode <mode>`):
-
-| Mode | What happens after the Critic reviews a skill |
+| Mode | After a passing review |
 |---|---|
-| `ask` | Always shows you the pick and the review, then waits for your OK. Full control. |
-| `trusted` (default) | Installs straight away if it passes and comes from a trusted owner (`anthropics`, `openai`, …); otherwise asks. |
-| `direct` | Installs straight away whenever it passes. |
+| `ask` | shows you the pick and the review, and waits for your OK |
+| `trusted` *(default)* | installs straight away from trusted owners (`anthropics`, `openai`, …); asks otherwise |
+| `direct` | installs straight away |
 
 A failed review always blocks the install. Installs are pinned to an exact commit, recorded in
-`.bubs-source`, and fetched with `git clone` (falling back from the GitHub API). Edit the trusted list
-with `bubs.py config set trusted_owners anthropics,openai,yourorg`. The widget server binds to
-`127.0.0.1` only.
+`.bubs-source`, and fetched with `git clone`. The widget server only listens on `127.0.0.1`.
 
-## Layout
+---
+
+<details>
+<summary><b>📟 Full CLI reference</b> (<code>skills/bubs/scripts/bubs.py</code>, Python standard library only)</summary>
+
 ```
-.claude-plugin/                     Claude Code plugin + marketplace manifests, icon
-gemini-extension.json, GEMINI.md    Gemini CLI extension
-skills/bubs/SKILL.md         manager protocol
-skills/bubs/teams.json       team presets
-skills/bubs-*/               quick-start skills + setup (Agent Skills format, works everywhere)
-skills/bubs/roles/*.md       role cards: 23 built-in; edit or add your own
-skills/bubs/references/      company mode, delegation patterns, token playbook (loaded on demand)
-skills/bubs/scripts/bubs.py ledger, hooks, status line, widget server, skill scout, roles, setup
-skills/bubs/ui/              bubs-widget.js (embeddable) + widget.html
-skills/bubs-setup/                  one-time setup skill
-claude-agents/                      generated Claude Code subagents (tools/build.sh)
-dist/                               upload zips for Claude.ai and ChatGPT (tools/build.sh)
-chatgpt/                            Custom GPT / Gem instructions
-evals/                              test cases used to benchmark the skill
-examples/                           a full company-mode run (WhatsApp ordering for restaurants in India)
-install.sh                          manual Claude Code installer
+task add "title" --agent X [--id T1] [--deps T0] [--accept C] [--side-effects] [--max-attempts N] [--deadline S]
+task start|done|cancel|heartbeat T1      lifecycle (start respects dependencies)
+task fail T1 [--retry] [--category C]    bounded retries with failure categories
+task verify T1 --by critic --pass --evidence REF | --fail --reason R   independent check → bounded corrections
+task reconcile T1 --outcome done|not-done|failed   a human resolves an interrupted task
+task approve|deny T1                     let a correction that repeats side effects run, or not
+task list | task show T1                 ledger views
+recover                                  crashed, expired, overdue tasks and idle agents
+events [--task T1]                       the append-only journal
+project [fork]                           a stable project id (survives moves; git-aware)
+memory add "…" --kind decision [--scope project|captain|agent:<id>] [--by human|<agent>]
+memory list | show | supersede | stale | confirm <id> | versions
+agent select --capability a,b            the smallest set of roles for the job
+agent spawn --role R --task T            reuse / restore / create (limits enforced, no duplicates)
+agent run|block|idle|checkpoint|shutdown|fail S
+agent report S --task T --status done|failed --summary … --evidence …
+brief T2 [--session S] [--budget 1500]   a compact startup briefing
+event emit TYPE | dispatch [--watch 60] | wake list|show|ack
+captain wake | decide | dispatch | sleep --ack --note … | status
+setup --install-mode M | --statusline | --waker none|outbox|claude-hook|claude-headless
+roles list [--all] | add | remove | sync      team list | show | use <name> | save
+config [set key value]      report [--json]      serve [--port 8765]      skills search|install
 ```
-After editing roles or the skill, run `tools/build.sh` to regenerate the agents and zips.
 
-## License
+V1 names (`squad.py`, `SQUAD_DIR`, `.squad/`, `~/.agent-squad/`) still work.
 
-[Apache 2.0](LICENSE)
+</details>
+
+<details>
+<summary><b>🗂️ Repository layout</b></summary>
+
+```
+.claude-plugin/              Claude Code plugin + marketplace manifests, icon
+gemini-extension.json        Gemini CLI extension (+ GEMINI.md)
+skills/bubs/                 the Captain: SKILL.md, roles/, teams.json, references/, scripts/, ui/
+  scripts/bubs.py            CLI: ledger, hooks, status line, widget server, roles, skills
+  scripts/bubs_kernel.py     reliability kernel: lock, atomic state, lifecycles, journal
+  scripts/bubs_memory.py     project identity and memory          scripts/bubs_agents.py  agent lifecycle
+  scripts/bubs_brief.py      startup briefings                    scripts/bubs_events.py  events + wakers
+skills/bubs-*/               quick-start skills and setup
+claude-agents/               generated Claude Code subagents (tools/build.sh)
+dist/                        reproducible upload zips (tools/build.sh)
+chatgpt/                     Custom GPT / Gem instructions
+docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
+tests/                       213 deterministic tests, offline (a fake `claude` stands in)
+evals/  examples/            LLM-graded eval cases · a full company-mode run
+```
+
+</details>
+
+---
+
+## 🛠️ Development
+
+```bash
+python3 -m unittest discover -s tests   # 213 deterministic tests, offline, ~2 min
+```
+```bash
+tools/build.sh                          # regenerate agents + byte-reproducible zips, validate the plugin
+```
+
+Zero dependencies, by design. Start with [AGENTS.md](AGENTS.md) and [docs/v2/ARCHITECTURE.md](docs/v2/ARCHITECTURE.md).
+Every bug fix gets a regression test, and the docs describe only what exists.
+
+<div align="center">
+
+<br>
+
+**[Apache 2.0](LICENSE)** · made with 🫧 by the Bubs squad
+
+</div>
