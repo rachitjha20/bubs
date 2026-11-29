@@ -184,3 +184,7 @@ examples/                           a full company-mode run (WhatsApp ordering f
 install.sh                          manual Claude Code installer
 ```
 After editing roles or the skill, run `tools/build.sh` to regenerate the agents and zips.
+
+## License
+
+[Apache 2.0](LICENSE)

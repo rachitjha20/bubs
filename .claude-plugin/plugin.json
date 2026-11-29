@@ -82,5 +82,6 @@
       "github.com",
       "api.github.com"
     ]
-  }
+  },
+  "license": "Apache-2.0"
 }
