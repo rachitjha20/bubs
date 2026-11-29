@@ -88,7 +88,18 @@ RETURN: <shape + hard cap, e.g. "≤8 bullets with URLs" or "paths + 3 lines">
 
 ## 5. Verify and deliver
 
-- Run the Critic only when the risk score is above 0. On FIX, send back only the FIX list (2 rounds max).
+- Run the Critic only when the risk score is above 0. On FIX, send back only the FIX list.
+- `task done` only means the agent *says* it finished. That's recorded as **unverified**. Work counts
+  as **verified** only after someone other than its agent checks it and names the evidence:
+  ```bash
+  SQ task verify T2 --by critic --pass --evidence "pytest: 14 passed"            # or a file, URL, log
+  SQ task verify T2 --by critic --fail --criterion "<failed acceptance criterion>" --reason "<what's wrong>"
+  ```
+  A FAIL opens one correction task (`T2.c1`) for the same agent, carrying the failed criteria. Brief
+  that agent with the correction only, then verify `T2.c1`; passing it verifies `T2`. After
+  `max_corrections` failures (default 2) the task escalates: tell the user instead of looping.
+  Give risky tasks acceptance criteria when you add them (`--accept "…"`, repeatable).
+- Never tell the user work is "verified" unless `SQ task list` says so.
 - Lead with the result. For Duo and Squad, end with the line from `SQ report`.
 
 ## 6. Token rules

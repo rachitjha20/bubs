@@ -227,6 +227,7 @@ def upgrade_task(t, session_id, now):
     t.setdefault("output_ref", None)
     t.setdefault("side_effects", False)
     t.setdefault("verification", {"status": "unverified", "by": None, "evidence": None})
+    upgrade_verification(t)
     t.setdefault("failure", None)
     t.setdefault("cost", {"tokens_measured": 0, "tokens_estimated": 0})
     return t
@@ -309,6 +310,79 @@ def deps_status(st, task):
         return "failed", failed
     waiting = [d for d in task["deps"] if by_id[d]["state"] != "SUCCEEDED"]
     return ("waiting", waiting) if waiting else ("ok", [])
+
+
+# ------------------------------------------------------------------ verification
+#
+# A task's lifecycle state says whether the work claims to be finished. Its verification status says
+# whether someone OTHER than the agent that did it has checked it, with evidence. The two are
+# independent on purpose: SUCCEEDED + unverified is the normal state of self-reported work.
+
+VERIFY_STATES = ("unverified", "verified", "rejected", "correction_pending")
+VERIFY_TRANSITIONS = {
+    "unverified": {"verified", "rejected"},
+    "rejected": {"correction_pending"},           # a correction was created; humans may also override
+    "correction_pending": {"verified", "correction_pending", "rejected"},
+    "verified": set(),
+}
+HUMAN_VERIFIERS = {"human", "user"}
+MAX_EVIDENCE = 500
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+class InvalidVerification(ValueError):
+    pass
+
+
+def upgrade_verification(t):
+    """Bring a task's verification record to the V2 shape. Repeatable; keeps unknown keys."""
+    v = t.get("verification")
+    if not isinstance(v, dict):
+        v = t["verification"] = {"status": "unverified", "by": None, "evidence": None}
+    if v.get("status") == "reconciled":  # M3 wrote this when a human said "it happened"
+        v["status"] = "unverified"
+        v["reconciled"] = True
+    if v.get("status") not in VERIFY_STATES:
+        v["status"] = "unverified"
+    v.setdefault("by", None)
+    v.setdefault("evidence", None)
+    v.setdefault("at", None)
+    v.setdefault("reason", None)
+    v.setdefault("history", [])
+    v.setdefault("corrections", [])
+    t.setdefault("acceptance", [])
+    t.setdefault("correction_of", None)
+    t.setdefault("corrects", None)
+    t.setdefault("corrections_count", 0)
+    t.setdefault("max_corrections", None)
+    t.setdefault("escalated", False)
+    return v
+
+
+def clean_reference(value, what="evidence"):
+    """Evidence and reasons are untrusted text: never opened, never executed, only stored."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise InvalidVerification(f"{what} must be text")
+    value = _CONTROL.sub("", value).strip()
+    if not value:
+        return None
+    if len(value) > MAX_EVIDENCE:
+        raise InvalidVerification(f"{what} is longer than {MAX_EVIDENCE} characters; point to a file or URL instead")
+    return redact(value)
+
+
+def verify_transition(task, new_status, human=False):
+    v = task["verification"]
+    old = v["status"]
+    if new_status not in VERIFY_STATES:
+        raise InvalidVerification(f"unknown verification status {new_status}")
+    allowed = VERIFY_TRANSITIONS[old] | ({"verified"} if human and old in ("rejected", "correction_pending") else set())
+    if new_status not in allowed:
+        raise InvalidVerification(f"{task['id']}: verification {old} → {new_status} is not allowed")
+    v["status"] = new_status
+    return old
 
 
 # ------------------------------------------------------------------ journal

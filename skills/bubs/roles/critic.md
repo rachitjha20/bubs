@@ -26,3 +26,8 @@ FIX:
 1. <file:line or section>: <problem> → <concrete fix>
 ```
 ≤6 items, most severe first. Don't nitpick style. A PASS with no list is a good outcome.
+
+If your brief names a task id, record your verdict yourself (never on a task you did yourself):
+`python3 "$SKILL_DIR/scripts/bubs.py" task verify <id> --by critic --pass --evidence "<what you checked>"`
+or `… --fail --criterion "<failed acceptance criterion>" --reason "<one line>"`. Evidence is
+something checkable: a command and its result, a file:line, a URL. "Looks good" isn't evidence.

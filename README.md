@@ -188,6 +188,9 @@ task add "title" --agent X [--id T1] [--deps T0] [--key K] [--side-effects] [--m
 task start|done|cancel|heartbeat T1      lifecycle (start respects dependencies)
 task fail T1 [--retry] [--category C]    bounded retries with failure categories
 task reconcile T1 --outcome done|not-done|failed   a human resolves an interrupted task
+task verify T1 --by critic --pass --evidence REF   independent check (not the task's own agent)
+task verify T1 --by critic --fail --reason R       opens one correction task T1.c1 (bounded)
+task approve|deny T1                     let a correction that repeats side effects run, or not
 task list | task show T1                 ledger views (show includes the task's journal)
 recover                                  handle crashed, expired or overdue tasks
 events [--task T1]                       append-only execution journal (.bubs/events.jsonl)
@@ -206,14 +209,16 @@ statusline | hook                        used by Claude Code
 State is written atomically with a backup, so a crash can't corrupt it. Corrupt files are
 quarantined, not overwritten. Every task has a validated lifecycle with capped retries, dependencies,
 leases and deadlines, and every change lands in an append-only journal with secrets redacted.
-Interrupted work that may have side effects goes to a human instead of being re-run. Details:
+Interrupted work that may have side effects goes to a human instead of being re-run. Work counts as
+**verified** only when a different agent (or you) checks it and names the evidence. Failed checks
+become a bounded number of linked correction tasks, then escalate to you. Details:
 [docs/v2/RELIABILITY.md](docs/v2/RELIABILITY.md). V1 names (`squad.py`, `SQUAD_DIR`, `.squad/`) still
 work.
 
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests   # 69 deterministic tests, offline, about 20 s
+python3 -m unittest discover -s tests   # 95 deterministic tests, offline, about 30 s
 ```
 ```bash
 tools/build.sh                          # regenerate agents and reproducible zips, validate the plugin

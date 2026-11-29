@@ -179,7 +179,10 @@ class Recovery(Sandbox):
         self.assertEqual(self.run_bubs("task", "done", "T1", check=False).returncode, 3)
         self.run_bubs("task", "reconcile", "T1", "--outcome", "done", "--reason", "invoices were in the outbox")
         t = task(self.state(), "T1")
-        self.assertEqual((t["state"], t["verification"]["status"]), ("SUCCEEDED", "reconciled"))
+        # M5: "it happened" is a human reconciliation, not an independent quality check
+        self.assertEqual((t["state"], t["verification"]["status"]), ("SUCCEEDED", "unverified"))
+        self.assertTrue(t["verification"]["reconciled"])
+        self.assertEqual(t["verification"]["history"][-1]["result"], "reconciled")
 
     def test_reconcile_not_done_allows_retry_and_denied_fails(self):
         for tid in ("T1", "T2"):
@@ -390,6 +393,7 @@ class Concurrency(Sandbox):
         self.assertEqual(holder.stdout.readline().strip(), "held")
         holder.send_signal(signal.SIGKILL)
         holder.wait()
+        holder.stdout.close()
         env = {**self.env, "BUBS_LOCK_TIMEOUT": "2"}
         self.run_bubs("task", "add", "after crash", env=env)  # no stale lock left behind
 

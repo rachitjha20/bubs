@@ -15,6 +15,7 @@ Standard library only. State lives in ./.bubs/state.json (override with BUBS_DIR
   bubs.py skills install owner/repo path/to/skill [--dest DIR] [--reviewed | --yes]
   bubs.py config [set <key> <value>]   # install_mode: ask | trusted | direct
   bubs.py task start|cancel|show|list|reconcile …   # V2 task lifecycle
+  bubs.py task verify T1 --by critic --pass --evidence REF | --fail --reason "…"   # independent check
   bubs.py recover | events                          # V2 crash recovery and execution journal
 
 V1 names still work: scripts/squad.py, SQUAD_DIR, SQUAD_CONFIG, ./.squad/, ~/.agent-squad/.
@@ -124,6 +125,7 @@ DEFAULT_CONFIG = {
     "install_mode": "trusted",  # ask | trusted | direct
     "trusted_owners": ["anthropics", "openai", "microsoft", "google", "vercel-labs"],
     "budget": DEFAULT_BUDGET,
+    "max_corrections": 2,  # correction tasks per original task before a human must decide
 }
 INSTALL_MODES = ("ask", "trusted", "direct")
 
@@ -396,6 +398,8 @@ def _task_action(a, st, out):
         t["priority"] = a.priority
         t["max_attempts"] = a.max_attempts
         t["side_effects"] = a.side_effects
+        t["acceptance"] = [c for c in (K.clean_reference(c, "acceptance criterion") for c in a.accept or []) if c]
+        t["max_corrections"] = a.max_corrections
         if a.deadline:
             t["deadline"] = now + a.deadline
         st["tasks"].append(t)
@@ -407,7 +411,8 @@ def _task_action(a, st, out):
 
     if a.action == "list":
         for t in st["tasks"]:
-            out.append(f"{t['id']:8} {t['state']:15} {t['agent']:16} {t.get('attempts', 0)}/{t.get('max_attempts', 3)}  {t['title']}")
+            out.append(f"{t['id']:8} {t['state']:15} {_vstatus(t):18} {t['agent']:16} "
+                       f"{t.get('attempts', 0)}/{t.get('max_attempts', 3)}  {t['title']}")
         return
     t = _find(st, a.title)
     if a.action == "show":
@@ -436,13 +441,35 @@ def _task_action(a, st, out):
             raise TaskError("say what really happened: --outcome done|not-done|failed", 2)
         if a.outcome == "done":
             _move(st, t, "SUCCEEDED", reconciled=True)
-            t["verification"] = {"status": "reconciled", "by": "human", "evidence": a.reason}
+            v = t["verification"]  # a human saying it happened is not a quality check
+            v["reconciled"] = True
+            v["history"].append({"result": "reconciled", "by": "human", "at": time.time(),
+                                 "evidence": K.clean_reference(a.reason, "reason")})
         elif a.outcome == "failed":
             _move(st, t, "FAILED", reconciled=True)
         else:
             _move(st, t, "READY", reconciled=True)
             t["failure"] = None
         out.append(f"{t['id']} {t['state'].lower()}")
+        return
+
+    if a.action == "verify":
+        _verify(st, t, a, out)
+        return
+    if a.action in ("approve", "deny"):
+        if t["state"] != "NEEDS_APPROVAL":
+            raise TaskError(f"{t['id']} is {t['state']}; nothing to approve", 2)
+        if (t.get("failure") or {}).get("category") == "interrupted_unknown_outcome":
+            raise TaskError(f"{t['id']} was interrupted and may already have happened; say what happened with "
+                            f"bubs.py task reconcile {t['id']} --outcome done|not-done|failed", 2)
+        if a.action == "approve":
+            _move(st, t, "READY", approved_by="human", note=K.clean_reference(a.reason, "reason"))
+            journal(st, "approval_granted", t["id"], by="human")
+        else:
+            t["failure"] = {"category": "approval_denied", "message": K.clean_reference(a.reason, "reason")}
+            _move(st, t, "FAILED", category="approval_denied")
+            journal(st, "approval_denied", t["id"], by="human")
+        out.append(f"{t['id']} {'approved' if a.action == 'approve' else 'denied'}")
         return
 
     tokens = int(a.tokens or 0)
@@ -480,6 +507,121 @@ def _task_action(a, st, out):
         out.append(f"{t['id']} retry_wait (attempt {t['attempts']}/{t['max_attempts']})")
     else:
         out.append(f"{t['id']} {t['status']}")
+
+
+VERIFY_MARK = {"verified": "✓", "rejected": "✗", "correction_pending": "↻"}
+
+
+def _vstatus(t):
+    return (t.get("verification") or {}).get("status", "unverified")
+
+
+def _verify(st, t, a, out):
+    """Record an independent PASS/FAIL. A FAIL opens one linked correction task, up to a limit."""
+    if bool(a.result_pass) == bool(a.result_fail):
+        raise TaskError("say exactly one of --pass or --fail", 2)
+    if not a.by:
+        raise TaskError("say who verified it: --by <agent> (or --by human)", 2)
+    human = a.by.strip().lower() in K.HUMAN_VERIFIERS
+    verifier = "human" if human else norm_agent(a.by)
+    if t["state"] != "SUCCEEDED":
+        raise TaskError(f"{t['id']} is {t['state']}; only finished (SUCCEEDED) work can be verified", 2)
+    if not human and verifier == t["agent"]:
+        journal(st, "verification_refused", t["id"], by=verifier, reason="self_verification")
+        raise TaskError(f"{t['id']} was done by {t['agent']}; it needs a different verifier (independent check)", 2)
+    try:
+        evidence = K.clean_reference(a.evidence)
+        reason = K.clean_reference(a.reason, "reason")
+        criteria = [c for c in (K.clean_reference(c, "criterion") for c in a.criterion or []) if c]
+    except K.InvalidVerification as e:
+        raise TaskError(str(e), 2)
+    result = "pass" if a.result_pass else "fail"
+    if result == "pass" and not evidence:
+        raise TaskError("a PASS needs --evidence (a test run, file, URL or log the check is based on)", 2)
+    if result == "fail" and not (reason or criteria):
+        raise TaskError("a FAIL needs --reason and/or --criterion naming what failed", 2)
+    if result == "fail" and t["acceptance"]:
+        unknown = [c for c in criteria if c not in t["acceptance"]]
+        if unknown:
+            raise TaskError(f"not acceptance criteria of {t['id']}: {unknown}. Its criteria: {t['acceptance']}", 2)
+    v = t["verification"]
+    attempt = {"result": result, "by": verifier, "evidence": evidence, "reason": reason, "criteria": criteria}
+    last = v["history"][-1] if v["history"] else None
+    if last and {k: last.get(k) for k in attempt} == attempt and \
+            v["status"] in ({"verified"} if result == "pass" else {"rejected", "correction_pending"}):
+        journal(st, "verification_duplicate_ignored", t["id"], by=verifier, result=result)
+        out.append(f"{t['id']} {v['status']} (already recorded)")
+        return
+    if v["status"] == "correction_pending" and not human:
+        pending = v["corrections"][-1] if v["corrections"] else "?"
+        raise TaskError(f"{t['id']} has a correction in progress ({pending}); verify that task instead", 2)
+    now = time.time()
+    attempt["at"] = now
+    try:
+        K.verify_transition(t, "verified" if result == "pass" else "rejected", human=human)
+    except K.InvalidVerification as e:
+        journal(st, "verification_refused", t["id"], by=verifier, reason=str(e))
+        raise TaskError(str(e), 2)
+    v["history"].append(attempt)
+    v.update(by=verifier, at=now, evidence=evidence, reason=reason)
+    if result == "pass":
+        journal(st, "verification_passed", t["id"], by=verifier, evidence=evidence, human=human)
+        out.append(f"{t['id']} verified by {verifier}")
+        root = _find(st, t["correction_of"]) if t.get("correction_of") else None
+        if root and root["verification"]["status"] == "correction_pending" and \
+                root["verification"]["corrections"][-1:] == [t["id"]]:
+            K.verify_transition(root, "verified")
+            root["verification"]["history"].append({**attempt, "via": t["id"]})
+            root["verification"].update(by=verifier, at=now, evidence=evidence, reason=f"via correction {t['id']}")
+            journal(st, "verification_passed", root["id"], by=verifier, evidence=evidence, via=t["id"])
+            out.append(f"{root['id']} verified (via correction {t['id']})")
+        return
+
+    journal(st, "verification_failed", t["id"], by=verifier, reason=reason, criteria=criteria, evidence=evidence)
+    root = _find(st, t["correction_of"]) if t.get("correction_of") else t
+    open_fix = [c for c in st["tasks"] if c.get("correction_of") == root["id"] and c["id"] != t["id"]
+                and (c["state"] not in K.TERMINAL or (c["state"] == "SUCCEEDED" and _vstatus(c) == "unverified"))]
+    if open_fix:  # an equivalent correction is already underway: never open a second one
+        journal(st, "correction_duplicate_ignored", root["id"], existing=open_fix[0]["id"])
+        out.append(f"{t['id']} rejected; correction {open_fix[0]['id']} is already open")
+        return
+    limit = root.get("max_corrections")
+    if limit is None:
+        limit = int(load_config().get("max_corrections", 2))
+    if root["corrections_count"] >= limit:
+        root["escalated"] = True
+        if root is not t and root["verification"]["status"] == "correction_pending":
+            K.verify_transition(root, "rejected")
+        journal(st, "verification_escalated", root["id"], corrections=root["corrections_count"], limit=limit)
+        out.append(f"⚠ {root['id']} escalated: {root['corrections_count']} correction(s) failed (limit {limit}). "
+                   f"A human must decide: fix it by hand, then bubs.py task verify {root['id']} --by human --pass "
+                   f"--evidence …, or cancel the follow-up work.")
+        return
+    n = root["corrections_count"] + 1
+    cid = f"{root['id']}.c{n}"
+    agent = norm_agent(a.assign) if a.assign else t["agent"]
+    title = f"Fix {root['id']}: " + (criteria[0] if criteria else reason)
+    fix = {"id": cid, "title": title[:160], "agent": agent, "status": "todo", "deps": [], "tokens": 0,
+           "created": now}
+    K.upgrade_task(fix, st["session_id"], now)
+    fix.update(parent=root["id"], correction_of=root["id"], corrects=t["id"], idempotency_key=f"correction:{root['id']}:{n}",
+               acceptance=criteria or list(root["acceptance"]), input_ref=evidence, side_effects=root["side_effects"],
+               max_attempts=t.get("max_attempts", 3),
+               correction_brief={"failed_criteria": criteria, "reason": reason, "evidence": evidence,
+                                 "verifier": verifier, "rejected_task": t["id"]})
+    st["tasks"].append(fix)
+    root["corrections_count"] = n
+    root["verification"]["corrections"].append(cid)
+    K.verify_transition(root, "correction_pending")
+    journal(st, "correction_created", cid, correction_of=root["id"], rejected=t["id"], agent=agent,
+            attempt=n, limit=limit)
+    note = ""
+    if root["side_effects"]:  # redoing work that touches the outside world needs a human first
+        _move(st, fix, "READY")
+        _move(st, fix, "NEEDS_APPROVAL", reason="correction would repeat side effects")
+        note = f" (needs approval first: bubs.py task approve {cid})"
+    log(st, f"{cid} [{agent}] {fix['title']}")
+    out.append(f"{t['id']} rejected → correction {cid} for {agent} ({n}/{limit}){note}")
 
 
 def cmd_recover(a):
@@ -538,7 +680,8 @@ def cmd_report(a):
         return
     ros = roster()
     chips = " ".join(f"{ros.get(t['agent'], {}).get('emoji', '🤖')}{t['id']} "
-                     f"{TASK_ICON.get(t.get('state'), '⏳')}" for t in st["tasks"])
+                     f"{TASK_ICON.get(t.get('state'), '⏳')}{VERIFY_MARK.get(_vstatus(t), '')}"
+                     for t in st["tasks"])
     if m["tokens_used"]:
         tail = (f"  |  tokens {fmt_k(m['tokens_used'])} / {fmt_k(m['budget'])}"
                 f"  |  efficiency {m['efficiency']} tasks/10k  |  mode {m['mode']}")
@@ -949,7 +1092,7 @@ def main():
 
     s = sub.add_parser("task", help="task ledger and lifecycle")
     s.add_argument("action", choices=["add", "start", "done", "fail", "cancel", "heartbeat", "reconcile",
-                                      "show", "list"])
+                                      "verify", "approve", "deny", "show", "list"])
     s.add_argument("title", nargs="?", default="", help="task title (add) or task id (everything else)")
     s.add_argument("--agent", default="manager"); s.add_argument("--id"); s.add_argument("--deps")
     s.add_argument("--tokens", type=int, default=0)
@@ -965,6 +1108,14 @@ def main():
     s.add_argument("--category", choices=K.FAILURE_CATEGORIES); s.add_argument("--reason")
     s.add_argument("--outcome", choices=["done", "not-done", "failed"])
     s.add_argument("--force", action="store_true", help="start/done even if dependencies aren't finished")
+    s.add_argument("--accept", action="append", help="add: an acceptance criterion (repeatable)")
+    s.add_argument("--max-corrections", type=int, help="add: correction tasks allowed before escalating")
+    s.add_argument("--by", help="verify: who checked it (must not be the task's agent; 'human' allowed)")
+    s.add_argument("--pass", dest="result_pass", action="store_true", help="verify: the work meets its criteria")
+    s.add_argument("--fail", dest="result_fail", action="store_true", help="verify: it doesn't")
+    s.add_argument("--evidence", help="verify: test run, file path, URL or log the verdict rests on (stored, never opened)")
+    s.add_argument("--criterion", action="append", help="verify --fail: an acceptance criterion that failed (repeatable)")
+    s.add_argument("--assign", help="verify --fail: agent for the correction task (default: the original agent)")
     s.set_defaults(fn=cmd_task)
 
     s = sub.add_parser("recover", help="handle interrupted, expired or overdue tasks"); s.set_defaults(fn=cmd_recover)

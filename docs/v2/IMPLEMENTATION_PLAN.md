@@ -10,16 +10,17 @@ on intent alone.
 | 2 | Task lifecycle and event journal | **Done** | 9-state machine, validated transitions, `events.jsonl` with redaction |
 | 3 | Locking, idempotency, checkpoint and recovery | **Done** | portable timed lock, dedup, leases, `recover`, reconcile flow |
 | 4 | Dependencies and structured handoffs | Partly | dependencies are enforced (M2). Still to do: capability fields on role cards, a handoff schema for briefs and returns, duplicate-assignment detection |
-| 5 | Independent verification and bounded correction | Not started | add `task verify T1 --by critic --pass/--fail --evidence`. The verifier must differ from the task's agent; FAIL creates a correction task with a capped retry count |
+| 5 | Independent verification and bounded correction | **Done** | `task verify`, a 4-state verification machine, linked deduplicated correction tasks, `max_corrections` escalation, approval gate for side-effect corrections; `tests/test_v2_verification.py` (26 tests) and full suite 95/95, three consecutive runs |
 | 6 | Memory | Not started | local JSONL per scope (session, project, global) with provenance, confidence, expiry, correction; a pluggable search interface |
 | 7 | Platform capability registry and adapters | Not started | `bubs.py platform detect`; generate Codex and Gemini agent files from role cards; one smoke test per platform |
 | 8 | Governance | Not started | risk levels per action, approval ids with expiry, audit records, command and path checks |
 | 9 | Cost and observability | Partly | hooks split measured vs estimated tokens (M2). Still to do: provider/model fields, per-session and per-agent reports, retry cost, quality-weighted efficiency |
-| 10 | Evaluation lab | Partly | 69 deterministic tests. Still to do: benchmark groups, golden datasets, a V1-vs-V2 comparison report |
+| 10 | Evaluation lab | Partly | 95 deterministic tests. Still to do: benchmark groups, golden datasets, a V1-vs-V2 comparison report |
 | 11 | Distribution, migration and docs | Partly | reproducible zips (`tools/make_zips.py`), migration plan, changelog. Still to do: upgrade/rollback test, platform smoke tests |
 
-## Next: Milestone 5 (verification) before 4
+## Next
 
-The brief's core principle is "verification over self-reported success". Today `done` records
-`verification: unverified`. Milestone 5 is the smallest change that makes "verified" mean something.
-It doesn't depend on the Milestone 4 capability registry, so it goes first.
+Milestone 6 (memory) is next in the brief's order, but should wait until Milestone 5 has seen some
+real use. Milestone 4's remaining items (capability fields, a structured handoff schema) would make
+verification stronger: a role card could declare what evidence a PASS needs. That argues for
+finishing Milestone 4 before 6.

@@ -36,9 +36,10 @@ tests/                     deterministic tests (unittest, standard library only)
 | A. Core orchestrator | `SKILL.md` protocol, run by the host LLM | V1, unchanged |
 | B. Agent registry | role cards + `roster()` in `bubs.py` | V1. Capability and contract fields: Milestone 4 |
 | C. Reliability engine | `bubs_kernel.py` + `task`/`recover` commands | **Implemented (M1–M3)** |
+| C′. Verification and self-correction | verification machine in `bubs_kernel.py`; `task verify`, corrections and approvals in `bubs.py` | **Implemented (M5)** |
 | D. Memory engine | — | not started (M6) |
 | E. Governance engine | install modes + review gate (V1); secret redaction in the journal (V2) | partial (M8) |
-| F. Evaluation engine | `tests/` (deterministic), `evals/` (LLM-graded cases) | deterministic suite started; benchmark groups M10 |
+| F. Evaluation engine | `tests/` (95 deterministic tests), `evals/` (LLM-graded cases) | deterministic suite started; benchmark groups M10 |
 | G. Observability | journal `events.jsonl`, `events` command, measured-vs-estimated tokens from hooks | partial (M9) |
 | H. Platform adapters | static manifests per platform | V1. Capability registry M7 |
 | I. User interface | CLI, status line, widget, reports | V1, plus new task and journal commands |
@@ -62,4 +63,5 @@ Claude Code hooks ──bubs.py hook (2 s lock, exit 0)──┤
 - State stays a superset of V1, so V1 code can always read it.
 - Never overwrite or delete what we can't parse. Quarantine it instead.
 - Hooks must never fail or stall the host.
-- Self-reported success is recorded as unverified.
+- Self-reported success is recorded as unverified. "Verified" requires a record from a different
+  agent, or a human, with evidence.

@@ -1,6 +1,27 @@
 # Changelog
 
-## Unreleased: V2 reliability kernel (Milestones 0–3)
+## Unreleased: Milestone 5, independent verification and self-correction
+
+### Added
+- `task verify T1 --by <agent> --pass --evidence <ref>` / `--fail --reason … [--criterion …]`. Exactly
+  one verdict; the verifier must differ from the task's agent (`--by human` is allowed); a PASS needs
+  evidence. Every verdict is kept in `verification.history`.
+- Verification states: `unverified`, `verified`, `rejected`, `correction_pending`.
+- A FAIL opens one linked correction task (`T1.c1`) for the original agent, carrying the failed
+  acceptance criteria. Passing it verifies the original. No duplicate corrections; at most
+  `max_corrections` (config, default 2; or `task add --max-corrections`), then the task escalates
+  to a human.
+- `task add --accept "<criterion>"` (repeatable).
+- `task approve` / `task deny`: corrections of `--side-effects` tasks wait for a human.
+- The report marks verified ✓, rejected ✗ and correction-pending ↻ tasks; `task list` shows verification.
+- The critic role and `SKILL.md` now record verdicts with `task verify`.
+
+### Changed
+- `task reconcile --outcome done` no longer sets verification to `reconciled` (a human saying
+  "it happened" isn't a quality check). It now sets `verification.reconciled: true` and leaves the
+  status `unverified`. Existing `reconciled` records are migrated the same way.
+
+## V2 reliability kernel (Milestones 0–3), commit 3311ef5
 
 ### Fixed
 - A corrupt or torn `state.json` was silently replaced by an empty session. It's now quarantined and
@@ -25,7 +46,7 @@
 - Append-only execution journal `.bubs/events.jsonl` with secret redaction, and the `events` command.
 - `schema_version` 2 with an additive, repeatable migration from V1.
 - Hook deliveries are deduplicated, and token counts are labelled provider-reported or estimated.
-- `tests/`: 69 deterministic tests (`python3 -m unittest discover -s tests`).
+- `tests/`: 69 deterministic tests (95 with Milestone 5) (`python3 -m unittest discover -s tests`).
 - `docs/v2/`: audit, architecture, compatibility matrix, migration plan, implementation plan, reliability.
 
 ### Unchanged
