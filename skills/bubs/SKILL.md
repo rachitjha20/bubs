@@ -95,7 +95,9 @@ budget, stop spawning and finish solo. Output costs tokens too: no restating, no
 ## 7. Company mode and custom roles
 
 When the user brings a **product or business idea**, or asks for teams (engineering, marketing, sales,
-calling…), read `references/company-mode.md` and run the squad like a startup. **The idea gate comes
+calling…), read `references/company-mode.md` and run the squad like a startup. (If a quick-start
+skill such as `bubs-idea-check` brought you here, follow that skill's flow instead; it is the
+shorter path.) **The idea gate comes
 first:** 🔮 idea-analyst judges market trend, usability and audience (mass, segment, or one sector)
 before any other team spends a token. A NO-GO ends the run there.
 

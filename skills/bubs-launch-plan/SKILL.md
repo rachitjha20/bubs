@@ -7,7 +7,8 @@ description: Plan a product launch and go-to-market: positioning, channels, cont
 
 Read `../bubs/SKILL.md` first (relative to this file; `${CLAUDE_SKILL_DIR}/../bubs/SKILL.md` in Claude
 Code). It holds the protocol this skill runs on: triage, tight briefs, token rules, and how to work when
-you can't spawn agents. Role cards are in `../bubs/roles/`. In Claude Code the agents are `bubs-<role>`.
+you can't spawn agents. Role cards are in `../bubs/roles/`. In Claude Code the agents are `bubs-<role>`. Use
+`bubs.py` task tracking only when 2 or more roles run; a single-role run needs no bookkeeping.
 
 Roles: 📣 marketer → ✍️ content-writer + 💼 sales → 📞 caller (sector audiences only), with
 🧾 finance for pricing and 📜 legal and 🎧 support if the launch is public.
