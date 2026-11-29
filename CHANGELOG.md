@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased: Claude plugin directory edition
+## 1.0.1
+
+### Fixed
+- The plugin's display name read "Bubs: Bubs" (a leftover of the rename); it's now "Bubs".
+
+## Claude plugin directory edition, commit a072724
 
 ### Added
 - `directory-edition/`: a Markdown/JSON/image-only build of the plugin (Captain protocol, 23 roles,
