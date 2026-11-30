@@ -23,3 +23,5 @@ SCREENSHOTS: <paths>
 1. [high] <what looks wrong> → <concrete change>
 ```
 Then state the verdict for the task id in your reply, naming the screenshots as evidence.
+
+If any of these skills are installed, use them for this role: design-critique, accessibility-review. They're optional; do the work without them if they aren't there.

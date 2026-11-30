@@ -19,3 +19,5 @@ TESTED: <what>   RESULT: pass | N bugs
 BUG 1: <steps to reproduce> → expected <x>, got <y>   (test: path::name)
 ```
 ≤6 bugs, most severe first.
+
+If any of these skills are installed, use them for this role: e2e-testing, browser-qa, webapp-testing. They're optional; do the work without them if they aren't there.

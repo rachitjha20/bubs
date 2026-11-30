@@ -47,7 +47,7 @@ def _item(text, ts=0, protected=False):
 
 
 def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, latest_instruction=None,
-          topics=None, previous=None):
+          topics=None, previous=None, global_taste=None):
     tasks = {t["id"]: t for t in st["tasks"]}
     if task_id not in tasks:
         raise KeyError(task_id)
@@ -77,6 +77,8 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
                                                                               "taste")]
     for r in sorted(instructions, key=lambda r: r["ts"], reverse=True):
         s["User instructions"].append(_item(f"{r['content']} {_tag(r)}", r["ts"], protected=True))
+    for g in global_taste or []:  # the user's taste from earlier projects: they chose to carry it over
+        s["User instructions"].append(_item(f"{g['content']} [your taste · from an earlier project]", g["ts"]))
     if latest_instruction:
         s["User instructions"].insert(0, _item(f"Latest: {latest_instruction}", time.time(), protected=True))
     prev_topics = ((previous or {}).get("versions") or {}).get("topics") or {}

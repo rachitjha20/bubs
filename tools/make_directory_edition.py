@@ -2,7 +2,7 @@
 """Build directory-edition/: the Bubs plugin as the Claude plugin directory accepts it from an
 unverified organization. Markdown, JSON and images only: no scripts, no hooks, no zips.
 
-The protocol, 24 roles, team presets and 7 skills are generated from skills/ so both editions stay in
+The protocol, 25 roles, team presets and 8 skills are generated from skills/ so both editions stay in
 sync. Lines that only make sense with the bubs.py ledger are rewritten. The full edition (ledger,
 widget, hooks, wakers) stays installable from this repository's own marketplace.
 
@@ -109,7 +109,7 @@ def main():
     manifest = {k: full[k] for k in ("name", "version", "displayName", "author", "homepage", "repository",
                                      "license", "keywords") if k in full}
     manifest["description"] = ("A token-efficient agent squad or mini company for Claude: a Captain that triages, "
-                               "picks the smallest team from 24 roles, briefs tightly and verifies independently.")
+                               "picks the smallest team from 25 roles, briefs tightly and verifies independently.")
     manifest["icon"] = "./.claude-plugin/icon.png"
     os.makedirs(os.path.join(OUT, ".claude-plugin"))
     with open(os.path.join(OUT, ".claude-plugin", "plugin.json"), "w") as f:
@@ -121,12 +121,13 @@ def main():
         f.write(f"""# Bubs (directory edition)
 
 Bubs turns Claude into a small, token-efficient team, or a whole mini company. A Captain triages
-each request, picks the smallest set of specialists from 24 roles (research, critique, architecture,
+each request, picks the smallest set of specialists from 25 roles (discovery, research, critique, architecture,
 development, browser QA, security, design, a design critic, marketing, sales, finance, legal and
 more), briefs each one in about 150 tokens, and has a different agent verify the work, including a
 separate taste check for anything visual, before calling it done.
 
-**Skills:** `bubs` (the Captain), `bubs-idea-check`, `bubs-build-mvp`, `bubs-launch-plan`,
+**Skills:** `bubs` (the Captain), `bubs-discovery` (interview, live research and a brief you
+approve before anything is built), `bubs-idea-check`, `bubs-build-mvp`, `bubs-launch-plan`,
 `bubs-pitch-deck`, `bubs-research-report` and `bubs-code-review`. Try
 `/bubs:bubs-idea-check`, or just ask Claude to "use bubs" for a multi-step job.
 

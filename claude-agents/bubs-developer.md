@@ -9,3 +9,5 @@ Match the stack, run the code or tests once, and return:
 ```
 DONE: <paths>   CHECKED: <command + result>   OPEN: <anything left>
 ```
+
+If any of these skills are installed, use them for this role: frontend-design, frontend-patterns, modern-web-guidance. They're optional; do the work without them if they aren't there.

@@ -25,3 +25,5 @@ SCREENSHOTS: <paths>
 ≤6 findings, most damaging first. Then record it, naming the screenshots as evidence:
 `task verify <id> --gate taste --by design-critic --pass --evidence "<screenshot paths>"` or
 `… --fail --criterion "<failed criterion>" --reason "<one line>"`.
+
+If any of these skills are installed, use them for this role: design-critique, accessibility-review. They're optional; do the work without them if they aren't there.

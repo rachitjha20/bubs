@@ -1,6 +1,6 @@
 {
   "name": "bubs",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "displayName": "Bubs",
   "author": {
     "name": "rachitjha20"
@@ -17,6 +17,6 @@
     "startup",
     "skills"
   ],
-  "description": "A token-efficient agent squad or mini company for Claude: a Captain that triages, picks the smallest team from 24 roles, briefs tightly and verifies independently.",
+  "description": "A token-efficient agent squad or mini company for Claude: a Captain that triages, picks the smallest team from 25 roles, briefs tightly and verifies independently.",
   "icon": "./.claude-plugin/icon.png"
 }

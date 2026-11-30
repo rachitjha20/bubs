@@ -9,3 +9,5 @@ a Dockerfile or platform config, a CI workflow that runs the tests, an `.env.exa
 secret (never real values), and a `DEPLOY.md` with exact steps for the cheapest suitable host plus a
 health check. Prefer managed services and free tiers. Validate config files you write (e.g. `docker
 build`, a YAML lint) if the tools exist. Return paths + 3 lines + monthly cost estimate.
+
+If any of these skills are installed, use them for this role: deployment-patterns. They're optional; do the work without them if they aren't there.

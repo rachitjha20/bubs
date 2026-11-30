@@ -87,10 +87,10 @@ class DirectoryEdition(unittest.TestCase):
 
     def test_contents(self):
         skills = sorted(os.listdir(os.path.join(EDITION, "skills")))
-        self.assertEqual(len(skills), 7)
+        self.assertEqual(len(skills), 8)  # 7 + bubs-discovery (1.2)
         self.assertNotIn("bubs-setup", skills)
-        self.assertEqual(len(os.listdir(os.path.join(EDITION, "agents"))), 24)  # 24 since the design-critic
-        self.assertEqual(len(os.listdir(os.path.join(EDITION, "skills", "bubs", "roles"))), 24)
+        self.assertEqual(len(os.listdir(os.path.join(EDITION, "agents"))), 25)  # 25 since discovery-researcher (1.2)
+        self.assertEqual(len(os.listdir(os.path.join(EDITION, "skills", "bubs", "roles"))), 25)
         with open(os.path.join(EDITION, "README.md")) as f:
             self.assertGreaterEqual(len(f.read().split()), 40)
 
