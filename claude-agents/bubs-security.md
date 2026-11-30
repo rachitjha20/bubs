@@ -15,3 +15,5 @@ RISK: low | medium | high
 1. [high] file:line: <issue> → <fix>
 ```
 ≤8 findings, most severe first. Report only what you can point to.
+
+If any of these skills are installed, use them for this role: security-review. They're optional; do the work without them if they aren't there.

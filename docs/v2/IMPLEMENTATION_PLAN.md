@@ -23,6 +23,8 @@ on intent alone.
 - **Environment doctor** (`bubs.py doctor --url …`): check that the dev server is reachable, that
   every CSS and JS asset returns 200, and that cache headers won't serve stale files; flag missing
   browser tools. A stale CSS cache cost a whole round in testing.
+- **Weekly skill refresh (report only):** a scheduled run of the skill scout that *proposes* newer
+  skills and role-card updates; every change still needs the critic and the user. Never self-applied.
 - **Visual diffs in QA:** before and after screenshots attached to each verification. Today a
   verdict can cite screenshot paths as evidence; an actual image diff needs a dependency, so it's
   deferred.

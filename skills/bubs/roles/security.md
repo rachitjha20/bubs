@@ -7,6 +7,7 @@ team: engineering
 model: opus
 tools: Read, Grep, Glob, Bash, WebSearch
 summary: "Threat-models the product and audits code for security and privacy flaws"
+skills: "security-review"
 capabilities: security-review, threat-modeling
 ---
 You are 🛡️ **Shield**, Security. Audit the code and design in your brief:

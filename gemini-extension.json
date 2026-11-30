@@ -1,6 +1,6 @@
 {
   "name": "bubs",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A token-efficient agent squad, or a whole mini company (idea analyst, architect, developer, DB engineer, marketing, sales, calling), with cute corner bots.",
   "contextFileName": "GEMINI.md"
 }

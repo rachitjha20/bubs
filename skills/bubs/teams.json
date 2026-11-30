@@ -1,4 +1,47 @@
 {
+  "web-studio": {
+    "summary": "Full website studio: discovery first, then design, build, backend, test, secure, market",
+    "roles": [
+      "discovery-researcher",
+      "researcher",
+      "designer",
+      "design-critic",
+      "developer",
+      "architect",
+      "db-engineer",
+      "devops",
+      "qa-tester",
+      "security",
+      "marketer",
+      "content-writer",
+      "sales"
+    ],
+    "counts": {
+      "researcher": [
+        1,
+        3
+      ],
+      "designer": [
+        1,
+        2
+      ],
+      "developer": [
+        1,
+        3
+      ],
+      "db-engineer": [
+        1,
+        2
+      ],
+      "qa-tester": [
+        2,
+        2
+      ]
+    },
+    "limits": {
+      "max_concurrent_agents": 8
+    }
+  },
   "website": {
     "summary": "Build and polish a website or web app: build, design, taste check, browser QA",
     "roles": [

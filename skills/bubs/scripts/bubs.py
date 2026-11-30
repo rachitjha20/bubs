@@ -113,6 +113,30 @@ def active_team():
     return load_config().get("team") or None
 
 
+def active_team_def():
+    name = active_team()
+    return load_teams().get(name) if name else None
+
+
+def team_counts():
+    """{role: (min, max)} head counts from the active team preset, if it sets any."""
+    team = active_team_def() or {}
+    out = {}
+    for role, c in (team.get("counts") or {}).items():
+        lo, hi = (c, c) if isinstance(c, int) else (int(c[0]), int(c[-1]))
+        out[role] = (max(0, lo), max(1, hi))
+    return out
+
+
+def agent_config():
+    """Agent limits: defaults, then the active team's limits, then the user's own config (which wins)."""
+    raw = {}
+    with contextlib.suppress(OSError, ValueError):
+        with open(K.config_read_path()) as f:
+            raw = json.load(f)
+    return {**DEFAULT_CONFIG, **((active_team_def() or {}).get("limits") or {}), **raw}
+
+
 def active_roster():
     ros, name = roster(), active_team()
     team = load_teams().get(name) if name else None
@@ -369,7 +393,7 @@ def cmd_task_run(a):
                 if t["state"] != "RUNNING":
                     _start(st, t, a.lease, a.force)
                 try:
-                    sess, how = AG.spawn(st, t["agent"], tid, roster(), load_config(), journal)
+                    sess, how = AG.spawn(st, t["agent"], tid, roster(), agent_config(), journal, counts=team_counts())
                     if sess["state"] in ("READY", "IDLE"):
                         AG.move(st, sess, "RUNNING", journal)
                     sess_id = sess["id"]
@@ -450,6 +474,7 @@ def _task_action(a, st, out):
         t["side_effects"] = a.side_effects
         t["acceptance"] = [c for c in (K.clean_reference(c, "acceptance criterion") for c in a.accept or []) if c]
         t["max_corrections"] = a.max_corrections
+        t["deps_verified"] = bool(getattr(a, "deps_verified", False))
         if a.gate_add or a.ui:
             gates = [g.strip().lower() for g in (a.gate_add or []) if g.strip()] or \
                 list(load_config().get("ui_gates", ["function", "taste"]))
@@ -618,6 +643,10 @@ def _verify(st, t, a, out):
     gate = (a.gate or "function").strip().lower()
     if gates and gate not in gates:
         raise TaskError(f"{t['id']} has gates {gates}; --gate {gate} isn't one of them", 2)
+    if gate == "user" and not human:
+        journal(st, "verification_refused", t["id"], by=verifier, reason="user_gate_needs_human", gate=gate)
+        raise TaskError(f"only the user can pass or fail {t['id']}'s user gate: record it with --by human, and only "
+                        f"after the user has said so themselves", 2)
     if not gates and gate != "function":
         raise TaskError(f"{t['id']} has no '{gate}' gate (add UI work with `task add --ui` to require taste)", 2)
     v = t["verification"]
@@ -760,7 +789,7 @@ def cmd_recover(a):
                 actions.append(_interrupt_task(st, t, "lease expired"))
                 if t["state"] == "NEEDS_APPROVAL":
                     needs_human.append(t)
-        lim = AG.limits(load_config())
+        lim = AG.limits(agent_config())
         mem = None
         for sess in list(AG.sessions(st)):
             if sess["state"] == "IDLE" and sess.get("idle_since") and now - sess["idle_since"] > lim["agent_idle_timeout"]:
@@ -825,7 +854,7 @@ def cmd_agent(a):
                 elif a.action == "spawn":
                     if not a.role:
                         raise AG.AgentError("usage: bubs.py agent spawn --role <role> [--task T1]", 2)
-                    sess, how = AG.spawn(st, norm_agent(a.role), a.task, ros, load_config(), journal,
+                    sess, how = AG.spawn(st, norm_agent(a.role), a.task, ros, agent_config(), journal, counts=team_counts(),
                                          mode=mode, host_ref=a.actual)
                     out.append(f"{sess['id']} {how} ({sess['state']}, {mode})")
                 else:
@@ -903,6 +932,7 @@ def cmd_brief(a):
             view, _ = mem.view()
             budget = a.budget or int(load_config().get("briefing_budget", 1500))
             b = BR.build(st, a.task, roster(), view, mem.identity, session=sess, budget=budget,
+                         global_taste=M.global_taste(exclude_project=mem.project_id),
                          latest_instruction=K.clean_reference(a.instruction, "instruction"),
                          topics=context_topics(st, mem), previous=(sess or {}).get("last_briefing"))
             if sess:
@@ -1169,10 +1199,14 @@ def cmd_memory(a):
         if a.action == "add":
             if not a.text:
                 raise M.MemoryError_('usage: bubs.py memory add "<what to remember>" --kind decision --by human')
+            if a.everywhere and (a.kind != "taste" or (a.by or "human").lower() not in M.HUMANS):
+                raise M.MemoryError_("--everywhere is only for your own taste notes (--kind taste, by a human)")
             rec = mem.add(a.text, kind=a.kind, scope=a.scope, by=a.by, status=a.status, source=a.source,
                           confidence=a.confidence, tags=(a.tags or "").split(","), task=a.task,
                           expires_days=a.expires)
-            print(rec["id"])
+            if a.everywhere:
+                M.add_global_taste(rec["content"], mem.project_id)
+            print(rec["id"] + (" (also saved to your taste for every project)" if a.everywhere else ""))
         elif a.action == "supersede":
             if not (a.text and a.record):
                 raise M.MemoryError_('usage: bubs.py memory supersede <id> "<new content>" --by human')
@@ -1322,7 +1356,7 @@ def _hook_session(st, role, use_id, started):
         if role not in ros or role == "manager":
             return
         if started:
-            sess, _ = AG.spawn(st, role, None, ros, load_config(), journal, mode="actual", host_ref=use_id,
+            sess, _ = AG.spawn(st, role, None, ros, agent_config(), journal, mode="actual", host_ref=use_id,
                                enforce_limits=False)  # the host already started it; record, don't refuse
             AG.move(st, sess, "RUNNING", journal, "actual")
             return
@@ -1552,6 +1586,9 @@ def sync_agents(out, skill_path=None):
         if rid == "manager":
             continue
         body = r["body"].replace("$SKILL_DIR", skill_path or SKILL_ROOT)
+        if r.get("skills"):  # hints, not dependencies: the agent works without them
+            body += (f"\n\nIf any of these skills are installed, use them for this role: {r['skills']}. "
+                     f"They're optional; do the work without them if they aren't there.")
         with open(os.path.join(out, f"bubs-{rid}.md"), "w") as f:
             desc = json.dumps(f"Bubs {r.get('team', 'custom')} role. {r.get('summary', '')}", ensure_ascii=False)
             f.write(AGENT_TEMPLATE.format(id=rid, description=desc,
@@ -1638,8 +1675,10 @@ def cmd_team(a):
     if a.action == "show":
         cur = active_team()
         print(f"team: {cur or 'none (every role available)'}")
+        counts = team_counts()
         for rid, r in active_roster().items():
-            print(f"  {r.get('emoji', '🤖')} {rid}")
+            c = counts.get(rid)
+            print(f"  {r.get('emoji', '🤖')} {rid}" + (f"  ×{c[0]}–{c[1]}" if c and c[0] != c[1] else f"  ×{c[0]}" if c else ""))
         return
     if a.action == "save":
         if not (a.name and a.roles):
@@ -1762,6 +1801,8 @@ def main():
     s.add_argument("--assign", help="verify --fail: agent for the correction task (default: the original agent)")
     s.add_argument("--gate", help="verify: which check this is, e.g. function or taste (default: function)")
     s.add_argument("--ui", action="store_true", help="add: UI work, needs the function AND taste checks to be verified")
+    s.add_argument("--deps-verified", action="store_true",
+                   help="add/run: wait until dependencies are VERIFIED, not just done (e.g. an approved brief)")
     s.add_argument("--require", dest="gate_add", action="append",
                    help="add: a check this task needs before it counts as verified (repeatable)")
     s.set_defaults(fn=cmd_task)
@@ -1824,6 +1865,8 @@ def main():
     s.add_argument("--confidence", type=float); s.add_argument("--tags"); s.add_argument("--task")
     s.add_argument("--expires", type=float, help="days until this record expires")
     s.add_argument("--reason", help="stale: why it no longer holds")
+    s.add_argument("--everywhere", action="store_true",
+                   help="add --kind taste: also remember this taste note for future projects (~/.bubs)")
     s.add_argument("--all", action="store_true", help="list: include superseded, stale and expired")
     s.add_argument("--json", action="store_true"); s.add_argument("--limit", type=int)
     s.add_argument("--grep"); s.add_argument("--for-kind", dest="kind_filter", choices=M.KINDS)

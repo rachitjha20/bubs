@@ -147,6 +147,39 @@ def fork_project(state_dir):
     return ident
 
 
+# ------------------------------------------------------------------ global taste (1.2, opt-in per note)
+
+
+def _global_taste_path():
+    return os.path.expanduser("~/.bubs/memory/global-taste.jsonl")
+
+
+def add_global_taste(content, project_id):
+    """A human taste note the user chose to carry to every project. Only taste notes go here."""
+    os.makedirs(os.path.dirname(_global_taste_path()), exist_ok=True)
+    rec = {"id": "g-" + uuid.uuid4().hex[:12], "op": "add", "kind": "taste", "content": content,
+           "by": "human", "status": "user_decision", "from_project": project_id, "ts": time.time()}
+    K.append_line(_global_taste_path(), json.dumps(rec, ensure_ascii=False))
+    return rec
+
+
+def global_taste(exclude_project=None, limit=20):
+    out = []
+    with contextlib.suppress(OSError):
+        with open(_global_taste_path(), encoding="utf-8") as f:
+            for line in f:
+                with contextlib.suppress(ValueError):
+                    r = json.loads(line)
+                    if isinstance(r, dict) and r.get("kind") == "taste" and r.get("from_project") != exclude_project:
+                        out.append(r)
+    seen, uniq = set(), []
+    for r in reversed(out):  # newest first, one copy of each note
+        if r["content"] not in seen:
+            seen.add(r["content"])
+            uniq.append(r)
+    return uniq[:limit]
+
+
 # ------------------------------------------------------------------ memory store
 
 
