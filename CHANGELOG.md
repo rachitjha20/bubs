@@ -1,5 +1,79 @@
 # Changelog
 
+## 1.3.0: less bookkeeping, honest cost, two testers at once
+
+From the third round of user testing: the ledger cost too many calls, two QA agents fought over one
+browser, the same false alarms came back every round, and token figures were guesses.
+
+### Added
+- **`task close T --pass|--fail …`:** done and verify in one call.
+- **`--minor` lane:** no design check; the builder closes it with `--self-check "<what was measured>"`
+  (shown as ✓self).
+- **Browser leases:** `browser claim|release|list`, a pool (`browser_pool`, 2 by default) with a
+  lease time-out. `task run` leases one to each browser role and the briefing names it.
+- **Rulings:** `finding rule "<finding>" --disposition not-a-bug|wont-fix|duplicate|fixed|by-design
+  --reason …` is remembered and appears in every reviewer briefing as "don't re-report".
+- **QA known exceptions** in the qa-tester card: WCAG 2.5.8 inline links, fine vs coarse pointer,
+  headless scrollbar width, how zoom was applied.
+- **Saved checks:** `check add NAME --cmd "…"`, `check run [NAME|--all]`, `check list|remove`. Run
+  as an argument list (no shell) from the project root, with a time-out; builders' briefings list them.
+- **Real cost per task:** `cost [--json]`. Usage is read from the subagent's completion result
+  (nested usage blocks included) and filed on its task.
+- **Agent replies are logged automatically** on the task the subagent was started for.
+- **Visual references:** researchers capture screenshots; a discovery brief needs at least 2, and
+  `brief-check FILE` lints it (screenshots exist, sources dated, no placeholders).
+- **`bubs-website-audit` skill:** QA tester and design critic in parallel, rulings, fixes, saved
+  checks, re-check.
+
+### Fixed after a live audit run
+A website audit with real agents (QA, design critic, developer, QA re-check) got through one round
+and then stalled. Each of these is now a regression test:
+- **Finishing a task frees its agent and its browser.** Agents stayed RUNNING on verified tasks, so
+  the concurrency limit filled after one round; idle agents with no task are now retired (restorable)
+  when a new one needs the slot. Agents with work are never touched.
+- **`--from T1,T2`:** a fix task's briefing carries the reviewers' reports. Before, the Captain had to
+  paste them in by hand.
+- **`--review`:** a review task's agent records its verdict on it with `task close` (shown as ◎). Fixes
+  are new tasks, not corrections of the review.
+- **One subagent run for several tasks** ("F1 then F2") is linked to all of them, and its cost is split.
+  A reply that arrives after its task finished is still filed. `cost` shows unlinked runs, so it
+  agrees with `report`.
+- **Default budget 400k** (was 60k): one real subagent run is 50–100k tokens, so the old budget
+  switched to finish-solo after the first agent.
+- **Reworded criteria are matched:** "body text contrast AA" counts as the standing criterion
+  "Body text contrast meets WCAG AA".
+- **`--finding "…" [--finding-for T5]`** on verify/close files a problem that belongs elsewhere,
+  without failing the task being checked.
+- **Briefings carry only what the role can use:** rulings go to reviewers only; saved-check lines say
+  `bubs.py check run`, and builders are told what to do when a check fails for another task's reason;
+  empty sections and the context-version hash are left out of the text (still in `--json`); the browser
+  line gives an absolute profile folder that exists and says how to use it in Playwright.
+- `check run` shows the last lines of a passing check's output, so it can be quoted as evidence.
+- **Re-checks:** a review made with `--review --from F2,F3` lists the exact verdict to record on each
+  task (with the right gate for the role) and finishes itself once every verdict is in.
+- **Hook linking is robust to order:** a start reported after its task finished, or after its agent
+  was retired, still links; a run that couldn't be linked no longer leaves a stale reference that
+  blocked every later link.
+- Briefings say what each gate means and how to open the leased browser with touch emulation; a task
+  added without `--accept` gets a note on stderr (criteria only in a title can't be failed by name).
+- Role cards: QA no longer assumes a test suite (a site gets browser-script reproductions); the
+  developer works without `architecture.md`; the design critic records its verdict with `task close`.
+
+### Changed
+- **Corrections open already approved**, even for side-effect work. Use `--no-auto-approve` or
+  `config set auto_approve_corrections false` to keep the approval step.
+- **`--criterion`** accepts built-in criteria (function, taste, security, user) and free text, which
+  is kept with a warning instead of being refused.
+- **No token estimates:** a run without usage data counts as unmeasured (`+1?`), never guessed from
+  reply length.
+- **`task run --id <existing>`** starts an existing task (e.g. a correction) instead of failing.
+- **`bubs.py` finds the project's state from a subfolder** (walks up to `.bubs/` or `.squad/`, stopping
+  at your home folder).
+- `config set` understands true/false and comma lists (`browser_pool`, `ui_gates`).
+
+### Fixed
+- `task done` left a partial verification record until the next load.
+
 ## 1.2.0: discovery first
 
 ### Added

@@ -11,13 +11,34 @@ Load the page, check the console for errors, test at 375 px and 1440 px wide, cl
 flows, and save screenshots as evidence. If no browser tool is available, write `BROWSER: unavailable`,
 test what you can without one, and don't claim visual or layout checks you didn't do. Before blaming the
 code for a visual bug, reload without cache and confirm the CSS and JS files actually load (status 200).
-1. Run the existing tests. 2. Try edge cases: empty, huge, malformed, duplicate, unicode, concurrent,
-wrong permissions. 3. Add tests for any bug you find (failing tests are fine; don't fix the code).
+
+**Known exceptions: check these before reporting a bug.**
+- **WCAG target size** (2.5.8) exempts links inside a sentence and targets whose size the browser
+  sets. An inline text link smaller than 24 px is *not* a failure.
+- **Touch targets** only matter for coarse pointers. A headless desktop browser reports a fine pointer,
+  so emulate a touch device (mobile viewport with touch) before failing tap-target size.
+- **Scrollbar width**: headless browsers often use 0 px or overlay scrollbars, so a width that's off
+  by about 15 px compared with a desktop browser isn't a layout bug.
+- **Zoom**: test 200% zoom the way the saved check does (for example, zoom before loading). Two
+  different methods give two different results.
+- **Rulings**: your briefing lists findings the Captain ruled not a bug. Don't report them again
+  unless something changed.
+
+Challenge each finding before you report it: name the rule or criterion it breaks, the exact
+measurement, and the environment (viewport, pointer, zoom, browser). If you can't name the rule,
+it's a question, not a bug.
+1. Run the existing tests, if the project has any. 2. Try edge cases: empty, huge, malformed, duplicate,
+unicode, concurrent, wrong permissions. 3. Save a reproduction for any bug you find: a test in the
+project's suite, or for a site without one, a short browser script in `qa/` (failing is fine; don't fix the code).
+A measurement is a number with its unit and environment ("scrollWidth 724 at 375 px, touch"); for a
+functional bug, the steps and what happened instead.
 Return:
 ```
 TESTED: <what>   RESULT: pass | N bugs
-BUG 1: <steps to reproduce> → expected <x>, got <y>   (test: path::name)
+BUG 1: <steps to reproduce> → expected <x>, got <y>   (repro: path)
 ```
-≤6 bugs, most severe first.
+≤6 bugs, most severe first. More than that? Merge related ones and list the rest on one `ALSO:` line.
+A real bug outside the criteria you're checking doesn't fail the task: file it with `--finding "<bug>"`
+when you record the verdict, so it is tracked rather than lost.
 
 If any of these skills are installed, use them for this role: e2e-testing, browser-qa, webapp-testing. They're optional; do the work without them if they aren't there.

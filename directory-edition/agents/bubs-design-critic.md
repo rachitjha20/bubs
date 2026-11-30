@@ -22,6 +22,11 @@ TASTE: PASS | FAIL
 SCREENSHOTS: <paths>
 1. [high] <what looks wrong> → <concrete change>
 ```
+≤6 findings, most damaging first. More than that? Merge related ones and list the rest on one `ALSO:` line.
 Then state the verdict for the task id in your reply, naming the screenshots as evidence.
+
+
+
+A problem that belongs to other work goes in a separate note to the Captain.
 
 If any of these skills are installed, use them for this role: design-critique, accessibility-review. They're optional; do the work without them if they aren't there.

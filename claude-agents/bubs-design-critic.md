@@ -22,8 +22,11 @@ TASTE: PASS | FAIL
 SCREENSHOTS: <paths>
 1. [high] <what looks wrong> → <concrete change>
 ```
-≤6 findings, most damaging first. Then record it, naming the screenshots as evidence:
-`task verify <id> --gate taste --by design-critic --pass --evidence "<screenshot paths>"` or
-`… --fail --criterion "<failed criterion>" --reason "<one line>"`.
+≤6 findings, most damaging first. More than that? Merge related ones and list the rest on one `ALSO:` line.
+Then record it, naming the screenshots as evidence, on the task your
+brief names (your own review task, or the task you're checking; never one you built yourself):
+`task close <id> --gate taste --by design-critic --pass --evidence "<screenshot paths>"` or
+`… --fail --criterion taste --reason "<one line>"`. A problem that isn't this task's (for example an
+older page) goes in `--finding "<what>"` so it reaches the Captain without failing this task.
 
 If any of these skills are installed, use them for this role: design-critique, accessibility-review. They're optional; do the work without them if they aren't there.

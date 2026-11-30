@@ -38,10 +38,21 @@ def state_dir():
     env = os.environ.get("BUBS_DIR") or os.environ.get("SQUAD_DIR")
     if env:
         return env
-    new, old = os.path.join(os.getcwd(), ".bubs"), os.path.join(os.getcwd(), ".squad")
-    if not os.path.isdir(new) and os.path.isfile(os.path.join(old, "state.json")):
-        return old  # V1 session: use it in place, never move it
-    return new
+    cwd = os.getcwd()
+    # Like git: from a subfolder (e.g. site/), use the nearest parent that has a Bubs session. The home
+    # folder itself is never a project (~/.bubs holds global settings), and only folders with a real
+    # state.json count, so an unrelated empty .bubs can't capture the session.
+    home = os.path.realpath(os.path.expanduser("~"))
+    d = os.path.realpath(cwd)
+    while d != home:
+        for name in (".bubs", ".squad"):
+            if os.path.isfile(os.path.join(d, name, "state.json")):
+                return os.path.join(d, name)
+        parent = os.path.dirname(d)
+        if parent == d:
+            break
+        d = parent
+    return os.path.join(cwd, ".bubs")
 
 
 def config_write_path():

@@ -86,12 +86,21 @@ SQ task done T2        # or: SQ task fail T2 --retry --reason "<what went wrong>
 ```
 `--ui` marks visual work: it counts as verified only after **both** a function check (QA) and a
 **taste** check (design-critic) pass. `--side-effects` marks work that changes files or APIs.
+`--minor` is the fast lane for a one-line, low-risk change (a padding value, a colour): no design
+check, and the builder may close it with `--self-check "<what was measured>"`. It shows as ✓self.
+Browser roles (qa-tester, design-critic, discovery-researcher) get their own browser leased by
+`task run`, and the briefing names it, so two testers never share one (`SQ browser list`).
+`--review` marks a review or audit: its agent records the verdict on it, and fix tasks made with
+`--from T1,T2` carry those reports into the developer's briefing.
+Repeatable checks (zoom, a form flow) are saved once and run identically by builder and reviewer:
+`SQ check add zoom200 --cmd "<command>"`, then `SQ check run --all` before handing back.
 At the start of a session, run `SQ recover` once. It finds tasks a crash or timeout left behind. A
 task it marks NEEDS_APPROVAL may already have happened, so tell the user and let them decide
 (`SQ task reconcile T1 --outcome done|not-done|failed`). Don't simply re-run it.
-Don't pass `--tokens` with made-up numbers. In Claude Code the hooks record real **subagent** usage;
-your own (the main session's) usage isn't visible to Bubs, so never present the report's figure as
-the session total. A `~` in front of it means part of it is estimated.
+Don't pass `--tokens` with made-up numbers. In Claude Code the hooks record real **subagent** usage
+from each completion and file it on the task (`SQ cost`); a run without usage data is counted as
+unmeasured (`+1?`), never guessed. Your own (the main session's) usage isn't visible to Bubs, so
+never present the figure as the session total. Agent replies are logged on their task automatically.
 
 ## 4. Brief (≈150 tokens, the core of the savings)
 
@@ -116,17 +125,24 @@ RETURN: <shape + hard cap, e.g. "≤8 bullets with URLs" or "paths + 3 lines">
 - `task done` only means the agent *says* it finished. That's recorded as **unverified**. Work counts
   as **verified** only after someone other than its agent checks it and names the evidence:
   ```bash
-  SQ task verify T2 --by critic --pass --evidence "pytest: 14 passed"            # or a file, URL, log
+  SQ task close T2 --by critic --pass --evidence "pytest: 14 passed"   # done + verify in one call
   SQ task verify T2 --by critic --fail --criterion "<failed acceptance criterion>" --reason "<what's wrong>"
   ```
+  `--criterion` takes a listed criterion (close wording is matched to it), a built-in one (function,
+  taste, security, user) or free text (kept, with a warning). A problem that isn't this task's goes in
+  `--finding "…" [--finding-for T5]` and doesn't change the verdict.
   For `--ui` tasks, verify each gate separately: `--gate function --by qa-tester …` and
   `--gate taste --by design-critic --evidence "<screenshot paths>"`. Both must pass.
   A FAIL opens one correction task (`T2.c1`) for the same agent, carrying the failed criteria (and,
-  for gated tasks, needing every gate again). Brief
-  that agent with the correction only, then verify `T2.c1`; passing it verifies `T2`. After
+  for gated tasks, needing every gate again). It opens already approved, even for side-effect work,
+  unless `--no-auto-approve` (or `config set auto_approve_corrections false`). Start it with
+  `SQ task run --id T2.c1`, then verify `T2.c1`; passing it verifies `T2`. After
   `max_corrections` failures (default 2) the task escalates: tell the user instead of looping.
   Give risky tasks acceptance criteria when you add them (`--accept "…"`, repeatable).
 - Never tell the user work is "verified" unless `SQ task list` says so.
+- Rule on every reviewer finding before anyone fixes it. A false alarm gets a ruling, which every
+  later reviewer briefing carries so it isn't reported again:
+  `SQ finding rule "<finding>" --disposition not-a-bug|wont-fix|duplicate|by-design --reason "<why>"`.
 - When the user reacts to the look ("too generic", "too much text"), record it verbatim with
   `SQ memory add "<their words>" --kind taste`. Taste notes and rejected looks appear in every later
   briefing, so the next round doesn't repeat them.

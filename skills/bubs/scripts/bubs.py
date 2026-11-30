@@ -3,7 +3,7 @@
 
 Standard library only. State lives in ./.bubs/state.json (override with BUBS_DIR).
 
-  bubs.py init "goal" [--budget 60000]
+  bubs.py init "goal" [--budget 400000]
   bubs.py set <agent> <idle|thinking|working|done|error> ["task text"] [--tokens N]
   bubs.py task add "title" --agent researcher [--id T1] [--deps T0,T2]
   bubs.py task done|fail <id> [--tokens N]
@@ -29,6 +29,7 @@ import argparse
 import contextlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -152,7 +153,7 @@ def public_roster():
 
 STATES = ("idle", "thinking", "working", "done", "error")
 STATE_DOT = {"idle": "○", "thinking": "◔", "working": "●", "done": "✓", "error": "✗"}
-DEFAULT_BUDGET = 60000
+DEFAULT_BUDGET = 400000  # 1.3: one real subagent run is typically 50-100k tokens
 CONFIG_PATH = K.config_write_path()  # kept for anything importing it; reads fall back to V1 paths
 DEFAULT_CONFIG = {
     "install_mode": "trusted",  # ask | trusted | direct
@@ -162,6 +163,10 @@ DEFAULT_CONFIG = {
     **AG.DEFAULT_LIMITS,   # agent lifecycle limits (A2); conservative for an ordinary laptop
     "briefing_budget": 1500,  # estimated tokens per startup briefing (A3)
     "ui_gates": ["function", "taste"],  # checks a `task add --ui` needs before it counts as verified
+    "auto_approve_corrections": True,   # corrections start without `task approve` (set false for the old gate)
+    "browser_pool": ["browser-1", "browser-2"],  # names agents can lease; one agent per browser at a time
+    "browser_lease_ttl": 3600,                   # seconds before an unreleased lease expires
+    "check_timeout": 300,                        # seconds a saved check may run
     "waker": "none",           # none | outbox | claude-hook | claude-headless (the last spends tokens)
     "wake_threshold": "normal",  # lowest priority that wakes the Captain; critical always does
     **EV.HEADLESS_DEFAULTS,    # A5: caps and switches for the real wakers
@@ -192,7 +197,9 @@ def cmd_config(a):
             sys.exit(f"install_mode must be one of {INSTALL_MODES}")
         if a.key == "budget":
             val = int(val)
-        if a.key == "trusted_owners":
+        if isinstance(val, str) and val.lower() in ("true", "false", "yes", "no", "on", "off"):
+            val = val.lower() in ("true", "yes", "on")
+        if a.key in ("trusted_owners", "browser_pool", "ui_gates"):
             val = [v.strip() for v in val.split(",") if v.strip()]
         cfg[a.key] = val
         save_config(cfg)
@@ -343,7 +350,24 @@ def _move(st, t, new, **data):
         journal(st, "transition_rejected", t["id"], requested=new, current=t["state"])
         raise TaskError(str(e), 2)
     journal(st, EVENT_FOR[new], t["id"], **{"from": old, "agent": t["agent"], **data})
+    if new == "SUCCEEDED" or new in K.TERMINAL:
+        _free_task_session(st, t, new)
     return old
+
+
+def _free_task_session(st, t, why):
+    """The task is finished: its agent goes IDLE (free for the next task) and gives back its browser.
+    The host run may still be going; its host_ref stays, so the reply and cost still reach the task."""
+    for sess in AG.sessions(st):
+        if sess.get("task") != t["id"] or sess["state"] not in ("READY", "RUNNING", "BLOCKED"):
+            continue
+        sess["task"], sess["last_task"] = None, t["id"]
+        try:
+            AG.move(st, sess, "IDLE", journal, sess.get("mode", "logical"), reason=f"{t['id']} {why.lower()}")
+            sess["idle_since"] = time.time()
+        except AG.AgentError:
+            pass
+        _release_browsers(st, sess["id"])
 
 
 def _start(st, t, lease=DEFAULT_LEASE, force=False):
@@ -387,7 +411,12 @@ def cmd_task_run(a):
     try:
         with mutate() as st:
             try:
-                _task_action(_ap.Namespace(**{**vars(a), "action": "add"}), st, out)
+                if a.id and any(x["id"] == a.id for x in st["tasks"]) and (not a.title or a.title == a.id):
+                    out.append(a.id)  # an existing task (e.g. a correction T1.c1): start and assign it
+                else:
+                    if not a.title:
+                        raise TaskError('usage: bubs.py task run "<title>" --agent <role>  (or --id <existing task>)', 2)
+                    _task_action(_ap.Namespace(**{**vars(a), "action": "add"}), st, out)
                 tid = out[-1]
                 t = _find(st, tid)
                 if t["state"] != "RUNNING":
@@ -398,6 +427,11 @@ def cmd_task_run(a):
                         AG.move(st, sess, "RUNNING", journal)
                     sess_id = sess["id"]
                     out.append(f"{tid} running · agent {sess['id']} ({how})")
+                    if t["agent"] in BROWSER_ROLES and load_config().get("browser_pool"):
+                        try:
+                            out.append(f"browser {_claim_browser(st, sess['id'])} leased to {sess['id']}")
+                        except AG.AgentError as e:
+                            out.append(f"no browser free ({e}); the agent must wait or work without one")
                 except AG.AgentError as e:  # e.g. a limit: the task still runs, the Captain plays the role
                     out.append(f"{tid} running · no agent session ({e}); run the role yourself")
             except TaskError as e:
@@ -475,13 +509,26 @@ def _task_action(a, st, out):
         t["acceptance"] = [c for c in (K.clean_reference(c, "acceptance criterion") for c in a.accept or []) if c]
         t["max_corrections"] = a.max_corrections
         t["deps_verified"] = bool(getattr(a, "deps_verified", False))
-        if a.gate_add or a.ui:
+        if getattr(a, "minor", False):  # small-change lane: no design gate, a named self-check is enough
+            t["minor"], t["gates"] = True, []
+        if getattr(a, "review", False):  # the work IS a review: its agent records the verdict on it
+            t["review"], t["gates"] = True, []
+        inputs = [x.strip() for x in (getattr(a, "inputs", None) or "").split(",") if x.strip()]
+        missing = [x for x in inputs if not any(o["id"] == x for o in st["tasks"])]
+        if missing:
+            raise TaskError(f"--from names unknown task(s): {', '.join(missing)}", 2)
+        if inputs:
+            t["inputs"] = inputs
+        if (a.gate_add or a.ui) and not getattr(a, "minor", False) and not getattr(a, "review", False):
             gates = [g.strip().lower() for g in (a.gate_add or []) if g.strip()] or \
                 list(load_config().get("ui_gates", ["function", "taste"]))
             t["gates"] = list(dict.fromkeys(gates))
         if a.deadline:
             t["deadline"] = now + a.deadline
         st["tasks"].append(t)
+        if not t["acceptance"] and not t.get("minor") and not t.get("review") and agent != "manager":
+            print(f"note: {tid} has no --accept criteria, so reviewers can only check the standing ones; "
+                  f"anything in the title alone can't be failed by name", file=sys.stderr)
         log(st, f"{tid} [{agent}] {a.title}")
         journal(st, "task_created", tid, agent=agent, title=a.title, deps=t["deps"],
                 side_effects=a.side_effects, max_attempts=a.max_attempts)
@@ -539,6 +586,15 @@ def _task_action(a, st, out):
     if a.action == "verify":
         _verify(st, t, a, out)
         return
+    if a.action == "close":  # done + verify in one call
+        if t["state"] != "SUCCEEDED":
+            import argparse as _ap
+            mark = len(out)
+            _task_action(_ap.Namespace(**{**vars(a), "action": "done"}), st, out)
+            if t.get("review"):  # "T1 done" next to "FAIL" reads as a contradiction
+                del out[mark:]
+        _verify(st, t, a, out)
+        return
     if a.action in ("approve", "deny"):
         if t["state"] != "NEEDS_APPROVAL":
             raise TaskError(f"{t['id']} is {t['state']}; nothing to approve", 2)
@@ -567,6 +623,7 @@ def _task_action(a, st, out):
             _start(st, t, force=a.force)  # V1 allowed todo → done directly
         _move(st, t, "SUCCEEDED", tokens=tokens, measured=a.measured)
         t["verification"] = {"status": "unverified", "by": None, "evidence": None}  # self-reported
+        K.upgrade_verification(t)  # full shape now: `task close` verifies in the same transaction
     else:  # fail
         if t["state"] in K.TERMINAL:
             if t["state"] == "FAILED":
@@ -599,6 +656,16 @@ def _vstatus(t):
     return (t.get("verification") or {}).get("status", "unverified")
 
 
+def _vmark(t):
+    v = t.get("verification") or {}
+    if v.get("status") == "verified" and v.get("review"):
+        return "◎"  # a review: complete, its verdict recorded
+    return "✓self" if v.get("status") == "verified" and v.get("self_checked") else VERIFY_MARK.get(_vstatus(t), "")
+
+
+BUILTIN_CRITERIA = {"function", "taste", "security", "user"}  # the gate names are always valid criteria
+
+
 def standing_criteria():
     """Project-wide acceptance criteria (memory kind 'acceptance'): every task is checked against them."""
     try:
@@ -610,7 +677,71 @@ def standing_criteria():
     return [r["content"] for r in sorted(live, key=lambda r: r["ts"])]
 
 
+def _match_criterion(c, known):
+    """A reviewer's wording of a listed criterion ("body text contrast AA") counts as that criterion."""
+    if c in known or c.lower() in {k.lower() for k in known}:
+        return next((k for k in known if k.lower() == c.lower()), c)
+    words = lambda x: set(re.findall(r"[a-z0-9]{2,}", x.lower()))
+    mine, best, score = words(c), None, 0.0
+    for k in known:
+        common = len(mine & words(k))
+        sc = common / max(1, len(mine))
+        if common >= 2 and sc > score:
+            best, score = k, sc
+    return best if score >= 0.75 else None
+
+
+def _finish_rechecks(st, t, verifier, out):
+    """A re-check review (`--review --from F2,F3`) is done when its reviewer has a verdict on each task."""
+    for r in st["tasks"]:
+        if not (r.get("review") and r["agent"] == verifier and t["id"] in (r.get("inputs") or [])
+                and r["state"] == "RUNNING"):
+            continue
+        targets = [x for x in st["tasks"] if x["id"] in r["inputs"] and not x.get("review")]
+        verdicts = {}
+        for x in targets:
+            mine = [h for h in (x.get("verification") or {}).get("history", []) if h.get("by") == verifier]
+            if not mine:
+                break
+            verdicts[x["id"]] = mine[-1]["result"]
+        else:
+            if not verdicts:
+                continue
+            _move(st, r, "SUCCEEDED")
+            result = "fail" if "fail" in verdicts.values() else "pass"
+            summary = ", ".join(f"{k} {v}" for k, v in verdicts.items())
+            v = r["verification"]
+            v["history"].append({"result": result, "by": verifier, "evidence": summary, "review": True, "at": time.time()})
+            K.verify_transition(r, "verified")
+            v.update(by=verifier, at=time.time(), evidence=summary, review=True, review_verdict=result)
+            journal(st, "review_recorded", r["id"], by=verifier, verdict=result, evidence=summary, auto=True)
+            out.append(f"{r['id']} finished · review recorded: {result.upper()} ({summary})")
+
+
 def _verify(st, t, a, out):
+    """Record a verdict, then file any separate findings it carries (`--finding … [--finding-for T]`)."""
+    _verify_core(st, t, a, out)
+    if not t.get("review"):
+        _finish_rechecks(st, t, "human" if a.by.strip().lower() in K.HUMAN_VERIFIERS else norm_agent(a.by), out)
+    texts = [f for f in (K.clean_reference(f, "finding") for f in getattr(a, "finding", None) or []) if f]
+    if not texts:
+        return
+    by = "human" if a.by.strip().lower() in K.HUMAN_VERIFIERS else norm_agent(a.by)
+    target = _find(st, a.finding_for) if getattr(a, "finding_for", None) else None
+    for f in texts:
+        rec = {"text": f, "by": by, "from_task": t["id"], "at": time.time()}
+        if target:
+            target.setdefault("findings", []).append(rec)
+        else:
+            with contextlib.suppress(Exception):
+                M.Memory(squad_dir()).add(f, kind="finding", scope="project", by=by, status="proposed",
+                                          task=t["id"], source=f"found while checking {t['id']}")
+        journal(st, "finding_filed", t["id"], by=by, target=target and target["id"], finding=f)
+    where = f"on {target['id']}" if target else "for the Captain (memory list --kind finding)"
+    out.append(f"{len(texts)} separate finding(s) filed {where}; {t['id']}'s verdict is unaffected")
+
+
+def _verify_core(st, t, a, out):
     """Record an independent PASS/FAIL. A FAIL opens one linked correction task, up to a limit."""
     if bool(a.result_pass) == bool(a.result_fail):
         raise TaskError("say exactly one of --pass or --fail", 2)
@@ -620,9 +751,19 @@ def _verify(st, t, a, out):
     verifier = "human" if human else norm_agent(a.by)
     if t["state"] != "SUCCEEDED":
         raise TaskError(f"{t['id']} is {t['state']}; only finished (SUCCEEDED) work can be verified", 2)
-    if not human and verifier == t["agent"]:
-        journal(st, "verification_refused", t["id"], by=verifier, reason="self_verification")
-        raise TaskError(f"{t['id']} was done by {t['agent']}; it needs a different verifier (independent check)", 2)
+    self_check = None
+    own_review = not human and verifier == t["agent"] and t.get("review")
+    if not human and verifier == t["agent"] and not own_review:
+        if t.get("minor") and a.self_check:
+            self_check = K.clean_reference(a.self_check, "self-check")
+            if not a.evidence:
+                a.evidence = self_check
+        else:
+            journal(st, "verification_refused", t["id"], by=verifier, reason="self_verification")
+            raise TaskError(f"{t['id']} was done by {t['agent']}; it needs a different verifier (independent check)"
+                            + (" — or, for a --minor task, --self-check \"<what you measured>\"" if t.get("minor") else "")
+                            + (". If this task is itself a review, create it with --review" if
+                               verifier in BROWSER_ROLES | {"critic"} else ""), 2)
     try:
         evidence = K.clean_reference(a.evidence)
         reason = K.clean_reference(a.reason, "reason")
@@ -635,10 +776,31 @@ def _verify(st, t, a, out):
     if result == "fail" and not (reason or criteria):
         raise TaskError("a FAIL needs --reason and/or --criterion naming what failed", 2)
     allowed = list(t["acceptance"]) + standing_criteria()
-    if result == "fail" and allowed:
-        unknown = [c for c in criteria if c not in allowed]
-        if unknown:
-            raise TaskError(f"not acceptance criteria of {t['id']}: {unknown}. Its criteria: {allowed}", 2)
+    if result == "fail" and criteria:
+        known = list(dict.fromkeys(allowed + sorted(BUILTIN_CRITERIA)))
+        matched, unknown = [], []
+        for c in criteria:
+            m = _match_criterion(c, known)
+            matched.append(m or c)
+            if m is None:
+                unknown.append(c)
+            elif m != c:
+                out.append(f"criterion {c!r} recorded as {m!r}")
+        criteria = matched
+        if unknown:  # recorded as free text: refusing a real finding over wording loses it
+            out.append(f"⚠ not one of {t['id']}'s listed criteria, recorded as free text: {unknown}")
+            journal(st, "verification_free_text_criteria", t["id"], criteria=unknown)
+    if own_review:  # the reviewer's verdict on what it reviewed; fixes are new tasks (--from this one)
+        v = t["verification"]
+        v["history"].append({"result": result, "by": verifier, "evidence": evidence, "reason": reason,
+                             "criteria": criteria, "review": True, "at": time.time()})
+        K.verify_transition(t, "verified")
+        v.update(by=verifier, at=time.time(), evidence=evidence, reason=reason, review=True, review_verdict=result)
+        journal(st, "review_recorded", t["id"], by=verifier, verdict=result, criteria=criteria, evidence=evidence)
+        out.append(f"{t['id']} finished · review recorded: {result.upper()}" + (
+            f". The Captain rules on the findings, then fixes go in new tasks: task run \"Fix: …\" --agent "
+            f"developer --from {t['id']}" if result == "fail" else ""))
+        return
     gates = t.get("gates") or []
     gate = (a.gate or "function").strip().lower()
     if gates and gate not in gates:
@@ -684,6 +846,7 @@ def _verify(st, t, a, out):
         raise TaskError(str(e), 2)
     v["history"].append(attempt)
     v.update(by=verifier, at=now, evidence=evidence, reason=reason)
+    v["self_checked"] = bool(self_check) and result == "pass"
     if result == "pass":
         journal(st, "verification_passed", t["id"], by=verifier, evidence=evidence, human=human)
         out.append(f"{t['id']} verified by {verifier}")
@@ -743,7 +906,8 @@ def _verify(st, t, a, out):
     journal(st, "correction_created", cid, correction_of=root["id"], rejected=t["id"], agent=agent,
             attempt=n, limit=limit)
     note = ""
-    if root["side_effects"]:  # redoing work that touches the outside world needs a human first
+    auto = bool(load_config().get("auto_approve_corrections", True)) and not getattr(a, "no_auto_approve", False)
+    if root["side_effects"] and not auto:  # redoing work that touches the outside world: a human first
         _move(st, fix, "READY")
         _move(st, fix, "NEEDS_APPROVAL", reason="correction would repeat side effects")
         note = f" (needs approval first: bubs.py task approve {cid})"
@@ -789,6 +953,7 @@ def cmd_recover(a):
                 actions.append(_interrupt_task(st, t, "lease expired"))
                 if t["state"] == "NEEDS_APPROVAL":
                     needs_human.append(t)
+        _expire_leases(st, now)
         lim = AG.limits(agent_config())
         mem = None
         for sess in list(AG.sessions(st)):
@@ -866,6 +1031,8 @@ def cmd_agent(a):
                         set_agent(st, sess["role"], "working", f"{sess['task']}")
                     elif a.action == "block":
                         AG.move(st, sess, "BLOCKED", journal, mode, reason=K.clean_reference(a.reason, "reason"))
+                    elif a.action == "idle" and sess["state"] == "IDLE":
+                        out.append(f"{sess['id']} is already idle")  # finishing its task already freed it
                     elif a.action == "idle":
                         task = next((t for t in st["tasks"] if t["id"] == sess.get("task")), None)
                         if task and task["state"] == "RUNNING":
@@ -882,12 +1049,14 @@ def cmd_agent(a):
                                             a.note, a.next, mode)
                         out.append(f"{sess['id']} checkpointed → {', '.join(ids)}")
                     elif a.action == "shutdown":
+                        _release_browsers(st, sess["id"])
                         out += AG.shutdown(st, sess, M.Memory(squad_dir()), journal, _interrupt_task,
                                            why=K.clean_reference(a.reason, "reason") or "requested", mode=mode)
                         set_agent(st, sess["role"], "idle", "")
                         note = "" if mode == "actual" else " (record only: Bubs doesn't control the host session)"
                         out.append(f"{sess['id']} DORMANT{note}")
                     elif a.action == "fail":
+                        _release_browsers(st, sess["id"])
                         out += AG.fail(st, sess, journal, _interrupt_task,
                                        K.clean_reference(a.reason, "reason") or "failed", mode)
                         set_agent(st, sess["role"], "error", sess.get("last_task") or "")
@@ -1164,6 +1333,226 @@ def _agent_report(st, a, out):
     out.append(f"{etype} for {t['id']} (verification: {t['verification']['status']}; the Captain decides next)")
 
 
+# ---------------------------------------------------------------- findings, checks, browsers (1.3)
+DISPOSITIONS = ("not-a-bug", "wont-fix", "duplicate", "fixed", "by-design")
+BROWSER_ROLES = {"qa-tester", "design-critic", "discovery-researcher"}
+
+
+def cmd_finding(a):
+    """The Captain rules on a reviewer's finding; later reviewers see the ruling and don't re-report it."""
+    try:
+        if a.disposition not in DISPOSITIONS:
+            raise M.MemoryError_(f"--disposition must be one of {', '.join(DISPOSITIONS)}")
+        if not a.reason:
+            raise M.MemoryError_("say why: --reason \"…\" (e.g. 'WCAG 2.5.8 exempts inline links')")
+        text = f"{a.finding} → {a.disposition}: {a.reason}"
+        rec = M.Memory(squad_dir()).add(text, kind="ruling", scope="project", by=a.by or "manager",
+                                        status="confirmed", task=a.task, source="finding ruling")
+        print(f"{rec['id']} ruled {a.disposition}; reviewers will see it in their briefings")
+    except M.MemoryError_ as e:
+        print(f"bubs: {e}", file=sys.stderr)
+        sys.exit(2)
+
+
+def _project_root():
+    return os.path.dirname(os.path.abspath(squad_dir()))
+
+
+def cmd_check(a):
+    """Saved, repeatable checks: the same check, run the same way, by builder and reviewer alike."""
+    import shlex
+    if a.action == "list":
+        checks = load().get("checks") or {}
+        for name, c in sorted(checks.items()):
+            last = c.get("last") or {}
+            mark = {"pass": "✓", "fail": "✗"}.get(last.get("result"), "·")
+            print(f"{mark} {name:16} {' '.join(c['argv'])}" + (f"   ({c['desc']})" if c.get("desc") else ""))
+        if not checks:
+            print("no saved checks (bubs.py check add <name> --cmd \"…\")")
+        return
+    if a.action in ("add", "remove"):
+        if not a.name or not re.match(r"^[a-z0-9][a-z0-9_.-]{0,40}$", a.name):
+            sys.exit("bubs: check name: lowercase letters, digits, '.', '_' or '-'")
+        with mutate() as st:
+            checks = st.setdefault("checks", {})
+            if a.action == "remove":
+                checks.pop(a.name, None)
+                journal(st, "check_removed", name=a.name)
+                print(f"check {a.name} removed")
+                return
+            if not a.cmd:
+                sys.exit('bubs: give the command: --cmd "npx playwright test tests/zoom.spec.ts"')
+            argv = shlex.split(a.cmd)
+            checks[a.name] = {"argv": argv, "desc": K.clean_reference(a.desc, "description"),
+                              "added_by": a.by or "human", "ts": time.time(), "last": None}
+            journal(st, "check_added", name=a.name, argv=argv, by=a.by or "human")
+        print(f"check {a.name} saved: {' '.join(argv)}")
+        return
+    # run
+    checks = load().get("checks") or {}
+    names = sorted(checks) if a.all or not a.name else [a.name]
+    missing = [n for n in names if n not in checks]
+    if missing:
+        sys.exit(f"bubs: no saved check {', '.join(missing)} (see bubs.py check list)")
+    timeout = float(load_config().get("check_timeout", 300))
+    results, failed = {}, []
+    for n in names:
+        t0 = time.time()
+        try:  # an argv list, no shell: what was saved is exactly what runs
+            r = subprocess.run(checks[n]["argv"], cwd=_project_root(), capture_output=True, text=True, timeout=timeout)
+            ok, tail = r.returncode == 0, (r.stdout + r.stderr).strip()[-400:] or f"exit {r.returncode}"
+        except FileNotFoundError:
+            ok, tail = False, f"command not found: {checks[n]['argv'][0]}"
+        except subprocess.TimeoutExpired:
+            ok, tail = False, f"timed out after {timeout:g}s"
+        results[n] = {"result": "pass" if ok else "fail", "at": time.time(), "secs": round(time.time() - t0, 1),
+                      "output": K.redact(tail)}
+        shown = results[n]["output"][-300:] if not ok else " | ".join(results[n]["output"].splitlines()[-3:])[-200:]
+        print(f"{'✓' if ok else '✗'} {n} ({results[n]['secs']}s)" + (f": {shown}" if shown and shown != "exit 0" else ""))
+        if not ok:
+            failed.append(n)
+    with mutate() as st:
+        for n, res in results.items():
+            if n in st.get("checks", {}):
+                st["checks"][n]["last"] = res
+        journal(st, "checks_run", task_id=a.task, passed=[n for n in results if n not in failed], failed=failed)
+    if failed:
+        sys.exit(1)
+
+
+def _expire_leases(st, now=None):
+    now = now or time.time()
+    leases = st.setdefault("browsers", {})
+    for name in [n for n, l in leases.items() if l.get("expires") and now > l["expires"]]:
+        journal(st, "browser_lease_expired", name=name, holder=leases[name].get("holder"))
+        del leases[name]
+    return leases
+
+
+def _claim_browser(st, holder, name=None):
+    cfg = load_config()
+    leases = _expire_leases(st)
+    mine = next((n for n, l in leases.items() if l.get("holder") == holder), None)
+    if mine and (name is None or name == mine):
+        leases[mine]["expires"] = time.time() + float(cfg.get("browser_lease_ttl", 3600))
+        return mine
+    pool = list(cfg.get("browser_pool") or [])
+    if name:
+        if name in leases and leases[name]["holder"] != holder:
+            raise AG.AgentError(f"{name} is in use by {leases[name]['holder']} until "
+                                f"{time.strftime('%H:%M', time.localtime(leases[name]['expires']))}", 3)
+        choice = name
+    else:
+        choice = next((n for n in pool if n not in leases), None)
+        if not choice:
+            raise AG.AgentError(f"all browsers are in use ({', '.join(pool) or 'empty pool'}); wait, or add one to "
+                                f"browser_pool", 3)
+    profile = os.path.join(squad_dir(), "browsers", choice)
+    with contextlib.suppress(OSError):
+        os.makedirs(profile, exist_ok=True)
+    leases[choice] = {"holder": holder, "since": time.time(), "profile": profile,
+                      "expires": time.time() + float(cfg.get("browser_lease_ttl", 3600))}
+    journal(st, "browser_claimed", name=choice, holder=holder)
+    return choice
+
+
+def _release_browsers(st, holder):
+    leases = st.setdefault("browsers", {})
+    for name in [n for n, l in leases.items() if l.get("holder") == holder]:
+        del leases[name]
+        journal(st, "browser_released", name=name, holder=holder)
+
+
+def cmd_browser(a):
+    if a.action == "list":
+        st = load()
+        leases = st.get("browsers") or {}
+        now = time.time()
+        for n in list(load_config().get("browser_pool") or []) + [n for n in leases if n not in load_config().get("browser_pool", [])]:
+            l = leases.get(n)
+            live = l and (not l.get("expires") or l["expires"] > now)
+            print(f"{n:12} " + (f"in use by {l['holder']} until {time.strftime('%H:%M', time.localtime(l['expires']))}"
+                                if live else "free"))
+        return
+    with mutate() as st:
+        try:
+            if a.action == "claim":
+                if not a.agent:
+                    raise AG.AgentError("say who: --agent <session id, e.g. qa-tester-1>", 2)
+                name = _claim_browser(st, a.agent, a.name)
+                print(f"{name} → {a.agent} (profile folder: .bubs/browsers/{name})")
+            else:
+                if not (a.name or a.agent):
+                    raise AG.AgentError("release what: a browser name or --agent <session>", 2)
+                if a.name:
+                    l = st.setdefault("browsers", {}).pop(a.name, None)
+                    if l:
+                        journal(st, "browser_released", name=a.name, holder=l.get("holder"))
+                else:
+                    _release_browsers(st, a.agent)
+                print("released")
+        except AG.AgentError as e:
+            print(f"bubs: {e}", file=sys.stderr)
+            sys.exit(e.code)
+
+
+def cmd_cost(a):
+    """Real subagent token use per task and per agent (provider-reported only; the main session isn't visible)."""
+    st = load()
+    rows = []
+    for t in st["tasks"]:
+        c = t.get("cost") or {}
+        if c.get("tokens_measured") or c.get("unmeasured_runs") or c.get("tokens_estimated"):
+            rows.append((t["id"], t["agent"], c.get("tokens_measured", 0), c.get("unmeasured_runs", 0),
+                         c.get("tokens_estimated", 0), t["title"]))
+    if a.json:
+        unlinked = sum(v.get("tokens_measured", 0) for v in st["agents"].values()) - sum(r[2] for r in rows)
+        print(json.dumps({"tasks": [dict(zip(("id", "agent", "measured", "unmeasured_runs", "estimated", "title"), r))
+                                    for r in rows], "unlinked": max(0, unlinked),
+                          "agents": {k: {"measured": v.get("tokens_measured", 0),
+                                         "unmeasured_runs": v.get("unmeasured_runs", 0)}
+                                     for k, v in st["agents"].items()
+                                     if v.get("tokens_measured") or v.get("unmeasured_runs")}}, indent=1))
+        return
+    total = sum(r[2] for r in rows)
+    unlinked = sum(v.get("tokens_measured", 0) for v in st["agents"].values()) - total
+    print(f"{'task':8} {'agent':16} {'tokens':>9}  title")
+    for tid, agent, meas, unm, est, title in rows:
+        extra = (f" +{unm} unmeasured run(s)" if unm else "") + (f" (+{fmt_k(est)} estimated)" if est else "")
+        print(f"{tid:8} {agent:16} {fmt_k(meas):>9}  {title[:50]}{extra}")
+    if unlinked > 0:
+        print(f"{'-':8} {'(no task)':16} {fmt_k(unlinked):>9}  subagent runs that couldn't be matched to a task")
+        total += unlinked
+    print(f"{'total':25} {fmt_k(total):>9}  (subagents only, provider-reported; your main session isn't included)")
+
+
+def cmd_brief_check(a):
+    """Lint a discovery brief: real visual references and dated sources, before the user is asked to approve."""
+    try:
+        with open(a.file, encoding="utf-8") as f:
+            text = f.read()
+    except OSError as e:
+        sys.exit(f"bubs: can't read {a.file}: {e.strerror}")
+    base = os.path.dirname(os.path.abspath(a.file))
+    images = re.findall(r"!\[[^\]]*\]\(([^)\s]+\.(?:png|jpe?g|webp|gif))\)", text, flags=re.I)
+    found = [i for i in images if os.path.isfile(i if os.path.isabs(i) else os.path.join(base, i))]
+    dated = [ln for ln in text.splitlines() if re.search(r"https?://", ln) and re.search(r"\b20\d\d-\d\d-\d\d\b", ln)]
+    problems = []
+    if len(found) < 2:
+        problems.append(f"needs at least 2 visual references with real screenshot files; found {len(found)}"
+                        + (f" (missing files: {', '.join(i for i in images if i not in found)})" if len(images) > len(found) else ""))
+    if len(dated) < 3:
+        problems.append(f"needs at least 3 sources with a link and the date checked (YYYY-MM-DD); found {len(dated)}")
+    if "<" in text and re.search(r"<(project|date|name|trend|reason)>", text):
+        problems.append("template placeholders are still in it (e.g. <project>, <date>)")
+    print(f"{len(found)} screenshot reference(s), {len(dated)} dated source(s)")
+    for p_ in problems:
+        print(f"✗ {p_}")
+    if problems:
+        sys.exit(1)
+    print("✓ ready to show the user")
+
+
 def cmd_project(a):
     if a.action == "fork":
         ident = M.fork_project(squad_dir())
@@ -1274,7 +1663,7 @@ def cmd_report(a):
         return
     ros = roster()
     chips = " ".join(f"{ros.get(t['agent'], {}).get('emoji', '🤖')}{t['id']} "
-                     f"{TASK_ICON.get(t.get('state'), '⏳')}{VERIFY_MARK.get(_vstatus(t), '')}"
+                     f"{TASK_ICON.get(t.get('state'), '⏳')}{_vmark(t)}"
                      for t in st["tasks"])
     if m["tokens_used"]:
         tail = (f"  |  subagent tokens {_token_label(st, m)} / {fmt_k(m['budget'])}"
@@ -1289,8 +1678,10 @@ def _token_label(st, m):
     estimated = sum(a.get("tokens_estimated", 0) for a in st["agents"].values()) + \
         sum((t.get("cost") or {}).get("tokens_estimated", 0) for t in st["tasks"])
     measured = sum(a.get("tokens_measured", 0) for a in st["agents"].values())
-    approx = estimated > 0 or not measured  # no provider numbers at all: it's all caller-supplied or guessed
-    return ("~" if approx else "") + fmt_k(m["tokens_used"])
+    unmeasured = sum(a.get("unmeasured_runs", 0) for a in st["agents"].values())
+    approx = estimated > 0 or (m["tokens_used"] and not measured)  # caller-supplied or older estimates
+    label = ("~" if approx else "") + fmt_k(m["tokens_used"])
+    return label + (f"+{unmeasured}?" if unmeasured else "")
 
 
 def cmd_statusline(a):
@@ -1310,19 +1701,60 @@ def cmd_statusline(a):
           f"⚡{m['efficiency']}  ✓{m['tasks_done']}/{m['tasks_total']}")
 
 
+USAGE_KEYS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+
+
 def _usage(resp):
-    """(tokens, measured) from a Task/Agent tool response. measured=False means a len/4 estimate."""
-    if isinstance(resp, dict):
-        for k in ("totalTokens", "total_tokens", "tokens"):
-            if isinstance(resp.get(k), (int, float)):
-                return int(resp[k]), True
-        u = resp.get("usage")
-        if isinstance(u, dict):
-            return int(sum(v for k, v in u.items() if "tokens" in k and isinstance(v, (int, float)))), True
-        text = json.dumps(resp)
-    else:
-        text = str(resp or "")
-    return len(text) // 4, False
+    """(tokens, measured) from a Task/Agent tool response, searched recursively.
+
+    Takes a provider total (totalTokens / total_tokens) or sums a usage block (input, output and cache
+    tokens: what the run really consumed). If no usage figure exists, returns (0, False): the run is
+    counted as unmeasured. Bubs no longer guesses from text length."""
+    def walk(x, depth=0):
+        if depth > 6:
+            return None
+        if isinstance(x, dict):
+            for k in ("totalTokens", "total_tokens"):
+                if isinstance(x.get(k), (int, float)) and x[k] > 0:
+                    return int(x[k])
+            u = x.get("usage")
+            if isinstance(u, dict):
+                n = sum(int(u[k]) for k in USAGE_KEYS if isinstance(u.get(k), (int, float)))
+                if n:
+                    return n
+            for v in x.values():
+                found = walk(v, depth + 1)
+                if found:
+                    return found
+        elif isinstance(x, list):
+            for v in x:
+                found = walk(v, depth + 1)
+                if found:
+                    return found
+        return None
+    n = walk(resp)
+    return (n, True) if n else (0, False)
+
+
+def _response_text(resp, limit=1200):
+    """The subagent's final reply as text, for the task's report (redacted, capped)."""
+    parts = []
+
+    def walk(x):
+        if isinstance(x, str):
+            parts.append(x)
+        elif isinstance(x, dict):
+            if isinstance(x.get("text"), str):
+                parts.append(x["text"])
+            elif "content" in x:
+                walk(x["content"])
+            elif "result" in x:
+                walk(x["result"])
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(resp)
+    return K.redact(" ".join(p.strip() for p in parts if p.strip()), max_len=limit)
 
 
 def _usage_tokens(resp):  # V1 name, kept for compatibility
@@ -1348,7 +1780,7 @@ def cmd_hook(a):
                 f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {e.__class__.__name__}: {K.redact(str(e))}\n")
 
 
-def _hook_session(st, role, use_id, started):
+def _hook_session(st, role, use_id, started, tokens=None, reply=None, brief_text=""):
     """Claude Code really starts a subagent at PreToolUse and it really ends at PostToolUse, so these
     lifecycle records are mode="actual". Best effort: a bookkeeping problem must never break the hook."""
     try:
@@ -1356,15 +1788,62 @@ def _hook_session(st, role, use_id, started):
         if role not in ros or role == "manager":
             return
         if started:
+            # A session `task run` already assigned is the one the host just started: link them, rather than
+            # recording a second agent. The task id in the brief picks the right one when there are several.
+            waiting = [s for s in AG.sessions(st) if s["role"] == role and s.get("task")
+                       and s["state"] in ("READY", "RUNNING") and not s.get("host_ref")]
+            # its task may already be finished (registered or closed before the host reported the start):
+            # an idle agent whose last task the prompt names is still the one being started
+            finished = [s for s in AG.sessions(st) if s["role"] == role and s["state"] in ("IDLE", "DORMANT")
+                        and not s.get("task")
+                        and s.get("last_task") and not s.get("host_ref")
+                        and re.search(rf"(?<![\w.]){re.escape(s['last_task'])}(?![\w.])", brief_text or "")]
+            for s_ in finished:
+                s_["task"] = s_["last_task"]  # only for matching below; restored right after
+            waiting += finished
+            pos = {s["id"]: m.start() for s in waiting
+                   for m in [re.search(rf"(?<![\w.]){re.escape(s['task'])}(?![\w.])", brief_text or "")] if m}
+            named = sorted((s for s in waiting if s["id"] in pos), key=lambda s: pos[s["id"]])
+            pick = named[0] if named else (waiting[0] if len(waiting) == 1 else None)
+            linked = [s["task"] for s in named] or ([pick["task"]] if pick else [])
+            for s_ in finished:
+                s_["task"] = None
+            if pick:  # one host run may work on several tasks ("F1 then F2"): all of them get its reply and cost
+                pick.update(host_ref=K.redact(str(use_id)), mode="actual", linked_tasks=linked)
+                if pick["state"] == "READY":
+                    AG.move(st, pick, "RUNNING", journal, "actual")
+                journal(st, "agent_linked", linked[0], session=pick["id"], tool_use_id=use_id, tasks=linked)
+                return
             sess, _ = AG.spawn(st, role, None, ros, agent_config(), journal, mode="actual", host_ref=use_id,
                                enforce_limits=False)  # the host already started it; record, don't refuse
             AG.move(st, sess, "RUNNING", journal, "actual")
             return
-        sess = next((s for s in AG.sessions(st) if s.get("host_ref") == use_id and s["state"] == "RUNNING"), None)
+        sess = next((s for s in AG.sessions(st) if s.get("host_ref") == use_id
+                     and (s["state"] not in ("DORMANT", "FAILED") or s.get("linked_tasks"))), None)
+        linked = (sess or {}).get("linked_tasks") or ([sess["task"]] if sess and sess.get("task") else [])
+        if sess and linked:  # a task's agent replied: file the reply and its real cost on its task(s)
+            tasks = [x for x in st["tasks"] if x["id"] in linked]
+            for i, t in enumerate(tasks):
+                share = (tokens // len(tasks) + (tokens % len(tasks) if i == 0 else 0)) if tokens else 0
+                if share:
+                    t["cost"]["tokens_measured"] += share
+                    t["tokens"] += share
+                else:
+                    t["cost"]["unmeasured_runs"] = t["cost"].get("unmeasured_runs", 0) + 1
+                if reply:
+                    t.setdefault("reports", []).append({"status": "reply", "summary": reply, "by": role,
+                                                        "session": sess["id"], "auto": True, "at": time.time(),
+                                                        "tokens": share or None})
+                journal(st, "agent_reply_filed", t["id"], session=sess["id"], tokens=share or None,
+                        shared_with=[x["id"] for x in tasks if x is not t] or None)
+            sess["host_ref"], sess["linked_tasks"] = None, None  # the host run ended; the session stays
+            return
         if sess:
-            AG.move(st, sess, "CHECKPOINTING", journal, "actual")
-            AG.move(st, sess, "SHUTTING_DOWN", journal, "actual", reason="subagent returned")
-            AG.move(st, sess, "DORMANT", journal, "actual", reason="subagent returned")
+            sess["host_ref"] = None  # the run is over: a stale ref would block linking the next one
+            if sess["state"] in ("RUNNING", "READY", "BLOCKED", "IDLE"):
+                AG.move(st, sess, "CHECKPOINTING", journal, "actual")
+                AG.move(st, sess, "SHUTTING_DOWN", journal, "actual", reason="subagent returned")
+                AG.move(st, sess, "DORMANT", journal, "actual", reason="subagent returned")
     except Exception as e:  # noqa: BLE001
         journal(st, "agent_tracking_error", error=f"{e.__class__.__name__}: {e}")
 
@@ -1427,16 +1906,20 @@ def _hook_state(st, ev, name):
             set_agent(st, agent, "working", desc)
             set_agent(st, "manager", "working", "delegating")
             journal(st, "agent_started", agent=agent, description=desc, tool_use_id=use_id)
-            _hook_session(st, agent, use_id, started=True)
+            _hook_session(st, agent, use_id, started=True,
+                          brief_text=f"{ti.get('description') or ''} {ti.get('prompt') or ''}")
         else:
             tokens, measured = _usage(ev.get("tool_response"))
             set_agent(st, agent, "done", desc, tokens)
             ag = st["agents"][agent]
-            ag["tokens_measured" if measured else "tokens_estimated"] = \
-                ag.get("tokens_measured" if measured else "tokens_estimated", 0) + tokens
+            if measured:
+                ag["tokens_measured"] = ag.get("tokens_measured", 0) + tokens
+            else:
+                ag["unmeasured_runs"] = ag.get("unmeasured_runs", 0) + 1
             journal(st, "agent_completed", agent=agent, description=desc, tool_use_id=use_id,
-                    tokens=tokens, tokens_source="provider" if measured else "estimate")
-            _hook_session(st, agent, use_id, started=False)
+                    tokens=tokens if measured else None, tokens_source="provider" if measured else "unmeasured")
+            _hook_session(st, agent, use_id, started=False, tokens=tokens if measured else None,
+                          reply=_response_text(ev.get("tool_response")))
 
 
 def cmd_serve(a):
@@ -1774,9 +2257,20 @@ def main():
 
     s = sub.add_parser("task", help="task ledger and lifecycle")
     s.add_argument("action", choices=["add", "run", "start", "done", "fail", "cancel", "heartbeat", "reconcile",
-                                      "verify", "approve", "deny", "show", "list"])
+                                      "verify", "close", "approve", "deny", "show", "list"])
+    s.add_argument("--minor", action="store_true", help="add/run: a small change, no design gate; self-check allowed")
+    s.add_argument("--self-check", help="verify/close a --minor task yourself: say exactly what you measured")
+    s.add_argument("--no-auto-approve", action="store_true",
+                   help="verify/close --fail: a correction of a side-effect task waits for task approve")
     s.add_argument("--no-brief", action="store_true", help="run: don't print the briefing")
-    s.add_argument("title", nargs="?", default="", help="task title (add) or task id (everything else)")
+    s.add_argument("--review", action="store_true",
+                   help="add/run: the task is a review or audit; its agent records the verdict on it with task close")
+    s.add_argument("--from", dest="inputs", help="add/run: tasks whose reports this one works from, e.g. T1,T2 "
+                                                 "(their findings go into the briefing)")
+    s.add_argument("--finding", action="append",
+                   help="verify/close: a separate problem found while checking (repeatable); doesn't change the verdict")
+    s.add_argument("--finding-for", help="verify/close: the task the --finding belongs to (default: the Captain)")
+    s.add_argument("title", nargs="?", default="", help="task title (add/run) or task id (everything else)")
     s.add_argument("--agent", default="manager"); s.add_argument("--id"); s.add_argument("--deps")
     s.add_argument("--tokens", type=int, default=0)
     s.add_argument("--measured", action="store_true", help="--tokens came from the provider, not an estimate")
@@ -1849,6 +2343,27 @@ def main():
     s.add_argument("--note", help="sleep: checkpoint note for captain memory")
     s.add_argument("--ack", action="store_true", help="sleep: acknowledge the wake request handled")
     s.add_argument("--reason"); s.set_defaults(fn=cmd_captain)
+
+    s = sub.add_parser("brief-check", help="lint a discovery brief: screenshots and dated sources")
+    s.add_argument("file"); s.set_defaults(fn=cmd_brief_check)
+
+    s = sub.add_parser("cost", help="real subagent token use per task and agent")
+    s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_cost)
+
+    s = sub.add_parser("finding", help="rule on a reviewer's finding so it isn't re-reported")
+    s.add_argument("action", choices=["rule"]); s.add_argument("finding")
+    s.add_argument("--disposition", required=True, choices=list(DISPOSITIONS)); s.add_argument("--reason")
+    s.add_argument("--by"); s.add_argument("--task"); s.set_defaults(fn=cmd_finding)
+
+    s = sub.add_parser("check", help="saved, repeatable checks: add, run, list, remove")
+    s.add_argument("action", choices=["add", "run", "list", "remove"]); s.add_argument("name", nargs="?")
+    s.add_argument("--cmd", help='add: the command, e.g. "npx playwright test tests/zoom.spec.ts"')
+    s.add_argument("--desc"); s.add_argument("--by"); s.add_argument("--all", action="store_true")
+    s.add_argument("--task", help="run: the task these results belong to"); s.set_defaults(fn=cmd_check)
+
+    s = sub.add_parser("browser", help="browser leases so parallel agents never share one")
+    s.add_argument("action", choices=["claim", "release", "list"]); s.add_argument("name", nargs="?")
+    s.add_argument("--agent", help="the agent session holding it, e.g. qa-tester-2"); s.set_defaults(fn=cmd_browser)
 
     s = sub.add_parser("project", help="stable project identity")
     s.add_argument("action", nargs="?", choices=["show", "fork"], default="show")

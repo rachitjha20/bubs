@@ -96,8 +96,8 @@ class StandingCriteria(FeedbackSandbox):
         out = self.verify("T1", "--by", "qa-tester", "--fail", "--criterion", "No horizontal scroll at 375px").stdout
         self.assertIn("correction T1.c1", out)   # a standing criterion is a valid failure reason
         self.run_bubs("task", "done", "T2")
-        self.assertEqual(self.verify("T2", "--by", "qa-tester", "--fail", "--criterion", "made up",
-                                     check=False).returncode, 2)
+        r = self.verify("T2", "--by", "qa-tester", "--fail", "--criterion", "made up")
+        self.assertIn("recorded as free text", r.stdout)  # 1.3: free text is kept, with a warning
 
     def test_taste_notes_are_user_instructions(self):
         self.run_bubs("memory", "add", "Warm and handmade, not corporate", "--kind", "taste")
@@ -115,7 +115,7 @@ class TaskRun(FeedbackSandbox):
         r = self.run_bubs("task", "run", "build the hero", "--id", "T1", "--agent", "developer", "--ui")
         self.assertIn("T1 running · agent developer-1 (created)", r.stdout)
         self.assertIn("# Briefing for developer-1 (developer): T1", r.stdout)
-        self.assertIn("function, taste", r.stdout)
+        self.assertIn("function (it works and meets the criteria below), taste (", r.stdout)
         st = self.state()
         self.assertEqual(task(st, "T1")["state"], "RUNNING")
         sess = st["agent_sessions"][0]
@@ -148,8 +148,9 @@ class HonestTokens(FeedbackSandbox):
         self.assertNotIn("~", self.run_bubs("statusline", stdin="{}").stdout)
         self.hook({"hook_event_name": "PostToolUse", "tool_name": "Agent", "tool_use_id": "e",
                    "tool_input": {"subagent_type": "bubs-qa-tester"}, "tool_response": "x" * 400})
-        self.assertIn("~4.8k", self.run_bubs("statusline", stdin="{}").stdout)
-        self.assertIn("subagent tokens ~4.8k", self.run_bubs("report").stdout)
+        # 1.3: no guessing from reply length; the run is counted as unmeasured instead
+        self.assertIn("4.7k+1?", self.run_bubs("statusline", stdin="{}").stdout)
+        self.assertNotIn("4.8k", self.run_bubs("report").stdout)
 
 
 class RolesAndPresets(FeedbackSandbox):
