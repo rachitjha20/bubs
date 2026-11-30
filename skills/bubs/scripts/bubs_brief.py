@@ -164,7 +164,9 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
     if reviewer:
         for r in pick(project, "ruling"):  # the Captain's rulings: reviewers don't re-report these
             s["Acceptance criteria"].append(_item(f"(ruled, don't re-report) {r['content']}", r["ts"], protected=True))
-    for name, c in sorted((st.get("checks") or {}).items()):  # the same check, run the same way
+    caps = {c.strip() for c in str(card.get("capabilities") or "").split(",")}
+    measures = not reviewer or bool(caps & {"verification", "testing", "security-review"})
+    for name, c in sorted((st.get("checks") or {}).items()) if measures else []:  # taste reviewers judge looks
         how = (f"run `bubs.py check run {name}` and quote its output" if reviewer else
                f"run `bubs.py check run {name}` before handing back; if it fails for a reason outside this task, "
                f"say so in your report")

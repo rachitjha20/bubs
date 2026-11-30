@@ -448,6 +448,10 @@ class EvalFixes(R3):
         self.run_bubs("task", "close", "F4", "--by", "qa-tester", "--pass", "--evidence", "ok", "--finding", "favicon 404")
         mem = json.loads(self.run_bubs("memory", "list", "--json", "--for-kind", "finding").stdout)
         self.assertIn("favicon 404", [m["content"] for m in mem])
+        # the hint printed after filing must actually work: list --kind filters too
+        listed = self.run_bubs("memory", "list", "--kind", "finding").stdout
+        self.assertIn("favicon 404", listed)
+        self.assertNotIn("acceptance", listed)
 
     def test_briefings_only_carry_what_the_role_can_use(self):
         self.run_bubs("finding", "rule", "inline link under 24px", "--disposition", "not-a-bug", "--reason", "2.5.8")
@@ -495,6 +499,17 @@ class Probe(R3):
         self.assertEqual(cw, [])   # no page work: no probe in the briefing
         self.assertEqual(len([e for e in events(self.state_dir, "page_probed")]), 1)
 
+    def test_taste_reviewer_gets_probe_shots_not_a_browser_or_check_chores(self):
+        self.run_bubs("check", "add", "overflow", "--cmd", "true")
+        self.run_bubs("probe", "http://localhost:9/")
+        out = self.run_bubs("task", "run", "Design review", "--id", "T2", "--agent", "design-critic", "--review").stdout
+        self.assertIn("no browser leased", out)
+        self.assertNotIn("saved check", out)
+        self.assertIn("probe-375.png", out)
+        qa = self.run_bubs("task", "run", "QA", "--id", "T1", "--agent", "qa-tester", "--review").stdout
+        self.assertIn("browser browser-1 leased", qa)
+        self.assertIn("(saved check) overflow", qa)
+
     def test_probe_errors_are_reported_not_stored(self):
         env = {**self.env, "BUBS_PROBE_CMD": f"{sys.executable} {FAKE_PROBE} --missing"}
         r = self.run_bubs("probe", "http://localhost:9/", env=env, check=False)
@@ -503,7 +518,7 @@ class Probe(R3):
         self.assertNotIn("probes", self.state())
         self.assertNotEqual(self.run_bubs("probe", "file:///etc/passwd", check=False).returncode, 0)
 
-    @unittest.skipUnless(os.environ.get("BUBS_REAL_PROBE") == "1", "needs Node + Playwright (BUBS_REAL_PROBE=1)")
+    @unittest.skipUnless(os.environ.get("BUBS_REAL_BROWSER") == "1", "needs Node + Playwright (BUBS_REAL_BROWSER=1)")
     def test_real_probe_on_a_local_page(self):
         import http.server, threading
         site = os.path.join(self.tmp, "site")

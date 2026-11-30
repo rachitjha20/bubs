@@ -2,7 +2,7 @@
 """Build directory-edition/: the Bubs plugin as the Claude plugin directory accepts it from an
 unverified organization. Markdown, JSON and images only: no scripts, no hooks, no zips.
 
-The protocol, 25 roles, team presets and 9 skills are generated from skills/ so both editions stay in
+The protocol, 25 roles, team presets and 10 skills are generated from skills/ so both editions stay in
 sync. Lines that only make sense with the bubs.py ledger are rewritten. The full edition (ledger,
 widget, hooks, wakers) stays installable from this repository's own marketplace.
 
@@ -42,6 +42,9 @@ REWRITES = {
     ],
     "SKILL.md": [("git clone", "")],
     "references/company-mode.md": [("bubs.py roles list", "Custom roles join the team named in their card. Use them where they fit.")],
+    "references/frame-sequence.md": [("frames check <folder>", "Before shipping, check the frame folder by hand: "
+                                      "numbering gaps, mixed sizes, frame and total weight, and the playback "
+                                      "and scroll length the settings give.")],
     "references/discovery-brief.md": [("bubs.py brief-check", "Before showing the brief, check that both screenshot files exist and every link has a date.")],
     "roles/design-critic.md": [
         ("Then record it, naming", "Then state the verdict for the task id in your reply, naming the screenshots as evidence."),
@@ -131,7 +134,8 @@ separate taste check for anything visual, before calling it done.
 
 **Skills:** `bubs` (the Captain), `bubs-discovery` (interview, live research and a brief you
 approve before anything is built), `bubs-idea-check`, `bubs-build-mvp`, `bubs-launch-plan`,
-`bubs-pitch-deck`, `bubs-research-report`, `bubs-code-review` and `bubs-website-audit`. Try
+`bubs-pitch-deck`, `bubs-research-report`, `bubs-code-review`, `bubs-website-audit` and
+`bubs-animated-site`. Try
 `/bubs:bubs-idea-check`, or just ask Claude to "use bubs" for a multi-step job.
 
 This edition is the protocol, roles, team presets and skills, as Markdown only. The full edition

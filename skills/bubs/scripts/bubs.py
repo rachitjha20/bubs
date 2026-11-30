@@ -199,7 +199,7 @@ def cmd_config(a):
             val = int(val)
         if isinstance(val, str) and val.lower() in ("true", "false", "yes", "no", "on", "off"):
             val = val.lower() in ("true", "yes", "on")
-        if a.key in ("trusted_owners", "browser_pool", "ui_gates") or (a.key == "browser_tools" and val.lower() != "inherit"):
+        if a.key in ("trusted_owners", "browser_pool", "ui_gates") or (a.key in ("browser_tools", "image_tools") and val.lower() != "inherit"):
             val = [v.strip() for v in val.split(",") if v.strip()]
         cfg[a.key] = val
         save_config(cfg)
@@ -427,7 +427,11 @@ def cmd_task_run(a):
                         AG.move(st, sess, "RUNNING", journal)
                     sess_id = sess["id"]
                     out.append(f"{tid} running · agent {sess['id']} ({how})")
-                    if t["agent"] in BROWSER_ROLES and load_config().get("browser_pool"):
+                    probe_shots = t["agent"] == "design-critic" and st.get("probes")  # screenshots exist already
+                    if probe_shots:
+                        out.append(f"no browser leased: the page probe's screenshots are in the briefing "
+                                   f"(bubs.py browser claim --agent {sess['id']} if more is needed)")
+                    if t["agent"] in BROWSER_ROLES and load_config().get("browser_pool") and not probe_shots:
                         try:
                             out.append(f"browser {_claim_browser(st, sess['id'])} leased to {sess['id']}")
                         except AG.AgentError as e:
@@ -737,7 +741,7 @@ def _verify(st, t, a, out):
                 M.Memory(squad_dir()).add(f, kind="finding", scope="project", by=by, status="proposed",
                                           task=t["id"], source=f"found while checking {t['id']}")
         journal(st, "finding_filed", t["id"], by=by, target=target and target["id"], finding=f)
-    where = f"on {target['id']}" if target else "for the Captain (memory list --kind finding)"
+    where = f"on {target['id']}" if target else "for the Captain (bubs.py memory list --kind finding)"
     out.append(f"{len(texts)} separate finding(s) filed {where}; {t['id']}'s verdict is unaffected")
 
 
@@ -1605,6 +1609,144 @@ def cmd_probe(a):
     print(f"  screenshots: {', '.join(shots)}")
 
 
+FRAME_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".avif")
+
+
+def _image_size(path):
+    """(width, height) from the file header, standard library only; None if it can't tell."""
+    import struct
+    try:
+        with open(path, "rb") as f:
+            head = f.read(64 * 1024)
+    except OSError:
+        return None
+    if head[:8] == b"\x89PNG\r\n\x1a\n":
+        return struct.unpack(">II", head[16:24])
+    if head[:6] in (b"GIF87a", b"GIF89a"):
+        return struct.unpack("<HH", head[6:10])
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        kind = head[12:16]
+        if kind == b"VP8 ":
+            w, h = struct.unpack("<HH", head[26:30])
+            return w & 0x3FFF, h & 0x3FFF
+        if kind == b"VP8L":
+            b0, b1, b2, b3 = head[21:25]
+            return 1 + (((b1 & 0x3F) << 8) | b0), 1 + (((b3 & 0xF) << 10) | (b2 << 2) | ((b1 & 0xC0) >> 6))
+        if kind == b"VP8X":
+            return 1 + int.from_bytes(head[24:27], "little"), 1 + int.from_bytes(head[27:30], "little")
+    if head[:2] == b"\xff\xd8":  # JPEG: walk the segments to a start-of-frame marker
+        i = 2
+        while i + 9 < len(head):
+            if head[i] != 0xFF:
+                i += 1
+                continue
+            marker = head[i + 1]
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                h, w = struct.unpack(">HH", head[i + 5:i + 9])
+                return w, h
+            i += 2 + struct.unpack(">H", head[i + 2:i + 4])[0]
+        return None
+    text = head.decode("utf-8", "ignore")
+    m = re.search(r"<svg\b[^>]*>", text, re.S)
+    if m:
+        tag = m.group(0)
+        num = lambda k: (re.search(rf'\b{k}\s*=\s*["\']?\s*([\d.]+)\s*(px)?["\'\s>]', tag) or [None, None])[1]
+        w, h = num("width"), num("height")
+        if w and h:
+            return round(float(w)), round(float(h))
+        vb = re.search(r'viewBox\s*=\s*["\']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', tag)
+        if vb:
+            return round(float(vb.group(1))), round(float(vb.group(2)))
+    return None
+
+
+def _contact_sheet(folder, files, every):
+    """One HTML page showing every `every`-th frame (and the last), labelled, for a single screenshot."""
+    import html as _html
+    pick = files[::max(1, every)] + ([files[-1]] if (len(files) - 1) % max(1, every) else [])
+    cells = "".join(f'<figure><img src="{_html.escape(f)}" loading="eager" alt=""><figcaption>{_html.escape(f)}'
+                    f'</figcaption></figure>' for f in pick)
+    page = ("<!doctype html><meta charset=utf-8><title>contact sheet</title><style>body{margin:12px;font:12px "
+            "system-ui;background:#222;color:#ddd}main{display:grid;grid-template-columns:repeat(auto-fill,"
+            "minmax(180px,1fr));gap:8px}figure{margin:0}img{width:100%;display:block;background:#444}"
+            f"figcaption{{padding:2px 0}}</style><p>{len(pick)} of {len(files)} frames</p><main>{cells}</main>")
+    out = os.path.join(folder, "contact-sheet.html")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(page)
+    return out, len(pick)
+
+
+def cmd_frames(a):
+    """Check a frame folder before it ships: numbering, sizes, weight, and what the speed settings give."""
+    folder = a.folder
+    if not os.path.isdir(folder):
+        sys.exit(f"bubs: no folder {folder}")
+    files = sorted(f for f in os.listdir(folder) if f.lower().endswith(FRAME_EXT))
+    if not files:
+        sys.exit(f"bubs: no frames ({', '.join(FRAME_EXT)}) in {folder}")
+    if a.action == "sheet":
+        out, shown = _contact_sheet(folder, files, a.every)
+        print(f"contact sheet: {out} ({shown} of {len(files)} frames). Probe or screenshot it once for the "
+              f"taste review instead of opening frames one by one.")
+        return
+    problems, warnings = [], []
+    groups = {}
+    for f in files:
+        m = re.match(r"^(.*?)(\d+)\.[a-z]+$", f, re.I)
+        if not m:
+            problems.append(f"{f} has no frame number (name them name-001, name-002…)")
+            continue
+        groups.setdefault(m.group(1), []).append((int(m.group(2)), f))
+    for prefix, items in groups.items():
+        nums = sorted(n for n, _ in items)
+        missing = sorted(set(range(nums[0], nums[-1] + 1)) - set(nums))
+        if missing:
+            problems.append(f"{prefix or '(no prefix)'}: missing frame number(s) {', '.join(map(str, missing[:10]))}"
+                            + (" …" if len(missing) > 10 else ""))
+    if len(groups) > 1:
+        warnings.append(f"{len(groups)} sequences in one folder ({', '.join(p or '(none)' for p in groups)}); "
+                        f"one folder per sequence keeps the player simple")
+    sizes, weights = {}, {}
+    for f in files:
+        path = os.path.join(folder, f)
+        weights[f] = os.path.getsize(path)
+        sizes.setdefault(_image_size(path), []).append(f)
+    unknown = sizes.pop(None, [])
+    if unknown:
+        warnings.append(f"couldn't read the size of {len(unknown)} frame(s), e.g. {unknown[0]}")
+    if len(sizes) > 1:
+        common = max(sizes.items(), key=lambda kv: len(kv[1]))[0]
+        odd = [f"{f} {w}x{h}" for (w, h), fs in sizes.items() if (w, h) != common for f in fs[:3]]
+        problems.append(f"frames differ in size (most are {common[0]}x{common[1]}): {', '.join(odd[:5])}")
+    n, total = len(files), sum(weights.values())
+    heavy = [f for f, b in weights.items() if b > a.max_frame_kb * 1024]
+    if heavy:
+        problems.append(f"{len(heavy)} frame(s) over {a.max_frame_kb} KB, e.g. {heavy[0]} "
+                        f"({weights[heavy[0]] // 1024} KB): compress (WebP) or simplify")
+    if total > a.budget_kb * 1024:
+        problems.append(f"total {total / 1048576:.1f} MB is over the {a.budget_kb / 1024:.1f} MB budget: fewer frames, "
+                        f"smaller frames, or keyframes with crossfades")
+    if a.fps > 30:
+        warnings.append(f"{a.fps:g} fps is above what scrubbed frames need (12 for illustration, 24 for footage)")
+    if not 6 <= a.px_per_frame <= 30:
+        warnings.append(f"{a.px_per_frame:g} px of scroll per frame is outside 6–30: it will feel "
+                        + ("twitchy" if a.px_per_frame < 6 else "sluggish"))
+    secs = n / max(a.fps, 1)
+    dims = next(iter(sizes), None)
+    kb = lambda b: f"{b:.0f} B" if b < 1024 else f"{b / 1024:.0f} KB" if b < 1048576 else f"{b / 1048576:.1f} MB"
+    print(f"{n} frames" + (f", {dims[0]}x{dims[1]}" if dims and len(sizes) == 1 else "")
+          + f", {kb(total)} total (avg {kb(total / n)}, largest {kb(max(weights.values()))})")
+    print(f"at {a.fps:g} fps: {secs:.1f} s of motion; scrubbed at {a.px_per_frame:g} px/frame: "
+          f"{n * a.px_per_frame:,.0f} px of scroll (~{n * a.px_per_frame / 800:.1f} phone screens)")
+    for w_ in warnings:
+        print(f"⚠ {w_}")
+    for p_ in problems:
+        print(f"✗ {p_}")
+    if problems:
+        sys.exit(1)
+    print("✓ ready for the player")
+
+
 def cmd_brief_check(a):
     """Lint a discovery brief: real visual references and dated sources, before the user is asked to approve."""
     try:
@@ -1667,6 +1809,7 @@ def cmd_memory(a):
         if a.action == "add":
             if not a.text:
                 raise M.MemoryError_('usage: bubs.py memory add "<what to remember>" --kind decision --by human')
+            a.kind = a.kind or "note"
             if a.everywhere and (a.kind != "taste" or (a.by or "human").lower() not in M.HUMANS):
                 raise M.MemoryError_("--everywhere is only for your own taste notes (--kind taste, by a human)")
             rec = mem.add(a.text, kind=a.kind, scope=a.scope, by=a.by, status=a.status, source=a.source,
@@ -1707,7 +1850,7 @@ def cmd_memory(a):
             view, foreign = mem.view(a.scope_filter)
             rows = [r for r in view.values()
                     if (a.all or r["effective_status"] not in ("superseded", "stale", "expired"))
-                    and (not a.kind_filter or r["kind"] == a.kind_filter)
+                    and (not (a.kind_filter or a.kind) or r["kind"] == (a.kind_filter or a.kind))
                     and (not a.status_filter or r["effective_status"] == a.status_filter)
                     and (not a.grep or a.grep.lower() in r["content"].lower())]
             rows.sort(key=lambda r: r["ts"])
@@ -2133,27 +2276,34 @@ description: {description}
 """
 
 
-def _tools_line(tools, browser_tools=None):
+def _tools_line(tools, browser_tools=None, image_tools=None):
     """'inherit' (or '*') omits the tools line: the agent then gets every tool the session has, which can
     add tens of thousands of tokens of tool definitions to each run. '@browser' expands to the
     browser_tools setting: nothing by default (browser work runs Playwright through Bash), a list of
     browser MCP tool names, or 'inherit' for the old everything-included behaviour."""
     tools = str(tools).strip()
-    if "@browser" in tools:
-        extra = browser_tools or []
-        if isinstance(extra, str):
-            extra = [extra] if extra.strip().lower() in ("inherit", "*") else [x.strip() for x in extra.split(",")]
-        if any(str(x).strip().lower() in ("inherit", "*") for x in extra):
-            return ""
-        names = [x.strip() for x in tools.split(",") if x.strip() and x.strip() != "@browser"] + [x for x in extra if x]
-        tools = ", ".join(dict.fromkeys(names))
+    extras = {"@browser": browser_tools, "@image": image_tools}
+    if any(k in tools for k in extras):
+        names = []
+        for name in (x.strip() for x in tools.split(",")):
+            if name not in extras:
+                names.append(name)
+                continue
+            extra = extras[name] or []
+            if isinstance(extra, str):
+                extra = [extra] if extra.strip().lower() in ("inherit", "*") else [x.strip() for x in extra.split(",")]
+            if any(str(x).strip().lower() in ("inherit", "*") for x in extra):
+                return ""
+            names += [x for x in extra if x]
+        tools = ", ".join(dict.fromkeys(n for n in names if n))
     return "" if tools.lower() in ("inherit", "*", "") else f"tools: {tools}\n"
 
 
 def sync_agents(out, skill_path=None):
     """skill_path: how agent bodies should refer to this skill folder (default: its real path).
     Generated plugin files (--builtin-only) never depend on the local config."""
-    browser_tools = None if BUILTIN_ONLY else load_config().get("browser_tools")
+    cfg = {} if BUILTIN_ONLY else load_config()
+    browser_tools, image_tools = cfg.get("browser_tools"), cfg.get("image_tools")
     out = os.path.expanduser(out)
     os.makedirs(out, exist_ok=True)
     n = 0
@@ -2168,7 +2318,7 @@ def sync_agents(out, skill_path=None):
             desc = json.dumps(f"Bubs {r.get('team', 'custom')} role. {r.get('summary', '')}", ensure_ascii=False)
             f.write(AGENT_TEMPLATE.format(id=rid, description=desc,
                                           tools_line=_tools_line(r.get("tools", "Read, Write, Grep, Glob, Bash, WebSearch, WebFetch"),
-                                                                 browser_tools),
+                                                                 browser_tools, image_tools),
                                           model=r.get("model", "sonnet"), body=body))
         n += 1
     return n
@@ -2442,6 +2592,13 @@ def main():
     s.add_argument("--task", help="the task this probe is for (journal only)")
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_probe)
 
+    s = sub.add_parser("frames", help="check a frame-sequence folder: numbering, sizes, weight, speed")
+    s.add_argument("action", choices=["check", "sheet"]); s.add_argument("folder")
+    s.add_argument("--every", type=int, default=6, help="sheet: show every Nth frame (default 6)")
+    s.add_argument("--fps", type=float, default=12); s.add_argument("--px-per-frame", type=float, default=12)
+    s.add_argument("--budget-kb", type=int, default=4096, help="total weight allowed (default 4 MB)")
+    s.add_argument("--max-frame-kb", type=int, default=300); s.set_defaults(fn=cmd_frames)
+
     s = sub.add_parser("brief-check", help="lint a discovery brief: screenshots and dated sources")
     s.add_argument("file"); s.set_defaults(fn=cmd_brief_check)
 
@@ -2470,7 +2627,7 @@ def main():
     s = sub.add_parser("memory", help="project, captain and per-agent memory")
     s.add_argument("action", choices=["add", "list", "show", "supersede", "stale", "confirm", "versions"])
     s.add_argument("arg1", nargs="?"); s.add_argument("arg2", nargs="?")
-    s.add_argument("--kind", default="note", choices=M.KINDS)
+    s.add_argument("--kind", choices=M.KINDS, help="add: the kind of record (default note); list: same as --for-kind")
     s.add_argument("--scope", default="project", help="project | captain | agent:<id>")
     s.add_argument("--by", default="human", help="who is recording it: human, or an agent id")
     s.add_argument("--status", choices=M.STATUSES)

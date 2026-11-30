@@ -13,7 +13,7 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
-[![Tests: 302](https://img.shields.io/badge/tests-302_deterministic-ff5c8a)](tests/)
+[![Tests: 314](https://img.shields.io/badge/tests-314_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
 [Demo](#-watch-the-demo) · [Install](#-install) · [What happens](#-what-actually-happens) · [The team](#-the-team-25-roles) ·
@@ -60,7 +60,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 
 | Where | How | What you get |
 |---|---|---|
-| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 10 skills, 25 real subagents, hooks, status line, widget |
+| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 11 skills, 25 real subagents, hooks, status line, widget |
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
 | **ChatGPT** | upload [`dist/bubs.zip`](dist/bubs.zip) as a skill, or paste [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) into a Custom GPT | the skill, or a GPT |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` | skills + a context file |
@@ -70,7 +70,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 
 **Two editions.** The Claude plugin directory accepts only Markdown, JSON and images from
 unverified publishers, so [`directory-edition/`](directory-edition/) packages the Captain protocol,
-25 roles, team presets and 9 skills without the Python ledger, hooks or widget. It's generated from
+25 roles, team presets and 10 skills without the Python ledger, hooks or widget. It's generated from
 the same sources by `tools/build.sh`. The full edition above is everything.
 
 Only Claude Code has been installed and exercised end to end from this repo. The other targets
@@ -232,9 +232,44 @@ bubs.py cost                                  # real subagent tokens per task
 | `bubs-research-report` | parallel researchers plus a fact-checker → a sourced report | 🔎×4 📊 ⚖️ |
 | `bubs-code-review` | multi-angle review; every finding verified before it's reported | 🧪 🛡️ ⚖️ |
 | `bubs-website-audit` | QA and design review in parallel (a browser each), rulings, fixes, saved checks, re-check | 🧪 🪞 💻 |
+| `bubs-animated-site` | storytelling or scroll-animated site from a frame sequence: beats, style sheet, frames, a player with tuned frame speed | ✍️ 🎨 💻 🧪 🪞 |
 | `bubs-setup` | install mode, status-line bots, widget, wakers, custom roles | |
 
 In Claude Code: `/bubs:bubs-idea-check` and friends. Or just describe what you want.
+
+---
+
+## 🎞️ Animated storytelling sites
+
+`/bubs:bubs-animated-site` turns a story into a site that plays as you scroll (or on a timer): five to
+eight **beats**, a **style sheet** so every frame looks like one hand made it, frames from your
+**image generator** (any image MCP you've connected) or drawn in code as SVG, and a small
+dependency-free player from the [frame-sequence reference](skills/bubs/references/frame-sequence.md).
+
+Generators make great single images and inconsistent sequences, so the
+[prompting guide](skills/bubs/references/image-prompting.md) is what makes it work: one style anchor
+pasted verbatim into every prompt, 3–4 candidates for the first keyframe and your pick as the
+reference image for all the rest, prompts that describe only what changes, image-to-image in-betweens
+at low strength (or layered parallax, so three images give 200 smooth frames), no text in images, a
+prompt log so any frame can be remade, and the generation count agreed before anything runs.
+`bubs.py config set image_tools <tool names>` gives the designer your generator.
+
+Frame speed is handled, not left to luck, and tested in a real browser:
+
+| | default | what it prevents |
+|---|---|---|
+| fps cap | 12 (illustration), 24 (footage) | wasted frames, battery drain |
+| scroll per frame | 10–14 px on phones | twitchy or sluggish scrubbing |
+| max frames per tick | 3 | a fast flick jumping 40 frames: it catches up smoothly |
+| idle / off-screen | no loop, paused | a page that keeps the CPU busy |
+| reduced motion | one still per beat | motion for people who turned it off |
+
+```bash
+bubs.py frames check site/frames --fps 12 --px-per-frame 12
+# 96 frames, 1200x1500, 2.1 MB total (avg 22 KB, largest 31 KB)
+# at 12 fps: 8.0 s of motion; scrubbed at 12 px/frame: 1,152 px of scroll (~1.4 phone screens)
+# ✓ ready for the player
+```
 
 ---
 
@@ -372,6 +407,8 @@ check add NAME --cmd "…" | check run [NAME|--all] | check list | check remove 
 browser claim [NAME] --agent S | release NAME|--agent S | list   one browser per agent
 cost [--json]                            real subagent tokens per task      brief-check FILE   lint a discovery brief
 probe URL [--widths 375,1440]            measure a page once (overflow, contrast, tap targets, errors, screenshots) for every reviewer
+frames check DIR [--fps 12] [--px-per-frame 12]   a frame sequence: gaps, sizes, weight, motion and scroll length
+frames sheet DIR [--every 6]             a contact sheet: judge consistency from one screenshot
 task reconcile T1 --outcome done|not-done|failed   a human resolves an interrupted task
 task approve|deny T1                     a correction made with --no-auto-approve: run it, or not
 task list | task show T1                 ledger views
@@ -413,7 +450,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT / Gem instructions
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       302 deterministic tests, offline (a fake `claude` stands in)
+tests/                       314 deterministic tests, offline (a fake `claude` stands in)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -424,7 +461,7 @@ evals/  examples/            LLM-graded eval cases · a full company-mode run
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 302 deterministic tests, offline, ~2½ min
+python3 -m unittest discover -s tests   # 314 deterministic tests, offline, ~2½ min
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate

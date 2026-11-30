@@ -22,6 +22,24 @@ browser, the same false alarms came back every round, and token figures were gue
 - **Agent replies are logged automatically** on the task the subagent was started for.
 - **Visual references:** researchers capture screenshots; a discovery brief needs at least 2, and
   `brief-check FILE` lints it (screenshots exist, sources dated, no placeholders).
+- **`bubs-animated-site` skill** and `animated-site` team: storytelling or scroll-animated sites from a
+  frame sequence. Beats and a style sheet first, then frames (SVG drawn in code by default, an image
+  tool's keyframes, or footage), then a dependency-free player in
+  `references/frame-sequence.md` with the frame speed handled: an fps cap, scroll per frame, at most
+  3 frames per tick so a flick catches up instead of jumping, no loop while idle, paused off-screen,
+  one still per beat under reduced motion, progressive loading, `player.stats` for QA. Tested in a
+  real browser (`BUBS_REAL_BROWSER=1`).
+- **Image generators, prompted well:** `references/image-prompting.md` for any connected image MCP:
+  a style anchor pasted verbatim, keyframes first with candidates and approval, a reference image or
+  seed for every frame, prompts that describe only the change, image-to-image in-betweens at low
+  strength with re-anchoring, layered parallax and crossfades instead of generating every frame, no
+  text in images, a failure/fix table, a prompt log and a generation budget. The designer gets the
+  tool through `config set image_tools …` (an `@image` placeholder, like `@browser`); without it, the
+  designer writes the prompt sheet and the Captain runs it.
+- **`frames sheet DIR`:** an HTML contact sheet (every 6th frame, labelled), so the taste review is one
+  screenshot instead of a hundred image reads.
+- **`frames check DIR`:** numbering gaps, mixed sizes, frame and total weight, and the motion and scroll
+  length the settings give. Reads PNG, JPEG, WebP, GIF and SVG sizes with the standard library.
 - **`bubs-website-audit` skill:** QA tester and design critic in parallel, rulings, fixes, saved
   checks, re-check.
 

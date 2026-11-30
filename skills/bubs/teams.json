@@ -51,6 +51,16 @@
       "qa-tester"
     ]
   },
+  "animated-site": {
+    "summary": "A storytelling or animated site from a frame sequence: story, frames, player, frame-speed QA, taste",
+    "roles": [
+      "content-writer",
+      "designer",
+      "developer",
+      "qa-tester",
+      "design-critic"
+    ]
+  },
   "startup": {
     "summary": "Judge an idea, scope it, build the MVP, take it to market",
     "roles": [
