@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.1.0: user-testing feedback round
+
+A real website project showed Bubs could only check that things *worked*, never how they *looked*;
+that roles couldn't see a browser; and that the bookkeeping cost dozens of tool calls.
+
+### Added
+- **Taste gate.** `task add --ui` (or `--require <gate>`) makes a task need several independent
+  checks, `function` and `taste` by default (`ui_gates`). `task verify --gate taste --by
+  design-critic …` records each. A task is verified only when every gate has passed; a failure on
+  any gate opens a correction that must re-pass all of them.
+- **🪞 design-critic role** (24 roles now) and `references/taste-checklist.md` ("don't look templated").
+- **Browser-capable QA:** `qa-tester` and `design-critic` use `tools: inherit`, so they get the
+  session's browser tools (Playwright, Chrome DevTools…), and must report `BROWSER: unavailable`
+  instead of claiming visual checks they didn't do.
+- **`task run`:** register + start + assign an agent session + print its briefing, in one call.
+- **Standing acceptance criteria:** memory kind `acceptance` is carried into every briefing and is a
+  valid failure reason for every task.
+- **Taste notes:** memory kind `taste`. A human's taste notes are user decisions that agents can't
+  override. A failed taste check is saved as a rejected look that later briefings show.
+- **`website` team preset:** developer, designer, design-critic, QA.
+- Setup, `install.sh` and `SKILL.md` say plainly that plugin agents load in the next session. Until
+  then the Captain runs each role as a general agent with its role card.
+
+### Changed
+- The report and status line say **subagent** tokens, with `~` when part of the figure is estimated.
+  The main session's own usage isn't visible to Bubs, and the figure isn't presented as a total.
+
 ## 1.0.1
 
 ### Fixed

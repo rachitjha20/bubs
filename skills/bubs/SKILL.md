@@ -1,6 +1,6 @@
 ---
 name: bubs
-description: "Bubs turns one assistant into a token-efficient team, or a whole mini company. A Manager splits the request into tasks, spawns only the roles it needs from 23 (core helpers plus strategy, product, engineering, growth and operations teams such as architect, developer, QA, security, designer, marketer, sales, calling, finance and legal, plus any custom roles), delegates with tight briefs, verifies, and reports, while cute corner bots show each one's status. Team presets (startup, dev-team, marketing-agency, sales-team, research-lab, launch-ops) narrow the roster. Use it for multi-step work, research-then-build tasks, comparisons that need current facts, judging a startup or product idea, planning a launch, building an MVP, finding or installing skills from GitHub, or whenever the user says \"use agents\", \"delegate\", \"squad\", \"team\" or \"company\". Skip it for one-line questions."
+description: "Bubs turns one assistant into a token-efficient team, or a whole mini company. A Manager splits the request into tasks, spawns only the roles it needs from 24 (core helpers plus strategy, product, engineering, growth and operations teams such as architect, developer, QA, security, designer, marketer, sales, calling, finance and legal, plus any custom roles), delegates with tight briefs, verifies, and reports, while cute corner bots show each one's status. Team presets (website, startup, dev-team, marketing-agency, sales-team, research-lab, launch-ops) narrow the roster. UI work passes a function check and a separate taste check by a design critic. Use it for multi-step work, research-then-build tasks, comparisons that need current facts, judging a startup or product idea, planning a launch, building an MVP, finding or installing skills from GitHub, or whenever the user says \"use agents\", \"delegate\", \"squad\", \"team\" or \"company\". Skip it for one-line questions."
 ---
 
 # Bubs
@@ -49,8 +49,14 @@ but pull in any other role a task truly needs. A preset is a default, not a cage
 
 Pick roles by what the job needs, not by habit: `SQ agent select --capability coding,review` returns
 the smallest set. Each agent file sets the cheapest model that can do its job. Move up a model tier only after a check fails.
-If you cannot spawn agents (no Agent/Task tool), play the roles yourself in sequence, still writing the
-brief for each one, because the brief is what keeps the work scoped.
+**If `bubs-<role>` isn't in your list of agent types** (plugin agents load only in a *new* session after
+install), don't stop and don't ask: spawn a general-purpose agent and put the role card
+(`roles/<id>.md`) at the top of its brief. It behaves the same. If you cannot spawn agents at all (no
+Agent/Task tool), play the roles yourself in sequence, still writing each brief.
+
+**Websites and apps:** `SQ team use website` (developer, designer, design-critic, QA). QA and the
+design-critic need a browser tool (Playwright, Chrome DevTools…). If none is available they must say
+so, and you tell the user that visual checks weren't possible.
 
 ## 3. Plan, then track (Duo and Squad only)
 
@@ -61,18 +67,26 @@ T1 [researcher] <task> → <return shape + cap>   deps: -
 T2 [builder]    <task> → <path>                  deps: T1
 WHY: researcher = versions change; builder = separable work
 ```
-Register the tasks (the first `task add` also starts the session):
+**Before planning, turn the request into checkable criteria**, and record the ones that should hold
+for the whole project as standing criteria. Every briefing carries them, and every later check
+re-tests them, so a fix can't quietly break an earlier requirement:
 ```bash
-SQ task add "<task>" --agent researcher --id T1            # add --side-effects if it changes files/APIs
-SQ task add "<task>" --agent builder --id T2 --deps T1
-SQ task start T1       # refuses (exit 3) while a dependency isn't done: run something else meanwhile
-SQ task done T1        # or: SQ task fail T1 --retry --reason "<what went wrong>"  (attempts are capped)
+SQ memory add "No horizontal scroll at 375px" --kind acceptance       # standing, project-wide
+SQ memory add "Feels warm and handmade, not corporate" --kind taste  # the user's taste, verbatim
 ```
+Then one call per task registers it, starts it, assigns an agent and prints the briefing to send:
+```bash
+SQ task run "<task>" --agent developer --id T2 --deps T1 --accept "<task-specific check>" [--ui]
+SQ task done T2        # or: SQ task fail T2 --retry --reason "<what went wrong>"  (attempts are capped)
+```
+`--ui` marks visual work: it counts as verified only after **both** a function check (QA) and a
+**taste** check (design-critic) pass. `--side-effects` marks work that changes files or APIs.
 At the start of a session, run `SQ recover` once. It finds tasks a crash or timeout left behind. A
 task it marks NEEDS_APPROVAL may already have happened, so tell the user and let them decide
 (`SQ task reconcile T1 --outcome done|not-done|failed`). Don't simply re-run it.
-Don't pass `--tokens` with made-up numbers. In Claude Code the bundled hooks record real usage;
-elsewhere the report just shows tasks and leaves token figures out.
+Don't pass `--tokens` with made-up numbers. In Claude Code the hooks record real **subagent** usage;
+your own (the main session's) usage isn't visible to Bubs, so never present the report's figure as
+the session total. A `~` in front of it means part of it is estimated.
 
 ## 4. Brief (≈150 tokens, the core of the savings)
 
@@ -100,11 +114,17 @@ RETURN: <shape + hard cap, e.g. "≤8 bullets with URLs" or "paths + 3 lines">
   SQ task verify T2 --by critic --pass --evidence "pytest: 14 passed"            # or a file, URL, log
   SQ task verify T2 --by critic --fail --criterion "<failed acceptance criterion>" --reason "<what's wrong>"
   ```
-  A FAIL opens one correction task (`T2.c1`) for the same agent, carrying the failed criteria. Brief
+  For `--ui` tasks, verify each gate separately: `--gate function --by qa-tester …` and
+  `--gate taste --by design-critic --evidence "<screenshot paths>"`. Both must pass.
+  A FAIL opens one correction task (`T2.c1`) for the same agent, carrying the failed criteria (and,
+  for gated tasks, needing every gate again). Brief
   that agent with the correction only, then verify `T2.c1`; passing it verifies `T2`. After
   `max_corrections` failures (default 2) the task escalates: tell the user instead of looping.
   Give risky tasks acceptance criteria when you add them (`--accept "…"`, repeatable).
 - Never tell the user work is "verified" unless `SQ task list` says so.
+- When the user reacts to the look ("too generic", "too much text"), record it verbatim with
+  `SQ memory add "<their words>" --kind taste`. Taste notes and rejected looks appear in every later
+  briefing, so the next round doesn't repeat them.
 - Make it remember what matters across sessions: the user's decisions
   (`SQ memory add "…" --kind decision`), and agents' durable findings or failed approaches
   (`--scope agent:<id> --by <id> --kind finding|failed_approach`). Check `SQ memory list` before

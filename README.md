@@ -13,10 +13,10 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
-[![Tests: 220](https://img.shields.io/badge/tests-220_deterministic-ff5c8a)](tests/)
+[![Tests: 237](https://img.shields.io/badge/tests-237_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
-[Demo](#-watch-the-demo) · [Install](#-install) · [What happens](#-what-actually-happens) · [The team](#-the-team-23-roles) ·
+[Demo](#-watch-the-demo) · [Install](#-install) · [What happens](#-what-actually-happens) · [The team](#-the-team-24-roles) ·
 [Company mode](#-company-mode) · [Under the hood](#-under-the-hood-an-agent-os) · [Docs](docs/v2/)
 
 <br>
@@ -59,7 +59,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 
 | Where | How | What you get |
 |---|---|---|
-| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 8 skills, 23 real subagents, hooks, status line, widget |
+| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 8 skills, 24 real subagents, hooks, status line, widget |
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
 | **ChatGPT** | upload [`dist/bubs.zip`](dist/bubs.zip) as a skill, or paste [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) into a Custom GPT | the skill, or a GPT |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` | skills + a context file |
@@ -69,7 +69,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 
 **Two editions.** The Claude plugin directory accepts only Markdown, JSON and images from
 unverified publishers, so [`directory-edition/`](directory-edition/) packages the Captain protocol,
-23 roles, team presets and 7 skills without the Python ledger, hooks or widget. It's generated from
+24 roles, team presets and 7 skills without the Python ledger, hooks or widget. It's generated from
 the same sources by `tools/build.sh`. The full edition above is everything.
 
 Only Claude Code has been installed and exercised end to end from this repo. The other targets
@@ -111,15 +111,15 @@ risk add up to one.
 
 ---
 
-## 🤖 The team: 23 roles
+## 🤖 The team: 24 roles
 
 | Team | Bots |
 |---|---|
 | **Lead** | 🧠 **Captain**: plans, delegates, verifies, sleeps |
 | **Core** | 🔎 Scout-R *research* · ⚖️ Judge *critic* · 🧩 Finder *skill-scout* · 🛠️ Bolt *builder* · 📡 Watch *monitor* · 💰 Penny *token-economist* |
 | **Strategy** | 🔮 Oracle *idea analyst* · 📊 Lens *data analyst* |
-| **Product** | 🧭 Compass *product manager* · 🎨 Pixel *designer* |
-| **Engineering** | 📐 Blueprint *architect* · 💻 Dev *developer* · 🗄️ Schema *DB engineer* · 🧪 Probe *QA* · 🚀 Pipeline *DevOps* · 🛡️ Shield *security* |
+| **Product** | 🧭 Compass *product manager* · 🎨 Pixel *designer* · 🪞 Muse *design critic: the taste gate* |
+| **Engineering** | 📐 Blueprint *architect* · 💻 Dev *developer* · 🗄️ Schema *DB engineer* · 🧪 Probe *QA, with a browser* · 🚀 Pipeline *DevOps* · 🛡️ Shield *security* |
 | **Growth** | 📣 Buzz *marketing* · ✍️ Quill *content & SEO* · 💼 Closer *sales* · 📞 Ring *calling* |
 | **Operations** | 🧾 Ledger *finance* · 📜 Lex *legal* · 🎧 Echo *support* |
 
@@ -130,8 +130,33 @@ and writing; Opus for the critic, architect, security and legal.
 
 **Bring your own:** `bubs.py roles add lawyer --team operations --prompt "…"` adds a role card, a
 bot in the widget and a real Claude Code agent. **Team presets** keep the table small:
-`startup`, `dev-team`, `marketing-agency`, `sales-team`, `research-lab`, `launch-ops`, `core`, or
-your own (`team save my-crew --roles …`).
+`website`, `startup`, `dev-team`, `marketing-agency`, `sales-team`, `research-lab`, `launch-ops`,
+`core`, or your own (`team save my-crew --roles …`).
+
+---
+
+## 🎨 Taste, not just tests
+
+Working code that looks like a template is still a rejection. Mark visual work with `--ui`, and it
+only counts as **verified** after two independent checks:
+
+- 🧪 **function**: QA clicks through it in a real browser (Playwright or Chrome DevTools, if you have
+  them) at 375 and 1440 px, and checks the console and assets.
+- 🪞 **taste**: the design critic compares screenshots against your brief, your taste notes and a
+  [don't-look-templated checklist](skills/bubs/references/taste-checklist.md).
+
+Fail either and the fix has to pass **both** again, so regressions can't slip through. Your reactions
+("too generic", "too much text") are saved as taste notes, and rejected looks are remembered: every
+later briefing carries them, so round 3 doesn't repeat round 1. **Standing criteria** such as "no
+sideways scroll at 375px" are re-checked on every task. No browser? The roles say so instead of
+pretending they looked.
+
+```bash
+bubs.py team use website                                  # developer, designer, design-critic, QA
+bubs.py memory add "Warm and handmade, not corporate" --kind taste
+bubs.py memory add "No horizontal scroll at 375px" --kind acceptance
+bubs.py task run "Build the landing page" --agent developer --ui    # register + start + assign + brief, one call
+```
 
 ---
 
@@ -259,10 +284,11 @@ A failed review always blocks the install. Installs are pinned to an exact commi
 <summary><b>📟 Full CLI reference</b> (<code>skills/bubs/scripts/bubs.py</code>, Python standard library only)</summary>
 
 ```
-task add "title" --agent X [--id T1] [--deps T0] [--accept C] [--side-effects] [--max-attempts N] [--deadline S]
+task run "title" --agent X [--ui] [--accept C] …   register + start + assign + brief, in one call
+task add "title" --agent X [--id T1] [--deps T0] [--accept C] [--ui] [--side-effects] [--max-attempts N] [--deadline S]
 task start|done|cancel|heartbeat T1      lifecycle (start respects dependencies)
 task fail T1 [--retry] [--category C]    bounded retries with failure categories
-task verify T1 --by critic --pass --evidence REF | --fail --reason R   independent check → bounded corrections
+task verify T1 [--gate function|taste] --by critic --pass --evidence REF | --fail --reason R   independent check → bounded corrections
 task reconcile T1 --outcome done|not-done|failed   a human resolves an interrupted task
 task approve|deny T1                     let a correction that repeats side effects run, or not
 task list | task show T1                 ledger views
@@ -304,7 +330,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT / Gem instructions
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       220 deterministic tests, offline (a fake `claude` stands in)
+tests/                       237 deterministic tests, offline (a fake `claude` stands in)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -315,7 +341,7 @@ evals/  examples/            LLM-graded eval cases · a full company-mode run
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 220 deterministic tests, offline, ~2 min
+python3 -m unittest discover -s tests   # 237 deterministic tests, offline, ~2 min
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate

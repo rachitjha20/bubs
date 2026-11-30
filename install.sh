@@ -79,4 +79,5 @@ fi
 
 echo
 echo "Done. In Claude Code try /bubs-idea-check, /bubs-build-mvp, or just say: use bubs to <your task>"
+echo "Note: the bubs-* agents load in your NEXT Claude Code session. Until then Bubs runs each role as a general agent."
 echo "Corner widget:  python3 \"$SKILL_DIR/scripts/bubs.py\" serve   → http://localhost:8765"

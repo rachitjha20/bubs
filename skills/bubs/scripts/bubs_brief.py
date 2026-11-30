@@ -73,7 +73,8 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
         s["Objective"].append(_item(st["goal"]))
     for r in pick(project, "objective"):
         s["Objective"].append(_item(f"{r['content']} {_tag(r)}", r["ts"]))
-    instructions = [r for r in project if r["by"] == "human" and r["kind"] in ("requirement", "decision", "objective")]
+    instructions = [r for r in project if r["by"] == "human" and r["kind"] in ("requirement", "decision", "objective",
+                                                                              "taste")]
     for r in sorted(instructions, key=lambda r: r["ts"], reverse=True):
         s["User instructions"].append(_item(f"{r['content']} {_tag(r)}", r["ts"], protected=True))
     if latest_instruction:
@@ -103,9 +104,14 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
         meta.append("has SIDE EFFECTS: if anything is uncertain, stop and report instead of repeating it")
     if t.get("deadline"):
         meta.append(f"deadline in {max(0, int(t['deadline'] - time.time()))}s")
+    if t.get("gates"):
+        meta.append(f"counts as verified only after independent checks: {', '.join(t['gates'])}")
     s["Your task"].append(_item("; ".join(meta), protected=True))
     for c in t.get("acceptance") or []:
         s["Acceptance criteria"].append(_item(c, protected=True))
+    for r in pick(project, "acceptance"):  # standing, project-wide: re-checked on every task
+        if r["content"] not in (t.get("acceptance") or []):
+            s["Acceptance criteria"].append(_item(f"(standing) {r['content']}", r["ts"], protected=True))
     brief = t.get("correction_brief")
     if brief:
         s["Acceptance criteria"].append(_item(
