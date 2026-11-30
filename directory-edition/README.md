@@ -1,9 +1,10 @@
 # Bubs (directory edition)
 
 Bubs turns Claude into a small, token-efficient team, or a whole mini company. A Captain triages
-each request, picks the smallest set of specialists from 23 roles (research, critique, architecture,
-development, QA, security, design, marketing, sales, finance, legal and more), briefs each one in
-about 150 tokens, and has a different agent verify the work before calling it done.
+each request, picks the smallest set of specialists from 24 roles (research, critique, architecture,
+development, browser QA, security, design, a design critic, marketing, sales, finance, legal and
+more), briefs each one in about 150 tokens, and has a different agent verify the work, including a
+separate taste check for anything visual, before calling it done.
 
 **Skills:** `bubs` (the Captain), `bubs-idea-check`, `bubs-build-mvp`, `bubs-launch-plan`,
 `bubs-pitch-deck`, `bubs-research-report` and `bubs-code-review`. Try

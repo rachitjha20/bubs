@@ -122,7 +122,7 @@ class RolesTeamsConfig(Sandbox):
     def test_roles_sync_count(self):
         out = os.path.join(self.tmp, "agents")
         self.run_bubs("roles", "sync", "--builtin-only", "--out", out)
-        self.assertEqual(len(os.listdir(out)), 23)
+        self.assertEqual(len(os.listdir(out)), 24)  # 23 + design-critic (feedback round)
 
     def test_teams(self):
         self.assertIn("dev-team", self.run_bubs("team", "list").stdout)

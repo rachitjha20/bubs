@@ -18,6 +18,15 @@ on intent alone.
 | 10 | Evaluation lab | Partly | 95 deterministic tests. Still to do: benchmark groups, golden datasets, a V1-vs-V2 comparison report |
 | 11 | Distribution, migration and docs | Partly | reproducible zips (`tools/make_zips.py`), migration plan, changelog. Still to do: upgrade/rollback test, platform smoke tests |
 
+## Planned from user testing (not built yet)
+
+- **Environment doctor** (`bubs.py doctor --url …`): check that the dev server is reachable, that
+  every CSS and JS asset returns 200, and that cache headers won't serve stale files; flag missing
+  browser tools. A stale CSS cache cost a whole round in testing.
+- **Visual diffs in QA:** before and after screenshots attached to each verification. Today a
+  verdict can cite screenshot paths as evidence; an actual image diff needs a dependency, so it's
+  deferred.
+
 ## Next
 
 Milestone 6 (memory) is next in the brief's order, but should wait until Milestone 5 has seen some

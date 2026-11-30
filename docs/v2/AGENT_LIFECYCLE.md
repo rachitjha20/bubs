@@ -7,7 +7,7 @@ Tests: `tests/test_a2_agents.py`.
 ## Roles and sessions
 
 - A **role** (`roles/<id>.md`) is permanent. It survives everything. Each card can declare
-  `capabilities: a, b`, and all 23 built-in roles do. Cards without the line still load; they just
+  `capabilities: a, b`, and all 24 built-in roles do. Cards without the line still load; they just
   can't be chosen by capability.
 - A **session** is one instance of a role working in this project: `developer-1`, `developer-2`, …
   Its memory lives in its own scope, `agent:<session id>` (see [MEMORY.md](MEMORY.md)), so a
