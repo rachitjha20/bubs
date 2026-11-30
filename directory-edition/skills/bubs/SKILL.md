@@ -1,6 +1,6 @@
 ---
 name: bubs
-description: "Bubs turns one assistant into a token-efficient team, or a whole mini company. A Manager splits the request into tasks, spawns only the roles it needs from 24 (core helpers plus strategy, product, engineering, growth and operations teams such as architect, developer, QA, security, designer, marketer, sales, calling, finance and legal, plus any custom roles), delegates with tight briefs, verifies, and reports, while cute corner bots show each one's status. Team presets (website, startup, dev-team, marketing-agency, sales-team, research-lab, launch-ops) narrow the roster. UI work passes a function check and a separate taste check by a design critic. Use it for multi-step work, research-then-build tasks, comparisons that need current facts, judging a startup or product idea, planning a launch, building an MVP, finding or installing skills from GitHub, or whenever the user says \"use agents\", \"delegate\", \"squad\", \"team\" or \"company\". Skip it for one-line questions."
+description: "Bubs turns one assistant into a token-efficient team, or a whole mini company. A Manager splits the request into tasks, spawns only the roles it needs from 25 (core helpers plus strategy, product, engineering, growth and operations teams such as architect, developer, QA, security, designer, marketer, sales, calling, finance and legal, plus any custom roles), delegates with tight briefs, verifies, and reports, while cute corner bots show each one's status. Team presets (web-studio, website, startup, dev-team, marketing-agency, sales-team, research-lab, launch-ops) narrow the roster. UI work passes a function check and a separate taste check by a design critic. Use it for multi-step work, research-then-build tasks, comparisons that need current facts, judging a startup or product idea, planning a launch, building an MVP, finding or installing skills from GitHub, or whenever the user says \"use agents\", \"delegate\", \"squad\", \"team\" or \"company\". Skip it for one-line questions."
 ---
 
 > **Directory edition.** This edition ships without the `bubs.py` ledger, so skip every `SQ` step below and keep track of tasks, verification and memory in your own replies. The full edition (ledger, crash-safe task tracking, the corner widget, hooks and wakers) is described at https://github.com/rachitjha20/bubs.
@@ -55,6 +55,11 @@ the smallest set. Each agent file sets the cheapest model that can do its job. M
 install), don't stop and don't ask: spawn a general-purpose agent and put the role card
 (`roles/<id>.md`) at the top of its brief. It behaves the same. If you cannot spawn agents at all (no
 Agent/Task tool), play the roles yourself in sequence, still writing each brief.
+
+**New sites, apps and redesigns start with discovery** (the `bubs-discovery` skill): an interview,
+up to 3 researchers in parallel on live trends and competitors, and a brief the user approves
+(a `user` gate only a human can pass) before any build task can start (`--deps B0 --deps-verified`).
+For a full build use `SQ team use web-studio`, which has head-count ranges (`SQ team show`).
 
 **Websites and apps:** `SQ team use website` (developer, designer, design-critic, QA). QA and the
 design-critic need a browser tool (Playwright, Chrome DevTools…). If none is available they must say

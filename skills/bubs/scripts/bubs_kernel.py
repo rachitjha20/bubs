@@ -226,6 +226,7 @@ def upgrade_task(t, session_id, now):
     t.setdefault("input_ref", None)
     t.setdefault("output_ref", None)
     t.setdefault("side_effects", False)
+    t.setdefault("deps_verified", False)  # 1.2: start only after dependencies are verified, not just done
     t.setdefault("verification", {"status": "unverified", "by": None, "evidence": None})
     upgrade_verification(t)
     t.setdefault("failure", None)
@@ -313,6 +314,9 @@ def deps_status(st, task):
     if failed:
         return "failed", failed
     waiting = [d for d in task["deps"] if by_id[d]["state"] != "SUCCEEDED"]
+    if not waiting and task.get("deps_verified"):  # finished isn't enough: wait for independent sign-off
+        waiting = [d for d in task["deps"]
+                   if (by_id[d].get("verification") or {}).get("status") != "verified"]
     return ("waiting", waiting) if waiting else ("ok", [])
 
 

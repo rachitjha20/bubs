@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.0: discovery first
+
+### Added
+- **`bubs-discovery` skill:** interview → up to 3 parallel researchers on live, dated sources →
+  a brief tying each trend to the user or rejecting it → the user's approval → the build.
+- **🧭 discovery-researcher role** (25 roles) and `references/discovery-brief.md`.
+- **`user` gate:** only a human can pass or fail it (`--by human`, and only after the user said so).
+- **`--deps-verified`:** a task waits until its dependencies are *verified*, not just done, so
+  building can't start before the brief is approved.
+- **Team head counts:** presets can set `counts` (e.g. developer 1–3) and `limits`; a role's count
+  replaces the shared capability cap; the user's own config still wins. New `web-studio` preset.
+- **Skill hints:** role cards can name optional skills (`skills:`); generated agents use them if
+  they're installed and work without them.
+- **Global taste:** `memory add … --kind taste --everywhere` carries a human taste note to future
+  projects' briefings.
+
 ## 1.1.0: user-testing feedback round
 
 A real website project showed Bubs could only check that things *worked*, never how they *looked*;

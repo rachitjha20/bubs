@@ -90,12 +90,19 @@ def move(st, sess, new_state, journal, mode="logical", **data):
     return old
 
 
-def _check_limits(st, role, ros, lim, creating_new):
+def _check_limits(st, role, ros, lim, creating_new, counts=None):
     act = active(st)
     if len(act) >= lim["max_concurrent_agents"]:
         raise AgentError(f"limit reached: {len(act)} agents already active (max_concurrent_agents "
                          f"{lim['max_concurrent_agents']}). Shut one down or wait.", 3)
-    caps = set(capabilities(ros.get(role)))
+    if counts and role in counts:  # the team preset sets this role's head count explicitly
+        cap = counts[role][1]
+        n = sum(1 for s in act if s["role"] == role)
+        if n >= cap:
+            raise AgentError(f"limit reached: the team allows at most {cap} {role} agent(s) at once", 3)
+        caps = set()
+    else:
+        caps = set(capabilities(ros.get(role)))
     for cap in sorted(caps):
         n = sum(1 for s in act if cap in capabilities(ros.get(s["role"])))
         if n >= lim["max_agents_per_capability"]:
@@ -106,7 +113,7 @@ def _check_limits(st, role, ros, lim, creating_new):
                          f"(max_agents_per_project {lim['max_agents_per_project']}); restore a dormant one", 3)
 
 
-def spawn(st, role, task_id, ros, cfg, journal, mode="logical", host_ref=None, enforce_limits=True):
+def spawn(st, role, task_id, ros, cfg, journal, mode="logical", host_ref=None, enforce_limits=True, counts=None):
     """Get a session of `role` ready for `task_id`: reuse, restore, retry or create, in that order.
 
     Returns (session, how) with how in existing | reused | restored | respawned | created."""
@@ -142,6 +149,10 @@ def spawn(st, role, task_id, ros, cfg, journal, mode="logical", host_ref=None, e
         return sess, how
 
     free = next((s for s in mine if s["state"] in ("READY", "IDLE") and not s.get("task")), None)
+    if free is None and counts and role in counts and task_id and enforce_limits:
+        busy = [s for s in mine if s["state"] in K.AGENT_ACTIVE]
+        if len(busy) >= counts[role][1]:  # don't create a parallel agent past the team's head count
+            _check_limits(st, role, ros, limits(cfg), creating_new=False, counts=counts)
     if free:
         if free["state"] == "IDLE":
             move(st, free, "READY", journal, mode)
@@ -152,7 +163,7 @@ def spawn(st, role, task_id, ros, cfg, journal, mode="logical", host_ref=None, e
                   None)
     sess, how = (dormant, "restored") if dormant else (failed, "respawned") if failed else (None, "created")
     if enforce_limits:
-        _check_limits(st, role, ros, lim, creating_new=sess is None)
+        _check_limits(st, role, ros, lim, creating_new=sess is None, counts=counts)
     elif len(active(st)) >= lim["max_concurrent_agents"]:
         journal(st, "agent_over_limit", task_id, role=role, active=len(active(st)))  # host already started it
     if sess is None:
