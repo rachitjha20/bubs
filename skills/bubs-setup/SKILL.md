@@ -26,4 +26,10 @@ Walk the user through these, one short question at a time, and skip anything the
    sentence and the team it belongs to, then run
    `SQ roles add <id> --name <Name> --emoji <emoji> --team <team> --summary "<job>" --prompt "<instructions + return format>"`.
 
+5. **Tell the user plainly:** the 24 Bubs agents (`bubs-developer`, `bubs-qa-tester`, …) load in the
+   **next** Claude Code session. Until they restart, Bubs runs each role as a general agent with its role
+   card, which works the same. For websites, suggest `SQ team use website`, and check whether a browser
+   tool (Playwright or Chrome DevTools) is available for QA and the design-critic. If not, say that
+   visual checks won't be possible.
+
 Finish with one line per step: what is now set.

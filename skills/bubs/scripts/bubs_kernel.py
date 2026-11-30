@@ -453,6 +453,8 @@ def upgrade_verification(t):
     v.setdefault("reason", None)
     v.setdefault("history", [])
     v.setdefault("corrections", [])
+    v.setdefault("gates", {})            # gate name -> latest {"status", "by", "at", "evidence"}
+    t.setdefault("gates", [])            # required gates, e.g. ["function", "taste"]; [] = one plain check
     t.setdefault("acceptance", [])
     t.setdefault("correction_of", None)
     t.setdefault("corrects", None)

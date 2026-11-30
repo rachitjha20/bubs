@@ -1,16 +1,95 @@
 {
-  "startup":          {"summary": "Judge an idea, scope it, build the MVP, take it to market",
-                       "roles": ["idea-analyst", "product-manager", "architect", "developer", "db-engineer", "marketer", "sales", "critic", "researcher"]},
-  "dev-team":         {"summary": "Design, build, test, secure and ship software",
-                       "roles": ["product-manager", "architect", "developer", "db-engineer", "qa-tester", "devops", "security", "critic", "researcher"]},
-  "marketing-agency": {"summary": "Positioning, content, design and campaigns",
-                       "roles": ["researcher", "data-analyst", "marketer", "content-writer", "designer", "critic"]},
-  "sales-team":       {"summary": "Pitch, outreach, calls and follow-up",
-                       "roles": ["researcher", "marketer", "sales", "caller", "content-writer", "critic"]},
-  "research-lab":     {"summary": "Find, analyse and check facts and data",
-                       "roles": ["researcher", "data-analyst", "critic", "skill-scout"]},
-  "launch-ops":       {"summary": "Everything around a launch that isn't code",
-                       "roles": ["legal", "finance", "support", "devops", "content-writer", "critic"]},
-  "core":             {"summary": "Lean default helpers for everyday multi-step work",
-                       "roles": ["researcher", "critic", "skill-scout", "builder", "monitor", "token-economist"]}
+  "website": {
+    "summary": "Build and polish a website or web app: build, design, taste check, browser QA",
+    "roles": [
+      "developer",
+      "designer",
+      "design-critic",
+      "qa-tester"
+    ]
+  },
+  "startup": {
+    "summary": "Judge an idea, scope it, build the MVP, take it to market",
+    "roles": [
+      "idea-analyst",
+      "product-manager",
+      "architect",
+      "developer",
+      "db-engineer",
+      "marketer",
+      "sales",
+      "critic",
+      "researcher",
+      "design-critic"
+    ]
+  },
+  "dev-team": {
+    "summary": "Design, build, test, secure and ship software",
+    "roles": [
+      "product-manager",
+      "architect",
+      "developer",
+      "db-engineer",
+      "qa-tester",
+      "devops",
+      "security",
+      "critic",
+      "researcher",
+      "design-critic"
+    ]
+  },
+  "marketing-agency": {
+    "summary": "Positioning, content, design and campaigns",
+    "roles": [
+      "researcher",
+      "data-analyst",
+      "marketer",
+      "content-writer",
+      "designer",
+      "critic",
+      "design-critic"
+    ]
+  },
+  "sales-team": {
+    "summary": "Pitch, outreach, calls and follow-up",
+    "roles": [
+      "researcher",
+      "marketer",
+      "sales",
+      "caller",
+      "content-writer",
+      "critic"
+    ]
+  },
+  "research-lab": {
+    "summary": "Find, analyse and check facts and data",
+    "roles": [
+      "researcher",
+      "data-analyst",
+      "critic",
+      "skill-scout"
+    ]
+  },
+  "launch-ops": {
+    "summary": "Everything around a launch that isn't code",
+    "roles": [
+      "legal",
+      "finance",
+      "support",
+      "devops",
+      "content-writer",
+      "critic"
+    ]
+  },
+  "core": {
+    "summary": "Lean default helpers for everyday multi-step work",
+    "roles": [
+      "researcher",
+      "critic",
+      "skill-scout",
+      "builder",
+      "monitor",
+      "token-economist"
+    ]
+  }
 }

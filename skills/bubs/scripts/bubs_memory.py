@@ -24,7 +24,7 @@ import bubs_kernel as K
 
 KINDS = ("objective", "requirement", "architecture", "decision", "convention", "dependency", "file",
          "issue", "status", "test_strategy", "acceptance", "blocker", "finding", "failed_approach",
-         "question", "next_action", "test_result", "note")
+         "question", "next_action", "test_result", "note", "taste")
 STATUSES = ("confirmed", "assumption", "user_decision", "proposed", "verified", "unverified")
 
 # A6: what a human change to these kinds invalidates in agents' memory
@@ -289,7 +289,7 @@ class Memory:
         short = short[5:] if short.startswith("bubs-") else short  # Python 3.8: no str.removeprefix
         actor = "human" if human else _SAFE_ID.sub("-", short)
         if status is None:
-            status = ("user_decision" if kind in ("decision", "requirement", "objective") else "confirmed") \
+            status = ("user_decision" if kind in ("decision", "requirement", "objective", "taste") else "confirmed") \
                 if human else "unverified"
         if status not in STATUSES:
             raise MemoryError_(f"unknown status {status!r}; statuses: {', '.join(STATUSES)}")

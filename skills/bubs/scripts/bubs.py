@@ -137,6 +137,7 @@ DEFAULT_CONFIG = {
     "max_corrections": 2,  # correction tasks per original task before a human must decide
     **AG.DEFAULT_LIMITS,   # agent lifecycle limits (A2); conservative for an ordinary laptop
     "briefing_budget": 1500,  # estimated tokens per startup briefing (A3)
+    "ui_gates": ["function", "taste"],  # checks a `task add --ui` needs before it counts as verified
     "waker": "none",           # none | outbox | claude-hook | claude-headless (the last spends tokens)
     "wake_threshold": "normal",  # lowest priority that wakes the Captain; critical always does
     **EV.HEADLESS_DEFAULTS,    # A5: caps and switches for the real wakers
@@ -355,8 +356,43 @@ def _start(st, t, lease=DEFAULT_LEASE, force=False):
     return True
 
 
+def cmd_task_run(a):
+    """register → start → assign an agent session → print its briefing, in one call."""
+    import argparse as _ap
+    out, err, sess_id = [], None, None
+    try:
+        with mutate() as st:
+            try:
+                _task_action(_ap.Namespace(**{**vars(a), "action": "add"}), st, out)
+                tid = out[-1]
+                t = _find(st, tid)
+                if t["state"] != "RUNNING":
+                    _start(st, t, a.lease, a.force)
+                try:
+                    sess, how = AG.spawn(st, t["agent"], tid, roster(), load_config(), journal)
+                    if sess["state"] in ("READY", "IDLE"):
+                        AG.move(st, sess, "RUNNING", journal)
+                    sess_id = sess["id"]
+                    out.append(f"{tid} running · agent {sess['id']} ({how})")
+                except AG.AgentError as e:  # e.g. a limit: the task still runs, the Captain plays the role
+                    out.append(f"{tid} running · no agent session ({e}); run the role yourself")
+            except TaskError as e:
+                err = e
+    except K.LockTimeout as e:
+        sys.exit(f"bubs: {e}")
+    print("\n".join(out[1:] if len(out) > 1 else out))
+    if err:
+        print(f"bubs: {err}", file=sys.stderr)
+        sys.exit(err.code)
+    if not a.no_brief:
+        print()
+        cmd_brief(_ap.Namespace(task=out[0], session=sess_id, budget=None, instruction=None, json=False))
+
+
 def cmd_task(a):
     out, err = [], None
+    if a.action == "run":
+        return cmd_task_run(a)
     if a.action in ("list", "show"):  # read-only: no lock, no write
         try:
             _task_action(a, load(), out)
@@ -414,6 +450,10 @@ def _task_action(a, st, out):
         t["side_effects"] = a.side_effects
         t["acceptance"] = [c for c in (K.clean_reference(c, "acceptance criterion") for c in a.accept or []) if c]
         t["max_corrections"] = a.max_corrections
+        if a.gate_add or a.ui:
+            gates = [g.strip().lower() for g in (a.gate_add or []) if g.strip()] or \
+                list(load_config().get("ui_gates", ["function", "taste"]))
+            t["gates"] = list(dict.fromkeys(gates))
         if a.deadline:
             t["deadline"] = now + a.deadline
         st["tasks"].append(t)
@@ -425,8 +465,12 @@ def _task_action(a, st, out):
 
     if a.action == "list":
         for t in st["tasks"]:
+            gates = t.get("gates") or []
+            gv = (t.get("verification") or {}).get("gates") or {}
+            marks = " ".join(f"{g}:{'✓' if (gv.get(g) or {}).get('status') == 'pass' else '✗' if (gv.get(g) or {}).get('status') == 'fail' else '·'}"
+                             for g in gates)
             out.append(f"{t['id']:8} {t['state']:15} {_vstatus(t):18} {t['agent']:16} "
-                       f"{t.get('attempts', 0)}/{t.get('max_attempts', 3)}  {t['title']}")
+                       f"{t.get('attempts', 0)}/{t.get('max_attempts', 3)}  {t['title']}" + (f"  [{marks}]" if marks else ""))
         return
     t = _find(st, a.title)
     if a.action == "show":
@@ -530,6 +574,17 @@ def _vstatus(t):
     return (t.get("verification") or {}).get("status", "unverified")
 
 
+def standing_criteria():
+    """Project-wide acceptance criteria (memory kind 'acceptance'): every task is checked against them."""
+    try:
+        view, _ = M.Memory(squad_dir()).view("project")
+    except Exception:  # noqa: BLE001 — memory is optional context here
+        return []
+    live = [r for r in view.values() if r["kind"] == "acceptance"
+            and r["effective_status"] not in ("superseded", "stale", "expired")]
+    return [r["content"] for r in sorted(live, key=lambda r: r["ts"])]
+
+
 def _verify(st, t, a, out):
     """Record an independent PASS/FAIL. A FAIL opens one linked correction task, up to a limit."""
     if bool(a.result_pass) == bool(a.result_fail):
@@ -554,16 +609,26 @@ def _verify(st, t, a, out):
         raise TaskError("a PASS needs --evidence (a test run, file, URL or log the check is based on)", 2)
     if result == "fail" and not (reason or criteria):
         raise TaskError("a FAIL needs --reason and/or --criterion naming what failed", 2)
-    if result == "fail" and t["acceptance"]:
-        unknown = [c for c in criteria if c not in t["acceptance"]]
+    allowed = list(t["acceptance"]) + standing_criteria()
+    if result == "fail" and allowed:
+        unknown = [c for c in criteria if c not in allowed]
         if unknown:
-            raise TaskError(f"not acceptance criteria of {t['id']}: {unknown}. Its criteria: {t['acceptance']}", 2)
+            raise TaskError(f"not acceptance criteria of {t['id']}: {unknown}. Its criteria: {allowed}", 2)
+    gates = t.get("gates") or []
+    gate = (a.gate or "function").strip().lower()
+    if gates and gate not in gates:
+        raise TaskError(f"{t['id']} has gates {gates}; --gate {gate} isn't one of them", 2)
+    if not gates and gate != "function":
+        raise TaskError(f"{t['id']} has no '{gate}' gate (add UI work with `task add --ui` to require taste)", 2)
     v = t["verification"]
     attempt = {"result": result, "by": verifier, "evidence": evidence, "reason": reason, "criteria": criteria}
+    if gates:
+        attempt["gate"] = gate
     last = v["history"][-1] if v["history"] else None
-    if last and {k: last.get(k) for k in attempt} == attempt and \
-            v["status"] in ({"verified"} if result == "pass" else {"rejected", "correction_pending"}):
-        journal(st, "verification_duplicate_ignored", t["id"], by=verifier, result=result)
+    same = last and {k: last.get(k) for k in attempt} == attempt
+    gate_done = gates and result == "pass" and (v["gates"].get(gate) or {}).get("status") == "pass"
+    if same and (gate_done or v["status"] in ({"verified"} if result == "pass" else {"rejected", "correction_pending"})):
+        journal(st, "verification_duplicate_ignored", t["id"], by=verifier, result=result, gate=gate)
         out.append(f"{t['id']} {v['status']} (already recorded)")
         return
     if v["status"] == "correction_pending" and not human:
@@ -571,6 +636,18 @@ def _verify(st, t, a, out):
         raise TaskError(f"{t['id']} has a correction in progress ({pending}); verify that task instead", 2)
     now = time.time()
     attempt["at"] = now
+    if gates:
+        if v["status"] == "verified":
+            raise TaskError(f"{t['id']} is already verified", 2)
+        v["gates"][gate] = {"status": result, "by": verifier, "at": now, "evidence": evidence or reason}
+        if result == "pass":
+            missing = [g for g in gates if (v["gates"].get(g) or {}).get("status") != "pass"]
+            if missing:  # partial: recorded, not yet verified
+                v["history"].append(attempt)
+                journal(st, "verification_gate_passed", t["id"], by=verifier, gate=gate, evidence=evidence,
+                        still_needed=missing)
+                out.append(f"{t['id']} {gate} check passed (by {verifier}); still needs: {', '.join(missing)}")
+                return
     try:
         K.verify_transition(t, "verified" if result == "pass" else "rejected", human=human)
     except K.InvalidVerification as e:
@@ -591,7 +668,13 @@ def _verify(st, t, a, out):
             out.append(f"{root['id']} verified (via correction {t['id']})")
         return
 
-    journal(st, "verification_failed", t["id"], by=verifier, reason=reason, criteria=criteria, evidence=evidence)
+    journal(st, "verification_failed", t["id"], by=verifier, reason=reason, criteria=criteria, evidence=evidence,
+            gate=gate if gates else None)
+    if gate == "taste":  # remember rejected directions so the next builder briefing shows them
+        with contextlib.suppress(Exception):
+            M.Memory(squad_dir()).add(f"Rejected look on {t['id']}: " + "; ".join(criteria + ([reason] if reason else [])),
+                                      kind="failed_approach", scope="project", by=verifier, task=t["id"],
+                                      source=f"taste check by {verifier}")
     root = _find(st, t["correction_of"]) if t.get("correction_of") else t
     open_fix = [c for c in st["tasks"] if c.get("correction_of") == root["id"] and c["id"] != t["id"]
                 and (c["state"] not in K.TERMINAL or (c["state"] == "SUCCEEDED" and _vstatus(c) == "unverified"))]
@@ -620,6 +703,7 @@ def _verify(st, t, a, out):
     K.upgrade_task(fix, st["session_id"], now)
     fix.update(parent=root["id"], correction_of=root["id"], corrects=t["id"], idempotency_key=f"correction:{root['id']}:{n}",
                acceptance=criteria or list(root["acceptance"]), input_ref=evidence, side_effects=root["side_effects"],
+               gates=list(root.get("gates") or []),  # a fix re-passes every gate: no regressions slip through
                max_attempts=t.get("max_attempts", 3),
                correction_brief={"failed_criteria": criteria, "reason": reason, "evidence": evidence,
                                  "verifier": verifier, "rejected_task": t["id"]})
@@ -1159,11 +1243,20 @@ def cmd_report(a):
                      f"{TASK_ICON.get(t.get('state'), '⏳')}{VERIFY_MARK.get(_vstatus(t), '')}"
                      for t in st["tasks"])
     if m["tokens_used"]:
-        tail = (f"  |  tokens {fmt_k(m['tokens_used'])} / {fmt_k(m['budget'])}"
+        tail = (f"  |  subagent tokens {_token_label(st, m)} / {fmt_k(m['budget'])}"
                 f"  |  efficiency {m['efficiency']} tasks/10k  |  mode {m['mode']}")
     else:
         tail = f"  |  tasks {m['tasks_done']}/{m['tasks_total']}"
     print(f"bubs: {chips or '(solo)'}{tail}")
+
+
+def _token_label(st, m):
+    """Subagent tokens only (the main session's own usage isn't visible to Bubs). '~' = partly estimated."""
+    estimated = sum(a.get("tokens_estimated", 0) for a in st["agents"].values()) + \
+        sum((t.get("cost") or {}).get("tokens_estimated", 0) for t in st["tasks"])
+    measured = sum(a.get("tokens_measured", 0) for a in st["agents"].values())
+    approx = estimated > 0 or not measured  # no provider numbers at all: it's all caller-supplied or guessed
+    return ("~" if approx else "") + fmt_k(m["tokens_used"])
 
 
 def cmd_statusline(a):
@@ -1179,7 +1272,7 @@ def cmd_statusline(a):
         bots.append(f"{meta.get('emoji', '🤖')}{STATE_DOT.get(s, '?')}")
     bar_n = min(10, int(m["budget_pct"] // 10))
     bar = "▰" * bar_n + "▱" * (10 - bar_n)
-    print(f"{' '.join(bots)}  {bar} {fmt_k(m['tokens_used'])}/{fmt_k(m['budget'])}  "
+    print(f"{' '.join(bots)}  {bar} {_token_label(st, m)}/{fmt_k(m['budget'])}  "
           f"⚡{m['efficiency']}  ✓{m['tasks_done']}/{m['tasks_total']}")
 
 
@@ -1438,11 +1531,16 @@ def cmd_skills(a):
 AGENT_TEMPLATE = """---
 name: bubs-{id}
 description: {description}
-tools: {tools}
-model: {model}
+{tools_line}model: {model}
 ---
 {body}
 """
+
+
+def _tools_line(tools):
+    """'inherit' (or '*') omits the tools line so the agent gets every tool the session has, including
+    browser MCP tools such as Playwright or Chrome DevTools."""
+    return "" if str(tools).strip().lower() in ("inherit", "*", "") else f"tools: {tools}\n"
 
 
 def sync_agents(out, skill_path=None):
@@ -1457,7 +1555,7 @@ def sync_agents(out, skill_path=None):
         with open(os.path.join(out, f"bubs-{rid}.md"), "w") as f:
             desc = json.dumps(f"Bubs {r.get('team', 'custom')} role. {r.get('summary', '')}", ensure_ascii=False)
             f.write(AGENT_TEMPLATE.format(id=rid, description=desc,
-                                          tools=r.get("tools", "Read, Write, Grep, Glob, Bash, WebSearch, WebFetch"),
+                                          tools_line=_tools_line(r.get("tools", "Read, Write, Grep, Glob, Bash, WebSearch, WebFetch")),
                                           model=r.get("model", "sonnet"), body=body))
         n += 1
     return n
@@ -1636,8 +1734,9 @@ def main():
     s.add_argument("--tokens", type=int, default=0); s.set_defaults(fn=cmd_set)
 
     s = sub.add_parser("task", help="task ledger and lifecycle")
-    s.add_argument("action", choices=["add", "start", "done", "fail", "cancel", "heartbeat", "reconcile",
+    s.add_argument("action", choices=["add", "run", "start", "done", "fail", "cancel", "heartbeat", "reconcile",
                                       "verify", "approve", "deny", "show", "list"])
+    s.add_argument("--no-brief", action="store_true", help="run: don't print the briefing")
     s.add_argument("title", nargs="?", default="", help="task title (add) or task id (everything else)")
     s.add_argument("--agent", default="manager"); s.add_argument("--id"); s.add_argument("--deps")
     s.add_argument("--tokens", type=int, default=0)
@@ -1661,6 +1760,10 @@ def main():
     s.add_argument("--evidence", help="verify: test run, file path, URL or log the verdict rests on (stored, never opened)")
     s.add_argument("--criterion", action="append", help="verify --fail: an acceptance criterion that failed (repeatable)")
     s.add_argument("--assign", help="verify --fail: agent for the correction task (default: the original agent)")
+    s.add_argument("--gate", help="verify: which check this is, e.g. function or taste (default: function)")
+    s.add_argument("--ui", action="store_true", help="add: UI work, needs the function AND taste checks to be verified")
+    s.add_argument("--require", dest="gate_add", action="append",
+                   help="add: a check this task needs before it counts as verified (repeatable)")
     s.set_defaults(fn=cmd_task)
 
     s = sub.add_parser("recover", help="handle interrupted, expired or overdue tasks"); s.set_defaults(fn=cmd_recover)
