@@ -154,11 +154,14 @@ class HonestTokens(FeedbackSandbox):
 
 
 class RolesAndPresets(FeedbackSandbox):
-    def test_browser_roles_inherit_all_tools(self):
-        for rid in ("qa-tester", "design-critic"):
+    def test_browser_roles_have_short_tool_lists(self):
+        # 1.3: inheriting every tool cost ~40k tokens of tool definitions per run; Playwright runs via Bash
+        for rid in ("qa-tester", "design-critic", "discovery-researcher"):
             with open(os.path.join(REPO, "claude-agents", f"bubs-{rid}.md")) as f:
                 head = f.read().split("\n---\n", 1)[0]
-            self.assertNotIn("\ntools:", head, rid)   # no allowlist: browser MCP tools are available
+            self.assertIn("\ntools: Read, Write", head, rid)
+            self.assertIn("Bash", head, rid)
+            self.assertNotIn("@browser", head, rid)
         with open(os.path.join(REPO, "claude-agents", "bubs-developer.md")) as f:
             self.assertIn("\ntools:", f.read().split("\n---\n", 1)[0])
 

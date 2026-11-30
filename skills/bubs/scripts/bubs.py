@@ -199,7 +199,7 @@ def cmd_config(a):
             val = int(val)
         if isinstance(val, str) and val.lower() in ("true", "false", "yes", "no", "on", "off"):
             val = val.lower() in ("true", "yes", "on")
-        if a.key in ("trusted_owners", "browser_pool", "ui_gates"):
+        if a.key in ("trusted_owners", "browser_pool", "ui_gates") or (a.key == "browser_tools" and val.lower() != "inherit"):
             val = [v.strip() for v in val.split(",") if v.strip()]
         cfg[a.key] = val
         save_config(cfg)
@@ -1526,6 +1526,85 @@ def cmd_cost(a):
     print(f"{'total':25} {fmt_k(total):>9}  (subagents only, provider-reported; your main session isn't included)")
 
 
+def _probe_summary(d):
+    """A compact, agent-ready account of a probe: what failed, with selectors and numbers."""
+    lines = []
+    for w in d.get("widths", []):
+        bits = [f"status {w.get('status')}"]
+        if w.get("scrollWidth", 0) > w["width"]:
+            widest = (w.get("overflow") or [{}])[0]
+            bits.append(f"OVERFLOW scrollWidth {w['scrollWidth']} (widest {widest.get('sel', '?')} to {widest.get('right', '?')}px)")
+        else:
+            bits.append("no overflow")
+        if w.get("contrastFailures"):
+            worst = "; ".join(f"{c['sel']} {c['ratio']}:1 (needs {c['need']})" for c in w["contrast"][:4])
+            bits.append(f"{w['contrastFailures']} text(s) below AA, from pixels: {worst}")
+        else:
+            bits.append(f"contrast AA ok ({w.get('textsChecked', 0)} texts, from pixels)")
+        if w.get("touch"):
+            small = w.get("smallTargets") or []
+            bits.append(f"{len(small)} tap target(s) under 24px: " + ", ".join(f"{t['sel']} {t['w']}x{t['h']}" for t in small[:3])
+                        if small else "tap targets ok (2.5.8, touch emulated)")
+            spaced = w.get("smallButSpaced") or []
+            if isinstance(spaced, list) and spaced:
+                bits.append(f"{len(spaced)} under 24px but exempt (2.5.8 {'/'.join(sorted({x['why'] for x in spaced}))}): "
+                            + ", ".join(f"{x['sel']} {x['w']}x{x['h']}" for x in spaced[:5]))
+        for key, label in (("unlabelled", "unlabelled field(s)"), ("noAlt", "image(s) without alt"),
+                           ("consoleErrors", "console error(s)"), ("failedRequests", "failed request(s)")):
+            if w.get(key):
+                bits.append(f"{len(w[key])} {label}: {', '.join(w[key][:2])}")
+        lines.append(f"{w['width']}px{' touch' if w.get('touch') else ''}: " + "; ".join(bits))
+    return lines
+
+
+def cmd_probe(a):
+    """Measure a page once (overflow, contrast from pixels, tap targets, labels, errors, screenshots) and
+    keep the result, so every reviewer's briefing starts from the same numbers."""
+    import shlex
+    url = a.url
+    if not re.match(r"^https?://", url or ""):
+        sys.exit("bubs: probe needs an http(s) URL, e.g. http://localhost:3000/")
+    widths = ",".join(str(int(w)) for w in re.findall(r"\d+", a.widths or "375,1440")) or "375,1440"
+    slug = re.sub(r"[^a-z0-9]+", "-", url.lower().split("://", 1)[1]).strip("-")[:60] or "page"
+    out = a.out or os.path.join(squad_dir(), "probes", slug)
+    cmd = os.environ.get("BUBS_PROBE_CMD")  # tests and custom probes; the default needs Node + Playwright
+    argv = shlex.split(cmd) if cmd else ["node", os.path.join(HERE, "probe.js")]
+    argv += [url, out, widths]
+    try:
+        r = subprocess.run(argv, cwd=_project_root(), capture_output=True, text=True,
+                           timeout=float(load_config().get("check_timeout", 300)))
+    except FileNotFoundError:
+        sys.exit("bubs: probe needs Node.js (and Playwright: npm i -D playwright). Without them, reviewers "
+                 "measure by hand.")
+    except subprocess.TimeoutExpired:
+        sys.exit("bubs: probe timed out")
+    try:
+        d = json.loads((r.stdout or "").strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        sys.exit(f"bubs: probe gave no result (exit {r.returncode}): {(r.stderr or r.stdout)[-300:]}")
+    if d.get("error"):
+        sys.exit(f"bubs: probe: {d.get('message') or d['error']}")
+    lines = _probe_summary(d)
+    shots = [p for w in d.get("widths", []) for p in [(w.get("screenshots") or {}).get("fold")] if p]
+    with mutate() as st:
+        st.setdefault("probes", {})[url] = {"at": time.time(), "summary": lines, "screenshots": shots,
+                                            "full": [p for w in d.get("widths", []) for p in
+                                                     [(w.get("screenshots") or {}).get("full")] if p],
+                                            "task": a.task}
+        journal(st, "page_probed", a.task, url=url, widths=widths,
+                problems=sum((w.get("scrollWidth", 0) > w["width"]) + w.get("contrastFailures", 0)
+                             + len(w.get("smallTargets") or []) + len(w.get("unlabelled") or [])
+                             + len(w.get("noAlt") or []) + len(w.get("consoleErrors") or [])
+                             for w in d.get("widths", [])))
+    if a.json:
+        print(json.dumps(d, indent=1))
+        return
+    print(f"probe {url}")
+    for ln in lines:
+        print(f"  {ln}")
+    print(f"  screenshots: {', '.join(shots)}")
+
+
 def cmd_brief_check(a):
     """Lint a discovery brief: real visual references and dated sources, before the user is asked to approve."""
     try:
@@ -2054,14 +2133,27 @@ description: {description}
 """
 
 
-def _tools_line(tools):
-    """'inherit' (or '*') omits the tools line so the agent gets every tool the session has, including
-    browser MCP tools such as Playwright or Chrome DevTools."""
-    return "" if str(tools).strip().lower() in ("inherit", "*", "") else f"tools: {tools}\n"
+def _tools_line(tools, browser_tools=None):
+    """'inherit' (or '*') omits the tools line: the agent then gets every tool the session has, which can
+    add tens of thousands of tokens of tool definitions to each run. '@browser' expands to the
+    browser_tools setting: nothing by default (browser work runs Playwright through Bash), a list of
+    browser MCP tool names, or 'inherit' for the old everything-included behaviour."""
+    tools = str(tools).strip()
+    if "@browser" in tools:
+        extra = browser_tools or []
+        if isinstance(extra, str):
+            extra = [extra] if extra.strip().lower() in ("inherit", "*") else [x.strip() for x in extra.split(",")]
+        if any(str(x).strip().lower() in ("inherit", "*") for x in extra):
+            return ""
+        names = [x.strip() for x in tools.split(",") if x.strip() and x.strip() != "@browser"] + [x for x in extra if x]
+        tools = ", ".join(dict.fromkeys(names))
+    return "" if tools.lower() in ("inherit", "*", "") else f"tools: {tools}\n"
 
 
 def sync_agents(out, skill_path=None):
-    """skill_path: how agent bodies should refer to this skill folder (default: its real path)."""
+    """skill_path: how agent bodies should refer to this skill folder (default: its real path).
+    Generated plugin files (--builtin-only) never depend on the local config."""
+    browser_tools = None if BUILTIN_ONLY else load_config().get("browser_tools")
     out = os.path.expanduser(out)
     os.makedirs(out, exist_ok=True)
     n = 0
@@ -2075,7 +2167,8 @@ def sync_agents(out, skill_path=None):
         with open(os.path.join(out, f"bubs-{rid}.md"), "w") as f:
             desc = json.dumps(f"Bubs {r.get('team', 'custom')} role. {r.get('summary', '')}", ensure_ascii=False)
             f.write(AGENT_TEMPLATE.format(id=rid, description=desc,
-                                          tools_line=_tools_line(r.get("tools", "Read, Write, Grep, Glob, Bash, WebSearch, WebFetch")),
+                                          tools_line=_tools_line(r.get("tools", "Read, Write, Grep, Glob, Bash, WebSearch, WebFetch"),
+                                                                 browser_tools),
                                           model=r.get("model", "sonnet"), body=body))
         n += 1
     return n
@@ -2343,6 +2436,11 @@ def main():
     s.add_argument("--note", help="sleep: checkpoint note for captain memory")
     s.add_argument("--ack", action="store_true", help="sleep: acknowledge the wake request handled")
     s.add_argument("--reason"); s.set_defaults(fn=cmd_captain)
+
+    s = sub.add_parser("probe", help="measure a page once for every reviewer: overflow, contrast, targets, errors")
+    s.add_argument("url"); s.add_argument("--widths", default="375,1440"); s.add_argument("--out")
+    s.add_argument("--task", help="the task this probe is for (journal only)")
+    s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_probe)
 
     s = sub.add_parser("brief-check", help="lint a discovery brief: screenshots and dated sources")
     s.add_argument("file"); s.set_defaults(fn=cmd_brief_check)

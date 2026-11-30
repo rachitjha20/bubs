@@ -25,6 +25,28 @@ browser, the same false alarms came back every round, and token figures were gue
 - **`bubs-website-audit` skill:** QA tester and design critic in parallel, rulings, fixes, saved
   checks, re-check.
 
+### Token savings in delegation
+Measured on 11 real agent runs: each started at about 69k tokens of context before any work. The
+briefing was about 400 of those; the rest was tool definitions and the system prompt. The second cost
+was turns: every reviewer wrote its own Playwright script to re-measure the same page.
+- **Short tool lists for the browser roles** (qa-tester, design-critic, discovery-researcher) instead
+  of `tools: inherit`, which pulled every tool in the session, MCP servers included, into each run.
+  Browser work runs Playwright through Bash. `config set browser_tools <names>` adds a browser MCP's
+  tools (then `roles sync`); `browser_tools inherit` restores the old behaviour.
+- **`probe URL [--widths 375,1440]`** measures a page once: overflow and the widest culprit, text
+  contrast sampled from real pixels (text hidden, background read back), WCAG 2.5.8 tap targets with
+  touch emulated, unlabelled fields, images without alt, console errors, failed requests, and
+  screenshots. Reviewer and fix briefings carry a ~300-token summary, so nobody re-measures it.
+  Needs Node and Playwright (`probe.js`); the Python engine stays standard-library only.
+- Role cards: reviewers start from the probe and spend turns on flows, forms and the look; one script
+  for all checks; open full-page screenshots only when needed.
+- **Fewer agent runs, the biggest lever.** Measured honestly: with the probe, reviewers used about the
+  same tokens (QA 12 turns vs 9–19, critic 10 vs 9) but went deeper, because the fixed start-up cost
+  dominates each run. So the audit skill now re-checks mechanical criteria without an agent: the
+  Captain runs `probe` and `check run` and closes the fix itself (`--by manager`, still independent of
+  the builder). Reviewers are spawned only for flows, forms and taste; one reviewer can take both
+  gates on a single small page.
+
 ### Fixed after a live audit run
 A website audit with real agents (QA, design critic, developer, QA re-check) got through one round
 and then stalled. Each of these is now a regression test:

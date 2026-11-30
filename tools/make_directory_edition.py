@@ -45,8 +45,8 @@ REWRITES = {
     "references/discovery-brief.md": [("bubs.py brief-check", "Before showing the brief, check that both screenshot files exist and every link has a date.")],
     "roles/design-critic.md": [
         ("Then record it, naming", "Then state the verdict for the task id in your reply, naming the screenshots as evidence."),
-        ("--gate taste --by design-critic --pass", ""),
-        ("--fail --criterion", ""),
+        ("--by design-critic --pass", ""),
+        ("adding `--gate taste`", ""),
         ("brief names (your own review task", ""),
         ("older page) goes in", "A problem that belongs to other work goes in a separate note to the Captain."),
     ],
