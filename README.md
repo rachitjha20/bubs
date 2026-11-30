@@ -13,7 +13,7 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
-[![Tests: 249](https://img.shields.io/badge/tests-249_deterministic-ff5c8a)](tests/)
+[![Tests: 298](https://img.shields.io/badge/tests-298_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
 [Demo](#-watch-the-demo) · [Install](#-install) · [What happens](#-what-actually-happens) · [The team](#-the-team-25-roles) ·
@@ -59,7 +59,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 
 | Where | How | What you get |
 |---|---|---|
-| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 9 skills, 25 real subagents, hooks, status line, widget |
+| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 10 skills, 25 real subagents, hooks, status line, widget |
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
 | **ChatGPT** | upload [`dist/bubs.zip`](dist/bubs.zip) as a skill, or paste [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) into a Custom GPT | the skill, or a GPT |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` | skills + a context file |
@@ -69,7 +69,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 
 **Two editions.** The Claude plugin directory accepts only Markdown, JSON and images from
 unverified publishers, so [`directory-edition/`](directory-edition/) packages the Captain protocol,
-25 roles, team presets and 8 skills without the Python ledger, hooks or widget. It's generated from
+25 roles, team presets and 9 skills without the Python ledger, hooks or widget. It's generated from
 the same sources by `tools/build.sh`. The full edition above is everything.
 
 Only Claude Code has been installed and exercised end to end from this repo. The other targets
@@ -197,6 +197,7 @@ bubs.py task run "Build the landing page" --agent developer --ui    # register +
 | `bubs-pitch-deck` | investor or customer deck with sourced numbers and speaker notes | 🔮 📊 🧾 💼 ⚖️ |
 | `bubs-research-report` | parallel researchers plus a fact-checker → a sourced report | 🔎×4 📊 ⚖️ |
 | `bubs-code-review` | multi-angle review; every finding verified before it's reported | 🧪 🛡️ ⚖️ |
+| `bubs-website-audit` | QA and design review in parallel (a browser each), rulings, fixes, saved checks, re-check | 🧪 🪞 💻 |
 | `bubs-setup` | install mode, status-line bots, widget, wakers, custom roles | |
 
 In Claude Code: `/bubs:bubs-idea-check` and friends. Or just describe what you want.
@@ -310,13 +311,18 @@ A failed review always blocks the install. Installs are pinned to an exact commi
 <summary><b>📟 Full CLI reference</b> (<code>skills/bubs/scripts/bubs.py</code>, Python standard library only)</summary>
 
 ```
-task run "title" --agent X [--ui] [--accept C] …   register + start + assign + brief, in one call
+task run "title" --agent X [--ui|--minor] [--accept C] …   register + start + assign + brief, in one call (--id T1.c1 starts an existing task)
 task add "title" --agent X [--id T1] [--deps T0 [--deps-verified]] [--accept C] [--ui] [--require user|security|…] [--side-effects] [--max-attempts N] [--deadline S]
 task start|done|cancel|heartbeat T1      lifecycle (start respects dependencies)
 task fail T1 [--retry] [--category C]    bounded retries with failure categories
 task verify T1 [--gate function|taste] --by critic --pass --evidence REF | --fail --reason R   independent check → bounded corrections
+task close T1 --by critic --pass --evidence REF   done + verify in one call (--self-check "…" on a --minor task)
+finding rule "…" --disposition not-a-bug|wont-fix|duplicate|fixed|by-design --reason R   reviewers won't re-report it
+check add NAME --cmd "…" | check run [NAME|--all] | check list | check remove NAME   saved, repeatable checks
+browser claim [NAME] --agent S | release NAME|--agent S | list   one browser per agent
+cost [--json]                            real subagent tokens per task      brief-check FILE   lint a discovery brief
 task reconcile T1 --outcome done|not-done|failed   a human resolves an interrupted task
-task approve|deny T1                     let a correction that repeats side effects run, or not
+task approve|deny T1                     a correction made with --no-auto-approve: run it, or not
 task list | task show T1                 ledger views
 recover                                  crashed, expired, overdue tasks and idle agents
 events [--task T1]                       the append-only journal
@@ -356,7 +362,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT / Gem instructions
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       249 deterministic tests, offline (a fake `claude` stands in)
+tests/                       298 deterministic tests, offline (a fake `claude` stands in)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -367,7 +373,7 @@ evals/  examples/            LLM-graded eval cases · a full company-mode run
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 249 deterministic tests, offline, ~2½ min
+python3 -m unittest discover -s tests   # 298 deterministic tests, offline, ~2½ min
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate

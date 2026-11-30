@@ -8,7 +8,7 @@ separate taste check for anything visual, before calling it done.
 
 **Skills:** `bubs` (the Captain), `bubs-discovery` (interview, live research and a brief you
 approve before anything is built), `bubs-idea-check`, `bubs-build-mvp`, `bubs-launch-plan`,
-`bubs-pitch-deck`, `bubs-research-report` and `bubs-code-review`. Try
+`bubs-pitch-deck`, `bubs-research-report`, `bubs-code-review` and `bubs-website-audit`. Try
 `/bubs:bubs-idea-check`, or just ask Claude to "use bubs" for a multi-step job.
 
 This edition is the protocol, roles, team presets and skills, as Markdown only. The full edition

@@ -24,7 +24,7 @@ import bubs_kernel as K
 
 KINDS = ("objective", "requirement", "architecture", "decision", "convention", "dependency", "file",
          "issue", "status", "test_strategy", "acceptance", "blocker", "finding", "failed_approach",
-         "question", "next_action", "test_result", "note", "taste")
+         "question", "next_action", "test_result", "note", "taste", "ruling")
 STATUSES = ("confirmed", "assumption", "user_decision", "proposed", "verified", "unverified")
 
 # A6: what a human change to these kinds invalidates in agents' memory

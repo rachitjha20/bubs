@@ -124,11 +124,12 @@ class Corrections(VerifySandbox):
         self.assertEqual(fix["state"], "PENDING")
         self.assertEqual(len(events(self.state_dir, "correction_created")), 1)
 
-    def test_unknown_failed_criterion_is_refused(self):
+    def test_unknown_failed_criterion_is_free_text_with_warning(self):
         self.finished("T1", "builder", "--accept", "tests pass")
-        r = self.verify("T1", "--by", "critic", "--fail", "--criterion", "made up", check=False)
-        self.assertEqual(r.returncode, 2)
-        self.assertNotIn("T1.c1", [t["id"] for t in self.state()["tasks"]])
+        r = self.verify("T1", "--by", "critic", "--fail", "--criterion", "made up")
+        self.assertIn("recorded as free text", r.stdout)
+        self.assertIn("T1.c1", [t["id"] for t in self.state()["tasks"]])
+        self.assertEqual(len(events(self.state_dir, "verification_free_text_criteria")), 1)
 
     def test_correction_pass_verifies_original(self):
         self.finished()
@@ -195,7 +196,8 @@ class Corrections(VerifySandbox):
 
     def test_side_effect_correction_needs_approval(self):
         self.finished("T1", "builder", "--side-effects")
-        out = self.verify("T1", "--by", "critic", "--fail", "--reason", "emails had the wrong total").stdout
+        out = self.verify("T1", "--by", "critic", "--fail", "--reason", "emails had the wrong total",
+                          "--no-auto-approve").stdout
         self.assertIn("needs approval first", out)
         fix = task(self.state(), "T1.c1")
         self.assertEqual(fix["state"], "NEEDS_APPROVAL")
@@ -204,6 +206,7 @@ class Corrections(VerifySandbox):
         self.assertIn("running", self.run_bubs("task", "start", "T1.c1").stdout)
 
     def test_deny_correction(self):
+        self.run_bubs("config", "set", "auto_approve_corrections", "false")
         self.finished("T1", "builder", "--side-effects")
         self.verify("T1", "--by", "critic", "--fail", "--reason", "x")
         self.run_bubs("task", "deny", "T1.c1", "--reason", "not worth resending")

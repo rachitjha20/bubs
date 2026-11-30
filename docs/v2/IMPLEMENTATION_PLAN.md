@@ -14,7 +14,7 @@ on intent alone.
 | 6 | Memory | **Done** (via agent-OS milestones A1, A3, A6) | project identity; append-only project, captain and per-agent memory with provenance and status; retrieval into briefings (A3); versions and automatic invalidation on human requirement or architecture changes (A6) ([MEMORY.md](MEMORY.md)) |
 | 7 | Platform capability registry and adapters | Not started | `bubs.py platform detect`; generate Codex and Gemini agent files from role cards; one smoke test per platform |
 | 8 | Governance | Not started | risk levels per action, approval ids with expiry, audit records, command and path checks |
-| 9 | Cost and observability | Partly | hooks split measured vs estimated tokens (M2). Still to do: provider/model fields, per-session and per-agent reports, retry cost, quality-weighted efficiency |
+| 9 | Cost and observability | Partly | provider-reported subagent tokens filed per task (`cost`, 1.3.0); runs without usage data counted as unmeasured, never estimated. Still to do: provider/model fields, retry cost, quality-weighted efficiency |
 | 10 | Evaluation lab | Partly | 95 deterministic tests. Still to do: benchmark groups, golden datasets, a V1-vs-V2 comparison report |
 | 11 | Distribution, migration and docs | Partly | reproducible zips (`tools/make_zips.py`), migration plan, changelog. Still to do: upgrade/rollback test, platform smoke tests |
 

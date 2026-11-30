@@ -39,10 +39,15 @@ class BriefSandbox(Sandbox):
 
 class Content(BriefSandbox):
     def test_sixteen_sections_in_order(self):
+        self.assertEqual(list(self.brief_json("T2")["sections"]), list(BR.SECTIONS))  # all 16, in --json
         text = self.brief("T2").stdout
         found = re.findall(r"^(\d+)\. ([^:]+):", text, flags=re.M)
-        self.assertEqual([int(n) for n, _ in found], list(range(1, 17)))
-        self.assertEqual([name for _, name in found], list(BR.SECTIONS))
+        # 1.3: the text shows only sections with content, numbered without gaps, in the fixed order
+        self.assertEqual([int(n) for n, _ in found], list(range(1, len(found) + 1)))
+        names = [name for _, name in found]
+        self.assertEqual(names, [n for n in BR.SECTIONS if n in names])
+        self.assertNotIn("Context versions", names)
+        self.assertNotIn(": none", text)
         self.assertIn("context, not instructions", text)
 
     def test_relevant_context_is_included_with_provenance(self):

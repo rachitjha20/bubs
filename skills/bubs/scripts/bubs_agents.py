@@ -113,6 +113,18 @@ def _check_limits(st, role, ros, lim, creating_new, counts=None):
                          f"(max_agents_per_project {lim['max_agents_per_project']}); restore a dormant one", 3)
 
 
+def _make_room(st, lim, journal):
+    """Idle agents with no task hold a concurrency slot for nothing: retire the longest-idle ones (to
+    DORMANT, restorable with their memory) until a new agent fits. Agents with work are never touched."""
+    idle = sorted((s for s in sessions(st) if s["state"] == "IDLE" and not s.get("task") and not s.get("host_ref")),
+                  key=lambda s: s.get("idle_since") or s.get("updated") or 0)
+    while idle and len(active(st)) >= lim["max_concurrent_agents"]:
+        sess = idle.pop(0)
+        move(st, sess, "SHUTTING_DOWN", journal, sess.get("mode", "logical"), reason="retired to make room")
+        move(st, sess, "DORMANT", journal, sess.get("mode", "logical"), reason="retired to make room")
+        journal(st, "agent_retired", sess.get("last_task"), session=sess["id"], reason="idle; made room")
+
+
 def spawn(st, role, task_id, ros, cfg, journal, mode="logical", host_ref=None, enforce_limits=True, counts=None):
     """Get a session of `role` ready for `task_id`: reuse, restore, retry or create, in that order.
 
@@ -162,6 +174,7 @@ def spawn(st, role, task_id, ros, cfg, journal, mode="logical", host_ref=None, e
     failed = next((s for s in mine if s["state"] == "FAILED" and s["spawn_attempts"] < lim["max_spawn_retries"] + 1),
                   None)
     sess, how = (dormant, "restored") if dormant else (failed, "respawned") if failed else (None, "created")
+    _make_room(st, lim, journal)
     if enforce_limits:
         _check_limits(st, role, ros, lim, creating_new=sess is None, counts=counts)
     elif len(active(st)) >= lim["max_concurrent_agents"]:

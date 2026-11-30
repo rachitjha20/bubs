@@ -14,6 +14,9 @@ so the whole project's quality starts here.
    for one researcher, run in parallel. Typical ones are current design trends for this kind of site,
    competitors in their city and niche, and what converts in their sector. Every claim needs a source
    URL and the date it was checked. Prefer the last 12 months.
+   **Look, don't just read.** Use a browser to capture screenshots of the reference sites (the
+   user's likes and dislikes, competitors, trend examples). Text summaries miss the look, and many
+   sites block plain fetches. The brief needs at least 2 visual references with screenshot paths.
 3. **Tie every trend to this user.** "Trend X fits because their audience is Y", or "rejected:
    doesn't suit Z". A trend with no reason to use it doesn't go in the brief.
 4. **Write the brief** with `references/discovery-brief.md`, including the acceptance criteria and

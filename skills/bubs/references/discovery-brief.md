@@ -20,6 +20,13 @@ One sentence on the look and feel, in the user's own words where possible. Then:
 | Competitor | https://… | 2026-11-30 | … |
 | Trend source | https://… | 2026-11-30 | … |
 
+### Visual references (at least 2)
+Screenshots of the sites above, captured with a browser:
+- ![liked: <name>](screenshots/liked-1.png): <what to take from it>
+- ![competitor: <name>](screenshots/competitor-1.png): <what to avoid or beat>
+
+`bubs.py brief-check <this file>` confirms the screenshots exist and the links are dated.
+
 ## 5. Trends: used and rejected
 - **Use:** <trend>, because <reason tied to audience or goal> (source).
 - **Reject:** <trend>, because <reason> (source).

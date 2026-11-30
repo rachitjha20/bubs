@@ -361,13 +361,14 @@ class Concurrency(Sandbox):
         ag = self.state()["agents"]["critic"]
         self.assertEqual((ag["tokens"], ag["tokens_measured"]), (500, 500))
 
-    def test_estimates_are_labelled(self):
+    def test_unmeasured_runs_are_counted_not_guessed(self):
         self.hook({"hook_event_name": "PostToolUse", "tool_name": "Agent", "tool_use_id": "e",
                    "tool_input": {"subagent_type": "bubs-critic"}, "tool_response": "x" * 400})
         ag = self.state()["agents"]["critic"]
-        self.assertEqual((ag.get("tokens_estimated"), ag.get("tokens_measured", 0)), (100, 0))
+        self.assertEqual((ag.get("tokens_estimated"), ag.get("tokens_measured", 0), ag.get("unmeasured_runs")),
+                         (None, 0, 1))
         ev = [e for e in K.read_journal(self.state_dir) if e["type"] == "agent_completed"][0]
-        self.assertEqual(ev["data"]["tokens_source"], "estimate")
+        self.assertEqual(ev["data"]["tokens_source"], "unmeasured")
 
     def test_lock_timeout_cli_and_hook(self):
         os.makedirs(self.state_dir)

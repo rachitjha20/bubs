@@ -27,6 +27,8 @@ Captain. Use the `web-studio` team (`SQ team use web-studio`) for a full site, o
 4. **Brief.** 🧭 writes the brief from `../bubs/references/discovery-brief.md`, tying every trend to the
    user or rejecting it. Record the project-wide acceptance criteria as standing criteria
    (`SQ memory add "…" --kind acceptance`).
+   Before showing it to the user, run `SQ brief-check <brief path>`: it fails without at least 2
+   screenshots of reference sites and 3 dated sources.
 5. **Approval gate.** Register the brief as a task that only the user can sign off:
    `SQ task add "Discovery brief" --id B0 --agent discovery-researcher --require user`, then
    `SQ task done B0`. Show the user the brief. **Only after the user says it's approved, in their own
