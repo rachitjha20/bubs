@@ -448,6 +448,10 @@ class EvalFixes(R3):
         self.run_bubs("task", "close", "F4", "--by", "qa-tester", "--pass", "--evidence", "ok", "--finding", "favicon 404")
         mem = json.loads(self.run_bubs("memory", "list", "--json", "--for-kind", "finding").stdout)
         self.assertIn("favicon 404", [m["content"] for m in mem])
+        # the hint printed after filing must actually work: list --kind filters too
+        listed = self.run_bubs("memory", "list", "--kind", "finding").stdout
+        self.assertIn("favicon 404", listed)
+        self.assertNotIn("acceptance", listed)
 
     def test_briefings_only_carry_what_the_role_can_use(self):
         self.run_bubs("finding", "rule", "inline link under 24px", "--disposition", "not-a-bug", "--reason", "2.5.8")
@@ -471,13 +475,90 @@ class EvalFixes(R3):
         self.assertIn("375px: scrollWidth 375", self.run_bubs("check", "run", "w").stdout)
 
 
+FAKE_PROBE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fake_probe.py")
+
+
+class Probe(R3):
+    def setUp(self):
+        super().setUp()
+        self.env["BUBS_PROBE_CMD"] = f"{sys.executable} {FAKE_PROBE}"
+
+    def test_probe_summarises_and_reaches_reviewer_and_fix_briefings(self):
+        out = self.run_bubs("probe", "http://localhost:9/").stdout
+        self.assertIn("OVERFLOW scrollWidth 724 (widest #menu > table.menu to 724px)", out)
+        self.assertIn("#visit > p.faint 1.92:1 (needs 4.5)", out)
+        self.assertIn("1 tap target(s) under 24px", out)
+        self.assertIn("1440px: status 200; no overflow; contrast AA ok", out)
+        self.run_bubs("task", "add", "QA", "--id", "T1", "--agent", "qa-tester", "--review")
+        self.run_bubs("task", "add", "fix", "--id", "F1", "--agent", "developer", "--ui")
+        self.run_bubs("task", "add", "copy", "--id", "W1", "--agent", "copywriter")
+        qa, dev, cw = (json.loads(self.run_bubs("brief", t, "--json").stdout)["sections"]["Test results"]
+                       for t in ("T1", "F1", "W1"))
+        self.assertTrue(any("page probe of http://localhost:9/" in x and "don't re-measure" in x for x in qa))
+        self.assertTrue(any("re-run `bubs.py probe http://localhost:9/` after your change" in x for x in dev))
+        self.assertEqual(cw, [])   # no page work: no probe in the briefing
+        self.assertEqual(len([e for e in events(self.state_dir, "page_probed")]), 1)
+
+    def test_taste_reviewer_gets_probe_shots_not_a_browser_or_check_chores(self):
+        self.run_bubs("check", "add", "overflow", "--cmd", "true")
+        self.run_bubs("probe", "http://localhost:9/")
+        out = self.run_bubs("task", "run", "Design review", "--id", "T2", "--agent", "design-critic", "--review").stdout
+        self.assertIn("no browser leased", out)
+        self.assertNotIn("saved check", out)
+        self.assertIn("probe-375.png", out)
+        qa = self.run_bubs("task", "run", "QA", "--id", "T1", "--agent", "qa-tester", "--review").stdout
+        self.assertIn("browser browser-1 leased", qa)
+        self.assertIn("(saved check) overflow", qa)
+
+    def test_probe_errors_are_reported_not_stored(self):
+        env = {**self.env, "BUBS_PROBE_CMD": f"{sys.executable} {FAKE_PROBE} --missing"}
+        r = self.run_bubs("probe", "http://localhost:9/", env=env, check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("Playwright", r.stderr)
+        self.assertNotIn("probes", self.state())
+        self.assertNotEqual(self.run_bubs("probe", "file:///etc/passwd", check=False).returncode, 0)
+
+    @unittest.skipUnless(os.environ.get("BUBS_REAL_BROWSER") == "1", "needs Node + Playwright (BUBS_REAL_BROWSER=1)")
+    def test_real_probe_on_a_local_page(self):
+        import http.server, threading
+        site = os.path.join(self.tmp, "site")
+        os.makedirs(site)
+        with open(os.path.join(site, "index.html"), "w") as f:
+            f.write('<!doctype html><meta name=viewport content="width=device-width"><body style="margin:0">'
+                    '<p style="color:#bbb">faint text here</p><div style="width:700px">wide</div>'
+                    '<input placeholder=x></body>')
+        handler = lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=site, **k)
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            env = {k: v for k, v in self.env.items() if k != "BUBS_PROBE_CMD"}
+            out = self.run_bubs("probe", f"http://127.0.0.1:{srv.server_address[1]}/", env=env, timeout=120).stdout
+        finally:
+            srv.shutdown()
+        self.assertIn("OVERFLOW scrollWidth 700", out)
+        self.assertIn("p 1.92:1", out)
+        self.assertIn("1 unlabelled field(s)", out)
+
+
+class ToolLists(unittest.TestCase):
+    def test_browser_placeholder_expands_from_config(self):
+        sys.path.insert(0, os.path.join(REPO, "skills", "bubs", "scripts"))
+        import bubs
+        base = "Read, Write, Edit, Bash, Glob, Grep, @browser"
+        self.assertEqual(bubs._tools_line(base), "tools: Read, Write, Edit, Bash, Glob, Grep\n")
+        self.assertEqual(bubs._tools_line(base, ["mcp__playwright__browser_navigate", "Bash"]),
+                         "tools: Read, Write, Edit, Bash, Glob, Grep, mcp__playwright__browser_navigate\n")
+        self.assertEqual(bubs._tools_line(base, "inherit"), "")
+        self.assertEqual(bubs._tools_line("inherit"), "")
+
+
 class WebsiteAuditSkill(unittest.TestCase):
     def test_skill_exists_and_uses_the_new_commands(self):
         with open(os.path.join(REPO, "skills", "bubs-website-audit", "SKILL.md"), encoding="utf-8") as f:
             text = f.read()
         self.assertTrue(text.startswith("---\nname: bubs-website-audit\n"))
         for needle in ("qa-tester", "design-critic", "finding rule", "check run", "task close", "browser",
-                       "--review", "--from", "--finding-for"):
+                       "--review", "--from", "--finding-for", "probe"):
             self.assertIn(needle, text)
 
 

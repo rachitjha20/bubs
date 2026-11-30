@@ -12,11 +12,17 @@ you can't spawn agents. Role cards are in `../bubs/roles/`. In Claude Code the a
 `bubs.py` task tracking only when 2 or more roles run; a single-role run needs no bookkeeping.
 
 Roles: 🧪 qa-tester and 🪞 design-critic in parallel, 💻 developer for fixes. Use `SQ team use website`.
+For a single small page, one reviewer can take both gates (`--agent qa-tester` with a taste pass at
+the end): one agent run instead of two.
 
 1. **Set the scene once.** The URL, the viewports (375 and 1440 px at least), and the brief or taste
    notes if there are any. Record project-wide checks as standing criteria
    (`SQ memory add "…" --kind acceptance`). Any check that must be done *the same way every time*
    (zoom, a form flow) becomes a saved check: `SQ check add zoom200 --cmd "<command>"`.
+   Then measure the page once: `SQ probe <url>` (overflow, contrast from real pixels, tap targets,
+   labels, console errors and screenshots, at 375 px with touch and 1440 px). Every reviewer's briefing
+   carries the result, so nobody spends turns rebuilding it. Needs Node and Playwright; without them,
+   skip it and the reviewers measure by hand.
 2. **Review in parallel, one browser each.** `SQ task run "QA review" --agent qa-tester --review` and
    `SQ task run "Design review" --agent design-critic --review`, in the same turn. `--review` lets each
    reviewer record its verdict on its own task (`SQ task close T1 --by qa-tester --fail …`). Each is
@@ -31,7 +37,13 @@ Roles: 🧪 qa-tester and 🪞 design-critic in parallel, 💻 developer for fix
    check and needs a self-check that names the measurement. Use `--ui` for visual changes, and
    `--deps F2 --deps-verified` when a fix must build on another fix that has been re-checked, not just
    finished. The developer runs `SQ check run --all` before handing back.
-5. **Re-check.** `SQ task run "Re-check F2, F3" --agent qa-tester --review --from F2,F3` (and the same
+5. **Re-check, cheapest first.** Every agent run costs tens of thousands of tokens before it does
+   anything, so don't spawn one for what a measurement settles. Run `SQ probe <url>` and
+   `SQ check run --all` yourself: a fix whose criteria are all mechanical (overflow, contrast, tap size,
+   labels, a saved check) is closed by you, independently of its builder:
+   `SQ task close F2 --by manager --pass --evidence "probe: no overflow, AA ok; check overflow ✓"`.
+   Spawn reviewers only for what needs eyes or hands (flows, forms, taste):
+   `SQ task run "Re-check F3" --agent qa-tester --review --from F2,F3` (and the same
    for the design critic). The briefing lists the verdict to record on each fix, with the right gate,
    e.g. `SQ task close F3 --gate function --by qa-tester --pass --evidence "<measurement>"`, and the
    re-check finishes itself when all are in. A failure

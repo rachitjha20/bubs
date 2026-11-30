@@ -122,7 +122,8 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
         lease = next(((n, l) for n, l in (st.get("browsers") or {}).items() if l.get("holder") == session["id"]), None)
         if lease:
             prof = lease[1].get("profile") or f".bubs/browsers/{lease[0]}"
-            meta.append(f"your browser is {lease[0]}: in Playwright use chromium.launchPersistentContext({prof!r}, "
+            meta.append(("if you need more than the page probe below, " if st.get("probes") else "")
+                        + f"your browser is {lease[0]}: in Playwright use chromium.launchPersistentContext({prof!r}, "
                         f"{{viewport, hasTouch, isMobile}}), one viewport set at a time (close it before reopening, e.g. "
                         f"375 with touch, then 1440); never use another agent's folder")
     s["Your task"].append(_item("; ".join(meta), protected=True))
@@ -163,7 +164,9 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
     if reviewer:
         for r in pick(project, "ruling"):  # the Captain's rulings: reviewers don't re-report these
             s["Acceptance criteria"].append(_item(f"(ruled, don't re-report) {r['content']}", r["ts"], protected=True))
-    for name, c in sorted((st.get("checks") or {}).items()):  # the same check, run the same way
+    caps = {c.strip() for c in str(card.get("capabilities") or "").split(",")}
+    measures = not reviewer or bool(caps & {"verification", "testing", "security-review"})
+    for name, c in sorted((st.get("checks") or {}).items()) if measures else []:  # taste reviewers judge looks
         how = (f"run `bubs.py check run {name}` and quote its output" if reviewer else
                f"run `bubs.py check run {name}` before handing back; if it fails for a reason outside this task, "
                f"say so in your report")
@@ -197,6 +200,14 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
         dv = (tasks.get(d, {}).get("verification") or {})
         if dv.get("evidence"):
             s["Test results"].append(_item(f"{d} verified by {dv.get('by')}: {dv['evidence']}", dv.get("at") or 0))
+    if st.get("probes") and (reviewer or t.get("gates") or t.get("inputs") or "browser-testing" in str(card.get("capabilities"))):
+        for url, pr in sorted(st["probes"].items(), key=lambda kv: kv[1].get("at") or 0)[-2:]:
+            when = time.strftime("%H:%M", time.localtime(pr.get("at") or 0))
+            head = (f"page probe of {url} at {when} (already measured: build on it, don't re-measure it"
+                    + (", except to confirm a bug you report" if reviewer else "; re-run `bubs.py probe " + url + "` after your change")
+                    + f"; fold screenshots: {', '.join(pr.get('screenshots') or []) or 'none'}):")
+            s["Test results"].append(_item(head + " " + " | ".join(pr.get("summary") or []), pr.get("at") or 0,
+                                           protected=True))
     for r in pick(own + project, "failed_approach", "issue", task_only=True):
         s["Failures and failed approaches"].append(_item(f"{r['content']} {_tag(r)}", r["ts"]))
     if t.get("failure"):

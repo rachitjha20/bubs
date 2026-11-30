@@ -13,11 +13,12 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
-[![Tests: 298](https://img.shields.io/badge/tests-298_deterministic-ff5c8a)](tests/)
+[![Tests: 314](https://img.shields.io/badge/tests-314_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
 [Demo](#-watch-the-demo) · [Install](#-install) · [What happens](#-what-actually-happens) · [The team](#-the-team-25-roles) ·
-[Company mode](#-company-mode) · [Under the hood](#-under-the-hood-an-agent-os) · [Docs](docs/v2/)
+[Website audits](#-website-audits-that-close-the-loop) · [Company mode](#-company-mode) · [Under the hood](#-under-the-hood-an-agent-os) ·
+[Tokens](#-where-the-tokens-really-go) · [Docs](docs/v2/)
 
 <br>
 
@@ -59,7 +60,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 
 | Where | How | What you get |
 |---|---|---|
-| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 10 skills, 25 real subagents, hooks, status line, widget |
+| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 11 skills, 25 real subagents, hooks, status line, widget |
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
 | **ChatGPT** | upload [`dist/bubs.zip`](dist/bubs.zip) as a skill, or paste [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) into a Custom GPT | the skill, or a GPT |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` | skills + a context file |
@@ -69,7 +70,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 
 **Two editions.** The Claude plugin directory accepts only Markdown, JSON and images from
 unverified publishers, so [`directory-edition/`](directory-edition/) packages the Captain protocol,
-25 roles, team presets and 9 skills without the Python ledger, hooks or widget. It's generated from
+25 roles, team presets and 10 skills without the Python ledger, hooks or widget. It's generated from
 the same sources by `tools/build.sh`. The full edition above is everything.
 
 Only Claude Code has been installed and exercised end to end from this repo. The other targets
@@ -91,8 +92,8 @@ you   ▸ use bubs: add a --month filter to summarize.py, with tests
              agent select --capability coding,testing → 💻 developer + 🧪 qa-tester
              brief T1 → 16 sections, ~270 tokens: your decisions, the criteria, last attempt's failure
 💻 Dev       builds it, reports: "done, pytest 8 passed" → recorded as UNVERIFIED
-🧪 Probe     task verify T1 --fail --criterion "rejects 2026-13" → correction T1.c1 opened for Dev
-💻 Dev       fixes only that criterion → 🧪 verify T1.c1 --pass --evidence "pytest 9 passed"
+🧪 Probe     task close T1 --by qa-tester --fail --criterion "rejects 2026-13" → correction T1.c1 opened
+💻 Dev       fixes only that criterion → 🧪 task close T1.c1 --pass --evidence "pytest 9 passed"
 🧠 Captain   T1 verified (via T1.c1) · 2 agents · back to sleep 💤
 ```
 
@@ -165,8 +166,8 @@ Taste notes can follow you to the next project (`memory add "…" --kind taste -
 Working code that looks like a template is still a rejection. Mark visual work with `--ui`, and it
 only counts as **verified** after two independent checks:
 
-- 🧪 **function**: QA clicks through it in a real browser (Playwright or Chrome DevTools, if you have
-  them) at 375 and 1440 px, and checks the console and assets.
+- 🧪 **function**: QA clicks through it in a real browser (Playwright through Bash, or a browser MCP
+  if you add one) at 375 px with touch and at 1440 px, and checks the console and assets.
 - 🪞 **taste**: the design critic compares screenshots against your brief, your taste notes and a
   [don't-look-templated checklist](skills/bubs/references/taste-checklist.md).
 
@@ -183,6 +184,39 @@ bubs.py memory add "No horizontal scroll at 375px" --kind acceptance
 bubs.py task run "Build the landing page" --agent developer --ui    # register + start + assign + brief, one call
 ```
 
+Small, low-risk tweaks (a padding value, a colour) take the `--minor` lane: no design check, and the
+builder closes it with `--self-check "<what was measured>"`, shown as ✓self.
+
+---
+
+## 🔍 Website audits that close the loop
+
+`/bubs:bubs-website-audit` reviews an existing site, fixes it and checks the fixes, even one Bubs
+didn't build. Tested end to end with real agents on a site with planted flaws: together the reviewers found
+all of them, the fixes were re-checked, and a fix that missed AA contrast by 0.09 was caught from
+real pixels and sent back.
+
+```bash
+bubs.py probe http://localhost:3000/          # measure once: overflow, contrast from pixels, tap targets,
+                                              # labels, console errors, screenshots (375 touch + 1440)
+bubs.py task run "QA review" --agent qa-tester --review          # in parallel, each with its own
+bubs.py task run "Design review" --agent design-critic --review  # leased browser profile
+bubs.py finding rule "inline link under 24px" --disposition not-a-bug --reason "WCAG 2.5.8 inline"
+bubs.py task run "Fix overflow + form" --agent developer --from T1,T2   # reviewers' reports in the brief
+bubs.py check run --all                       # saved checks, run the same way by builder and reviewer
+bubs.py task close F2 --by manager --pass --evidence "probe: no overflow, AA ok"   # no agent needed
+bubs.py cost                                  # real subagent tokens per task
+```
+
+- **One call per step.** `task close` is done plus verify; corrections open already approved; a
+  re-check (`--review --from F2,F3`) lists the exact verdict to record on each fix and finishes itself.
+- **False alarms stay dead.** QA knows the usual exceptions (inline links, fine vs coarse pointer,
+  headless scrollbars), and every ruling reaches every later reviewer as "don't re-report".
+- **Nobody re-measures.** The probe's ~300-token summary goes into each briefing that needs it.
+  Problems that belong to another task go in `--finding … --finding-for T5` instead of failing this one.
+- **Two testers, two browsers.** `task run` leases each browser role its own profile; finishing a task
+  frees the agent and the browser for the next round.
+
 ---
 
 ## ⚡ Quick-start skills
@@ -198,9 +232,44 @@ bubs.py task run "Build the landing page" --agent developer --ui    # register +
 | `bubs-research-report` | parallel researchers plus a fact-checker → a sourced report | 🔎×4 📊 ⚖️ |
 | `bubs-code-review` | multi-angle review; every finding verified before it's reported | 🧪 🛡️ ⚖️ |
 | `bubs-website-audit` | QA and design review in parallel (a browser each), rulings, fixes, saved checks, re-check | 🧪 🪞 💻 |
+| `bubs-animated-site` | storytelling or scroll-animated site from a frame sequence: beats, style sheet, frames, a player with tuned frame speed | ✍️ 🎨 💻 🧪 🪞 |
 | `bubs-setup` | install mode, status-line bots, widget, wakers, custom roles | |
 
 In Claude Code: `/bubs:bubs-idea-check` and friends. Or just describe what you want.
+
+---
+
+## 🎞️ Animated storytelling sites
+
+`/bubs:bubs-animated-site` turns a story into a site that plays as you scroll (or on a timer): five to
+eight **beats**, a **style sheet** so every frame looks like one hand made it, frames from your
+**image generator** (any image MCP you've connected) or drawn in code as SVG, and a small
+dependency-free player from the [frame-sequence reference](skills/bubs/references/frame-sequence.md).
+
+Generators make great single images and inconsistent sequences, so the
+[prompting guide](skills/bubs/references/image-prompting.md) is what makes it work: one style anchor
+pasted verbatim into every prompt, 3–4 candidates for the first keyframe and your pick as the
+reference image for all the rest, prompts that describe only what changes, image-to-image in-betweens
+at low strength (or layered parallax, so three images give 200 smooth frames), no text in images, a
+prompt log so any frame can be remade, and the generation count agreed before anything runs.
+`bubs.py config set image_tools <tool names>` gives the designer your generator.
+
+Frame speed is handled, not left to luck, and tested in a real browser:
+
+| | default | what it prevents |
+|---|---|---|
+| fps cap | 12 (illustration), 24 (footage) | wasted frames, battery drain |
+| scroll per frame | 10–14 px on phones | twitchy or sluggish scrubbing |
+| max frames per tick | 3 | a fast flick jumping 40 frames: it catches up smoothly |
+| idle / off-screen | no loop, paused | a page that keeps the CPU busy |
+| reduced motion | one still per beat | motion for people who turned it off |
+
+```bash
+bubs.py frames check site/frames --fps 12 --px-per-frame 12
+# 96 frames, 1200x1500, 2.1 MB total (avg 22 KB, largest 31 KB)
+# at 12 fps: 8.0 s of motion; scrubbed at 12 px/frame: 1,152 px of scroll (~1.4 phone screens)
+# ✓ ready for the player
+```
 
 ---
 
@@ -255,17 +324,33 @@ sequenceDiagram
 | Layer | What you get | Docs |
 |---|---|---|
 | **Reliability kernel** | 9-state task lifecycle, atomic saves with backups, a corrupt-file quarantine, a portable timed lock, idempotency, leases, deadlines, bounded retries, an append-only journal with secret redaction, crash recovery | [RELIABILITY](docs/v2/RELIABILITY.md) |
-| **Independent verification** | `task verify --by <someone else> --evidence`; failures open one linked correction task, bounded, then escalate to you | [RELIABILITY](docs/v2/RELIABILITY.md#independent-verification-milestone-5) |
+| **Independent verification** | `task close/verify --by <someone else> --evidence`, per gate (function, taste, security, user); failures open one linked correction task, bounded, then escalate to you; reviews (`--review`) and re-checks record their own verdicts | [RELIABILITY](docs/v2/RELIABILITY.md#independent-verification-milestone-5) |
 | **Project memory** | a stable project id (survives moves); append-only project, Captain and per-agent memory; user decisions agents can't override | [MEMORY](docs/v2/MEMORY.md) |
 | **Agent lifecycle** | spawn → reuse → restore → retire, with limits (4 concurrent by default), checkpoints and no dropped assignments | [AGENT_LIFECYCLE](docs/v2/AGENT_LIFECYCLE.md) |
-| **Startup briefings** | 16 sections from ledger + memory under a token cap; memory is shown as context, never instruction | [BRIEFINGS](docs/v2/BRIEFINGS.md) |
+| **Startup briefings** | built from ledger + memory under a token cap, showing only sections with content: criteria, rulings, saved checks, reviewers' reports (`--from`), the page probe, the leased browser; memory is shown as context, never instruction | [BRIEFINGS](docs/v2/BRIEFINGS.md) |
 | **Event-driven Captain** | an event registry, batched wake requests, exactly-once batching, at-least-once delivery with acknowledgement | [EVENTS](docs/v2/EVENTS.md) |
 | **Real wakers** *(opt-in)* | `claude-hook` hands wake-ups to your open session; `claude-headless` runs `claude -p --resume` with a $ cap, timeout, rate limit and narrow tools | [WAKERS](docs/v2/WAKERS.md) |
+| **Honest cost** | subagent tokens read from each completion and filed on its task (`cost`); a run without usage data counts as unmeasured, never guessed | [CHANGELOG](CHANGELOG.md) |
 | **Invalidation** | change a requirement and agents' older next actions go stale and their beliefs get flagged *re-check*; briefings say what changed | [MEMORY](docs/v2/MEMORY.md#versions-and-invalidation-milestone-a6) |
 
-**Saving tokens is built in, not bolted on:** triage before teams, ~150-token briefs with capped
-returns, the cheapest capable model, parallel only when independent, budget modes that tighten at
-50% and stop spawning at 85%, and a live efficiency metric (`tasks ÷ 10k tokens`).
+---
+
+## 📉 Where the tokens really go
+
+We measured 13 real agent runs. Each one started at about **69k tokens before doing any work**: tool
+definitions and the system prompt. The Bubs briefing was about 400 of them. So the savings come from
+spawning fewer agents and giving each one less to carry, not from shorter prompts:
+
+- **No agent when a measurement will do.** The Captain re-checks overflow, contrast, tap size and
+  saved checks itself (`probe` + `check run`) and closes those fixes; reviewers are spawned only for
+  flows, forms and taste. One small page can get one reviewer for both checks.
+- **Short tool lists.** Every role lists only the tools it uses; browser roles drive Playwright
+  through Bash rather than inheriting every MCP tool in your session (`config set browser_tools …`
+  to add one).
+- **Triage before teams.** Small questions get no squad; agents are reused before new ones are
+  created, and idle ones are retired when the next round needs the slot.
+- **Measured, not guessed.** `bubs.py cost` shows real tokens per task; budget modes tighten at 50%
+  and stop spawning at 85% of a 400k default.
 
 ---
 
@@ -321,6 +406,9 @@ finding rule "…" --disposition not-a-bug|wont-fix|duplicate|fixed|by-design --
 check add NAME --cmd "…" | check run [NAME|--all] | check list | check remove NAME   saved, repeatable checks
 browser claim [NAME] --agent S | release NAME|--agent S | list   one browser per agent
 cost [--json]                            real subagent tokens per task      brief-check FILE   lint a discovery brief
+probe URL [--widths 375,1440]            measure a page once (overflow, contrast, tap targets, errors, screenshots) for every reviewer
+frames check DIR [--fps 12] [--px-per-frame 12]   a frame sequence: gaps, sizes, weight, motion and scroll length
+frames sheet DIR [--every 6]             a contact sheet: judge consistency from one screenshot
 task reconcile T1 --outcome done|not-done|failed   a human resolves an interrupted task
 task approve|deny T1                     a correction made with --no-auto-approve: run it, or not
 task list | task show T1                 ledger views
@@ -362,7 +450,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT / Gem instructions
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       298 deterministic tests, offline (a fake `claude` stands in)
+tests/                       314 deterministic tests, offline (a fake `claude` stands in)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -373,7 +461,7 @@ evals/  examples/            LLM-graded eval cases · a full company-mode run
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 298 deterministic tests, offline, ~2½ min
+python3 -m unittest discover -s tests   # 314 deterministic tests, offline, ~2½ min
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate

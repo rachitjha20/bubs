@@ -5,7 +5,7 @@ emoji: "🧭"
 color: "#6c5ce7"
 team: strategy
 model: opus
-tools: inherit
+tools: Read, Write, Bash, Glob, Grep, WebSearch, WebFetch, @browser
 summary: "Interviews the user, runs live research and writes the brief everyone builds from"
 capabilities: discovery, interviewing, brief-writing, research
 skills: "user-research, research-synthesis, deep-research"

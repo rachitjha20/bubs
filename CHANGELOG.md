@@ -22,8 +22,48 @@ browser, the same false alarms came back every round, and token figures were gue
 - **Agent replies are logged automatically** on the task the subagent was started for.
 - **Visual references:** researchers capture screenshots; a discovery brief needs at least 2, and
   `brief-check FILE` lints it (screenshots exist, sources dated, no placeholders).
+- **`bubs-animated-site` skill** and `animated-site` team: storytelling or scroll-animated sites from a
+  frame sequence. Beats and a style sheet first, then frames (SVG drawn in code by default, an image
+  tool's keyframes, or footage), then a dependency-free player in
+  `references/frame-sequence.md` with the frame speed handled: an fps cap, scroll per frame, at most
+  3 frames per tick so a flick catches up instead of jumping, no loop while idle, paused off-screen,
+  one still per beat under reduced motion, progressive loading, `player.stats` for QA. Tested in a
+  real browser (`BUBS_REAL_BROWSER=1`).
+- **Image generators, prompted well:** `references/image-prompting.md` for any connected image MCP:
+  a style anchor pasted verbatim, keyframes first with candidates and approval, a reference image or
+  seed for every frame, prompts that describe only the change, image-to-image in-betweens at low
+  strength with re-anchoring, layered parallax and crossfades instead of generating every frame, no
+  text in images, a failure/fix table, a prompt log and a generation budget. The designer gets the
+  tool through `config set image_tools …` (an `@image` placeholder, like `@browser`); without it, the
+  designer writes the prompt sheet and the Captain runs it.
+- **`frames sheet DIR`:** an HTML contact sheet (every 6th frame, labelled), so the taste review is one
+  screenshot instead of a hundred image reads.
+- **`frames check DIR`:** numbering gaps, mixed sizes, frame and total weight, and the motion and scroll
+  length the settings give. Reads PNG, JPEG, WebP, GIF and SVG sizes with the standard library.
 - **`bubs-website-audit` skill:** QA tester and design critic in parallel, rulings, fixes, saved
   checks, re-check.
+
+### Token savings in delegation
+Measured on 11 real agent runs: each started at about 69k tokens of context before any work. The
+briefing was about 400 of those; the rest was tool definitions and the system prompt. The second cost
+was turns: every reviewer wrote its own Playwright script to re-measure the same page.
+- **Short tool lists for the browser roles** (qa-tester, design-critic, discovery-researcher) instead
+  of `tools: inherit`, which pulled every tool in the session, MCP servers included, into each run.
+  Browser work runs Playwright through Bash. `config set browser_tools <names>` adds a browser MCP's
+  tools (then `roles sync`); `browser_tools inherit` restores the old behaviour.
+- **`probe URL [--widths 375,1440]`** measures a page once: overflow and the widest culprit, text
+  contrast sampled from real pixels (text hidden, background read back), WCAG 2.5.8 tap targets with
+  touch emulated, unlabelled fields, images without alt, console errors, failed requests, and
+  screenshots. Reviewer and fix briefings carry a ~300-token summary, so nobody re-measures it.
+  Needs Node and Playwright (`probe.js`); the Python engine stays standard-library only.
+- Role cards: reviewers start from the probe and spend turns on flows, forms and the look; one script
+  for all checks; open full-page screenshots only when needed.
+- **Fewer agent runs, the biggest lever.** Measured honestly: with the probe, reviewers used about the
+  same tokens (QA 12 turns vs 9–19, critic 10 vs 9) but went deeper, because the fixed start-up cost
+  dominates each run. So the audit skill now re-checks mechanical criteria without an agent: the
+  Captain runs `probe` and `check run` and closes the fix itself (`--by manager`, still independent of
+  the builder). Reviewers are spawned only for flows, forms and taste; one reviewer can take both
+  gates on a single small page.
 
 ### Fixed after a live audit run
 A website audit with real agents (QA, design critic, developer, QA re-check) got through one round

@@ -92,6 +92,11 @@ Browser roles (qa-tester, design-critic, discovery-researcher) get their own bro
 `task run`, and the briefing names it, so two testers never share one (`SQ browser list`).
 `--review` marks a review or audit: its agent records the verdict on it, and fix tasks made with
 `--from T1,T2` carry those reports into the developer's briefing.
+For web work, `SQ probe <url>` measures the page once (overflow, contrast, tap targets, labels,
+errors, screenshots) and every briefing that needs it carries the result: reviewers build on it
+instead of each re-measuring. Re-run it after fixes, and close fixes whose criteria it settles
+yourself (`task close F2 --by manager --evidence "probe: …"`): each agent run costs tens of thousands
+of tokens before it starts, so the cheapest delegation is the one you don't need.
 Repeatable checks (zoom, a form flow) are saved once and run identically by builder and reviewer:
 `SQ check add zoom200 --cmd "<command>"`, then `SQ check run --all` before handing back.
 At the start of a session, run `SQ recover` once. It finds tasks a crash or timeout left behind. A
