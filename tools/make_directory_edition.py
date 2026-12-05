@@ -59,6 +59,27 @@ DROP_DIRS = {"scripts", "ui", "__pycache__", "bubs-setup"}  # bubs-setup only co
 QUICK_START_RULE = ("`bubs.py` task tracking", "notes on task state when 2 or more roles run; a single-role run needs none.")
 
 
+def plain_role_card(text):
+    """Role cards as plain Markdown, with no frontmatter: in this edition nothing reads it, and `model` and
+    `tools` keys make a card look like an agent definition, which the directory accepts only from verified
+    organizations."""
+    if not text.startswith("---\n"):
+        return text
+    head, _, body = text[4:].partition("\n---\n")
+    meta = {}
+    for line in head.splitlines():
+        if ": " in line:
+            k, v = line.split(": ", 1)
+            meta[k.strip()] = v.strip().strip('"')
+    title = f"# {meta.get('emoji', '')} {meta.get('name', meta.get('id', ''))}".replace("#  ", "# ")
+    lines = [title, ""]
+    for key, label in (("id", "Role id"), ("team", "Team"), ("summary", "Does"), ("capabilities", "Capabilities"),
+                       ("skills", "Optional skills")):
+        if meta.get(key):
+            lines.append(f"**{label}:** {meta[key]}  ")
+    return "\n".join(lines).rstrip() + "\n\n" + body.lstrip("\n")
+
+
 def rewrite(rel, text):
     if re.match(r"bubs-[a-z-]+/SKILL\.md$", rel):  # quick-start skills: no ledger in this edition
         lines = text.split("\n")
@@ -77,6 +98,8 @@ def rewrite(rel, text):
                     sys.exit(f"directory edition: expected one line with {needle!r} in {rel}, found {len(hits)}")
                 lines[hits[0]] = new
             text = "\n".join(lines)
+    if re.match(r"bubs/roles/[^/]+\.md$", rel):
+        text = plain_role_card(text)
     if rel == "bubs/SKILL.md":  # the edition note goes right after the frontmatter
         head, sep, body = text.partition("\n---\n")
         text = head + sep + "\n" + EDITION_NOTE + body.lstrip("\n")

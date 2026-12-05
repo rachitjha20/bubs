@@ -96,6 +96,14 @@ class DirectoryEdition(unittest.TestCase):
         self.assertEqual(sorted(loadable & set(os.listdir(EDITION))), [])
         for dirpath, dirnames, filenames in os.walk(EDITION):
             self.assertNotIn("settings.json", filenames, dirpath)
+        # no Markdown outside a skill's own SKILL.md carries frontmatter that looks like an agent definition
+        for dirpath, _, filenames in os.walk(EDITION):
+            for name in filenames:
+                if name.endswith(".md") and name != "SKILL.md":
+                    with open(os.path.join(dirpath, name), encoding="utf-8") as f:
+                        text = f.read()
+                    self.assertFalse(text.startswith("---\n"), os.path.join(dirpath, name))
+                    self.assertNotRegex(text, r"(?m)^(model|tools):", os.path.join(dirpath, name))
         self.assertEqual(len(os.listdir(os.path.join(EDITION, "skills", "bubs", "roles"))), 25)
         with open(os.path.join(EDITION, "README.md")) as f:
             self.assertGreaterEqual(len(f.read().split()), 40)
