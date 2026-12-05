@@ -12,8 +12,9 @@ approve before anything is built), `bubs-idea-check`, `bubs-build-mvp`, `bubs-la
 `bubs-animated-site`. Try
 `/bubs:bubs-idea-check`, or just ask Claude to "use bubs" for a multi-step job.
 
-This edition is the protocol, roles, team presets and skills, as Markdown only. The full edition
-adds a crash-safe task ledger, independent verification records, project memory, agent lifecycle
+This edition is the protocol, role cards, team presets and skills, as Markdown only: the roles run as
+general-purpose subagents briefed with their card. The full edition adds ready-made `bubs-<role>`
+subagents, a crash-safe task ledger, independent verification records, project memory, agent lifecycle
 tracking, the animated corner widget, status-line bots and optional wake-ups. See
 [the project page](https://github.com/rachitjha20/bubs).
 

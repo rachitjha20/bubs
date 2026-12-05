@@ -3,7 +3,7 @@ name: bubs
 description: "Run multi-step work as a small, token-efficient team, or a whole mini company: a Captain picks the fewest roles that can do the job from 25 (research, critique, architecture, development, browser QA, security, design and a design critic, marketing, sales, calling, finance, legal, plus custom roles), delegates with tight briefs and has someone else verify the result. Use it for multi-step or research-then-build work, comparisons that need current facts, judging a product idea, planning a launch, building an MVP, finding or installing skills from GitHub, or whenever the user says \"use agents\", \"delegate\", \"squad\", \"team\" or \"company\". Skip it for one-line questions."
 ---
 
-> **Directory edition.** This edition ships without the `bubs.py` ledger, so skip every `SQ` step below and keep track of tasks, verification and memory in your own replies. The full edition (ledger, crash-safe task tracking, the corner widget, hooks and wakers) is described at https://github.com/rachitjha20/bubs.
+> **Directory edition.** This edition ships without the `bubs.py` ledger and without agent files, so skip every `SQ` step below and keep track of tasks, verification and memory in your own replies. For each role, spawn a general-purpose subagent with the role card (`roles/<id>.md`) at the top of its brief. The full edition (ledger, crash-safe task tracking, the corner widget, hooks and wakers) is described at https://github.com/rachitjha20/bubs.
 
 # Bubs
 

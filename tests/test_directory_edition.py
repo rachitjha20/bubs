@@ -89,7 +89,13 @@ class DirectoryEdition(unittest.TestCase):
         skills = sorted(os.listdir(os.path.join(EDITION, "skills")))
         self.assertEqual(len(skills), 10)  # 7 + discovery (1.2) + website-audit, animated-site (1.3)
         self.assertNotIn("bubs-setup", skills)
-        self.assertEqual(len(os.listdir(os.path.join(EDITION, "agents"))), 25)  # 25 since discovery-researcher (1.2)
+        # 1.3.1: no files Claude Code loads as agents, commands, hooks or settings: the directory accepts
+        # those only from verified organizations. The roles ship as cards inside the skill instead.
+        loadable = {"agents", "commands", "hooks", "output-styles", "monitors", "bin", "settings.json",
+                    ".mcp.json", ".lsp.json", "settings.local.json"}
+        self.assertEqual(sorted(loadable & set(os.listdir(EDITION))), [])
+        for dirpath, dirnames, filenames in os.walk(EDITION):
+            self.assertNotIn("settings.json", filenames, dirpath)
         self.assertEqual(len(os.listdir(os.path.join(EDITION, "skills", "bubs", "roles"))), 25)
         with open(os.path.join(EDITION, "README.md")) as f:
             self.assertGreaterEqual(len(f.read().split()), 40)

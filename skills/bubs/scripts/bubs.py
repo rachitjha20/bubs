@@ -2119,6 +2119,115 @@ def cmd_hook(a):
                 f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {e.__class__.__name__}: {K.redact(str(e))}\n")
 
 
+def _file_run(st, sess, role, linked, tokens, reply):
+    """File one finished subagent run on its task(s): the reply, and the real cost split between them."""
+    tasks = [x for x in st["tasks"] if x["id"] in linked]
+    for i, t in enumerate(tasks):
+        share = (tokens // len(tasks) + (tokens % len(tasks) if i == 0 else 0)) if tokens else 0
+        if share:
+            t["cost"]["tokens_measured"] += share
+            t["tokens"] += share
+        else:
+            t["cost"]["unmeasured_runs"] = t["cost"].get("unmeasured_runs", 0) + 1
+        if reply:
+            t.setdefault("reports", []).append({"status": "reply", "summary": reply, "by": role,
+                                                "session": sess["id"], "auto": True, "at": time.time(),
+                                                "tokens": share or None})
+        journal(st, "agent_reply_filed", t["id"], session=sess["id"], tokens=share or None,
+                shared_with=[x["id"] for x in tasks if x is not t] or None)
+    sess["host_ref"], sess["linked_tasks"], sess["linked_at"] = None, None, None  # the run ended
+
+
+def _transcript_context(path):
+    """The subagent's context size at its last turn (input + cache + output), read from the tail of its
+    transcript: what Claude Code itself reports as the run's tokens. None if it can't be read."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            size = f.tell()
+            f.seek(max(0, size - 400_000))
+            lines = f.read().decode("utf-8", "ignore").splitlines()
+    except (OSError, TypeError, ValueError):
+        return None
+    for line in reversed(lines):
+        if '"usage"' not in line:
+            continue
+        try:
+            u = (json.loads(line).get("message") or {}).get("usage") or {}
+        except ValueError:
+            continue
+        parts = [u.get(k) for k in USAGE_KEYS if isinstance(u.get(k), (int, float))]
+        if parts and all(v >= 0 for v in parts) and 0 < sum(parts) <= MAX_RUN_TOKENS:
+            return int(sum(parts))
+    return None
+
+
+def _attach_host_agent(sess, agent_id):
+    """A session gets a host agent id for its current run. A different id is a new agent, not a resume:
+    its context and run count start from zero."""
+    agent_id = str(agent_id)
+    if sess.get("host_agent_id") != agent_id:
+        sess.update(host_agent_id=agent_id, host_ctx_seen=0, host_runs=0)
+    sess["host_agent_ref"] = sess.get("host_ref")
+
+
+def _hook_subagent(st, ev, name):
+    """Background subagents (the Claude Code default) and runs resumed with SendMessage: SubagentStart ties
+    the host's agent id to the session the Captain linked; SubagentStop is the real end of each run."""
+    agent_id = str(ev.get("agent_id") or "")
+    role = norm_agent(ev.get("agent_type") or "")
+    if not agent_id or role not in roster() or role == "manager":
+        return
+    sessions = AG.sessions(st)
+    sess = next((s for s in sessions if s.get("host_agent_id") == agent_id), None)
+    if name == "SubagentStart":
+        if not sess:  # the session this run's PreToolUse linked, not yet given an agent id for that run
+            sess = next((s for s in reversed(sessions) if s["role"] == role and s.get("host_ref")
+                         and s.get("host_agent_ref") != s.get("host_ref")), None)
+            if sess:
+                _attach_host_agent(sess, agent_id)
+                journal(st, "agent_host_started", sess.get("task"), session=sess["id"], agent_id=agent_id)
+        return
+    if not sess:  # a run Bubs never saw start: count it for the role, unlinked
+        ctx = _transcript_context(ev.get("agent_transcript_path"))
+        ag = st["agents"].setdefault(role, {"state": "idle", "task": "", "tokens": 0, "updated": time.time()})
+        if ctx:
+            ag["tokens_measured"] = ag.get("tokens_measured", 0) + ctx
+        else:
+            ag["unmeasured_runs"] = ag.get("unmeasured_runs", 0) + 1
+        return
+    ctx = _transcript_context(ev.get("agent_transcript_path"))
+    tokens = max(0, ctx - sess.get("host_ctx_seen", 0)) if ctx else None  # a resumed run adds only its growth
+    if ctx:
+        sess["host_ctx_seen"] = ctx
+    since = sess.get("linked_at")
+    newer = [x["id"] for x in st["tasks"] if since and x.get("agent") == role and (x.get("started_at") or 0) >= since]
+    sess["host_done_ref"] = sess.get("host_ref")  # its synchronous PostToolUse, if any, must not count it again
+    if sess.get("host_untasked") and not sess.get("host_runs"):
+        linked = list(sess.get("linked_tasks") or [])  # the tasks its prompt named; none = unlinked
+    elif sess.get("host_runs"):  # resumed (SendMessage): this run's work is what it took up since its last stop
+        linked = newer or [x for x in (sess.get("task") or sess.get("last_task"),) if x]
+    else:
+        linked = list(sess.get("linked_tasks") or []) or [x for x in (sess.get("task") or sess.get("last_task"),) if x]
+        linked += [x for x in newer if x not in linked]
+    ag = st["agents"].setdefault(role, {"state": "idle", "task": "", "tokens": 0, "updated": time.time()})
+    if tokens:
+        ag["tokens_measured"] = ag.get("tokens_measured", 0) + tokens
+    elif tokens is None:
+        ag["unmeasured_runs"] = ag.get("unmeasured_runs", 0) + 1
+    reply = K.redact(str(ev.get("last_assistant_message") or ""))[:1200] or None
+    set_agent(st, role, "done", (reply or "")[:60], tokens or 0)
+    journal(st, "agent_completed", sess.get("task"), agent=role, agent_id=agent_id, tokens=tokens,
+            tokens_source="transcript" if ctx else "unmeasured", resumed=bool(sess.get("host_runs")))
+    sess["host_runs"] = sess.get("host_runs", 0) + 1
+    if linked:
+        _file_run(st, sess, role, linked, tokens if tokens else None, reply)
+    else:
+        sess["host_ref"], sess["linked_tasks"] = None, None
+    sess["host_untasked"] = False
+    sess["linked_at"] = time.time()  # a resume (SendMessage) files on whatever it takes up next
+
+
 def _hook_session(st, role, use_id, started, tokens=None, reply=None, brief_text=""):
     """Claude Code really starts a subagent at PreToolUse and it really ends at PostToolUse, so these
     lifecycle records are mode="actual". Best effort: a bookkeeping problem must never break the hook."""
@@ -2156,6 +2265,12 @@ def _hook_session(st, role, use_id, started, tokens=None, reply=None, brief_text
             sess, _ = AG.spawn(st, role, None, ros, agent_config(), journal, mode="actual", host_ref=use_id,
                                enforce_limits=False)  # the host already started it; record, don't refuse
             AG.move(st, sess, "RUNNING", journal, "actual")
+            # started outside the ledger: its run belongs to the tasks its prompt names (e.g. "check F5"),
+            # never to whatever this session did last
+            ids = {x["id"] for x in st["tasks"]}
+            named_ids = [m for m in dict.fromkeys(re.findall(r"(?<![\w.])([A-Z][A-Z0-9]*\d+(?:\.c\d+)?)(?![\w.])",
+                                                              brief_text or "")) if m in ids]
+            sess.update(host_untasked=True, linked_tasks=named_ids or None, linked_at=None)
             return
         sess = next((s for s in AG.sessions(st) if s.get("host_ref") == use_id
                      and (s["state"] not in ("DORMANT", "FAILED") or s.get("linked_tasks"))), None)
@@ -2166,21 +2281,7 @@ def _hook_session(st, role, use_id, started, tokens=None, reply=None, brief_text
                 if x["id"] not in linked and x.get("agent") == role and (x.get("started_at") or 0) >= since:
                     linked.append(x["id"])
         if sess and linked:  # a task's agent replied: file the reply and its real cost on its task(s)
-            tasks = [x for x in st["tasks"] if x["id"] in linked]
-            for i, t in enumerate(tasks):
-                share = (tokens // len(tasks) + (tokens % len(tasks) if i == 0 else 0)) if tokens else 0
-                if share:
-                    t["cost"]["tokens_measured"] += share
-                    t["tokens"] += share
-                else:
-                    t["cost"]["unmeasured_runs"] = t["cost"].get("unmeasured_runs", 0) + 1
-                if reply:
-                    t.setdefault("reports", []).append({"status": "reply", "summary": reply, "by": role,
-                                                        "session": sess["id"], "auto": True, "at": time.time(),
-                                                        "tokens": share or None})
-                journal(st, "agent_reply_filed", t["id"], session=sess["id"], tokens=share or None,
-                        shared_with=[x["id"] for x in tasks if x is not t] or None)
-            sess["host_ref"], sess["linked_tasks"], sess["linked_at"] = None, None, None  # the run ended
+            _file_run(st, sess, role, linked, tokens, reply)
             return
         if sess:
             sess["host_ref"] = None  # the run is over: a stale ref would block linking the next one
@@ -2195,8 +2296,8 @@ def _hook_session(st, role, use_id, started, tokens=None, reply=None, brief_text
 def _hook(ev):
     name = ev.get("hook_event_name", "")
     tool = ev.get("tool_name", "")
-    relevant = name in ("UserPromptSubmit", "Stop", "SessionStart") or (tool in ("Task", "Agent") and
-                                                                          name in ("PreToolUse", "PostToolUse"))
+    relevant = name in ("UserPromptSubmit", "Stop", "SessionStart", "SubagentStart", "SubagentStop") or \
+        (tool in ("Task", "Agent") and name in ("PreToolUse", "PostToolUse"))
     if not relevant:
         return None
     reply = None
@@ -2238,6 +2339,19 @@ def _hook_state(st, ev, name):
             return None
         processed.append(key)
         del processed[:-500]
+    if name in ("SubagentStart", "SubagentStop"):
+        key = f"{name}:{ev.get('agent_id')}:{len(str(ev.get('last_assistant_message') or ''))}:" \
+              f"{_transcript_context(ev.get('agent_transcript_path')) if name == 'SubagentStop' else ''}"
+        processed = st.setdefault("processed", [])
+        if key in processed:
+            return None
+        processed.append(key)
+        del processed[:-500]
+        try:
+            _hook_subagent(st, ev, name)
+        except Exception as e:  # noqa: BLE001 — bookkeeping must never break the hook
+            journal(st, "agent_tracking_error", error=f"{e.__class__.__name__}: {e}")
+        return None
     if name == "UserPromptSubmit":
         set_agent(st, "manager", "thinking", "planning")
     elif name == "Stop":
@@ -2253,7 +2367,21 @@ def _hook_state(st, ev, name):
             _hook_session(st, agent, use_id, started=True,
                           brief_text=f"{ti.get('description') or ''} {ti.get('prompt') or ''}")
         else:
-            tokens, measured = _usage(ev.get("tool_response"))
+            tr = ev.get("tool_response")
+            if isinstance(tr, dict) and (tr.get("status") == "async_launched" or tr.get("isAsync")):
+                # a background run has only started: its end is the SubagentStop hook
+                sess = next((s for s in AG.sessions(st) if s.get("host_ref") == use_id), None)
+                if sess and tr.get("agentId"):
+                    _attach_host_agent(sess, tr["agentId"])
+                journal(st, "agent_launched_async", sess and sess.get("task"), agent=agent, tool_use_id=use_id,
+                        agent_id=tr.get("agentId"))
+                return None
+            done = next((s for s in AG.sessions(st) if use_id and s.get("host_done_ref") == use_id), None)
+            if done:  # SubagentStop already filed this run from its transcript: don't count it twice
+                done["host_done_ref"] = None
+                journal(st, "agent_completed_already_filed", done.get("last_task"), agent=agent, tool_use_id=use_id)
+                return None
+            tokens, measured = _usage(tr)
             set_agent(st, agent, "done", desc, tokens)
             ag = st["agents"][agent]
             if measured:

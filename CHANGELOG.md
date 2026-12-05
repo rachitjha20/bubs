@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.2: directory fix, real Claude Code subagents tracked
+
+- **The directory edition ships no agent files.** The directory refused 1.3.1 because `agents/`
+  holds files Claude Code loads as agents, which it accepts only from verified organizations. The
+  25 roles stay as cards in `skills/bubs/roles/`; the Captain briefs a general-purpose subagent with
+  the card. The full edition, from this repository's own marketplace, keeps its `bubs-<role>` agents.
+  A test fails on anything the edition would load as an agent, command, hook or setting.
+- **Tested inside real Claude Code** with the plugin installed (four headless runs, real `bubs-*`
+  subagents, real hooks). It showed that Claude Code now runs subagents in the background, so the
+  `PostToolUse` hook only sees "async launched", and continues them with `SendMessage`, which fires no
+  tool hook at all: most runs' cost and replies were lost. Bubs now also listens to **`SubagentStart`**
+  and **`SubagentStop`** (plugin and `install.sh`): a launch keeps the run open; each stop files the
+  reply and the real tokens, read from the subagent's own transcript, on its task; a resumed run files
+  only its growth, on the work it took up; a run started outside the ledger files on the tasks its
+  prompt names; and a run filed at its stop isn't counted again by a synchronous `PostToolUse`.
+
 ## 1.3.1: directory fix, and skills that borrow from the best
 
 - Skills improved with ideas from the most-installed skills, where they fit Bubs:

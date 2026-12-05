@@ -69,7 +69,7 @@ if hooks:
         if not any("bubs.py" in json.dumps(e) for e in lst):
             lst.append(entry)
     add("PreToolUse", "Task|Agent"); add("PostToolUse", "Task|Agent")
-    add("UserPromptSubmit"); add("Stop"); add("SessionStart")
+    add("UserPromptSubmit"); add("Stop"); add("SessionStart"); add("SubagentStart"); add("SubagentStop")
 os.makedirs(os.path.dirname(path), exist_ok=True)
 with open(path, "w") as f:
     json.dump(cfg, f, indent=2)
