@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.3: role cards without agent-like frontmatter (directory edition)
+
+- The directory refused 1.3.2 for files "Claude Code can load as an agent" although `agents/` was gone.
+  The remaining candidates were the 25 role cards, whose YAML frontmatter carries `model` and `tools`,
+  the shape of an agent definition. In the directory edition, role cards are now plain Markdown: a
+  title and lines for role id, team, what it does, capabilities and optional skills; nothing reads
+  `model` or `tools` there. The full edition's cards are unchanged. A test fails on any Markdown in the
+  edition, other than a skill's `SKILL.md`, that has frontmatter or a `model:`/`tools:` line.
+
 ## 1.3.2: directory fix, real Claude Code subagents tracked
 
 - **The directory edition ships no agent files.** The directory refused 1.3.1 because `agents/`
