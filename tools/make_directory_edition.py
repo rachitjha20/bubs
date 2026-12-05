@@ -16,7 +16,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "directory-edition")
-ALLOWED = (".md", ".json", ".png")
+ALLOWED = (".md", ".json")
 REPO = "https://github.com/rachitjha20/bubs"
 
 EDITION_NOTE = (
@@ -138,12 +138,12 @@ def main():
                                      "license", "keywords") if k in full}
     manifest["description"] = ("A token-efficient agent squad or mini company for Claude: a Captain that triages, "
                                "picks the smallest team from 25 roles, briefs tightly and verifies independently.")
-    manifest["icon"] = "./.claude-plugin/icon.png"
+    # No icon or other image: the directory refuses images it can't check unless they match a live version,
+    # and Bubs has none yet. Set the listing icon in the directory portal instead.
     os.makedirs(os.path.join(OUT, ".claude-plugin"))
     with open(os.path.join(OUT, ".claude-plugin", "plugin.json"), "w") as f:
         json.dump(manifest, f, indent=2)
         f.write("\n")
-    shutil.copyfile(os.path.join(ROOT, ".claude-plugin", "icon.png"), os.path.join(OUT, ".claude-plugin", "icon.png"))
     shutil.copyfile(os.path.join(ROOT, "LICENSE"), os.path.join(OUT, "LICENSE"))
     with open(os.path.join(OUT, "README.md"), "w", encoding="utf-8") as f:
         f.write(f"""# Bubs (directory edition)

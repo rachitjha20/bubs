@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.4: directory edition without images
+
+- 1.3.3 cleared the agent-file finding and passed the security scan; the one finding left was "images
+  or fonts that can't be checked … keep them as they are in the live version". Bubs has no live
+  version yet, and the only image left in the directory edition was its icon. The edition now ships
+  no image and no `icon` field; set the listing icon in the directory portal. The full edition keeps
+  its icon. A test keeps images and fonts out of the edition.
+
 ## 1.3.3: role cards without agent-like frontmatter (directory edition)
 
 - The directory refused 1.3.2 for files "Claude Code can load as an agent" although `agents/` was gone.
