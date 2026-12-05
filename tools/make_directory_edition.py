@@ -20,8 +20,10 @@ ALLOWED = (".md", ".json", ".png")
 REPO = "https://github.com/rachitjha20/bubs"
 
 EDITION_NOTE = (
-    "> **Directory edition.** This edition ships without the `bubs.py` ledger, so skip every `SQ` "
-    "step below and keep track of tasks, verification and memory in your own replies. The full "
+    "> **Directory edition.** This edition ships without the `bubs.py` ledger and without agent files, so "
+    "skip every `SQ` step below and keep track of tasks, verification and memory in your own replies. For "
+    "each role, spawn a general-purpose subagent with the role card (`roles/<id>.md`) at the top of its "
+    "brief. The full "
     f"edition (ledger, crash-safe task tracking, the corner widget, hooks and wakers) is described at {REPO}.\n\n"
 )
 
@@ -102,12 +104,10 @@ def main():
             else:
                 shutil.copyfile(src, dst)
 
-    # agents generated from the edition's own role cards (no engine lines in them)
-    sys.path.insert(0, os.path.join(ROOT, "skills", "bubs", "scripts"))
-    import bubs  # noqa: E402
-    bubs.SKILL_ROOT = os.path.join(OUT, "skills", "bubs")
-    bubs.BUILTIN_ONLY = True
-    n = bubs.sync_agents(os.path.join(OUT, "agents"), "${CLAUDE_PLUGIN_ROOT}/skills/bubs")
+    # No agents/ folder: the directory accepts files Claude Code loads as agents, commands or settings only
+    # from verified organizations (1.3.1 was refused for it). The role cards stay in skills/bubs/roles/, and
+    # the Captain briefs a general-purpose subagent with the card when bubs-<role> isn't installed.
+    n = len([f for f in os.listdir(os.path.join(OUT, "skills", "bubs", "roles")) if f.endswith(".md")])
 
     with open(os.path.join(ROOT, ".claude-plugin", "plugin.json")) as f:
         full = json.load(f)
@@ -137,15 +137,16 @@ approve before anything is built), `bubs-idea-check`, `bubs-build-mvp`, `bubs-la
 `bubs-animated-site`. Try
 `/bubs:bubs-idea-check`, or just ask Claude to "use bubs" for a multi-step job.
 
-This edition is the protocol, roles, team presets and skills, as Markdown only. The full edition
-adds a crash-safe task ledger, independent verification records, project memory, agent lifecycle
+This edition is the protocol, role cards, team presets and skills, as Markdown only: the roles run as
+general-purpose subagents briefed with their card. The full edition adds ready-made `bubs-<role>`
+subagents, a crash-safe task ledger, independent verification records, project memory, agent lifecycle
 tracking, the animated corner widget, status-line bots and optional wake-ups. See
 [the project page]({REPO}).
 
 License: Apache 2.0.
 """)
     files = sum(len(fs) for _, _, fs in os.walk(OUT))
-    print(f"directory-edition/  {files} files, {n} agents")
+    print(f"directory-edition/  {files} files, {n} role cards (no agent files)")
 
 
 if __name__ == "__main__":

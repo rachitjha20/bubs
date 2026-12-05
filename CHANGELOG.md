@@ -2,6 +2,11 @@
 
 ## 1.3.1: directory fix, and skills that borrow from the best
 
+- **The directory edition ships no agent files.** The directory refused 1.3.1 because `agents/`
+  holds files Claude Code loads as agents, which it accepts only from verified organizations. The
+  25 roles stay as cards in `skills/bubs/roles/`; the Captain briefs a general-purpose subagent with
+  the card. The full edition, from this repository's own marketplace, keeps its `bubs-<role>` agents.
+  A test fails on anything the edition would load as an agent, command, hook or setting.
 - Skills improved with ideas from the most-installed skills, where they fit Bubs:
   - **Discovery interviews in rounds** (from grill-me): facts are the agent's job, decisions the
     user's; every question is numbered, says why it matters and carries a recommended answer that
