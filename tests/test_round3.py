@@ -510,6 +510,25 @@ class Probe(R3):
         self.assertIn("browser browser-1 leased", qa)
         self.assertIn("(saved check) overflow", qa)
 
+    def test_serve_starts_the_server_probes_and_stops_it(self):
+        import socket
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        site = os.path.join(self.proj, "site")
+        os.makedirs(site)
+        with open(os.path.join(site, "index.html"), "w") as f:
+            f.write("ok")
+        url = f"http://127.0.0.1:{port}/"
+        out = self.run_bubs("probe", url, "--serve", f"{sys.executable} -m http.server {port} --bind 127.0.0.1 "
+                            f"--directory {site}", "--wait", "20", timeout=60).stdout
+        self.assertIn(f"probe {url}", out)
+        sys.path.insert(0, os.path.join(REPO, "skills", "bubs", "scripts"))
+        import bubs
+        self.assertFalse(bubs._url_up(url))   # stopped afterwards
+        r = self.run_bubs("probe", "http://127.0.0.1:9/", "--serve", f"{sys.executable} -c pass", check=False)
+        self.assertIn("exited", r.stderr)
+
     def test_probe_errors_are_reported_not_stored(self):
         env = {**self.env, "BUBS_PROBE_CMD": f"{sys.executable} {FAKE_PROBE} --missing"}
         r = self.run_bubs("probe", "http://localhost:9/", env=env, check=False)

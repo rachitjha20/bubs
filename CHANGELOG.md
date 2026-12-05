@@ -1,6 +1,22 @@
 # Changelog
 
-## 1.3.1: directory fix
+## 1.3.1: directory fix, and skills that borrow from the best
+
+- Skills improved with ideas from the most-installed skills, where they fit Bubs:
+  - **Discovery interviews in rounds** (from grill-me): facts are the agent's job, decisions the
+    user's; every question is numbered, says why it matters and carries a recommended answer that
+    "yes" accepts.
+  - **Taste checklist** (from Anthropic's frontend-design): today's generated-page defaults (cream and
+    terracotta, near-black with one acid accent, broadsheet, the SaaS-card kit, template chrome),
+    type and structure tells, and words; the designer plans tokens, checks the plan against the
+    defaults, then builds.
+  - **Evidence before "done"** (from superpowers): red flags in the Captain's verify rules, root
+    cause before any fix and a stop after two failed fixes in the developer card, and parallel work
+    only when agents touch different files.
+  - **`probe --serve "npm run dev"`** (from Anthropic's webapp-testing): starts the dev server, waits
+    for it, probes and stops it; QA looks before it acts.
+  - **Descriptions say when to use a skill**, not the whole workflow (from skill-creator and
+    writing-skills): an agent that reads a workflow summary follows it instead of the skill.
 
 - The plugin directory's automatic check refused 1.3.0 for images it couldn't check: the demo video
   and its poster, added to the repository root after the live version. They now live on the `media`

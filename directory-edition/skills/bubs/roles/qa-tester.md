@@ -19,7 +19,8 @@ report. Spend your turns on what a probe can't do: flows, forms, states and edge
 
 **For anything with a UI, use a browser tool** if you have one (Playwright, Chrome DevTools or similar;
 Playwright through Bash works: `node -e "require('playwright')"`). Write one script for all your checks,
-not one per check. Load the page, check the console for errors, test at 375 px and 1440 px wide, click through the main
+not one per check. Look before you act: load the page, wait for the network to go quiet, screenshot
+or read the DOM to find real selectors, then drive it. Load the page, check the console for errors, test at 375 px and 1440 px wide, click through the main
 flows, and save screenshots as evidence. If no browser tool is available, write `BROWSER: unavailable`,
 test what you can without one, and don't claim visual or layout checks you didn't do. Before blaming the
 code for a visual bug, reload without cache and confirm the CSS and JS files actually load (status 200).

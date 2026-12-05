@@ -1,6 +1,6 @@
 ---
 name: bubs-discovery
-description: "Start a website, app or brand project the right way: interview the user, run live research (design trends, local competitors, what converts in their sector) with up to 3 researchers in parallel, and write a brief the user approves before anything is built. Then hand the approved brief to the Captain, who sizes the team. Use whenever someone wants a new site or app, a redesign, or says \"build me a website for my business\", even if they don't ask for research."
+description: "Start a new website, app, brand or redesign the right way: an interview with recommended answers, live dated research, and a brief the user approves before anything is built. Use whenever someone wants a new site or app, a redesign, or says \"build me a website for my business\", even if they don't ask for research or questions."
 ---
 
 # Discovery first
@@ -16,8 +16,9 @@ Captain. Use the `web-studio` team (`SQ team use web-studio`) for a full site, o
 
 1. **Size it.** A small change to an existing site gets no discovery: go straight to the Captain. A new
    site, a redesign or a new product gets the full flow.
-2. **Interview.** Brief 🧭 discovery-researcher. Its questions go to the user in **one** message. Wait for
-   the answers; don't invent them. Record each taste reaction verbatim:
+2. **Interview.** Brief 🧭 discovery-researcher. It finds the facts itself first, then asks the user
+   only for decisions, in numbered rounds, each question with a recommended answer that "yes"
+   accepts. Wait for the answers; don't invent them. One or two rounds is usual. Record each taste reaction verbatim:
    `SQ memory add "<their words>" --kind taste` (add `--everywhere` only if they want it remembered
    for future projects).
 3. **Research in parallel.** Choose 1–3 independent questions and spawn one 🔎 researcher each, **in the

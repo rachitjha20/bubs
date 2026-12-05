@@ -1561,6 +1561,51 @@ def _probe_summary(d):
     return lines
 
 
+def _url_up(url):
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url, timeout=2) as resp:  # noqa: S310 (a local dev server the user named)
+            return resp.status < 500
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _start_server(command, url, wait):
+    """Start the dev server for a probe (argv, no shell), and wait until the URL answers."""
+    import shlex
+    if _url_up(url):
+        print(f"(the server at {url} is already up; --serve not started)")
+        return None
+    try:
+        proc = subprocess.Popen(shlex.split(command), cwd=_project_root(), stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, start_new_session=(os.name != "nt"))
+    except FileNotFoundError:
+        sys.exit(f"bubs: --serve: command not found: {shlex.split(command)[0]}")
+    deadline = time.time() + wait
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            sys.exit(f"bubs: --serve exited (code {proc.returncode}) before {url} answered")
+        if _url_up(url):
+            return proc
+        time.sleep(0.3)
+    _stop_server(proc)
+    sys.exit(f"bubs: --serve: {url} didn't answer within {wait:g}s")
+
+
+def _stop_server(proc):
+    if not proc or proc.poll() is not None:
+        return
+    try:
+        if os.name != "nt":
+            os.killpg(proc.pid, 15)  # the whole group: dev servers start children
+        else:
+            proc.terminate()
+        proc.wait(timeout=10)
+    except Exception:  # noqa: BLE001
+        with contextlib.suppress(Exception):
+            proc.kill()
+
+
 def cmd_probe(a):
     """Measure a page once (overflow, contrast from pixels, tap targets, labels, errors, screenshots) and
     keep the result, so every reviewer's briefing starts from the same numbers."""
@@ -1574,6 +1619,7 @@ def cmd_probe(a):
     cmd = os.environ.get("BUBS_PROBE_CMD")  # tests and custom probes; the default needs Node + Playwright
     argv = shlex.split(cmd) if cmd else ["node", os.path.join(HERE, "probe.js")]
     argv += [url, out, widths]
+    server = _start_server(a.serve, url, a.wait) if a.serve else None
     try:
         r = subprocess.run(argv, cwd=_project_root(), capture_output=True, text=True,
                            timeout=float(load_config().get("check_timeout", 300)))
@@ -1582,6 +1628,8 @@ def cmd_probe(a):
                  "measure by hand.")
     except subprocess.TimeoutExpired:
         sys.exit("bubs: probe timed out")
+    finally:
+        _stop_server(server)
     try:
         d = json.loads((r.stdout or "").strip().splitlines()[-1])
     except (ValueError, IndexError):
@@ -2590,6 +2638,8 @@ def main():
     s = sub.add_parser("probe", help="measure a page once for every reviewer: overflow, contrast, targets, errors")
     s.add_argument("url"); s.add_argument("--widths", default="375,1440"); s.add_argument("--out")
     s.add_argument("--task", help="the task this probe is for (journal only)")
+    s.add_argument("--serve", help='start this dev server first and stop it after, e.g. "npm run dev"')
+    s.add_argument("--wait", type=float, default=30, help="--serve: seconds to wait for the URL (default 30)")
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_probe)
 
     s = sub.add_parser("frames", help="check a frame-sequence folder: numbering, sizes, weight, speed")

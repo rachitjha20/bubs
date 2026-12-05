@@ -1,6 +1,6 @@
 ---
 name: bubs
-description: "Bubs turns one assistant into a token-efficient team, or a whole mini company. A Manager splits the request into tasks, spawns only the roles it needs from 25 (core helpers plus strategy, product, engineering, growth and operations teams such as architect, developer, QA, security, designer, marketer, sales, calling, finance and legal, plus any custom roles), delegates with tight briefs, verifies, and reports, while cute corner bots show each one's status. Team presets (web-studio, website, startup, dev-team, marketing-agency, sales-team, research-lab, launch-ops) narrow the roster. UI work passes a function check and a separate taste check by a design critic. Use it for multi-step work, research-then-build tasks, comparisons that need current facts, judging a startup or product idea, planning a launch, building an MVP, finding or installing skills from GitHub, or whenever the user says \"use agents\", \"delegate\", \"squad\", \"team\" or \"company\". Skip it for one-line questions."
+description: "Run multi-step work as a small, token-efficient team, or a whole mini company: a Captain picks the fewest roles that can do the job from 25 (research, critique, architecture, development, browser QA, security, design and a design critic, marketing, sales, calling, finance, legal, plus custom roles), delegates with tight briefs and has someone else verify the result. Use it for multi-step or research-then-build work, comparisons that need current facts, judging a product idea, planning a launch, building an MVP, finding or installing skills from GitHub, or whenever the user says \"use agents\", \"delegate\", \"squad\", \"team\" or \"company\". Skip it for one-line questions."
 ---
 
 > **Directory edition.** This edition ships without the `bubs.py` ledger, so skip every `SQ` step below and keep track of tasks, verification and memory in your own replies. The full edition (ledger, crash-safe task tracking, the corner widget, hooks and wakers) is described at https://github.com/rachitjha20/bubs.
@@ -124,7 +124,11 @@ DON'T: <scope fence>
 RETURN: <shape + hard cap, e.g. "≤8 bullets with URLs" or "paths + 3 lines">
 ```
 - Send paths, not file contents. Send summaries, not transcripts. Always cap the return.
-- Spawn independent tasks in the same turn. A dependent task waits for what it depends on.
+- Spawn independent tasks in the same turn. A dependent task waits for what it depends on. Tasks
+  are independent only if they touch different files and share no state; two agents editing the
+  same file aren't parallel work. Put the exact error text or measurement in INPUT, not a summary
+  of it. When parallel agents return, check their changes don't collide, then rerun the checks once
+  over the whole result.
 
 ## 5. Verify and deliver
 
@@ -146,7 +150,11 @@ RETURN: <shape + hard cap, e.g. "≤8 bullets with URLs" or "paths + 3 lines">
   `SQ task run --id T2.c1`, then verify `T2.c1`; passing it verifies `T2`. After
   `max_corrections` failures (default 2) the task escalates: tell the user instead of looping.
   Give risky tasks acceptance criteria when you add them (`--accept "…"`, repeatable).
-- Never tell the user work is "verified" unless `SQ task list` says so.
+- Never tell the user work is "verified" unless `SQ task list` says so. Before any "done", "fixed" or
+  "passing", name the check that proves it, run it fresh and read its output. Red flags that mean you
+  haven't: "should work", "probably", "looks right"; an agent's report standing in for its diff or
+  output; a partial check; a measurement someone estimated. An agent saying it succeeded is a claim
+  to verify, not evidence.
 - Rule on every reviewer finding before anyone fixes it. A false alarm gets a ruling, which every
   later reviewer briefing carries so it isn't reported again:
   `SQ finding rule "<finding>" --disposition not-a-bug|wont-fix|duplicate|by-design --reason "<why>"`.
