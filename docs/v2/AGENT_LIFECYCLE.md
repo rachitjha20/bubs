@@ -22,7 +22,7 @@ Bubs starts no processes and kills none. Every lifecycle event in the journal ca
 
 | mode | means | when |
 |---|---|---|
-| `actual` | the host really started or ended a session, and Bubs saw it | Claude Code hooks: `PreToolUse(Agent)` starts a subagent and `PostToolUse(Agent)` is its return. Or the caller passes `--actual <host ref>` |
+| `actual` | the host really started or ended a session, and Bubs saw it | Claude Code hooks: `PreToolUse(Agent)` starts a subagent; `SubagentStart` gives its agent id; `SubagentStop` is the end of each run (background runs and runs resumed with `SendMessage` included), with its final message and transcript; a synchronous `PostToolUse(Agent)` is its return when it ran in the foreground. Or the caller passes `--actual <host ref>` |
 | `logical` | Bubs changed its record only | everything else, including `agent shutdown` without `--actual`, whose output says "record only: Bubs doesn't control the host session" |
 
 ## States

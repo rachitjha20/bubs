@@ -39,6 +39,14 @@
   - A re-check that finished itself isn't reported as an error when the reviewer closes it again,
     and its briefing no longer asks for that; `task list` shows a task verified through its
     correction as `[via T2.c1]`; the Captain sizes the budget from the plan (about 60–120k per run).
+- **Tested inside real Claude Code** with the plugin installed (three headless runs, real `bubs-*`
+  subagents, real hooks). It showed that Claude Code now runs subagents in the background, so the
+  `PostToolUse` hook only sees "async launched", and continues them with `SendMessage`, which fires no
+  tool hook at all: most runs' cost and replies were lost. Bubs now also listens to **`SubagentStart`**
+  and **`SubagentStop`** (plugin and `install.sh`): a launch keeps the run open; each stop files the
+  reply and the real tokens, read from the subagent's own transcript, on its task; a resumed run files
+  only its growth, on the work it took up; a run started outside the ledger files on the tasks its
+  prompt names; and a run filed at its stop isn't counted again by a synchronous `PostToolUse`.
 - **Evidence is checked:** a verdict citing files that don't exist gets a warning and a journal entry
   (it's still recorded; URLs and plain text are left alone).
 

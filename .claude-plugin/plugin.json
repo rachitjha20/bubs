@@ -101,6 +101,28 @@
           }
         ]
       }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/bubs/scripts/bubs.py\" hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/bubs/scripts/bubs.py\" hook",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "icon": "./.claude-plugin/icon.png",
