@@ -26,6 +26,35 @@ class Descriptions(unittest.TestCase):
             self.assertRegex(desc.lower(), r"\buse (it |this )?(when|whenever|for)\b|\bwhen\b", name)
 
 
+class Budgets(unittest.TestCase):
+    """What's sent on every run stays small; detail lives in references loaded when needed."""
+
+    def words(self, *parts):
+        text = read(*parts)
+        if text.startswith("---\n"):
+            text = text.split("\n---\n", 1)[1]
+        return len(text.split())
+
+    def test_captain_prompt_and_qa_card_stay_lean(self):
+        self.assertLessEqual(self.words("skills", "bubs", "SKILL.md"), 2000)
+        self.assertLessEqual(self.words("skills", "bubs", "roles", "qa-tester.md"), 450)
+
+    def test_moved_detail_is_still_reachable(self):
+        skill = read("skills", "bubs", "SKILL.md")
+        for ref in ("task-options.md", "installing-skills.md", "company-mode.md"):
+            self.assertIn(f"references/{ref}", skill)
+            self.assertTrue(os.path.isfile(os.path.join(SKILLS, "bubs", "references", ref)), ref)
+        opts = read("skills", "bubs", "references", "task-options.md")
+        for needle in ("--minor", "--review", "probe", "check add", "recover", "unmeasured"):
+            self.assertIn(needle, opts)
+        self.assertIn("--reviewed", read("skills", "bubs", "references", "installing-skills.md"))
+        self.assertIn("roles add", read("skills", "bubs", "references", "company-mode.md"))
+
+    def test_plan_steps_name_their_check(self):
+        self.assertIn("CHECK:", read("skills", "bubs", "SKILL.md"))
+        self.assertIn('--accept "<its CHECK>"', read("skills", "bubs", "SKILL.md"))
+
+
 class BorrowedPractices(unittest.TestCase):
     def test_interview_rounds_with_recommendations(self):
         card = read("skills", "bubs", "roles", "discovery-researcher.md")

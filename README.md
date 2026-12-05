@@ -13,7 +13,7 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
-[![Tests: 321](https://img.shields.io/badge/tests-321_deterministic-ff5c8a)](tests/)
+[![Tests: 326](https://img.shields.io/badge/tests-326_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
 [Demo](#-watch-the-demo) · [Install](#-install) · [What happens](#-what-actually-happens) · [The team](#-the-team-25-roles) ·
@@ -396,6 +396,7 @@ A failed review always blocks the install. Installs are pinned to an exact commi
 <summary><b>📟 Full CLI reference</b> (<code>skills/bubs/scripts/bubs.py</code>, Python standard library only)</summary>
 
 ```
+task <action> --help                     only that action's options
 task run "title" --agent X [--ui|--minor] [--accept C] …   register + start + assign + brief, in one call (--id T1.c1 starts an existing task)
 task add "title" --agent X [--id T1] [--deps T0 [--deps-verified]] [--accept C] [--ui] [--require user|security|…] [--side-effects] [--max-attempts N] [--deadline S]
 task start|done|cancel|heartbeat T1      lifecycle (start respects dependencies)
@@ -450,7 +451,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT / Gem instructions
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       321 deterministic tests, offline (a fake `claude` stands in)
+tests/                       326 deterministic tests, offline (a fake `claude` stands in)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -461,7 +462,7 @@ evals/  examples/            LLM-graded eval cases · a full company-mode run
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 321 deterministic tests, offline, ~2½ min
+python3 -m unittest discover -s tests   # 326 deterministic tests, offline, ~2½ min
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate

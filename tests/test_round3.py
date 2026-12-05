@@ -417,6 +417,26 @@ class EvalFixes(R3):
         self.assertEqual(r.stdout.strip(), "T1")   # stdout stays the bare id for scripts
         self.assertNotIn("note:", self.run_bubs("task", "add", "x", "--agent", "developer", "--accept", "y").stderr)
 
+    def test_task_action_help_shows_only_that_action(self):
+        out = self.run_bubs("task", "close", "--help").stdout
+        self.assertIn("task close T1 --by WHO --pass --evidence", out)
+        self.assertNotIn("--deadline", out)
+        self.assertLess(len(out.splitlines()), 12)
+        self.assertIn("--accept", self.run_bubs("task", "add", "-h").stdout)
+        self.assertIn("--max-attempts", self.run_bubs("task", "--help").stdout)   # the full list still exists
+
+    def test_missing_evidence_files_are_flagged_not_refused(self):
+        os.makedirs(os.path.join(self.proj, "qa"))
+        with open(os.path.join(self.proj, "qa", "real.png"), "wb") as f:
+            f.write(b"x")
+        self.run_bubs("task", "add", "page", "--id", "T1", "--agent", "developer")
+        out = self.run_bubs("task", "close", "T1", "--by", "qa-tester", "--pass", "--evidence",
+                            "qa/real.png qa/ghost.png https://example.com/shot.png pytest: 9 passed").stdout
+        self.assertIn("evidence file(s) not found from the project root: qa/ghost.png", out)
+        self.assertNotIn("real.png", out.split("not found")[1].split("\n")[0])
+        self.assertEqual(task(self.state(), "T1")["verification"]["status"], "verified")
+        self.assertEqual(len(events(self.state_dir, "verification_evidence_missing")), 1)
+
     def test_cost_shows_runs_not_linked_to_a_task(self):
         self.hook({"hook_event_name": "PostToolUse", "tool_name": "Agent", "tool_use_id": "z",
                    "tool_input": {"subagent_type": "bubs-researcher"}, "tool_response": {"totalTokens": 7000}})

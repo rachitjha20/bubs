@@ -17,6 +17,14 @@
     for it, probes and stops it; QA looks before it acts.
   - **Descriptions say when to use a skill**, not the whole workflow (from skill-creator and
     writing-skills): an agent that reads a workflow summary follows it instead of the skill.
+- **Leaner on every run:** the Captain's `SKILL.md` is 21% shorter (2,401 → 1,889 words): task
+  options, company mode and skill installs moved to references loaded only when needed. The QA card
+  is 27% shorter (566 → 413 words) with every rule kept.
+- **`task <action> --help`** shows only that action's options (7 lines for `close` instead of 82);
+  agents in three audit runs lost turns to the full list.
+- **Plans name a CHECK for every step**, which becomes its `--accept` criterion (from writing-plans).
+- **Evidence is checked:** a verdict citing files that don't exist gets a warning and a journal entry
+  (it's still recorded; URLs and plain text are left alone).
 
 - The plugin directory's automatic check refused 1.3.0 for images it couldn't check: the demo video
   and its poster, added to the repository root after the live version. They now live on the `media`

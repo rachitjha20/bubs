@@ -745,6 +745,26 @@ def _verify(st, t, a, out):
     out.append(f"{len(texts)} separate finding(s) filed {where}; {t['id']}'s verdict is unaffected")
 
 
+EVIDENCE_FILE = re.compile(r"(?<![\w/.:-])((?:~|\.{1,2})?/?[\w.@-]+(?:/[\w.@-]+)*\.(?:png|jpe?g|webp|gif|svg|"
+                           r"pdf|html?|txt|log|json|csv|md|js|ts|py|xml|mp4|webm))(?![\w/])", re.I)
+
+
+def _missing_evidence_files(evidence):
+    """File paths cited as evidence that don't exist (URLs and plain words are left alone)."""
+    if not evidence:
+        return []
+    text = re.sub(r"\b[a-z][a-z0-9+.-]*://\S+", " ", evidence, flags=re.I)  # drop URLs
+    root = _project_root()
+    missing = []
+    for path in dict.fromkeys(m.group(1) for m in EVIDENCE_FILE.finditer(text)):
+        full = os.path.expanduser(path)
+        if not os.path.isabs(full):
+            full = os.path.join(root, full)
+        if not os.path.exists(full):
+            missing.append(path)
+    return missing
+
+
 def _verify_core(st, t, a, out):
     """Record an independent PASS/FAIL. A FAIL opens one linked correction task, up to a limit."""
     if bool(a.result_pass) == bool(a.result_fail):
@@ -775,6 +795,10 @@ def _verify_core(st, t, a, out):
     except K.InvalidVerification as e:
         raise TaskError(str(e), 2)
     result = "pass" if a.result_pass else "fail"
+    missing = _missing_evidence_files(evidence)
+    if missing:  # recorded anyway (it may live elsewhere), but nobody should take it on trust
+        out.append(f"⚠ evidence file(s) not found from the project root: {', '.join(missing[:5])}")
+        journal(st, "verification_evidence_missing", t["id"], files=missing[:20])
     if result == "pass" and not evidence:
         raise TaskError("a PASS needs --evidence (a test run, file, URL or log the check is based on)", 2)
     if result == "fail" and not (reason or criteria):
@@ -2533,7 +2557,36 @@ def cmd_setup(a):
 
 
 # ---------------------------------------------------------------- cli
+TASK_HELP = {  # `task <action> --help`: only what that action uses (agents lost turns reading all 30 flags)
+    "add": 'task add "title" --agent ROLE [--id T1] [--accept "criterion"]… [--deps T0 [--deps-verified]]\n'
+           '  [--ui | --minor | --review | --require GATE] [--from T1,T2] [--side-effects] [--max-attempts N]',
+    "run": 'task run "title" --agent ROLE [same options as add]   register + start + assign + print the briefing\n'
+           'task run --id T1.c1   start an existing task (e.g. a correction)   [--no-brief]',
+    "close": 'task close T1 --by WHO --pass --evidence "what you measured, or paths/URLs"\n'
+             'task close T1 --by WHO --fail --criterion "criterion" [--criterion …] --reason "one line" [--evidence …]\n'
+             '  [--gate function|taste|security|user]  only when the task has gates\n'
+             '  [--self-check "what you measured"]     a --minor task closed by its own agent\n'
+             '  [--finding "problem elsewhere" [--finding-for T5]]   doesn\'t change this verdict\n'
+             '  [--no-auto-approve]  a failing side-effect task\'s correction waits for task approve\n'
+             'done + verify in one call; WHO must not be the task\'s agent (except --review and --minor)',
+    "verify": "task verify T1 --by WHO --pass|--fail …   like close, for a task that is already done (see: task close --help)",
+    "done": "task done T1   the agent says it finished: recorded as unverified",
+    "fail": 'task fail T1 --reason "what went wrong" [--retry] [--category CATEGORY]',
+    "start": "task start T1 [--lease SECONDS] [--force]   respects dependencies",
+    "reconcile": "task reconcile T1 --outcome done|not-done|failed   a human resolves an interrupted task",
+    "approve": "task approve T1   let a correction waiting for approval run",
+    "deny": 'task deny T1 --reason "why"',
+    "cancel": "task cancel T1", "heartbeat": "task heartbeat T1 [--lease SECONDS]",
+    "show": "task show T1   the task, its verification and its events (JSON)",
+    "list": "task list",
+}
+
+
 def main():
+    if len(sys.argv) >= 4 and sys.argv[1] == "task" and sys.argv[2] in TASK_HELP and \
+            any(x in ("-h", "--help") for x in sys.argv[3:]):
+        print("usage: bubs.py " + TASK_HELP[sys.argv[2]].replace("\ntask ", "\n       bubs.py task "))
+        return
     with contextlib.suppress(AttributeError, ValueError):  # quiet exit when piped into head
         import signal
         signal.signal(signal.SIGPIPE, signal.SIG_DFL)

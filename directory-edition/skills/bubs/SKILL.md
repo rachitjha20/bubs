@@ -67,11 +67,12 @@ so, and you tell the user that visual checks weren't possible.
 
 ## 3. Plan, then track (Duo and Squad only)
 
-Write the plan compactly:
+Write the plan compactly. Every step names the check that proves it's done; that check becomes its
+`--accept` criterion, so nobody has to judge "done" from a title:
 ```
 GOAL: <one line>
-T1 [researcher] <task> → <return shape + cap>   deps: -
-T2 [builder]    <task> → <path>                  deps: T1
+T1 [researcher] <task> → <return shape + cap>   deps: -    CHECK: 3 dated sources per option
+T2 [builder]    <task> → <path>                  deps: T1   CHECK: pytest tests/test_summary.py passes
 WHY: researcher = versions change; builder = separable work
 ```
 **Before planning, turn the request into checkable criteria**, and record the ones that should hold
@@ -83,31 +84,13 @@ SQ memory add "Feels warm and handmade, not corporate" --kind taste  # the user'
 ```
 Then one call per task registers it, starts it, assigns an agent and prints the briefing to send:
 ```bash
-SQ task run "<task>" --agent developer --id T2 --deps T1 --accept "<task-specific check>" [--ui]
+SQ task run "<task>" --agent developer --id T2 --deps T1 --accept "<its CHECK>" [--ui]
 SQ task done T2        # or: SQ task fail T2 --retry --reason "<what went wrong>"  (attempts are capped)
 ```
-`--ui` marks visual work: it counts as verified only after **both** a function check (QA) and a
-**taste** check (design-critic) pass. `--side-effects` marks work that changes files or APIs.
-`--minor` is the fast lane for a one-line, low-risk change (a padding value, a colour): no design
-check, and the builder may close it with `--self-check "<what was measured>"`. It shows as ✓self.
-Browser roles (qa-tester, design-critic, discovery-researcher) get their own browser leased by
-`task run`, and the briefing names it, so two testers never share one (`SQ browser list`).
-`--review` marks a review or audit: its agent records the verdict on it, and fix tasks made with
-`--from T1,T2` carry those reports into the developer's briefing.
-For web work, `SQ probe <url>` measures the page once (overflow, contrast, tap targets, labels,
-errors, screenshots) and every briefing that needs it carries the result: reviewers build on it
-instead of each re-measuring. Re-run it after fixes, and close fixes whose criteria it settles
-yourself (`task close F2 --by manager --evidence "probe: …"`): each agent run costs tens of thousands
-of tokens before it starts, so the cheapest delegation is the one you don't need.
-Repeatable checks (zoom, a form flow) are saved once and run identically by builder and reviewer:
-`SQ check add zoom200 --cmd "<command>"`, then `SQ check run --all` before handing back.
-At the start of a session, run `SQ recover` once. It finds tasks a crash or timeout left behind. A
-task it marks NEEDS_APPROVAL may already have happened, so tell the user and let them decide
-(`SQ task reconcile T1 --outcome done|not-done|failed`). Don't simply re-run it.
-Don't pass `--tokens` with made-up numbers. In Claude Code the hooks record real **subagent** usage
-from each completion and file it on the task (`SQ cost`); a run without usage data is counted as
-unmeasured (`+1?`), never guessed. Your own (the main session's) usage isn't visible to Bubs, so
-never present the figure as the session total. Agent replies are logged on their task automatically.
+`SQ task <action> --help` shows only that action's options. For visual work (`--ui`), small fixes
+(`--minor`), reviews and fixes from them (`--review`, `--from`), browser roles, measuring a page once
+(`SQ probe`), saved checks, crash recovery (`SQ recover`, once per session) and cost, read
+`references/task-options.md`. Never pass `--tokens` with made-up numbers.
 
 ## 4. Brief (≈150 tokens, the core of the savings)
 
@@ -181,41 +164,15 @@ budget, stop spawning and finish solo. Output costs tokens too: no restating, no
 
 ## 7. Company mode and custom roles
 
-When the user brings a **product or business idea**, or asks for teams (engineering, marketing, sales,
-calling…), read `references/company-mode.md` and run the squad like a startup. (If a quick-start
-skill such as `bubs-idea-check` brought you here, follow that skill's flow instead; it is the
-shorter path.) **The idea gate comes
-first:** 🔮 idea-analyst judges market trend, usability and audience (mass, segment, or one sector)
-before any other team spends a token. A NO-GO ends the run there.
-
-**Teams.** `SQ team list` shows the presets: startup, dev-team, marketing-agency, sales-team,
-research-lab, launch-ops and core. When the user names one ("use my dev team", "act like a marketing
-agency"), run `SQ team use <name>` so the roster, widget and status line show only that team. Fewer
-roles on the table means fewer tokens spent considering them. The user can save their own with
-`SQ team save <name> --roles a,b,c`.
-
-**Roles.** `SQ roles list --all` shows every role, including ones the user added. Treat a custom role
-like a built-in one: spawn `bubs-<id>`. If the user asks for a role that doesn't exist yet, add it:
-```bash
-SQ roles add <id> --name <Name> --emoji 🧾 --team <strategy|product|engineering|growth|operations|custom> \
-  --summary "<one line>" --prompt "<instructions, including its RETURN format>"
-```
+For a **product or business idea**, or when the user asks for teams (engineering, marketing, sales,
+calling…), read `references/company-mode.md`: the idea gate comes first, then team presets
+(`SQ team use <name>`) and custom roles (`SQ roles add …`). A quick-start skill such as
+`bubs-idea-check` is the shorter path when one fits.
 
 ## 8. Installing skills
 
-Check the user's chosen mode with `SQ config`. If they never chose one (no config file yet), ask once,
-using the three options below, and save the answer with `SQ setup --install-mode <mode>`:
-- **ask**: always show the pick plus the Critic's verdict, and wait for the user's yes.
-- **trusted** (default): install without asking if the Critic passes it and its owner is on the trusted
-  list. Otherwise ask.
-- **direct**: install without asking whenever the Critic passes it.
-
-A Critic FAIL always stops the install, in every mode. Install with:
-```bash
-SQ skills install <owner/repo> <path> --reviewed      # Critic passed; mode decides if this proceeds
-SQ skills install <owner/repo> <path> --yes           # the user explicitly approved
-```
-
+Before installing a skill from GitHub, read `references/installing-skills.md`: the user's install
+mode, the Critic's review, and the install command. A Critic FAIL always stops the install.
 
 More detail, only when needed: `references/company-mode.md`, `references/delegation-patterns.md`,
 `references/token-playbook.md`.

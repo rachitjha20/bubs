@@ -73,3 +73,18 @@ The caller prepares calls: scripts, objection branches, call plans and practice 
 dial phones. Real outbound calling needs a telephony tool the user connects themselves, contacts who
 consented, a do-not-call check, and an AI-voice disclosure where the law requires it (for example the
 US TCPA and EU ePrivacy rules). Say so if the user asks for live calls.
+
+## Teams and custom roles
+
+**Teams.** `SQ team list` shows the presets: startup, dev-team, marketing-agency, sales-team,
+research-lab, launch-ops and core. When the user names one ("use my dev team", "act like a marketing
+agency"), run `SQ team use <name>` so the roster, widget and status line show only that team. Fewer
+roles on the table means fewer tokens spent considering them. The user can save their own with
+`SQ team save <name> --roles a,b,c`.
+
+**Roles.** `SQ roles list --all` shows every role, including ones the user added. Treat a custom role
+like a built-in one: spawn `bubs-<id>`. If the user asks for a role that doesn't exist yet, add it:
+```bash
+SQ roles add <id> --name <Name> --emoji 🧾 --team <strategy|product|engineering|growth|operations|custom> \
+  --summary "<one line>" --prompt "<instructions, including its RETURN format>"
+```
