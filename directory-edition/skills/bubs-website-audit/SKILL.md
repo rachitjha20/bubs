@@ -1,6 +1,6 @@
 ---
 name: bubs-website-audit
-description: "Audit and polish an existing website or web app with a small review team: a QA tester and a design critic review in parallel, each in its own browser, the Captain rules on every finding, the developer fixes the real ones and runs the saved checks, then both reviewers re-check. Use when someone says audit my site, review my website, polish this page, why does it look off, or run QA and design review, even for a site Bubs didn't build."
+description: "Audit and polish an existing website or web app: QA and design review in parallel, a ruling on every finding, fixes, and re-checks that measure instead of guessing. Use when someone says audit my site, review my website, polish this page, why does it look off, check it on mobile, or run QA and a design review, even for a site Bubs didn't build."
 ---
 
 # Website audit loop
@@ -19,7 +19,8 @@ the end): one agent run instead of two.
    notes if there are any. Record project-wide checks as standing criteria
    (`SQ memory add "…" --kind acceptance`). Any check that must be done *the same way every time*
    (zoom, a form flow) becomes a saved check: `SQ check add zoom200 --cmd "<command>"`.
-   Then measure the page once: `SQ probe <url>` (overflow, contrast from real pixels, tap targets,
+   Then measure the page once: `SQ probe <url>` (add `--serve "npm run dev"` to start the dev server
+   for it and stop it after) (overflow, contrast from real pixels, tap targets,
    labels, console errors and screenshots, at 375 px with touch and 1440 px). Every reviewer's briefing
    carries the result, so nobody spends turns rebuilding it. Needs Node and Playwright; without them,
    skip it and the reviewers measure by hand.

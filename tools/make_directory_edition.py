@@ -40,7 +40,6 @@ REWRITES = {
                           "(web search: `site:github.com SKILL.md <keywords>`)."),
         ("bubs.py config", "to the user's choice. Always show the user the pick and the review first."),
     ],
-    "SKILL.md": [("git clone", "")],
     "references/company-mode.md": [("bubs.py roles list", "Custom roles join the team named in their card. Use them where they fit.")],
     "references/frame-sequence.md": [("frames check <folder>", "Before shipping, check the frame folder by hand: "
                                       "numbering gaps, mixed sizes, frame and total weight, and the playback "

@@ -417,6 +417,26 @@ class EvalFixes(R3):
         self.assertEqual(r.stdout.strip(), "T1")   # stdout stays the bare id for scripts
         self.assertNotIn("note:", self.run_bubs("task", "add", "x", "--agent", "developer", "--accept", "y").stderr)
 
+    def test_task_action_help_shows_only_that_action(self):
+        out = self.run_bubs("task", "close", "--help").stdout
+        self.assertIn("task close T1 --by WHO --pass --evidence", out)
+        self.assertNotIn("--deadline", out)
+        self.assertLess(len(out.splitlines()), 12)
+        self.assertIn("--accept", self.run_bubs("task", "add", "-h").stdout)
+        self.assertIn("--max-attempts", self.run_bubs("task", "--help").stdout)   # the full list still exists
+
+    def test_missing_evidence_files_are_flagged_not_refused(self):
+        os.makedirs(os.path.join(self.proj, "qa"))
+        with open(os.path.join(self.proj, "qa", "real.png"), "wb") as f:
+            f.write(b"x")
+        self.run_bubs("task", "add", "page", "--id", "T1", "--agent", "developer")
+        out = self.run_bubs("task", "close", "T1", "--by", "qa-tester", "--pass", "--evidence",
+                            "qa/real.png qa/ghost.png https://example.com/shot.png pytest: 9 passed").stdout
+        self.assertIn("evidence file(s) not found from the project root: qa/ghost.png", out)
+        self.assertNotIn("real.png", out.split("not found")[1].split("\n")[0])
+        self.assertEqual(task(self.state(), "T1")["verification"]["status"], "verified")
+        self.assertEqual(len(events(self.state_dir, "verification_evidence_missing")), 1)
+
     def test_cost_shows_runs_not_linked_to_a_task(self):
         self.hook({"hook_event_name": "PostToolUse", "tool_name": "Agent", "tool_use_id": "z",
                    "tool_input": {"subagent_type": "bubs-researcher"}, "tool_response": {"totalTokens": 7000}})
@@ -509,6 +529,25 @@ class Probe(R3):
         qa = self.run_bubs("task", "run", "QA", "--id", "T1", "--agent", "qa-tester", "--review").stdout
         self.assertIn("browser browser-1 leased", qa)
         self.assertIn("(saved check) overflow", qa)
+
+    def test_serve_starts_the_server_probes_and_stops_it(self):
+        import socket
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        site = os.path.join(self.proj, "site")
+        os.makedirs(site)
+        with open(os.path.join(site, "index.html"), "w") as f:
+            f.write("ok")
+        url = f"http://127.0.0.1:{port}/"
+        out = self.run_bubs("probe", url, "--serve", f"{sys.executable} -m http.server {port} --bind 127.0.0.1 "
+                            f"--directory {site}", "--wait", "20", timeout=60).stdout
+        self.assertIn(f"probe {url}", out)
+        sys.path.insert(0, os.path.join(REPO, "skills", "bubs", "scripts"))
+        import bubs
+        self.assertFalse(bubs._url_up(url))   # stopped afterwards
+        r = self.run_bubs("probe", "http://127.0.0.1:9/", "--serve", f"{sys.executable} -c pass", check=False)
+        self.assertIn("exited", r.stderr)
 
     def test_probe_errors_are_reported_not_stored(self):
         env = {**self.env, "BUBS_PROBE_CMD": f"{sys.executable} {FAKE_PROBE} --missing"}

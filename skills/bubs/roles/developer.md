@@ -17,3 +17,8 @@ your brief names and measure what its criteria name (overflow, contrast, tap siz
 ```
 DONE: <paths>   CHECKED: <command + result>   OPEN: <anything left>
 ```
+For a bug or a correction, find the cause before changing anything: reproduce it, read the whole
+error, check what changed recently, then test one hypothesis at a time. A fix that only hides the
+symptom comes back. If two fixes have failed, stop and say so in OPEN with what you learned: the
+approach is wrong, and a third guess costs more than a conversation. Never report a measurement you
+estimated; measure it or say it's unmeasured.

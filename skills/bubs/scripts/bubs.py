@@ -236,9 +236,17 @@ def store():
     return K.Store(squad_dir(), fresh_state)
 
 
+_READ_WARNED = []
+
+
 def load():
     """Lock-free snapshot for readers (report, status line, widget). Never writes."""
-    return store().read()
+    s = store()
+    st = s.read()
+    if getattr(s, "read_note", None) and not _READ_WARNED and not QUIET_READS:
+        _READ_WARNED.append(1)
+        print(f"bubs: {s.read_note}", file=sys.stderr)
+    return st
 
 
 def mutate(timeout=None):
@@ -545,6 +553,9 @@ def _task_action(a, st, out):
             gv = (t.get("verification") or {}).get("gates") or {}
             marks = " ".join(f"{g}:{'✓' if (gv.get(g) or {}).get('status') == 'pass' else '✗' if (gv.get(g) or {}).get('status') == 'fail' else '·'}"
                              for g in gates)
+            via = next((h.get("via") for h in reversed((t.get("verification") or {}).get("history") or []) if h.get("via")), None)
+            if marks and via and _vstatus(t) == "verified":
+                marks = f"via {via}"  # the gates were re-passed on the correction
             out.append(f"{t['id']:8} {t['state']:15} {_vstatus(t):18} {t['agent']:16} "
                        f"{t.get('attempts', 0)}/{t.get('max_attempts', 3)}  {t['title']}" + (f"  [{marks}]" if marks else ""))
         return
@@ -745,6 +756,26 @@ def _verify(st, t, a, out):
     out.append(f"{len(texts)} separate finding(s) filed {where}; {t['id']}'s verdict is unaffected")
 
 
+EVIDENCE_FILE = re.compile(r"(?<![\w/.:-])((?:~|\.{1,2})?/?[\w.@-]+(?:/[\w.@-]+)*\.(?:png|jpe?g|webp|gif|svg|"
+                           r"pdf|html?|txt|log|json|csv|md|js|ts|py|xml|mp4|webm))(?![\w/])", re.I)
+
+
+def _missing_evidence_files(evidence):
+    """File paths cited as evidence that don't exist (URLs and plain words are left alone)."""
+    if not evidence:
+        return []
+    text = re.sub(r"\b[a-z][a-z0-9+.-]*://\S+", " ", evidence, flags=re.I)  # drop URLs
+    root = _project_root()
+    missing = []
+    for path in dict.fromkeys(m.group(1) for m in EVIDENCE_FILE.finditer(text)):
+        full = os.path.expanduser(path)
+        if not os.path.isabs(full):
+            full = os.path.join(root, full)
+        if not os.path.exists(full):
+            missing.append(path)
+    return missing
+
+
 def _verify_core(st, t, a, out):
     """Record an independent PASS/FAIL. A FAIL opens one linked correction task, up to a limit."""
     if bool(a.result_pass) == bool(a.result_fail):
@@ -775,6 +806,10 @@ def _verify_core(st, t, a, out):
     except K.InvalidVerification as e:
         raise TaskError(str(e), 2)
     result = "pass" if a.result_pass else "fail"
+    missing = _missing_evidence_files(evidence)
+    if missing:  # recorded anyway (it may live elsewhere), but nobody should take it on trust
+        out.append(f"⚠ evidence file(s) not found from the project root: {', '.join(missing[:5])}")
+        journal(st, "verification_evidence_missing", t["id"], files=missing[:20])
     if result == "pass" and not evidence:
         raise TaskError("a PASS needs --evidence (a test run, file, URL or log the check is based on)", 2)
     if result == "fail" and not (reason or criteria):
@@ -794,6 +829,14 @@ def _verify_core(st, t, a, out):
         if unknown:  # recorded as free text: refusing a real finding over wording loses it
             out.append(f"⚠ not one of {t['id']}'s listed criteria, recorded as free text: {unknown}")
             journal(st, "verification_free_text_criteria", t["id"], criteria=unknown)
+    if own_review and t["verification"]["status"] == "verified":
+        v0 = t["verification"]
+        if getattr(a, "finding", None):
+            out.append(f"{t['id']} verdict already recorded; filing the finding(s) only")
+            return  # _verify files the findings
+        if v0.get("review_verdict") == result:  # e.g. a re-check that finished itself: nothing to do
+            out.append(f"{t['id']} already finished · review recorded: {result.upper()}")
+            return
     if own_review:  # the reviewer's verdict on what it reviewed; fixes are new tasks (--from this one)
         v = t["verification"]
         v["history"].append({"result": result, "by": verifier, "evidence": evidence, "reason": reason,
@@ -828,7 +871,24 @@ def _verify_core(st, t, a, out):
         return
     if v["status"] == "correction_pending" and not human:
         pending = v["corrections"][-1] if v["corrections"] else "?"
-        raise TaskError(f"{t['id']} has a correction in progress ({pending}); verify that task instead", 2)
+        fix = next((x for x in st["tasks"] if x["id"] == pending), None)
+        failed_gates = {h.get("gate") for h in v["history"] if h.get("result") == "fail"}
+        if result == "fail" and gates and gate not in failed_gates and fix and \
+                fix["state"] not in K.TERMINAL | {"SUCCEEDED"}:
+            # a different gate failed too: the open correction must fix this as well, in the same round
+            cb = fix.setdefault("correction_brief", {})
+            cb.setdefault("also_failed", []).append({"by": verifier, "gate": gate if gates else None,
+                                                     "criteria": criteria, "reason": reason, "evidence": evidence})
+            for c in criteria:
+                if c not in fix.setdefault("acceptance", []):
+                    fix["acceptance"].append(c)
+            v["history"].append({**attempt, "at": time.time(), "merged_into": pending})
+            journal(st, "verification_failed", t["id"], by=verifier, reason=reason, criteria=criteria,
+                    evidence=evidence, gate=gate if gates else None, merged_into=pending)
+            out.append(f"{t['id']} {gate if gates else ''} failure added to the open correction {pending}: "
+                       f"it now covers this too".replace("  ", " "))
+            return
+        raise TaskError(f"{t['id']} has a correction in progress ({pending}); verify that task once it's done", 2)
     now = time.time()
     attempt["at"] = now
     if gates:
@@ -898,7 +958,9 @@ def _verify_core(st, t, a, out):
            "created": now}
     K.upgrade_task(fix, st["session_id"], now)
     fix.update(parent=root["id"], correction_of=root["id"], corrects=t["id"], idempotency_key=f"correction:{root['id']}:{n}",
-               acceptance=criteria or list(root["acceptance"]), input_ref=evidence, side_effects=root["side_effects"],
+               # what failed, plus everything the original still had to meet: a fix mustn't break the rest
+               acceptance=list(dict.fromkeys(criteria + list(root["acceptance"]))), input_ref=evidence,
+               side_effects=root["side_effects"],
                gates=list(root.get("gates") or []),  # a fix re-passes every gate: no regressions slip through
                max_attempts=t.get("max_attempts", 3),
                correction_brief={"failed_criteria": criteria, "reason": reason, "evidence": evidence,
@@ -1561,6 +1623,51 @@ def _probe_summary(d):
     return lines
 
 
+def _url_up(url):
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url, timeout=2) as resp:  # noqa: S310 (a local dev server the user named)
+            return resp.status < 500
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _start_server(command, url, wait):
+    """Start the dev server for a probe (argv, no shell), and wait until the URL answers."""
+    import shlex
+    if _url_up(url):
+        print(f"(the server at {url} is already up; --serve not started)")
+        return None
+    try:
+        proc = subprocess.Popen(shlex.split(command), cwd=_project_root(), stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, start_new_session=(os.name != "nt"))
+    except FileNotFoundError:
+        sys.exit(f"bubs: --serve: command not found: {shlex.split(command)[0]}")
+    deadline = time.time() + wait
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            sys.exit(f"bubs: --serve exited (code {proc.returncode}) before {url} answered")
+        if _url_up(url):
+            return proc
+        time.sleep(0.3)
+    _stop_server(proc)
+    sys.exit(f"bubs: --serve: {url} didn't answer within {wait:g}s")
+
+
+def _stop_server(proc):
+    if not proc or proc.poll() is not None:
+        return
+    try:
+        if os.name != "nt":
+            os.killpg(proc.pid, 15)  # the whole group: dev servers start children
+        else:
+            proc.terminate()
+        proc.wait(timeout=10)
+    except Exception:  # noqa: BLE001
+        with contextlib.suppress(Exception):
+            proc.kill()
+
+
 def cmd_probe(a):
     """Measure a page once (overflow, contrast from pixels, tap targets, labels, errors, screenshots) and
     keep the result, so every reviewer's briefing starts from the same numbers."""
@@ -1574,6 +1681,7 @@ def cmd_probe(a):
     cmd = os.environ.get("BUBS_PROBE_CMD")  # tests and custom probes; the default needs Node + Playwright
     argv = shlex.split(cmd) if cmd else ["node", os.path.join(HERE, "probe.js")]
     argv += [url, out, widths]
+    server = _start_server(a.serve, url, a.wait) if a.serve else None
     try:
         r = subprocess.run(argv, cwd=_project_root(), capture_output=True, text=True,
                            timeout=float(load_config().get("check_timeout", 300)))
@@ -1582,6 +1690,8 @@ def cmd_probe(a):
                  "measure by hand.")
     except subprocess.TimeoutExpired:
         sys.exit("bubs: probe timed out")
+    finally:
+        _stop_server(server)
     try:
         d = json.loads((r.stdout or "").strip().splitlines()[-1])
     except (ValueError, IndexError):
@@ -1926,6 +2036,9 @@ def cmd_statusline(a):
 USAGE_KEYS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 
 
+MAX_RUN_TOKENS = 20_000_000  # far above any real subagent run (contexts are ~1M at most)
+
+
 def _usage(resp):
     """(tokens, measured) from a Task/Agent tool response, searched recursively.
 
@@ -1941,9 +2054,11 @@ def _usage(resp):
                     return int(x[k])
             u = x.get("usage")
             if isinstance(u, dict):
-                n = sum(int(u[k]) for k in USAGE_KEYS if isinstance(u.get(k), (int, float)))
-                if n:
-                    return n
+                parts = [u[k] for k in USAGE_KEYS if isinstance(u.get(k), (int, float))]
+                if parts and all(v >= 0 for v in parts):
+                    n = int(sum(parts))
+                    if n:
+                        return n
             for v in x.values():
                 found = walk(v, depth + 1)
                 if found:
@@ -1955,6 +2070,8 @@ def _usage(resp):
                     return found
         return None
     n = walk(resp)
+    if n and n > MAX_RUN_TOKENS:  # not a real run: count it as unmeasured rather than skew every total
+        return 0, False
     return (n, True) if n else (0, False)
 
 
@@ -2031,7 +2148,7 @@ def _hook_session(st, role, use_id, started, tokens=None, reply=None, brief_text
             for s_ in finished:
                 s_["task"] = None
             if pick:  # one host run may work on several tasks ("F1 then F2"): all of them get its reply and cost
-                pick.update(host_ref=K.redact(str(use_id)), mode="actual", linked_tasks=linked)
+                pick.update(host_ref=K.redact(str(use_id)), mode="actual", linked_tasks=linked, linked_at=time.time())
                 if pick["state"] == "READY":
                     AG.move(st, pick, "RUNNING", journal, "actual")
                 journal(st, "agent_linked", linked[0], session=pick["id"], tool_use_id=use_id, tasks=linked)
@@ -2042,7 +2159,12 @@ def _hook_session(st, role, use_id, started, tokens=None, reply=None, brief_text
             return
         sess = next((s for s in AG.sessions(st) if s.get("host_ref") == use_id
                      and (s["state"] not in ("DORMANT", "FAILED") or s.get("linked_tasks"))), None)
-        linked = (sess or {}).get("linked_tasks") or ([sess["task"]] if sess and sess.get("task") else [])
+        linked = list((sess or {}).get("linked_tasks") or ([sess["task"]] if sess and sess.get("task") else []))
+        if sess and linked and sess.get("linked_at"):  # work it picked up during the run shares the run
+            since = sess["linked_at"]
+            for x in st["tasks"]:
+                if x["id"] not in linked and x.get("agent") == role and (x.get("started_at") or 0) >= since:
+                    linked.append(x["id"])
         if sess and linked:  # a task's agent replied: file the reply and its real cost on its task(s)
             tasks = [x for x in st["tasks"] if x["id"] in linked]
             for i, t in enumerate(tasks):
@@ -2058,7 +2180,7 @@ def _hook_session(st, role, use_id, started, tokens=None, reply=None, brief_text
                                                         "tokens": share or None})
                 journal(st, "agent_reply_filed", t["id"], session=sess["id"], tokens=share or None,
                         shared_with=[x["id"] for x in tasks if x is not t] or None)
-            sess["host_ref"], sess["linked_tasks"] = None, None  # the host run ended; the session stays
+            sess["host_ref"], sess["linked_tasks"], sess["linked_at"] = None, None, None  # the run ended
             return
         if sess:
             sess["host_ref"] = None  # the run is over: a stale ref would block linking the next one
@@ -2485,7 +2607,39 @@ def cmd_setup(a):
 
 
 # ---------------------------------------------------------------- cli
+QUIET_READS = False  # the status line, hooks and the widget must never print warnings
+
+
+TASK_HELP = {  # `task <action> --help`: only what that action uses (agents lost turns reading all 30 flags)
+    "add": 'task add "title" --agent ROLE [--id T1] [--accept "criterion"]… [--deps T0 [--deps-verified]]\n'
+           '  [--ui | --minor | --review | --require GATE] [--from T1,T2] [--side-effects] [--max-attempts N]',
+    "run": 'task run "title" --agent ROLE [same options as add]   register + start + assign + print the briefing\n'
+           'task run --id T1.c1   start an existing task (e.g. a correction)   [--no-brief]',
+    "close": 'task close T1 --by WHO --pass --evidence "what you measured, or paths/URLs"\n'
+             'task close T1 --by WHO --fail --criterion "criterion" [--criterion …] --reason "one line" [--evidence …]\n'
+             '  [--gate function|taste|security|user]  only when the task has gates\n'
+             '  [--self-check "what you measured"]     a --minor task closed by its own agent\n'
+             '  [--finding "problem elsewhere" [--finding-for T5]]   doesn\'t change this verdict\n'
+             '  [--no-auto-approve]  a failing side-effect task\'s correction waits for task approve\n'
+             'done + verify in one call; WHO must not be the task\'s agent (except --review and --minor)',
+    "verify": "task verify T1 --by WHO --pass|--fail …   like close, for a task that is already done (see: task close --help)",
+    "done": "task done T1   the agent says it finished: recorded as unverified",
+    "fail": 'task fail T1 --reason "what went wrong" [--retry] [--category CATEGORY]',
+    "start": "task start T1 [--lease SECONDS] [--force]   respects dependencies",
+    "reconcile": "task reconcile T1 --outcome done|not-done|failed   a human resolves an interrupted task",
+    "approve": "task approve T1   let a correction waiting for approval run",
+    "deny": 'task deny T1 --reason "why"',
+    "cancel": "task cancel T1", "heartbeat": "task heartbeat T1 [--lease SECONDS]",
+    "show": "task show T1   the task, its verification and its events (JSON)",
+    "list": "task list",
+}
+
+
 def main():
+    if len(sys.argv) >= 4 and sys.argv[1] == "task" and sys.argv[2] in TASK_HELP and \
+            any(x in ("-h", "--help") for x in sys.argv[3:]):
+        print("usage: bubs.py " + TASK_HELP[sys.argv[2]].replace("\ntask ", "\n       bubs.py task "))
+        return
     with contextlib.suppress(AttributeError, ValueError):  # quiet exit when piped into head
         import signal
         signal.signal(signal.SIGPIPE, signal.SIG_DFL)
@@ -2590,6 +2744,8 @@ def main():
     s = sub.add_parser("probe", help="measure a page once for every reviewer: overflow, contrast, targets, errors")
     s.add_argument("url"); s.add_argument("--widths", default="375,1440"); s.add_argument("--out")
     s.add_argument("--task", help="the task this probe is for (journal only)")
+    s.add_argument("--serve", help='start this dev server first and stop it after, e.g. "npm run dev"')
+    s.add_argument("--wait", type=float, default=30, help="--serve: seconds to wait for the URL (default 30)")
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_probe)
 
     s = sub.add_parser("frames", help="check a frame-sequence folder: numbering, sizes, weight, speed")
@@ -2693,7 +2849,19 @@ def main():
     if a.cmd == "memory":  # add "<text>" | supersede <id> "<text>" | show/stale <id>
         a.text, a.record = ((a.arg1, None) if a.action in ("add", "versions") else
                             (a.arg2, a.arg1) if a.action == "supersede" else (None, a.arg1))
-    a.fn(a)
+    global QUIET_READS
+    QUIET_READS = a.cmd in ("hook", "statusline", "serve", "widget")
+    try:
+        a.fn(a)
+    except K.NewerStateError as e:
+        if a.cmd == "hook":
+            return  # hooks always exit 0
+        sys.exit(f"bubs: {e}")
+    except K.InvalidVerification as e:  # untrusted text refused (too long, not text): nothing was saved
+        if a.cmd == "hook":
+            return
+        print(f"bubs: {e}", file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == "__main__":

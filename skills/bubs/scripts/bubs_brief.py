@@ -114,7 +114,12 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
                     + ", ".join(f"{g} ({meaning[g]})" if g in meaning else g for g in t["gates"]))
     if t.get("minor"):
         meta.append("minor change: verify it yourself with --self-check, naming exactly what you measured")
-    if t.get("review"):
+    rechecks = t.get("review") and any((tasks.get(x) or {}).get("state") == "SUCCEEDED" and not (tasks.get(x) or {}).get("review")
+                                       for x in t.get("inputs") or [])
+    if t.get("review") and rechecks:
+        meta.append("this is a re-check: put every finding in your reply, and record a verdict on each task listed "
+                    "below; this task finishes by itself when they're all in")
+    elif t.get("review"):
         meta.append("this is a review: put every finding in your reply (it is filed on this task for the Captain), "
                     f"then record the verdict: `bubs.py task close {t['id']} --by {role} --pass --evidence \"<paths>\"` "
                     f"or `… --fail --criterion \"<criterion>\" --reason \"<one line>\" --evidence \"<paths>\"`")
@@ -151,7 +156,7 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
             gate_flag = f" --gate {mine[0]}" if mine else ""
             if gates and not mine:
                 continue
-            s["Your task"].append(_item(f"verify {src} (this also finishes {task_id} once each is done): "
+            s["Your task"].append(_item(f"verify {src}: "
                                         f"`bubs.py task close {src}{gate_flag} --by {role} --pass --evidence "
                                         f"\"<what you measured>\"` or `… --fail --criterion \"<criterion>\" --reason \"<one line>\"`",
                                         protected=True))
@@ -181,6 +186,11 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
             f"This is a correction of {t.get('correction_of')}: {brief.get('reason') or ''} "
             f"(failed: {', '.join(brief.get('failed_criteria') or []) or 'see reason'}; "
             f"evidence: {brief.get('evidence') or 'none given'})", protected=True))
+        for extra in brief.get("also_failed") or []:
+            s["Acceptance criteria"].append(_item(
+                f"Also failed{' (' + extra['gate'] + ')' if extra.get('gate') else ''}, by {extra.get('by')}: "
+                f"{extra.get('reason') or ''} (failed: {', '.join(extra.get('criteria') or []) or 'see reason'}; "
+                f"evidence: {extra.get('evidence') or 'none given'})", protected=True))
     for r in pick(own, "status", "finding"):
         s["Done so far"].append(_item(f"{r['content']} {_tag(r)}", r["ts"]))
     for other in st["tasks"]:
@@ -234,7 +244,17 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
     s["Context versions"].append(_item(", ".join(parts) or "no memory yet", protected=True))
 
     nxt = [r for r in own if r["kind"] == "next_action" and r.get("task") in (task_id, None)]
-    if nxt:
+    stale_next = [r for r in mem_view.values() if scope and r["scope"] == scope and r["kind"] == "next_action"
+                  and r.get("task") in (task_id, None) and r["effective_status"] in ("stale", "superseded")]
+    if not nxt and stale_next:
+        last = max(stale_next, key=lambda r: r["ts"])
+        newer = [r["content"][:80] for r in project if r["by"] == "human" and r["ts"] > last["ts"]
+                 and r["kind"] in ("requirement", "decision", "architecture", "taste", "acceptance")]
+        s["Next action"].append(_item(
+            f"Re-plan {task_id}: your earlier next action (\"{last['content'][:80]}\") is out of date"
+            + (f" because the user since decided: {'; '.join(newer[:2])}" if newer else "")
+            + ". Check the user instructions above, then plan again.", protected=True))
+    elif nxt:
         s["Next action"].append(_item(f"{nxt[-1]['content']} {_tag(nxt[-1])}", nxt[-1]["ts"], protected=True))
     elif changed:
         s["Next action"].append(_item(f"Re-plan {task_id}: {' and '.join(changed)} changed since you last worked on "

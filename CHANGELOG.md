@@ -1,5 +1,52 @@
 # Changelog
 
+## 1.3.1: directory fix, and skills that borrow from the best
+
+- Skills improved with ideas from the most-installed skills, where they fit Bubs:
+  - **Discovery interviews in rounds** (from grill-me): facts are the agent's job, decisions the
+    user's; every question is numbered, says why it matters and carries a recommended answer that
+    "yes" accepts.
+  - **Taste checklist** (from Anthropic's frontend-design): today's generated-page defaults (cream and
+    terracotta, near-black with one acid accent, broadsheet, the SaaS-card kit, template chrome),
+    type and structure tells, and words; the designer plans tokens, checks the plan against the
+    defaults, then builds.
+  - **Evidence before "done"** (from superpowers): red flags in the Captain's verify rules, root
+    cause before any fix and a stop after two failed fixes in the developer card, and parallel work
+    only when agents touch different files.
+  - **`probe --serve "npm run dev"`** (from Anthropic's webapp-testing): starts the dev server, waits
+    for it, probes and stops it; QA looks before it acts.
+  - **Descriptions say when to use a skill**, not the whole workflow (from skill-creator and
+    writing-skills): an agent that reads a workflow summary follows it instead of the skill.
+- **Leaner on every run:** the Captain's `SKILL.md` is 21% shorter (2,401 → 1,889 words): task
+  options, company mode and skill installs moved to references loaded only when needed. The QA card
+  is 27% shorter (566 → 413 words) with every rule kept.
+- **`task <action> --help`** shows only that action's options (7 lines for `close` instead of 82);
+  agents in three audit runs lost turns to the full list.
+- **Plans name a CHECK for every step**, which becomes its `--accept` criterion (from writing-plans).
+- **Found by an extreme-scenario campaign** (16 engine chaos scenarios plus a real project built by
+  real agents, with prompt injections planted in its README and page), each now a regression test:
+  - A damaged `state.json` is reported instead of silently replaced by the backup, and tasks the
+    journal knows but the restored state doesn't are named.
+  - A state file from a newer Bubs, and over-long untrusted text, are refused with a message, not a
+    traceback; hooks stay silent and exit 0.
+  - Absurd or negative usage reports count as unmeasured instead of skewing every total.
+  - An agent whose plan went stale is told why ("the user since decided …"), not just given a new one.
+  - A dead URL in `probe` says "couldn't load … is the server running?" instead of browser jargon.
+  - A task an agent picks up during a run shares that run's cost.
+  - When a second gate fails while a correction is open, its findings join that correction instead
+    of being refused; a reviewer can file findings after its verdict; a correction keeps the
+    original's criteria so a fix can't quietly break them.
+  - A re-check that finished itself isn't reported as an error when the reviewer closes it again,
+    and its briefing no longer asks for that; `task list` shows a task verified through its
+    correction as `[via T2.c1]`; the Captain sizes the budget from the plan (about 60–120k per run).
+- **Evidence is checked:** a verdict citing files that don't exist gets a warning and a journal entry
+  (it's still recorded; URLs and plain text are left alone).
+
+- The plugin directory's automatic check refused 1.3.0 for images it couldn't check: the demo video
+  and its poster, added to the repository root after the live version. They now live on the `media`
+  branch and the README links there, so the plugin ships only the icon and the preview images it had
+  before. A test keeps new images and fonts out of the plugin unless they're on its allowlist.
+
 ## 1.3.0: less bookkeeping, honest cost, two testers at once
 
 From the third round of user testing: the ledger cost too many calls, two QA agents fought over one

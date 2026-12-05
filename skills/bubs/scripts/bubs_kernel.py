@@ -448,6 +448,10 @@ MAX_EVIDENCE = 500
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
+class NewerStateError(RuntimeError):
+    """The state was written by a newer Bubs: never overwrite it."""
+
+
 class InvalidVerification(ValueError):
     pass
 
@@ -585,16 +589,29 @@ class Store:
         self.fresh = fresh_factory
 
     def read(self):
-        """Lock-free read for status line / widget / report. Never modifies files."""
+        """Lock-free read for status line / widget / report. Never modifies files.
+        self.read_note says when it had to fall back to the backup (or nothing usable)."""
+        self.read_note = None
+        damaged = False
         for candidate in (self.path, self.path + ".bak"):
             try:
                 st = _read_json(candidate)
             except FileNotFoundError:
                 continue
             except (OSError, ValueError):
+                damaged = True
                 continue
-            if not validate_state(st):
+            problems = validate_state(st)
+            if any("newer than this Bubs" in p for p in problems):
+                raise NewerStateError(f"{candidate}: {problems[0]}. Upgrade Bubs to read it.")
+            if not problems:
+                if candidate != self.path and damaged:
+                    self.read_note = (f"{self.path} is damaged; showing the backup. The next change moves the "
+                                      f"damaged file aside and restores the backup.")
                 return migrate(st)
+            damaged = True
+        if damaged:
+            self.read_note = f"{self.path} and its backup are unreadable; showing an empty ledger."
         return migrate(self.fresh())
 
     def load_for_write(self):
@@ -609,7 +626,7 @@ class Store:
         if not problems:
             return migrate(st), None
         if any("newer than this Bubs" in p for p in problems):
-            raise RuntimeError(f"{self.path}: {problems[0]}. Upgrade Bubs instead of overwriting it.")
+            raise NewerStateError(f"{self.path}: {problems[0]}. Upgrade Bubs instead of overwriting it.")
         quarantine = f"{self.path}.corrupt-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
         os.replace(self.path, quarantine)
         recovered_from = None
@@ -632,6 +649,19 @@ class Store:
         with FileLock(self.dir, timeout=timeout):
             st, recovery = self.load_for_write()
             if recovery:
+                have = {t.get("id") for t in st.get("tasks", [])}
+                lost = []
+                for e in read_journal(self.dir):
+                    tid = e.get("task_id")
+                    if e.get("type") == "task_created" and tid and tid not in have and tid not in lost:
+                        lost.append(tid)
+                recovery["lost_tasks"] = lost
                 journal(self.dir, "state_recovered", st.get("session_id"), **recovery)
+                import sys as _sys
+                print(f"bubs: {self.path} was damaged ({recovery['problems'][0][:120]}). Moved it to "
+                      f"{os.path.basename(recovery['quarantined'])}; "
+                      + (f"restored the backup." if recovery.get("recovered_from") else "started an empty ledger.")
+                      + (f" {len(lost)} task(s) in the journal aren't in the restored state: {', '.join(lost[:10])}"
+                         f" (see bubs.py events --task <id>) — re-add them." if lost else ""), file=_sys.stderr)
             yield st
             self.save(st)

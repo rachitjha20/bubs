@@ -1,6 +1,6 @@
 ---
 name: bubs-animated-site
-description: "Build a storytelling or animated website from a sequence of frames: a storyboard of beats, a style sheet, frames from a connected image generator (with prompting that keeps every frame consistent: a verbatim style anchor, approved keyframes, reference images, a prompt log) or drawn in code, and a scroll-scrubbed or timed player with the frame speed tuned: fps cap, scroll per frame, smooth catch-up, reduced motion, light loading. Use when someone asks for a scrollytelling page, an animated landing page, an Apple-style scroll animation, a frame-by-frame story, an image sequence on scroll, AI-generated frames, or a site that animates as you scroll, even if they don't say frames."
+description: "Build a storytelling or scroll-animated website from a sequence of frames, generated with an image tool or drawn in code, with the frame speed tuned so it plays smoothly on phones. Use when someone asks for a scrollytelling page, an animated landing page, an Apple-style scroll animation, a frame-by-frame story, an image sequence on scroll, AI-generated frames for a site, or a site that animates as you scroll, even if they don't say frames."
 ---
 
 # Animated storytelling site
