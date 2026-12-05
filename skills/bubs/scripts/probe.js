@@ -146,7 +146,13 @@ async function backgrounds(browser, png, boxes) {
       page.on('pageerror', (e) => consoleErrors.push(String(e).slice(0, 160)));
       page.on('requestfailed', (r) => failed.push(`${r.url()} (${(r.failure() || {}).errorText || 'failed'})`));
       page.on('response', (r) => { if (r.status() >= 400) failed.push(`${r.url()} (${r.status()})`); });
-      const resp = await page.goto(url, { waitUntil: 'networkidle' }).catch((e) => ({ status: () => 0, err: String(e) }));
+      let resp;
+      try {
+        resp = await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
+      } catch (e) {
+        const why = (String(e).match(/net::[A-Z_]+|Timeout [^\n]*/) || [String(e).split('\n')[0]])[0];
+        throw new Error(`couldn't load ${url} (${why}): is the server running? (bubs.py probe … --serve "<cmd>")`);
+      }
       const data = await page.evaluate(collect);
       fs.mkdirSync(outdir, { recursive: true });
       const fold = path.join(outdir, `probe-${w}.png`), full = path.join(outdir, `probe-${w}-full.png`);
@@ -182,4 +188,4 @@ async function backgrounds(browser, png, boxes) {
     await browser.close();
   }
   console.log(JSON.stringify(result));
-})().catch((e) => { console.log(JSON.stringify({ error: 'probe_failed', message: String(e).slice(0, 300) })); process.exit(1); });
+})().catch((e) => { console.log(JSON.stringify({ error: 'probe_failed', message: String(e.message || e).slice(0, 300) })); process.exit(1); });

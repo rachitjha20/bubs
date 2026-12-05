@@ -119,7 +119,7 @@ class Corrections(VerifySandbox):
         self.assertEqual(root["verification"]["history"][0]["criteria"], ["totals match the CSV"])
         self.assertEqual((fix["agent"], fix["correction_of"], fix["corrects"], fix["parent"]),
                          ("builder", "T1", "T1", "T1"))
-        self.assertEqual(fix["acceptance"], ["totals match the CSV"])
+        self.assertEqual(fix["acceptance"], ["totals match the CSV", "tests pass"])  # 1.3.1: the rest still apply
         self.assertEqual(fix["correction_brief"]["reason"], "East is off by 4.50")
         self.assertEqual(fix["state"], "PENDING")
         self.assertEqual(len(events(self.state_dir, "correction_created")), 1)

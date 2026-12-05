@@ -85,6 +85,8 @@ Then one call per task registers it, starts it, assigns an agent and prints the 
 SQ task run "<task>" --agent developer --id T2 --deps T1 --accept "<its CHECK>" [--ui]
 SQ task done T2        # or: SQ task fail T2 --retry --reason "<what went wrong>"  (attempts are capped)
 ```
+Size the budget from the plan: each agent run costs roughly 60–120k tokens, so a plan with 6 runs
+needs about 600k (`SQ init "<goal>" --budget 600000`); the default of 400k fits about 4.
 `SQ task <action> --help` shows only that action's options. For visual work (`--ui`), small fixes
 (`--minor`), reviews and fixes from them (`--review`, `--from`), browser roles, measuring a page once
 (`SQ probe`), saved checks, crash recovery (`SQ recover`, once per session) and cost, read

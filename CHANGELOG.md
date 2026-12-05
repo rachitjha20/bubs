@@ -23,6 +23,22 @@
 - **`task <action> --help`** shows only that action's options (7 lines for `close` instead of 82);
   agents in three audit runs lost turns to the full list.
 - **Plans name a CHECK for every step**, which becomes its `--accept` criterion (from writing-plans).
+- **Found by an extreme-scenario campaign** (16 engine chaos scenarios plus a real project built by
+  real agents, with prompt injections planted in its README and page), each now a regression test:
+  - A damaged `state.json` is reported instead of silently replaced by the backup, and tasks the
+    journal knows but the restored state doesn't are named.
+  - A state file from a newer Bubs, and over-long untrusted text, are refused with a message, not a
+    traceback; hooks stay silent and exit 0.
+  - Absurd or negative usage reports count as unmeasured instead of skewing every total.
+  - An agent whose plan went stale is told why ("the user since decided …"), not just given a new one.
+  - A dead URL in `probe` says "couldn't load … is the server running?" instead of browser jargon.
+  - A task an agent picks up during a run shares that run's cost.
+  - When a second gate fails while a correction is open, its findings join that correction instead
+    of being refused; a reviewer can file findings after its verdict; a correction keeps the
+    original's criteria so a fix can't quietly break them.
+  - A re-check that finished itself isn't reported as an error when the reviewer closes it again,
+    and its briefing no longer asks for that; `task list` shows a task verified through its
+    correction as `[via T2.c1]`; the Captain sizes the budget from the plan (about 60–120k per run).
 - **Evidence is checked:** a verdict citing files that don't exist gets a warning and a journal entry
   (it's still recorded; URLs and plain text are left alone).
 
