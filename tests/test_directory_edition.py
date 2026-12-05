@@ -63,7 +63,11 @@ class DirectoryEdition(unittest.TestCase):
         self.assertLessEqual(set(m), MANIFEST_FIELDS)
         for k in ("name", "version", "description", "author", "license"):
             self.assertIn(k, m)
-        self.assertEqual(sorted(os.listdir(os.path.join(EDITION, ".claude-plugin"))), ["icon.png", "plugin.json"])
+        self.assertEqual(sorted(os.listdir(os.path.join(EDITION, ".claude-plugin"))), ["plugin.json"])
+        self.assertNotIn("icon", m)  # 1.3.4: images are refused until a version is live; set the icon in the portal
+        media = [os.path.join(d, n) for d, _, ns in os.walk(EDITION) for n in ns
+                 if n.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg", ".ttf", ".otf", ".woff", ".woff2"))]
+        self.assertEqual(media, [])
         self.assertFalse(any(n in os.listdir(EDITION) for n in ("hooks", "bin", "scripts", ".mcp.json")))
 
     def test_no_engine_or_install_instructions_leak(self):
