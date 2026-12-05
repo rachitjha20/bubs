@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1: directory fix
+
+- The plugin directory's automatic check refused 1.3.0 for images it couldn't check: the demo video
+  and its poster, added to the repository root after the live version. They now live on the `media`
+  branch and the README links there, so the plugin ships only the icon and the preview images it had
+  before. A test keeps new images and fonts out of the plugin unless they're on its allowlist.
+
 ## 1.3.0: less bookkeeping, honest cost, two testers at once
 
 From the third round of user testing: the ledger cost too many calls, two QA agents fought over one
