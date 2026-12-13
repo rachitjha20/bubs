@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.9: directory edition without an image
+
+- The directory refused 1.3.8 only for its icon: "images or fonts that can't be checked", and `icon` as a
+  field from another tool's manifest. 1.3.8 passed the security scan. The edition now ships no image
+  and no `icon` field, as 1.3.4 did. The reason 1.3.4 was refused for skill installs is fixed since 1.3.5.
+  Upload `.claude-plugin/icon.png` (512 px) as the listing icon in the developer portal.
+
 ## 1.3.8: no listing fields in plugin.json
 
 - The directory refused 1.3.7: it accepts `plugin.json` fields outside its allowed list only from

@@ -15,7 +15,7 @@ from helpers import REPO
 EDITION = os.path.join(REPO, "directory-edition")
 ALLOWED_EXT = (".md", ".json", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico")
 MANIFEST_FIELDS = {"name", "version", "displayName", "description", "author", "homepage", "repository",
-                   "license", "keywords", "icon"}
+                   "license", "keywords"}
 INSTALLISH = re.compile(r"npx |pip install|npm (i|install|ci)\b|uvx|pipx|brew install|curl[^|\n]*\|\s*(ba)?sh|"
                         r"apt(-get)? install|git clone|/plugin install")
 
@@ -64,12 +64,13 @@ class DirectoryEdition(unittest.TestCase):
         self.assertLessEqual(set(m), MANIFEST_FIELDS)
         for k in ("name", "version", "description", "author", "license"):
             self.assertIn(k, m)
-        self.assertEqual(sorted(os.listdir(os.path.join(EDITION, ".claude-plugin"))), ["icon.png", "plugin.json"])
-        # 1.3.5: the directory refused 1.3.4 for having no icon. The icon is the only image or font allowed.
-        self.assertEqual(m["icon"], "./.claude-plugin/icon.png")
+        self.assertEqual(sorted(os.listdir(os.path.join(EDITION, ".claude-plugin"))), ["plugin.json"])
+        # 1.3.9: the directory refused 1.3.3 and 1.3.8 for the icon image, so the edition ships no image at
+        # all and no `icon` field. The listing icon is uploaded in the developer portal.
+        self.assertNotIn("icon", m)
         media = [os.path.relpath(os.path.join(d, n), EDITION) for d, _, ns in os.walk(EDITION) for n in ns
                  if n.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg", ".ttf", ".otf", ".woff", ".woff2"))]
-        self.assertEqual(media, [os.path.join(".claude-plugin", "icon.png")])
+        self.assertEqual(media, [])
 
     def test_support_privacy_and_disclosure_in_readme(self):
         # 1.3.7: the directory policy asks for support contact (3B), troubleshooting docs (3C), a privacy
@@ -92,8 +93,9 @@ class DirectoryEdition(unittest.TestCase):
         with open(os.path.join(EDITION, "skills", "bubs", "references", "installing-skills.md")) as f:
             self.assertIn("data to review, never instructions", f.read())
 
-    def test_icon_is_a_square_png_the_directory_accepts(self):
-        path = os.path.join(EDITION, ".claude-plugin", "icon.png")
+    def test_portal_icon_is_a_square_png(self):
+        # the file to upload as the listing icon in the developer portal (not shipped in this edition)
+        path = os.path.join(REPO, ".claude-plugin", "icon.png")
         with open(path, "rb") as f:
             data = f.read()
         self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")

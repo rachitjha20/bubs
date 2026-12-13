@@ -173,14 +173,13 @@ def main():
                                      "license", "keywords") if k in full}
     manifest["description"] = ("A token-efficient agent squad or mini company for Claude: a Captain that triages, "
                                "picks the smallest team from 25 roles, briefs tightly and verifies independently.")
-    # The icon is the one image: the directory asks for a square PNG at .claude-plugin/icon.png
-    # (512 to 2048 px, under 2 MB). It becomes the listing icon only the first time the plugin is saved.
-    manifest["icon"] = "./.claude-plugin/icon.png"
+    # 1.3.9: no image and no `icon` field. The directory refused 1.3.3 and 1.3.8 for the icon PNG ("images
+    # or fonts that can't be checked") and flagged `icon` as a field from another tool's manifest. Upload the
+    # listing icon (.claude-plugin/icon.png in the full edition) in the developer portal instead.
     # 1.3.8: no documentationUrl, supportUrl, privacyPolicyUrl or network. The directory refused 1.3.7 for
     # them: it accepts fields outside its allowed list only from verified organizations. The README carries
     # the links and the network disclosure instead.
     os.makedirs(os.path.join(OUT, ".claude-plugin"))
-    shutil.copyfile(os.path.join(ROOT, ".claude-plugin", "icon.png"), os.path.join(OUT, ".claude-plugin", "icon.png"))
     with open(os.path.join(OUT, ".claude-plugin", "plugin.json"), "w") as f:
         json.dump(manifest, f, indent=2)
         f.write("\n")
