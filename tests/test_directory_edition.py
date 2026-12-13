@@ -4,6 +4,7 @@ or unknown manifest fields; quoted frontmatter; no install commands. Rebuilt fro
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -63,11 +64,40 @@ class DirectoryEdition(unittest.TestCase):
         self.assertLessEqual(set(m), MANIFEST_FIELDS)
         for k in ("name", "version", "description", "author", "license"):
             self.assertIn(k, m)
-        self.assertEqual(sorted(os.listdir(os.path.join(EDITION, ".claude-plugin"))), ["plugin.json"])
-        self.assertNotIn("icon", m)  # 1.3.4: images are refused until a version is live; set the icon in the portal
-        media = [os.path.join(d, n) for d, _, ns in os.walk(EDITION) for n in ns
+        self.assertEqual(sorted(os.listdir(os.path.join(EDITION, ".claude-plugin"))), ["icon.png", "plugin.json"])
+        # 1.3.5: the directory refused 1.3.4 for having no icon. The icon is the only image or font allowed.
+        self.assertEqual(m["icon"], "./.claude-plugin/icon.png")
+        media = [os.path.relpath(os.path.join(d, n), EDITION) for d, _, ns in os.walk(EDITION) for n in ns
                  if n.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg", ".ttf", ".otf", ".woff", ".woff2"))]
-        self.assertEqual(media, [])
+        self.assertEqual(media, [os.path.join(".claude-plugin", "icon.png")])
+
+    def test_icon_is_a_square_png_the_directory_accepts(self):
+        path = os.path.join(EDITION, ".claude-plugin", "icon.png")
+        with open(path, "rb") as f:
+            data = f.read()
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(data[12:16], b"IHDR")
+        width, height = struct.unpack(">II", data[16:24])
+        self.assertEqual(width, height)
+        self.assertTrue(512 <= width <= 2048, width)
+        self.assertLess(len(data), 2 * 1024 * 1024)
+
+    def test_skill_installs_always_ask_and_are_disclosed(self):
+        # 1.3.4 was refused for making a standing change (installing skills) without asking or saying so.
+        texts = {}
+        for path in files():
+            if path.endswith(".md"):
+                with open(path, encoding="utf-8") as f:
+                    texts[os.path.relpath(path, EDITION)] = f.read()
+        for rel, text in texts.items():
+            self.assertNotRegex(text, r"(?i)without asking|install mode|--install-mode|--reviewed|\*\*(trusted|direct)\*\*|trusted list", rel)
+        install = texts[os.path.join("skills", "bubs", "references", "installing-skills.md")]
+        self.assertIn("always waits for the user", install)
+        self.assertIn("Never install a\n   plugin or a marketplace", install)
+        readme = texts["README.md"]
+        self.assertIn("## What it changes on your computer", readme)
+        self.assertIn("installs\nit only if you say yes", readme)
+        self.assertIn("makes no lasting change by itself", texts[os.path.join("skills", "bubs", "SKILL.md")])
         self.assertFalse(any(n in os.listdir(EDITION) for n in ("hooks", "bin", "scripts", ".mcp.json")))
 
     def test_no_engine_or_install_instructions_leak(self):

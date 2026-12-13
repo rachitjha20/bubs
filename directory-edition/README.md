@@ -18,4 +18,13 @@ subagents, a crash-safe task ledger, independent verification records, project m
 tracking, the animated corner widget, status-line bots and optional wake-ups. See
 [the project page](https://github.com/rachitjha20/bubs).
 
+## What it changes on your computer
+
+Nothing lasting, by itself. This edition has no hooks, settings, scripts, scheduled tasks or memory
+files. It writes only the files a task you ask for needs (for example the code of an MVP you asked
+it to build). If it finds a useful skill on GitHub, it shows you the skill, its review, the files and
+the folder they would go to (`.claude/skills/` in the project, or `~/.claude/skills/`), and installs
+it only if you say yes. It never installs a plugin or a marketplace. To undo an install, delete that
+skill's folder.
+
 License: Apache 2.0.

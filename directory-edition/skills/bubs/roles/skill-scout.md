@@ -17,5 +17,5 @@ CANDIDATES:
 1. https://github.com/owner/repo/tree/<branch>/path/to/skill  ★N  pushed YYYY-MM  → why it fits (1 line)
 RECOMMEND: #n or NONE (build it ourselves is cheaper because …)
 ```
-You never run `skills install`. The Manager sends your pick to the Critic and then installs according
-to the user's choice. Always show the user the pick and the review first.
+You never install anything. The Captain sends your pick to the Critic, then shows the user the pick and the review
+and installs only after the user says yes to that skill.
