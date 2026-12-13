@@ -23,11 +23,11 @@ OLD_CFG=""
 
 if [ -z "$MODE" ] && [ -z "$OLD_CFG" ] && [ -t 0 ]; then
   echo "When the squad finds a skill on GitHub you asked it to install, what should it do?"
-  echo "  1) ask      always show me the pick and the safety review, and wait for my OK  (full control)"
-  echo "  2) trusted  install straight away from well-known sources if the review passes; ask otherwise  [default]"
-  echo "  3) direct   install straight away whenever the safety review passes"
-  read -r -p "Choose 1/2/3 [2]: " ans
-  case "$ans" in 1) MODE=ask ;; 3) MODE=direct ;; *) MODE=trusted ;; esac
+  echo "  1) ask      always show me the pick and the safety review, and wait for my OK  [default]"
+  echo "  2) trusted  install without asking from well-known sources if the review passes; ask otherwise"
+  echo "  3) direct   install without asking whenever the safety review passes"
+  read -r -p "Choose 1/2/3 [1]: " ans
+  case "$ans" in 2) MODE=trusted ;; 3) MODE=direct ;; *) MODE=ask ;; esac
 fi
 case "${MODE:-}" in ""|ask|trusted|direct) ;; *) echo "--install-mode must be ask, trusted or direct"; exit 1 ;; esac
 for d in "$HERE"/skills/*/; do
@@ -39,7 +39,7 @@ SKILL_DIR="$TARGET/skills/bubs"
 python3 "$SKILL_DIR/scripts/bubs.py" roles sync --out "$TARGET/agents" >/dev/null
 chmod +x "$SKILL_DIR/scripts/bubs.py"
 if [ -n "$MODE" ] || [ -z "$OLD_CFG" ]; then
-  python3 "$SKILL_DIR/scripts/bubs.py" config set install_mode "${MODE:-trusted}" >/dev/null
+  python3 "$SKILL_DIR/scripts/bubs.py" config set install_mode "${MODE:-ask}" >/dev/null
 fi
 echo "✓ install mode → $(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.bubs/config.json')))['install_mode'])")  (change later: bubs.py config set install_mode ask|trusted|direct)"
 echo "✓ skills → $TARGET/skills ($(ls -d "$HERE"/skills/*/ | wc -l): bubs, bubs-setup and the quick-start skills)"

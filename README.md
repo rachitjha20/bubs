@@ -383,11 +383,11 @@ it. **You choose how much control you keep** (`bubs.py config set install_mode �
 
 | Mode | After a passing review |
 |---|---|
-| `ask` | shows you the pick and the review, and waits for your OK |
-| `trusted` *(default)* | installs straight away from trusted owners (`anthropics`, `openai`, …); asks otherwise |
-| `direct` | installs straight away |
+| `ask` *(default)* | shows you the pick, the review and where the files go, and waits for your OK |
+| `trusted` | installs without asking from trusted owners (`anthropics`, `openai`, …); asks otherwise |
+| `direct` | installs without asking |
 
-A failed review always blocks the install. Installs are pinned to an exact commit, recorded in
+Bubs never picks `trusted` or `direct` for you. A failed review always blocks the install. Installs are pinned to an exact commit, recorded in
 `.bubs-source`, and fetched with `git clone`. The widget server only listens on `127.0.0.1`.
 
 ---

@@ -11,10 +11,12 @@ The squad engine is `../bubs/scripts/bubs.py`, relative to this file. In Claude 
 Walk the user through these, one short question at a time, and skip anything they decline.
 
 1. **Install mode.** Ask how skills found on GitHub should be installed when they ask for one:
-   - **ask**: always show the pick and the safety review, then wait for an OK (full control)
-   - **trusted** (recommended): install straight away from well-known owners (anthropics, openai,
-     microsoft, google, vercel-labs) if the review passes, ask otherwise
-   - **direct**: install straight away whenever the safety review passes
+   - **ask** (default, recommended): always show the pick and the safety review, then wait for an OK
+   - **trusted**: install without asking from well-known owners (anthropics, openai, microsoft,
+     google, vercel-labs) if the review passes, ask otherwise
+   - **direct**: install without asking whenever the safety review passes
+
+   Only save trusted or direct if the user picks it themselves; never suggest it to save a step.
 
    Save it: `SQ setup --install-mode <mode>`. A failed safety review always blocks an install.
 2. **Status-line bots** (Claude Code only): `SQ setup --statusline`. If they already have a status line,

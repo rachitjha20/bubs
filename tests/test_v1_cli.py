@@ -133,12 +133,40 @@ class RolesTeamsConfig(Sandbox):
         self.assertNotEqual(self.run_bubs("team", "use", "nope", check=False).returncode, 0)
 
     def test_config_install_mode(self):
+        self.assertEqual(json.loads(self.run_bubs("config").stdout)["install_mode"], "ask")  # 1.3.6: was trusted
+        self.run_bubs("config", "set", "install_mode", "trusted")
         self.assertEqual(json.loads(self.run_bubs("config").stdout)["install_mode"], "trusted")
-        self.run_bubs("config", "set", "install_mode", "ask")
-        self.assertEqual(json.loads(self.run_bubs("config").stdout)["install_mode"], "ask")
         self.assertNotEqual(self.run_bubs("config", "set", "install_mode", "yolo", check=False).returncode, 0)
         self.run_bubs("setup", "--install-mode", "direct")
         self.assertEqual(json.loads(self.run_bubs("config").stdout)["install_mode"], "direct")
+
+    def _seed_skill_cache(self, repo, path):
+        """A local clone where `skills install` expects its cache, so no network is needed."""
+        cache = os.path.join(self.state_dir, "skill-cache", repo.replace("/", "__"))
+        os.makedirs(os.path.join(cache, path))
+        with open(os.path.join(cache, path, "SKILL.md"), "w") as f:
+            f.write('---\nname: xlsx\ndescription: "spreadsheets"\n---\nhi\n')
+        git = lambda *a: subprocess.run(["git", "-C", cache, *a], check=True, capture_output=True)
+        git("init", "-q"); git("add", "-A")
+        git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x")
+        git("sparse-checkout", "init", "--no-cone")
+
+    def test_default_mode_asks_even_for_trusted_owner(self):
+        # 1.3.6: the default used to be 'trusted', which installed a reviewed skill from anthropics without asking
+        self._seed_skill_cache("anthropics/skills", "skills/xlsx")
+        dest = os.path.join(self.home, "skills-out")
+        out = self.run_bubs("skills", "install", "anthropics/skills", "skills/xlsx", "--reviewed", "--dest", dest).stdout
+        self.assertIn("Not installed: mode is 'ask'", out)
+        self.assertFalse(os.path.exists(os.path.join(dest, "xlsx")))
+        self.run_bubs("skills", "install", "anthropics/skills", "skills/xlsx", "--yes", "--dest", dest)
+        self.assertTrue(os.path.isfile(os.path.join(dest, "xlsx", "SKILL.md")))
+
+    def test_trusted_mode_still_works_when_the_user_chose_it(self):
+        self._seed_skill_cache("anthropics/skills", "skills/xlsx")
+        self.run_bubs("setup", "--install-mode", "trusted")
+        dest = os.path.join(self.home, "skills-out")
+        self.run_bubs("skills", "install", "anthropics/skills", "skills/xlsx", "--reviewed", "--dest", dest)
+        self.assertTrue(os.path.isfile(os.path.join(dest, "xlsx", "SKILL.md")))
 
     def test_setup_statusline_preserves_existing(self):
         settings = os.path.join(self.home, ".claude", "settings.json")
