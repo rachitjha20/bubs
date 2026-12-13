@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0: a whole company team for an existing business
+
+- Six new roles: 🏛️ **strategist** (position, competitors, growth options, quarter goals),
+  🗂️ **company-analyst** (gathers a company's information into `company-profile.md`, with a gaps list),
+  📈 **forecaster** (12 to 36 month revenue, cost and cash projections in three scenarios, computed with a
+  script), ⚙️ **operations-manager** (processes, suppliers, a weekly scorecard), 👥 **people-lead**
+  (team structure, hiring plan, job descriptions) and 🤝 **customer-success** (churn reasons, onboarding,
+  retention plays). 31 roles in all.
+- New `company` team preset with every essential member, and a new `bubs-grow-company` skill: gather the
+  company's information, analyse its data, project, then every department plans in parallel, the critic
+  checks the plans agree, and it ends with a board report and a 90-day plan. It never contacts customers,
+  posts, spends money or changes the company's systems on its own.
+- Company mode has a second path for an existing business next to the idea path.
+- The directory edition carries the new roles and skill and still passes the build's text check.
+
 ## 1.3.10: directory edition text without commands or web addresses, and the icon back
 
 - The directory refused 1.3.9 for two things. **No icon:** it asks for a square PNG at

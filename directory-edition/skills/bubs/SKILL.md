@@ -1,6 +1,6 @@
 ---
 name: bubs
-description: "Run multi-step work as a small, token-efficient team, or a whole mini company: a Captain picks the fewest roles that can do the job from 25 (research, critique, architecture, development, browser QA, security, design and a design critic, marketing, sales, calling, finance, legal, plus custom roles), delegates with tight briefs and has someone else verify the result. Use it for multi-step or research-then-build work, comparisons that need current facts, judging a product idea, planning a launch, building an MVP, finding or installing skills from GitHub, or whenever the user says \"use agents\", \"delegate\", \"squad\", \"team\" or \"company\". Skip it for one-line questions."
+description: "Run multi-step work as a small, token-efficient team or a whole company: a Captain picks the fewest roles that can do the job from 31 (research, critique, architecture, coding, QA, security, design, marketing, sales, finance, forecasts, strategy, ops, hiring, legal, plus custom roles), delegates with tight briefs and has someone else verify the result. Use it for multi-step or research-then-build work, comparisons that need current facts, judging a product idea, growing an existing company, planning a launch, building an MVP, finding or installing skills from GitHub, or whenever the user says \"use agents\", \"delegate\", \"squad\", \"team\" or \"company\". Skip it for one-line questions."
 ---
 
 # Bubs
@@ -42,9 +42,9 @@ each source as a full, clickable link, so the user can check it. If you write co
 | 📡 Watch | `roles/monitor.md` | 4+ tasks are in flight |
 | 💰 Penny | `roles/token-economist.md` | before a fan-out of 3+ agents, or when the budget passes 50% |
 
-Those are the core helpers. There are 19 more specialist roles across strategy, product, engineering,
+Those are the core helpers. There are 25 more specialist roles across strategy, product, engineering,
 growth and operations (architect, developer, QA, security, designer, design critic, marketer, sales,
-finance, legal…), each with a card in `roles/`. Read a card only when you're about to brief that role.
+finance, legal, strategist, forecaster, operations, people, customer success…), each with a card in `roles/`. Read a card only when you're about to brief that role.
 Team presets are in `teams.json`. If the user picked a team, prefer its roles, but pull in any other
 role a task truly needs. A preset is a default, not a cage.
 
@@ -129,8 +129,10 @@ budget, stop spawning and finish solo. Output costs tokens too: no restating, no
 
 ## 7. Company mode and custom roles
 
-For a **product or business idea**, or when the user asks for teams (engineering, marketing, sales,
-calling…), read `references/company-mode.md`: the idea gate comes first, then team presets and custom
+For a **product or business idea**, an **existing business that wants to grow** (gather its information,
+analyse data, make projections, plan every department), or when the user asks for teams (engineering,
+marketing, sales, calling…), read `references/company-mode.md`: the idea gate comes first for a new
+idea, an existing business takes the company path (`bubs-grow-company`), then team presets and custom
 roles. A quick-start skill such as `bubs-idea-check` is the shorter path when one fits.
 
 ## 8. Installing skills

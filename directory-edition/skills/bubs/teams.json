@@ -144,5 +144,30 @@
       "monitor",
       "token-economist"
     ]
+  },
+  "company": {
+    "summary": "A whole company for an existing business: gather its information, analyse, project, then every department plans growth",
+    "roles": [
+      "company-analyst",
+      "data-analyst",
+      "strategist",
+      "forecaster",
+      "finance",
+      "product-manager",
+      "architect",
+      "developer",
+      "security",
+      "marketer",
+      "content-writer",
+      "sales",
+      "customer-success",
+      "operations-manager",
+      "people-lead",
+      "legal",
+      "critic"
+    ],
+    "limits": {
+      "max_concurrent_agents": 8
+    }
   }
 }

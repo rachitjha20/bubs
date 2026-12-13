@@ -2,7 +2,7 @@
 """Build directory-edition/: the Bubs plugin as the Claude plugin directory accepts it from an
 unverified organization. Markdown, JSON and images only: no scripts, no hooks, no zips.
 
-The protocol, 25 roles, team presets and 10 skills are generated from skills/ so both editions stay in
+The protocol, 31 roles, team presets and 11 skills are generated from skills/ so both editions stay in
 sync. Lines that only make sense with the bubs.py ledger are rewritten. The full edition (ledger,
 widget, hooks, wakers) stays installable from this repository's own marketplace.
 
@@ -127,9 +127,9 @@ SANITIZE = {
          "Keep the project-wide ones as standing criteria. Typical ones:")],
     "bubs/references/company-mode.md": [("SECTION:## Teams and custom roles", """## Teams and custom roles
 
-**Teams.** The presets are in `teams.json`: startup, dev-team, marketing-agency, sales-team,
-research-lab, launch-ops and core. When the user names one ("use my dev team", "act like a marketing
-agency"), work with that team's roles only. Fewer roles on the table means fewer tokens spent
+**Teams.** The presets are in `teams.json`: company, startup, dev-team, marketing-agency,
+sales-team, research-lab, launch-ops and core. When the user names one ("act as my company", "use my
+dev team"), work with that team's roles only. Fewer roles on the table means fewer tokens spent
 considering them. The user can name their own team by listing its roles.
 
 **Roles.** Every role has a card in `roles/`. If the user asks for a role that doesn't exist yet, write
@@ -305,7 +305,7 @@ def main():
     manifest = {k: full[k] for k in ("name", "version", "displayName", "author", "homepage", "repository",
                                      "license", "keywords") if k in full}
     manifest["description"] = ("A token-efficient agent squad or mini company for Claude: a Captain that triages, "
-                               "picks the smallest team from 25 roles, briefs tightly and verifies independently.")
+                               "picks the smallest team from 31 roles, briefs tightly and verifies independently.")
     # The icon: 1.3.9 was refused with "No icon: add a square PNG at .claude-plugin/icon.png" (512 to 2048 px,
     # under 2 MB). 1.3.8 had the PNG and an `icon` field, and the directory flagged the field as "from another
     # tool's manifest", so 1.3.10 ships the PNG at that path without the field.
@@ -322,15 +322,16 @@ def main():
         f.write("""# Bubs (directory edition)
 
 Bubs turns Claude into a small, token-efficient team, or a whole mini company. A Captain triages
-each request, picks the smallest set of specialists from 25 roles (discovery, research, critique, architecture,
-development, browser QA, security, design, a design critic, marketing, sales, finance, legal and
-more), briefs each one in about 150 tokens, and has a different agent verify the work, including a
+each request, picks the smallest set of specialists from 31 roles (discovery, research, critique, architecture,
+development, browser QA, security, design, a design critic, strategy, forecasting, finance,
+marketing, sales, customer success, operations, hiring, legal and more), briefs each one in about 150 tokens, and has a different agent verify the work, including a
 separate taste check for anything visual, before calling it done.
 
 **Skills:** `bubs` (the Captain), `bubs-discovery` (interview, live research and a brief you
 approve before anything is built), `bubs-idea-check`, `bubs-build-mvp`, `bubs-launch-plan`,
-`bubs-pitch-deck`, `bubs-research-report`, `bubs-code-review`, `bubs-website-audit` and
-`bubs-animated-site`. Try
+`bubs-grow-company` (the whole company on an existing business: its information, data analysis,
+projections, every department's plan and a board report), `bubs-pitch-deck`, `bubs-research-report`,
+`bubs-code-review`, `bubs-website-audit` and `bubs-animated-site`. Try
 `/bubs:bubs-idea-check`, or just ask Claude to "use bubs" for a multi-step job.
 
 This edition is the protocol, role cards, team presets and skills, as Markdown only: the roles run as
@@ -354,6 +355,7 @@ skill's folder.
 - "/bubs:bubs-code-review Review the changes on this branch for bugs and security problems."
 - "/bubs:bubs-website-audit Audit my shop's home page for speed, accessibility and SEO."
 - "/bubs:bubs-launch-plan Plan the launch of my habit-tracker app for the next 30 days."
+- "/bubs:bubs-grow-company Here are my bakery's sales for the last year. Make projections and a growth plan."
 
 ## What it reaches on the network
 
