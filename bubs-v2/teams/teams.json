@@ -1,0 +1,173 @@
+{
+  "web-studio": {
+    "summary": "Full website studio: discovery first, then design, build, backend, test, secure, market",
+    "roles": [
+      "discovery-researcher",
+      "researcher",
+      "designer",
+      "design-critic",
+      "developer",
+      "architect",
+      "db-engineer",
+      "devops",
+      "qa-tester",
+      "security",
+      "marketer",
+      "content-writer",
+      "sales"
+    ],
+    "counts": {
+      "researcher": [
+        1,
+        3
+      ],
+      "designer": [
+        1,
+        2
+      ],
+      "developer": [
+        1,
+        3
+      ],
+      "db-engineer": [
+        1,
+        2
+      ],
+      "qa-tester": [
+        2,
+        2
+      ]
+    },
+    "limits": {
+      "max_concurrent_agents": 8
+    }
+  },
+  "website": {
+    "summary": "Build and polish a website or web app: build, design, taste check, browser QA",
+    "roles": [
+      "developer",
+      "designer",
+      "design-critic",
+      "qa-tester"
+    ]
+  },
+  "animated-site": {
+    "summary": "A storytelling or animated site from a frame sequence: story, frames, player, frame-speed QA, taste",
+    "roles": [
+      "content-writer",
+      "designer",
+      "developer",
+      "qa-tester",
+      "design-critic"
+    ]
+  },
+  "startup": {
+    "summary": "Judge an idea, scope it, build the MVP, take it to market",
+    "roles": [
+      "idea-analyst",
+      "product-manager",
+      "architect",
+      "developer",
+      "db-engineer",
+      "marketer",
+      "sales",
+      "critic",
+      "researcher",
+      "design-critic"
+    ]
+  },
+  "dev-team": {
+    "summary": "Design, build, test, secure and ship software",
+    "roles": [
+      "product-manager",
+      "architect",
+      "developer",
+      "db-engineer",
+      "qa-tester",
+      "devops",
+      "security",
+      "critic",
+      "researcher",
+      "design-critic"
+    ]
+  },
+  "marketing-agency": {
+    "summary": "Positioning, content, design and campaigns",
+    "roles": [
+      "researcher",
+      "data-analyst",
+      "marketer",
+      "content-writer",
+      "designer",
+      "critic",
+      "design-critic"
+    ]
+  },
+  "sales-team": {
+    "summary": "Pitch, outreach, calls and follow-up",
+    "roles": [
+      "researcher",
+      "marketer",
+      "sales",
+      "caller",
+      "content-writer",
+      "critic"
+    ]
+  },
+  "research-lab": {
+    "summary": "Find, analyse and check facts and data",
+    "roles": [
+      "researcher",
+      "data-analyst",
+      "critic",
+      "skill-scout"
+    ]
+  },
+  "launch-ops": {
+    "summary": "Everything around a launch that isn't code",
+    "roles": [
+      "legal",
+      "finance",
+      "support",
+      "devops",
+      "content-writer",
+      "critic"
+    ]
+  },
+  "core": {
+    "summary": "Lean default helpers for everyday multi-step work",
+    "roles": [
+      "researcher",
+      "critic",
+      "skill-scout",
+      "builder",
+      "monitor",
+      "token-economist"
+    ]
+  },
+  "company": {
+    "summary": "A whole company for an existing business: gather its information, analyse, project, then every department plans growth",
+    "roles": [
+      "company-analyst",
+      "data-analyst",
+      "strategist",
+      "forecaster",
+      "finance",
+      "product-manager",
+      "architect",
+      "developer",
+      "security",
+      "marketer",
+      "content-writer",
+      "sales",
+      "customer-success",
+      "operations-manager",
+      "people-lead",
+      "legal",
+      "critic"
+    ],
+    "limits": {
+      "max_concurrent_agents": 8
+    }
+  }
+}

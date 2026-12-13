@@ -62,6 +62,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 |---|---|---|
 | **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 11 skills, 25 real subagents, hooks, status line, widget |
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
+| **Bubs V2 (runtime-aware)** | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip): ChatGPT Skills or Custom GPT, the OpenAI API (with a small runner), Claude Code and Codex; see [`bubs-v2/README.md`](bubs-v2/README.md) | the V2 skill |
 | **ChatGPT** | Skills → Create → Upload [`dist/chatgpt/bubs.zip`](dist/chatgpt/bubs.zip) (one skill with every role and workflow), or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](dist/chatgpt/bubs-knowledge.md) as its knowledge file | the skill, or a GPT |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` | skills + a context file |
 | **Cursor, Copilot, Codex, Windsurf, Cline, OpenCode, Amp…** | `npx skills add rachitjha20/bubs` (open [Agent Skills](https://agentskills.io) format; `-a cursor`, `-g` for global) | the skills |

@@ -19,6 +19,8 @@ python3 tools/make_zips.py
 python3 tools/make_directory_edition.py
 # 4. ChatGPT edition: one self-contained skill zip and a Custom GPT knowledge file, from the directory edition
 python3 tools/make_chatgpt_edition.py
-# 5. Check
+# 5. Bubs V2 (runtime-aware): bubs-v2/ and dist/bubs-v2-skill.zip, from the directory edition and tools/v2-text/
+python3 tools/make_bubs_v2.py
+# 6. Check
 command -v claude >/dev/null && claude plugin validate . | tail -1 || true
 ls -la dist

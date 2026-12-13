@@ -19,6 +19,14 @@
   workflow in `workflows/`, rewritten to play the roles in turn inside one chat, use code for every
   calculation and never install anything. `dist/chatgpt/bubs-knowledge.md` is the knowledge file for a
   Custom GPT. Built from the directory edition by `tools/make_chatgpt_edition.py`.
+- **Bubs V2 (runtime-aware), in `bubs-v2/` and `dist/bubs-v2-skill.zip`:** a Captain that checks what
+  the runtime can really do (independent agents, parallel runs, web, code, files, images, browser,
+  storage) and marks every task independent, parallel, simulated, user-assisted or unavailable; a
+  Contract on each of the 31 roles; the 10 workflows rewritten without unconditional spawn or parallel
+  claims; a security policy; a Bubs Card with no invented token figures; ChatGPT, OpenAI API, Claude Code
+  and Codex runtime guides; a capability matrix; 10 compatibility cases; and a standard-library OpenAI
+  runner (one API call per role) tested against a fake API. Built by `tools/make_bubs_v2.py` from the V1
+  sources, which are unchanged. Audit and plan: `docs/bubs-v2/AUDIT_AND_MIGRATION_PLAN.md`.
 - Up-to-date descriptions in every manifest, the ChatGPT instructions know the company path, and a new
   `bakery-growth-plan` eval tests the company path end to end.
 
