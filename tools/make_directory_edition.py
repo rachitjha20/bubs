@@ -18,7 +18,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "directory-edition")
 ALLOWED = (".md", ".json")
 REPO = "https://github.com/rachitjha20/bubs"
-LISTING_LINKS = ("documentationUrl", "supportUrl", "privacyPolicyUrl")
 
 EDITION_NOTE = (
     "> **Directory edition.** This edition ships without the `bubs.py` ledger and without agent files, so "
@@ -177,11 +176,9 @@ def main():
     # The icon is the one image: the directory asks for a square PNG at .claude-plugin/icon.png
     # (512 to 2048 px, under 2 MB). It becomes the listing icon only the first time the plugin is saved.
     manifest["icon"] = "./.claude-plugin/icon.png"
-    # Listing links the directory reads from plugin.json (1.3.7), and the hosts the skills tell Claude to
-    # reach: GitHub, only when the user asks to find or install a skill.
-    for k in LISTING_LINKS:
-        manifest[k] = full[k]
-    manifest["network"] = {"hosts": ["github.com", "api.github.com", "raw.githubusercontent.com"]}
+    # 1.3.8: no documentationUrl, supportUrl, privacyPolicyUrl or network. The directory refused 1.3.7 for
+    # them: it accepts fields outside its allowed list only from verified organizations. The README carries
+    # the links and the network disclosure instead.
     os.makedirs(os.path.join(OUT, ".claude-plugin"))
     shutil.copyfile(os.path.join(ROOT, ".claude-plugin", "icon.png"), os.path.join(OUT, ".claude-plugin", "icon.png"))
     with open(os.path.join(OUT, ".claude-plugin", "plugin.json"), "w") as f:

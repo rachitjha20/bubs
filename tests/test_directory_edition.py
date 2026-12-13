@@ -15,8 +15,7 @@ from helpers import REPO
 EDITION = os.path.join(REPO, "directory-edition")
 ALLOWED_EXT = (".md", ".json", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico")
 MANIFEST_FIELDS = {"name", "version", "displayName", "description", "author", "homepage", "repository",
-                   "license", "keywords", "icon", "documentationUrl", "supportUrl", "privacyPolicyUrl",
-                   "network"}
+                   "license", "keywords", "icon"}
 INSTALLISH = re.compile(r"npx |pip install|npm (i|install|ci)\b|uvx|pipx|brew install|curl[^|\n]*\|\s*(ba)?sh|"
                         r"apt(-get)? install|git clone|/plugin install")
 
@@ -72,14 +71,15 @@ class DirectoryEdition(unittest.TestCase):
                  if n.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg", ".ttf", ".otf", ".woff", ".woff2"))]
         self.assertEqual(media, [os.path.join(".claude-plugin", "icon.png")])
 
-    def test_listing_links_disclosure_and_support(self):
+    def test_support_privacy_and_disclosure_in_readme(self):
         # 1.3.7: the directory policy asks for support contact (3B), troubleshooting docs (3C), a privacy
         # policy link (3A), at least three example prompts (3E), and disclosure of what the plugin reaches.
+        # 1.3.8: those links live in the README only. The directory refused 1.3.7 for listing fields in
+        # plugin.json that unverified organizations may not set.
         with open(os.path.join(EDITION, ".claude-plugin", "plugin.json")) as f:
             m = json.load(f)
-        for k in ("documentationUrl", "supportUrl", "privacyPolicyUrl"):
-            self.assertTrue(m[k].startswith("https://github.com/rachitjha20/bubs"), k)
-        self.assertEqual(m["network"], {"hosts": ["github.com", "api.github.com", "raw.githubusercontent.com"]})
+        for k in ("documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl", "network"):
+            self.assertNotIn(k, m)
         for name in ("PRIVACY.md", "SECURITY.md"):
             self.assertTrue(os.path.isfile(os.path.join(REPO, name)), name)
         with open(os.path.join(EDITION, "README.md"), encoding="utf-8") as f:

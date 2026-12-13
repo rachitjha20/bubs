@@ -1,10 +1,18 @@
 # Changelog
 
+## 1.3.8: no listing fields in plugin.json
+
+- The directory refused 1.3.7: it accepts `plugin.json` fields outside its allowed list only from
+  verified organizations, and `documentationUrl`, `supportUrl`, `privacyPolicyUrl` and `network` are
+  outside it. They are gone from both manifests. The README links to the docs, issues, PRIVACY.md and
+  SECURITY.md and lists the hosts, so nothing is lost. `icon` stays: the directory reads it for the
+  listing. The test now checks those fields stay out.
+
 ## 1.3.7: listing links, privacy policy and support for the directory review
 
 - Checked both editions against the directory's pre-submission checklist and the Software Directory
   Policy. `claude plugin validate` already passed; these close the policy gaps a reviewer reads for.
-- **Listing links (3A, 3B):** `documentationUrl`, `supportUrl` (GitHub issues) and `privacyPolicyUrl` in
+- **Listing links (3A, 3B), removed in 1.3.8:** `documentationUrl`, `supportUrl` (GitHub issues) and `privacyPolicyUrl` in
   both manifests. New `PRIVACY.md` (Bubs collects nothing) and `SECURITY.md` (private reporting).
 - **Disclosure:** `network.hosts` lists the hosts each edition reaches (GitHub for skill search and
   installs; the full edition also `localhost`). Both READMEs now say what Bubs reaches on the network.
