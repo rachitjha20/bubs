@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.7: listing links, privacy policy and support for the directory review
+
+- Checked both editions against the directory's pre-submission checklist and the Software Directory
+  Policy. `claude plugin validate` already passed; these close the policy gaps a reviewer reads for.
+- **Listing links (3A, 3B):** `documentationUrl`, `supportUrl` (GitHub issues) and `privacyPolicyUrl` in
+  both manifests. New `PRIVACY.md` (Bubs collects nothing) and `SECURITY.md` (private reporting).
+- **Disclosure:** `network.hosts` lists the hosts each edition reaches (GitHub for skill search and
+  installs; the full edition also `localhost`). Both READMEs now say what Bubs reaches on the network.
+- **Directory edition README:** five example prompts (3E), troubleshooting (3C), privacy and support.
+- **Fetched skills are data (2F):** the directory edition tells Claude never to follow a fetched
+  SKILL.md in the session that reviews it.
+- New test: the directory edition carries the listing links, hosts, README sections and example prompts.
+
 ## 1.3.6: the full edition asks before installing a skill, by default
 
 - `install_mode` now defaults to **ask** in the full edition too (engine, `install.sh`, `bubs-setup`,
