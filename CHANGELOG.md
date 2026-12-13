@@ -14,6 +14,13 @@
   posts, spends money or changes the company's systems on its own.
 - Company mode has a second path for an existing business next to the idea path.
 - The directory edition carries the new roles and skill and still passes the build's text check.
+- **ChatGPT edition:** `dist/chatgpt/bubs.zip` is one self-contained skill to upload in ChatGPT (Skills,
+  Create, Upload from your computer): the Captain, all 31 role cards and every quick-start skill as a
+  workflow in `workflows/`, rewritten to play the roles in turn inside one chat, use code for every
+  calculation and never install anything. `dist/chatgpt/bubs-knowledge.md` is the knowledge file for a
+  Custom GPT. Built from the directory edition by `tools/make_chatgpt_edition.py`.
+- Up-to-date descriptions in every manifest, the ChatGPT instructions know the company path, and a new
+  `bakery-growth-plan` eval tests the company path end to end.
 
 ## 1.3.10: directory edition text without commands or web addresses, and the icon back
 

@@ -39,7 +39,8 @@ each source as a full, clickable link, so the user can check it. If you write co
 
 Those are the core helpers. There are 25 more specialist roles across strategy, product, engineering,
 growth and operations (architect, developer, QA, security, designer, design critic, marketer, sales,
-finance, legal, strategist, forecaster, operations, people, customer success…), each with a card in `roles/`. Read a card only when you're about to brief that role.
+finance, legal, strategist, forecaster, operations, people, customer success…), each with a card in
+`roles/`. Read a card only when you're about to brief that role.
 Team presets are in `teams.json`. If the user picked a team, prefer its roles, but pull in any other
 role a task truly needs. A preset is a default, not a cage.
 
