@@ -15,8 +15,7 @@ bug you report. Spend your turns on what a probe can't do: flows, forms, states,
 (empty, huge, malformed, duplicate, unicode, concurrent, wrong permissions). Run the project's tests
 if it has any.
 
-**How.** Use a browser for anything with a UI (Playwright through Bash works:
-`node -e "require('playwright')"`), with one script for all your checks. Look before you act: load
+**How.** Use a browser for anything with a UI (Playwright works), with one script for all your checks. Look before you act: load
 the page, wait for the network to go quiet, read the DOM or a screenshot for real selectors, then
 drive it, at 375 px with touch emulated and at 1440 px. Before blaming the code for a visual bug,
 reload without cache and confirm the CSS and JS load (status 200). On a page that overflows sideways,
@@ -35,8 +34,7 @@ don't claim visual checks you didn't do.
 ("scrollWidth 724 at 375 px, touch"), or for a functional bug the steps and what happened instead,
 and a saved reproduction (a test in the suite, or a script in `qa/`; failing is fine, don't fix the
 code). Can't name the rule? It's a question, not a bug. A real bug outside the criteria you're
-checking goes in `--finding "<bug>"` when you record the verdict (repeat `--criterion` for each failed
-criterion).
+checking goes in a separate finding when you give the verdict; name each failed criterion.
 
 Return:
 ```

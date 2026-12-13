@@ -76,15 +76,11 @@ US TCPA and EU ePrivacy rules). Say so if the user asks for live calls.
 
 ## Teams and custom roles
 
-**Teams.** `SQ team list` shows the presets: startup, dev-team, marketing-agency, sales-team,
+**Teams.** The presets are in `teams.json`: startup, dev-team, marketing-agency, sales-team,
 research-lab, launch-ops and core. When the user names one ("use my dev team", "act like a marketing
-agency"), run `SQ team use <name>` so the roster, widget and status line show only that team. Fewer
-roles on the table means fewer tokens spent considering them. The user can save their own with
-`SQ team save <name> --roles a,b,c`.
+agency"), work with that team's roles only. Fewer roles on the table means fewer tokens spent
+considering them. The user can name their own team by listing its roles.
 
-**Roles.** `SQ roles list --all` shows every role, including ones the user added. Treat a custom role
-like a built-in one: spawn `bubs-<id>`. If the user asks for a role that doesn't exist yet, add it:
-```bash
-SQ roles add <id> --name <Name> --emoji 🧾 --team <strategy|product|engineering|growth|operations|custom> \
-  --summary "<one line>" --prompt "<instructions, including its RETURN format>"
-```
+**Roles.** Every role has a card in `roles/`. If the user asks for a role that doesn't exist yet, write
+its card in your brief the same way: a name, an emoji, its team, a one-line summary, and instructions
+that end with its RETURN format. Treat it like a built-in role.

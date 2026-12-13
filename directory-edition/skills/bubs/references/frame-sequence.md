@@ -51,7 +51,7 @@ Name frames `name-001.svg`, `name-002.svg`… with no gaps. Raster frames: WebP,
 - **Never draw faster than the fps cap**, and never more than once per animation frame.
 - **Clamp the step:** move toward the target frame by at most *max frames per tick*, so the image
   never jumps 40 frames because someone flicked.
-- **Stop the loop when idle:** no `requestAnimationFrame` running while nothing changes.
+- **Stop the loop when idle:** no animation loop running while nothing changes.
 - **Pause when off-screen** and when the tab is hidden.
 - **Reduced motion:** with `prefers-reduced-motion: reduce`, show one still per beat, no scrubbing.
 - **Load progressively:** the first frame at once, the next few soon after, the rest when idle; draw
@@ -62,111 +62,23 @@ Before shipping, check the frame folder by hand: numbering gaps, mixed sizes, fr
 
 ## 5. The player
 
-Plain JavaScript, no library. Scroll mode scrubs inside a tall section with a sticky canvas; time
-mode plays while the section is visible. `player.stats` lets QA measure it.
+Plain JavaScript, no library, written by the developer from this list:
 
-```html
-<section id="story" style="position:relative">
-  <canvas id="story-canvas" style="position:sticky;top:0;width:100%;height:100vh;display:block"></canvas>
-</section>
-<script>
-function framePlayer(canvas, opts) {
-  const o = Object.assign({ fps: 12, pxPerFrame: 12, maxStep: 3, mode: 'scroll', keyframes: null, maxDpr: 2 }, opts);
-  const n = o.frames.length, imgs = new Array(n), section = o.section || canvas.parentElement;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const stats = { drawn: 0, maxJump: 0, startedAt: performance.now() };
-  let cur = -1, target = 0, raf = 0, last = 0, visible = true, playing = false;
-  const ctx = canvas.getContext('2d');
+- **Two modes.** Scroll mode scrubs inside a tall section with a sticky, full-height canvas; the
+  section is as tall as the screen plus the frame count times the px per frame. Time mode plays
+  while the section is visible.
+- **Frame steps.** Draw at most the fps cap per second, and move at most `maxStep` frames per tick
+  toward the target frame, so a fast flick catches up instead of jumping.
+- **No idle work.** Stop the animation loop when the shown frame equals the target; start it again
+  on scroll, on becoming visible, or when the tab is shown again.
+- **Reduced motion:** snap to the nearest keyframe, no scrubbing.
+- **Loading:** the first frame at once, the next few soon after, the rest when idle; draw the nearest
+  loaded frame while one is missing.
+- **Size:** canvas pixels = CSS size × device pixel ratio, capped at 2, recomputed on resize.
+- **Stats for QA:** expose draws per second and the largest jump between two drawn frames.
 
-  function load(i) {
-    if (i < 0 || i >= n || imgs[i]) return;
-    const im = new Image();
-    im.decoding = 'async';
-    im.src = o.frames[i];
-    imgs[i] = im;
-    im.decode().then(() => { im.ready = true; if (i === target || cur < 0) wake(); }).catch(() => {});
-  }
-  function preload() {
-    load(0);
-    for (let i = 1; i < Math.min(n, 8); i++) load(i);
-    let i = 8;
-    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 50));
-    (function more() { for (let k = 0; k < 6 && i < n; k++) load(i++); if (i < n) idle(more); })();
-  }
-  function size() {
-    const dpr = Math.min(window.devicePixelRatio || 1, o.maxDpr);
-    canvas.width = Math.round(canvas.clientWidth * dpr);
-    canvas.height = Math.round(canvas.clientHeight * dpr);
-    if (cur >= 0) draw(cur, true);
-  }
-  function nearestReady(i) {
-    for (let d = 0; d < n; d++) {
-      if (imgs[i - d] && imgs[i - d].ready) return i - d;
-      if (imgs[i + d] && imgs[i + d].ready) return i + d;
-    }
-    return -1;
-  }
-  function draw(i, force) {
-    const j = nearestReady(i);
-    if (j < 0 || (j === cur && !force)) return;
-    const im = imgs[j], cw = canvas.width, ch = canvas.height;
-    const s = Math.max(cw / im.naturalWidth, ch / im.naturalHeight);  // cover
-    const w = im.naturalWidth * s, h = im.naturalHeight * s;
-    ctx.clearRect(0, 0, cw, ch);
-    ctx.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h);
-    if (cur >= 0) stats.maxJump = Math.max(stats.maxJump, Math.abs(j - cur));
-    cur = j;
-    stats.drawn++;
-  }
-  function tick(now) {
-    raf = 0;
-    if (!visible || document.hidden) return;
-    if (now - last >= 1000 / o.fps - 1) {  // the fps cap
-      last = now;
-      if (o.mode === 'time') target = (cur + 1) % n;
-      const step = Math.max(-o.maxStep, Math.min(o.maxStep, target - Math.max(cur, 0)));
-      draw(Math.max(cur, 0) + step);
-    }
-    if (cur !== target || (o.mode === 'time' && playing)) raf = requestAnimationFrame(tick);  // idle = no loop
-  }
-  function wake() { if (!raf && !reduced) raf = requestAnimationFrame(tick); }
-  function onScroll() {
-    const r = section.getBoundingClientRect();
-    const span = Math.max(1, r.height - innerHeight);
-    const p = Math.min(1, Math.max(0, -r.top / span));
-    target = Math.round(p * (n - 1));
-    if (reduced) {  // one still per beat, no motion
-      const keys = o.keyframes || [0, n - 1];
-      draw(keys.reduce((a, k) => (Math.abs(k - target) < Math.abs(a - target) ? k : a), keys[0]));
-      return;
-    }
-    wake();
-  }
-  if (o.mode === 'scroll') section.style.height = `calc(100vh + ${n * o.pxPerFrame}px)`;
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; playing = visible && o.mode === 'time'; if (visible) wake(); })
-    .observe(section);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
-  addEventListener('resize', size);
-  if (o.mode === 'scroll') addEventListener('scroll', onScroll, { passive: true });
-  preload();
-  size();
-  if (reduced || o.mode === 'scroll') onScroll(); else { playing = true; wake(); }
-  return { stats, get frame() { return cur; } };
-}
-</script>
-```
-
-Use it with the frame list and the settings from the table:
-
-```js
-const frames = Array.from({ length: 96 }, (_, i) => `frames/stall-${String(i + 1).padStart(3, '0')}.svg`);
-window.player = framePlayer(document.getElementById('story-canvas'), { frames, fps: 12, pxPerFrame: 12,
-  maxStep: 3, keyframes: [0, 18, 42, 66, 95] });
-```
-
-Before the taste review, `frames sheet <folder>` writes `contact-sheet.html` (every 6th frame,
-labelled): one screenshot of it shows drift at a glance, for far fewer tokens than opening frames
-one by one.
+Before the taste review, make a contact sheet: one page with every 6th frame, labelled. One
+screenshot of it shows drift at a glance, for far fewer tokens than opening frames one by one.
 
 ## 6. Checking it
 

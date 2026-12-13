@@ -5,9 +5,8 @@ description: "Research a question across many sources and write a sourced report
 
 # Research report
 
-Read `../bubs/SKILL.md` first (relative to this file; `${CLAUDE_SKILL_DIR}/../bubs/SKILL.md` in Claude
-Code). It holds the protocol this skill runs on: triage, tight briefs, token rules, and how to work when
-you can't spawn agents. Role cards are in `../bubs/roles/`. In Claude Code the agents are `bubs-<role>`. Keep brief
+Read the `bubs` skill's SKILL.md first (in the `bubs` folder next to this skill's folder). It holds the protocol this skill runs on: triage, tight briefs, token rules, and how to work when
+you can't spawn agents. Role cards are in that folder's `roles/`. Keep brief
 notes on task state when 2 or more roles run; a single-role run needs none.
 
 Roles: 🔎 researcher × 2–4 in parallel, 📊 data-analyst if there are numbers to compare, ⚖️ critic.

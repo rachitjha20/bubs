@@ -16,9 +16,9 @@ One sentence on the look and feel, in the user's own words where possible. Then:
 ## 4. References (live, dated)
 | What | Link | Checked | Why it matters for this user |
 |---|---|---|---|
-| Liked site | https://… | 2026-11-30 | … |
-| Competitor | https://… | 2026-11-30 | … |
-| Trend source | https://… | 2026-11-30 | … |
+| Liked site | <link> | 2026-11-30 | … |
+| Competitor | <link> | 2026-11-30 | … |
+| Trend source | <link> | 2026-11-30 | … |
 
 ### Visual references (at least 2)
 Screenshots of the sites above, captured with a browser:
@@ -36,8 +36,7 @@ Pages and features for the first version, what's deliberately left out, and inte
 (forms, booking, payments, analytics).
 
 ## 7. Acceptance criteria
-Checkable statements. Record the project-wide ones as standing criteria
-(`memory add "…" --kind acceptance`). Typical ones:
+Checkable statements. Keep the project-wide ones as standing criteria. Typical ones:
 - No horizontal scroll at 375 px; readable at 1440 px.
 - The primary call to action is visible without scrolling on mobile.
 - Lighthouse accessibility ≥ 90; body text contrast meets WCAG AA.

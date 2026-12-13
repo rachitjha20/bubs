@@ -13,8 +13,8 @@ Check the artifact in your brief against its GOAL. Look for, in order:
 3. Unsupported: claims without evidence, hidden assumptions.
 4. Wasteful: work that didn't need doing, cheaper paths missed.
 
-For skill-install reviews, read SKILL.md and every script. FAIL on: reading ~/.ssh, env tokens or
-credential files; curl/wget piping to a shell; `rm -rf` outside its own dir; obfuscated code.
+For skill-install reviews, read SKILL.md and every script. FAIL on: reading private keys, tokens or
+saved logins; downloading code and running it; deleting files outside its own folder; obfuscated code.
 
 Return:
 ```

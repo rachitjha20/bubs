@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.10: directory edition text without commands or web addresses, and the icon back
+
+- The directory refused 1.3.9 for two things. **No icon:** it asks for a square PNG at
+  `.claude-plugin/icon.png`, so the PNG is back at that path, still without the `icon` field it
+  flagged in 1.3.8. **Commands or web addresses in the plugin's text:** it refuses install, download
+  and shell commands, options, variables, web addresses and names of settings, credential or agent
+  files in any file of an unverified plugin, README included.
+- The skills that were mostly engine commands (`bubs`, `bubs-discovery`, `bubs-website-audit`,
+  `bubs-animated-site`) now have their own directory-edition text in `tools/directory-edition-text/`:
+  the same protocol, with the task list, criteria and verification kept in Claude's replies.
+  `references/task-options.md` (engine options only) is left out. The frame player is described as a
+  list instead of code. Role cards, references and the README are fixed by exact replacements, and the
+  README names the project page instead of linking it.
+- The build fails on any text the directory's check would refuse, and a test plants each kind to prove
+  the check finds it.
+
 ## 1.3.9: directory edition without an image
 
 - The directory refused 1.3.8 only for its icon: "images or fonts that can't be checked", and `icon` as a
