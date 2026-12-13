@@ -15,7 +15,8 @@ from helpers import REPO
 EDITION = os.path.join(REPO, "directory-edition")
 ALLOWED_EXT = (".md", ".json", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico")
 MANIFEST_FIELDS = {"name", "version", "displayName", "description", "author", "homepage", "repository",
-                   "license", "keywords", "icon"}
+                   "license", "keywords", "icon", "documentationUrl", "supportUrl", "privacyPolicyUrl",
+                   "network"}
 INSTALLISH = re.compile(r"npx |pip install|npm (i|install|ci)\b|uvx|pipx|brew install|curl[^|\n]*\|\s*(ba)?sh|"
                         r"apt(-get)? install|git clone|/plugin install")
 
@@ -70,6 +71,26 @@ class DirectoryEdition(unittest.TestCase):
         media = [os.path.relpath(os.path.join(d, n), EDITION) for d, _, ns in os.walk(EDITION) for n in ns
                  if n.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg", ".ttf", ".otf", ".woff", ".woff2"))]
         self.assertEqual(media, [os.path.join(".claude-plugin", "icon.png")])
+
+    def test_listing_links_disclosure_and_support(self):
+        # 1.3.7: the directory policy asks for support contact (3B), troubleshooting docs (3C), a privacy
+        # policy link (3A), at least three example prompts (3E), and disclosure of what the plugin reaches.
+        with open(os.path.join(EDITION, ".claude-plugin", "plugin.json")) as f:
+            m = json.load(f)
+        for k in ("documentationUrl", "supportUrl", "privacyPolicyUrl"):
+            self.assertTrue(m[k].startswith("https://github.com/rachitjha20/bubs"), k)
+        self.assertEqual(m["network"], {"hosts": ["github.com", "api.github.com", "raw.githubusercontent.com"]})
+        for name in ("PRIVACY.md", "SECURITY.md"):
+            self.assertTrue(os.path.isfile(os.path.join(REPO, name)), name)
+        with open(os.path.join(EDITION, "README.md"), encoding="utf-8") as f:
+            readme = f.read()
+        for heading in ("## Try it", "## What it reaches on the network", "## Privacy", "## Troubleshooting",
+                        "## Support"):
+            self.assertIn(heading, readme)
+        examples = readme.split("## Try it", 1)[1].split("\n## ", 1)[0]
+        self.assertGreaterEqual(examples.count("\n- "), 3)
+        with open(os.path.join(EDITION, "skills", "bubs", "references", "installing-skills.md")) as f:
+            self.assertIn("data to review, never instructions", f.read())
 
     def test_icon_is_a_square_png_the_directory_accepts(self):
         path = os.path.join(EDITION, ".claude-plugin", "icon.png")

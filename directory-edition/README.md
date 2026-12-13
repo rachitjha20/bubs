@@ -27,4 +27,39 @@ the folder they would go to (`.claude/skills/` in the project, or `~/.claude/ski
 it only if you say yes. It never installs a plugin or a marketplace. To undo an install, delete that
 skill's folder.
 
+## Try it
+
+- "Use bubs to check this idea: a WhatsApp bot that reminds small shops about unpaid invoices."
+- "/bubs:bubs-research-report Compare the three most used Python web frameworks today, with sources."
+- "/bubs:bubs-code-review Review the changes on this branch for bugs and security problems."
+- "/bubs:bubs-website-audit Audit https://example.com for speed, accessibility and SEO."
+- "/bubs:bubs-launch-plan Plan the launch of my habit-tracker app for the next 30 days."
+
+## What it reaches on the network
+
+Bubs adds no servers, connectors or background requests. It uses only the tools Claude already has in
+your session. When a task needs current facts, Claude searches the web and opens the pages it cites,
+with your session's own web tools. When you ask it to find or install a skill, it searches and reads
+public repositories on GitHub (`github.com`, `api.github.com`, `raw.githubusercontent.com`). It sends
+no data about you or your conversation anywhere else.
+
+## Privacy
+
+Bubs collects nothing. It has no server, analytics or telemetry, and it keeps no data between sessions.
+See [the privacy policy](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md).
+
+## Troubleshooting
+
+- **The skills don't show up:** start a new session after installing the plugin, then type `/bubs:` to
+  see them.
+- **Claude answers without a team:** that's on purpose for small jobs. Say "use bubs" to ask for a team.
+- **No subagents in your app:** Claude plays each role itself, one after another, with the same briefs.
+- **It wants to install a skill:** nothing is installed until you say yes. Say no and it won't ask
+  again for that skill.
+
+## Support
+
+Report a bug or ask a question in [GitHub issues](https://github.com/rachitjha20/bubs/issues). Report a security problem privately,
+as [SECURITY.md](https://github.com/rachitjha20/bubs/blob/main/SECURITY.md) describes.
+
 License: Apache 2.0.

@@ -451,7 +451,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT / Gem instructions
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       342 deterministic tests, offline (a fake `claude` stands in)
+tests/                       347 deterministic tests, offline (a fake `claude` stands in)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -459,10 +459,23 @@ evals/  examples/            LLM-graded eval cases · a full company-mode run
 
 ---
 
+## 🔒 Privacy, network and support
+
+Bubs collects nothing: no server, account, analytics or telemetry. The full edition keeps its ledger and
+memory in `.bubs/` in your project and its settings in `~/.bubs/config.json`, on your computer only. It
+reaches the network only to search and copy public GitHub skills you ask for (`github.com`,
+`api.github.com`, through your signed-in `gh` when there is one) and to check a local dev server you name.
+The widget listens only on `127.0.0.1`. See [PRIVACY.md](PRIVACY.md).
+
+Questions and bugs go in [GitHub issues](https://github.com/rachitjha20/bubs/issues); report security
+problems privately as [SECURITY.md](SECURITY.md) describes.
+
+---
+
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 342 deterministic tests, offline, ~2½ min
+python3 -m unittest discover -s tests   # 347 deterministic tests, offline, ~2½ min
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate
