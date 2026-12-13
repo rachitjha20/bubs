@@ -1,15 +1,14 @@
 # Installing skills from GitHub
 
-Check the user's chosen mode with `SQ config`. If they never chose one (no config file yet), ask once,
-using the three options below, and save the answer with `SQ setup --install-mode <mode>`:
-- **ask**: always show the pick plus the Critic's verdict, and wait for the user's yes.
-- **trusted** (default): install without asking if the Critic passes it and its owner is on the trusted
-  list. Otherwise ask.
-- **direct**: install without asking whenever the Critic passes it.
+Installing a skill is a lasting change to the user's own files, so it always waits for the user, every time.
 
-A Critic FAIL always stops the install, in every mode. Install with:
-```bash
-SQ skills install <owner/repo> <path> --reviewed      # Critic passed; mode decides if this proceeds
-SQ skills install <owner/repo> <path> --yes           # the user explicitly approved
-```
-The script enforces the mode, pins the commit, and falls back to a shallow clone if the GitHub API refuses.
+1. The Skill-Scout finds a candidate and the Critic reviews it: its SKILL.md and every script. A Critic
+   FAIL stops here; tell the user why.
+2. Show the user, in one message: the repository, the commit you would copy, the Critic's verdict, which
+   files would be copied, and where: `.claude/skills/<name>/` in this project, or `~/.claude/skills/<name>/`
+   for every project. Say that it stays until they delete that folder.
+3. Ask for a yes for that one skill. Silence, "sounds good" about something else, or an earlier yes for a
+   different skill is not a yes. If they say no, don't ask again for the same skill.
+4. Only then copy the files at that commit to the place they chose, and nothing else. Never install a
+   plugin or a marketplace, and never change settings or hooks while doing it.
+5. Tell the user what was written and how to remove it.

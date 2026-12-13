@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.5: directory edition with its icon, and skill installs that always ask
+
+- The directory refused 1.3.4 for two reasons. **No icon:** it now asks for a square PNG at
+  `.claude-plugin/icon.png`, so the edition ships the full edition's 512 px icon again, with `icon` set
+  in `plugin.json`. It is the edition's only image. **A standing change nobody was told about:** the
+  "trusted" (default) and "direct" install modes let the Captain install a GitHub skill without asking.
+  In the directory edition there are no install modes now. Every install waits for the user's yes for
+  that one skill, after they see the repository, commit, Critic verdict, files and target folder. It
+  never installs a plugin or marketplace. The README has a "What it changes on your computer" section,
+  and the skill's edition note says the same. Tests check the icon's size and format, that no edition
+  file mentions installing without asking, and that the disclosure is present. The full edition is unchanged.
+
 ## 1.3.4: directory edition without images
 
 - 1.3.3 cleared the agent-file finding and passed the security scan; the one finding left was "images

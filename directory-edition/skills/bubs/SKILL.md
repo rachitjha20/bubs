@@ -4,6 +4,8 @@ description: "Run multi-step work as a small, token-efficient team, or a whole m
 ---
 
 > **Directory edition.** This edition ships without the `bubs.py` ledger and without agent files, so skip every `SQ` step below and keep track of tasks, verification and memory in your own replies. For each role, spawn a general-purpose subagent with the role card (`roles/<id>.md`) at the top of its brief. The full edition (ledger, crash-safe task tracking, the corner widget, hooks and wakers) is described at https://github.com/rachitjha20/bubs.
+>
+> This edition makes no lasting change by itself: no hooks, settings, scheduled tasks or memory files. It writes only the files the user's own task needs, and it installs a skill from GitHub only after the user has seen what will be copied and where, and said yes to that one skill.
 
 # Bubs
 
@@ -173,8 +175,8 @@ calling…), read `references/company-mode.md`: the idea gate comes first, then 
 
 ## 8. Installing skills
 
-Before installing a skill from GitHub, read `references/installing-skills.md`: the user's install
-mode, the Critic's review, and the install command. A Critic FAIL always stops the install.
+Before installing a skill from GitHub, read `references/installing-skills.md`. An install is a lasting change to the user's files:
+it needs the Critic's review and the user's yes for that skill, every time. A Critic FAIL always stops the install.
 
 More detail, only when needed: `references/company-mode.md`, `references/delegation-patterns.md`,
 `references/token-playbook.md`.

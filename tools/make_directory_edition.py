@@ -24,8 +24,30 @@ EDITION_NOTE = (
     "skip every `SQ` step below and keep track of tasks, verification and memory in your own replies. For "
     "each role, spawn a general-purpose subagent with the role card (`roles/<id>.md`) at the top of its "
     "brief. The full "
-    f"edition (ledger, crash-safe task tracking, the corner widget, hooks and wakers) is described at {REPO}.\n\n"
+    f"edition (ledger, crash-safe task tracking, the corner widget, hooks and wakers) is described at {REPO}.\n>\n"
+    "> This edition makes no lasting change by itself: no hooks, settings, scheduled tasks or memory files. "
+    "It writes only the files the user's own task needs, and it installs a skill from GitHub only after the "
+    "user has seen what will be copied and where, and said yes to that one skill.\n\n"
 )
+
+# Whole files replaced in this edition. Skill installs: the directory refuses a plugin that installs a skill,
+# plugin or marketplace without asking first (1.3.4 was refused for the "trusted"/"direct" install modes).
+INSTALLING_SKILLS = """# Installing skills from GitHub
+
+Installing a skill is a lasting change to the user's own files, so it always waits for the user, every time.
+
+1. The Skill-Scout finds a candidate and the Critic reviews it: its SKILL.md and every script. A Critic
+   FAIL stops here; tell the user why.
+2. Show the user, in one message: the repository, the commit you would copy, the Critic's verdict, which
+   files would be copied, and where: `.claude/skills/<name>/` in this project, or `~/.claude/skills/<name>/`
+   for every project. Say that it stays until they delete that folder.
+3. Ask for a yes for that one skill. Silence, "sounds good" about something else, or an earlier yes for a
+   different skill is not a yes. If they say no, don't ask again for the same skill.
+4. Only then copy the files at that commit to the place they chose, and nothing else. Never install a
+   plugin or a marketplace, and never change settings or hooks while doing it.
+5. Tell the user what was written and how to remove it.
+"""
+FILE_REPLACEMENTS = {"bubs/references/installing-skills.md": INSTALLING_SKILLS}
 
 # Engine-only lines -> directory-edition wording (matched by a substring of the source line)
 REWRITES = {
@@ -40,7 +62,15 @@ REWRITES = {
     "roles/skill-scout.md": [
         ("skills search", "1. Search GitHub for repositories with a SKILL.md matching the keywords "
                           "(web search: `site:github.com SKILL.md <keywords>`)."),
-        ("bubs.py config", "to the user's choice. Always show the user the pick and the review first."),
+        ("You never run `skills install`", "You never install anything. The Captain sends your pick to the Critic, "
+                                           "then shows the user the pick and the review"),
+        ("bubs.py config", "and installs only after the user says yes to that skill."),
+    ],
+    "SKILL.md": [
+        ("Before installing a skill from GitHub, read", "Before installing a skill from GitHub, read "
+         "`references/installing-skills.md`. An install is a lasting change to the user's files:"),
+        ("mode, the Critic's review, and the install command", "it needs the Critic's review and the user's yes "
+         "for that skill, every time. A Critic FAIL always stops the install."),
     ],
     "references/company-mode.md": [("bubs.py roles list", "Custom roles join the team named in their card. Use them where they fit.")],
     "references/frame-sequence.md": [("frames check <folder>", "Before shipping, check the frame folder by hand: "
@@ -81,6 +111,8 @@ def plain_role_card(text):
 
 
 def rewrite(rel, text):
+    if rel in FILE_REPLACEMENTS:
+        return FILE_REPLACEMENTS[rel]
     if re.match(r"bubs-[a-z-]+/SKILL\.md$", rel):  # quick-start skills: no ledger in this edition
         lines = text.split("\n")
         hits = [i for i, ln in enumerate(lines) if QUICK_START_RULE[0] in ln]
@@ -138,9 +170,11 @@ def main():
                                      "license", "keywords") if k in full}
     manifest["description"] = ("A token-efficient agent squad or mini company for Claude: a Captain that triages, "
                                "picks the smallest team from 25 roles, briefs tightly and verifies independently.")
-    # No icon or other image: the directory refuses images it can't check unless they match a live version,
-    # and Bubs has none yet. Set the listing icon in the directory portal instead.
+    # The icon is the one image: the directory asks for a square PNG at .claude-plugin/icon.png
+    # (512 to 2048 px, under 2 MB). It becomes the listing icon only the first time the plugin is saved.
+    manifest["icon"] = "./.claude-plugin/icon.png"
     os.makedirs(os.path.join(OUT, ".claude-plugin"))
+    shutil.copyfile(os.path.join(ROOT, ".claude-plugin", "icon.png"), os.path.join(OUT, ".claude-plugin", "icon.png"))
     with open(os.path.join(OUT, ".claude-plugin", "plugin.json"), "w") as f:
         json.dump(manifest, f, indent=2)
         f.write("\n")
@@ -165,6 +199,15 @@ general-purpose subagents briefed with their card. The full edition adds ready-m
 subagents, a crash-safe task ledger, independent verification records, project memory, agent lifecycle
 tracking, the animated corner widget, status-line bots and optional wake-ups. See
 [the project page]({REPO}).
+
+## What it changes on your computer
+
+Nothing lasting, by itself. This edition has no hooks, settings, scripts, scheduled tasks or memory
+files. It writes only the files a task you ask for needs (for example the code of an MVP you asked
+it to build). If it finds a useful skill on GitHub, it shows you the skill, its review, the files and
+the folder they would go to (`.claude/skills/` in the project, or `~/.claude/skills/`), and installs
+it only if you say yes. It never installs a plugin or a marketplace. To undo an install, delete that
+skill's folder.
 
 License: Apache 2.0.
 """)
