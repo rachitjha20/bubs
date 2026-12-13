@@ -156,7 +156,7 @@ STATE_DOT = {"idle": "○", "thinking": "◔", "working": "●", "done": "✓", 
 DEFAULT_BUDGET = 400000  # 1.3: one real subagent run is typically 50-100k tokens
 CONFIG_PATH = K.config_write_path()  # kept for anything importing it; reads fall back to V1 paths
 DEFAULT_CONFIG = {
-    "install_mode": "trusted",  # ask | trusted | direct
+    "install_mode": "ask",  # ask | trusted | direct. 1.3.6: ask is the default; the others are opt-in
     "trusted_owners": ["anthropics", "openai", "microsoft", "google", "vercel-labs"],
     "budget": DEFAULT_BUDGET,
     "max_corrections": 2,  # correction tasks per original task before a human must decide
@@ -2477,7 +2477,7 @@ def cmd_skills(a):
     if not path:
         sys.exit("usage: bubs.py skills install owner/repo path/to/skill [--reviewed | --yes]")
     cfg = load_config()
-    mode, owner = cfg.get("install_mode", "trusted"), repo.split("/")[0].lower()
+    mode, owner = cfg.get("install_mode", "ask"), repo.split("/")[0].lower()
     trusted = owner in [o.lower() for o in cfg.get("trusted_owners", [])]
     allowed = a.yes or (a.reviewed and (mode == "direct" or (mode == "trusted" and trusted)))
     name = os.path.basename(path)

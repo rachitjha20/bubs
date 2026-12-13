@@ -1,11 +1,12 @@
 # Installing skills from GitHub
 
-Check the user's chosen mode with `SQ config`. If they never chose one (no config file yet), ask once,
-using the three options below, and save the answer with `SQ setup --install-mode <mode>`:
-- **ask**: always show the pick plus the Critic's verdict, and wait for the user's yes.
-- **trusted** (default): install without asking if the Critic passes it and its owner is on the trusted
-  list. Otherwise ask.
-- **direct**: install without asking whenever the Critic passes it.
+Check the user's chosen mode with `SQ config`. If they never chose one (no config file yet), it is
+**ask**. You may offer the three options below once, and save the answer with `SQ setup --install-mode <mode>`:
+- **ask** (default): always show the pick plus the Critic's verdict, the files and where they go
+  (`~/.claude/skills/<name>/` unless `--dest` says otherwise), and wait for the user's yes.
+- **trusted** (only if the user chose it): install without asking if the Critic passes it and its owner
+  is on the trusted list. Otherwise ask.
+- **direct** (only if the user chose it): install without asking whenever the Critic passes it.
 
 A Critic FAIL always stops the install, in every mode. Install with:
 ```bash

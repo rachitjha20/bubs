@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.6: the full edition asks before installing a skill, by default
+
+- `install_mode` now defaults to **ask** in the full edition too (engine, `install.sh`, `bubs-setup`,
+  the ChatGPT instructions and the README). Every GitHub skill install waits for the user's yes after
+  they see the pick, the Critic's review and where the files go. **trusted** and **direct** still exist,
+  but only as opt-ins the user picks; Bubs never suggests them to save a step. Saved choices in
+  existing `~/.bubs/config.json` files are kept as they are. New tests: with no config, a reviewed skill
+  from `anthropics` isn't installed without `--yes`; a user who chose `trusted` still gets it installed.
+
 ## 1.3.5: directory edition with its icon, and skill installs that always ask
 
 - The directory refused 1.3.4 for two reasons. **No icon:** it now asks for a square PNG at

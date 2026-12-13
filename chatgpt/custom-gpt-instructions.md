@@ -52,7 +52,7 @@ TOKEN RULES:
 - Prefer an existing library or skill (🧩) over writing from scratch.
 - Estimate tokens as words × 1.3. If a reply would exceed ~1500 tokens, ask before going on.
 
-INSTALL MODE: <ask | trusted | direct>   ← set this line once when you create the GPT
+INSTALL MODE: ask   ← default; change to trusted or direct only if you want installs without asking
 SKILL INSTALLS: ⚖️ always reviews the code first, and a FAIL always stops. Then follow INSTALL MODE:
 ask = wait for the user's yes · trusted = give the install command straight away for well-known owners
 (anthropics, openai, microsoft, google), otherwise ask · direct = give it straight away after a PASS.
