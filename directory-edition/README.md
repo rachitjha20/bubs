@@ -13,26 +13,25 @@ approve before anything is built), `bubs-idea-check`, `bubs-build-mvp`, `bubs-la
 `/bubs:bubs-idea-check`, or just ask Claude to "use bubs" for a multi-step job.
 
 This edition is the protocol, role cards, team presets and skills, as Markdown only: the roles run as
-general-purpose subagents briefed with their card. The full edition adds ready-made `bubs-<role>`
-subagents, a crash-safe task ledger, independent verification records, project memory, agent lifecycle
-tracking, the animated corner widget, status-line bots and optional wake-ups. See
-[the project page](https://github.com/rachitjha20/bubs).
+general-purpose subagents briefed with their card. The full edition, on the project page that is this
+plugin's homepage, adds a task ledger, project memory and an animated corner widget.
 
 ## What it changes on your computer
 
-Nothing lasting, by itself. This edition has no hooks, settings, scripts, scheduled tasks or memory
-files. It writes only the files a task you ask for needs (for example the code of an MVP you asked
-it to build). If it finds a useful skill on GitHub, it shows you the skill, its review, the files and
-the folder they would go to (`.claude/skills/` in the project, or `~/.claude/skills/`), and installs
+Nothing lasting, by itself. This edition has no scripts, background tasks, scheduled tasks or memory
+files, and it changes no configuration. It writes only the files a task you ask for needs (for example
+the code of an MVP you asked it to build). If it finds a useful skill on GitHub, it shows you the
+skill, its review, the files and the folder they would go to (the project's skills folder, or your
+personal one), and installs
 it only if you say yes. It never installs a plugin or a marketplace. To undo an install, delete that
 skill's folder.
 
 ## Try it
 
 - "Use bubs to check this idea: a WhatsApp bot that reminds small shops about unpaid invoices."
-- "/bubs:bubs-research-report Compare the three most used Python web frameworks today, with sources."
+- "/bubs:bubs-research-report Compare the three most used web frameworks today, with sources."
 - "/bubs:bubs-code-review Review the changes on this branch for bugs and security problems."
-- "/bubs:bubs-website-audit Audit https://example.com for speed, accessibility and SEO."
+- "/bubs:bubs-website-audit Audit my shop's home page for speed, accessibility and SEO."
 - "/bubs:bubs-launch-plan Plan the launch of my habit-tracker app for the next 30 days."
 
 ## What it reaches on the network
@@ -40,17 +39,16 @@ skill's folder.
 Bubs adds no servers, connectors or background requests. It uses only the tools Claude already has in
 your session. When a task needs current facts, Claude searches the web and opens the pages it cites,
 with your session's own web tools. When you ask it to find or install a skill, it searches and reads
-public repositories on GitHub (`github.com`, `api.github.com`, `raw.githubusercontent.com`). It sends
-no data about you or your conversation anywhere else.
+public repositories on GitHub. It sends no data about you or your conversation anywhere else.
 
 ## Privacy
 
 Bubs collects nothing. It has no server, analytics or telemetry, and it keeps no data between sessions.
-See [the privacy policy](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md).
+The full privacy policy is the PRIVACY.md file on the project page.
 
 ## Troubleshooting
 
-- **The skills don't show up:** start a new session after installing the plugin, then type `/bubs:` to
+- **The skills don't show up:** start a new session after adding the plugin, then type `/bubs:` to
   see them.
 - **Claude answers without a team:** that's on purpose for small jobs. Say "use bubs" to ask for a team.
 - **No subagents in your app:** Claude plays each role itself, one after another, with the same briefs.
@@ -59,7 +57,7 @@ See [the privacy policy](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.m
 
 ## Support
 
-Report a bug or ask a question in [GitHub issues](https://github.com/rachitjha20/bubs/issues). Report a security problem privately,
-as [SECURITY.md](https://github.com/rachitjha20/bubs/blob/main/SECURITY.md) describes.
+Report a bug or ask a question in the issues of the project page (this plugin's homepage). Report a
+security problem privately, as the SECURITY.md file there describes.
 
 License: Apache 2.0.

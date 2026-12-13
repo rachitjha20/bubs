@@ -9,7 +9,7 @@ from helpers import REPO
 
 MEDIA = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".avif", ".bmp", ".tif", ".tiff",
          ".ttf", ".otf", ".woff", ".woff2", ".eot", ".mp4", ".webm", ".mov", ".mp3", ".wav")
-ALLOWED = {".claude-plugin/icon.png",
+ALLOWED = {".claude-plugin/icon.png", "directory-edition/.claude-plugin/icon.png",
            "preview-dark.png", "preview-light.png", "preview-company.png"}
 
 
