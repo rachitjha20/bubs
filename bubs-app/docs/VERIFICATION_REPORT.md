@@ -26,10 +26,10 @@ skipped and the count of skips says so.
 
 | Check | Result |
 |---|---|
-| Shipped tests run from the extracted zip | 140 ran, OK, 8 skipped (5 opt-in live provider tests, 3 that need the repository) |
+| Shipped tests run from the extracted zip | 141 ran, OK, 8 skipped (5 opt-in live provider tests, 3 that need the repository) |
 | Wheel from the extracted zip | built; contains the skill, migrations and UI |
 | Skill zip from the extracted zip | layout and metadata checked; matches a fresh build |
-| Full repository suite | 514 ran, OK, 8 skipped (3 existing + 5 live) |
+| Full repository suite | 515 ran, OK, 8 skipped (3 existing + 5 live) |
 | Live provider calls | **not run** (no keys) |
 | Windows and macOS | by CI on the pull request (see the run linked there), not on this machine |
 
