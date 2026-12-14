@@ -32,6 +32,8 @@ class Orchestrator:
         self.max_tool_steps, self.scope = max_tool_steps, scope
         self.cache = context.ContextCache()
         self.cancelled = threading.Event()
+        self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
+        self.abandon_lock = threading.Lock()
         self.last_context = {}
         if store is not None:   # any memory change invalidates cached memory context, from any caller
             store.listeners.append(lambda action, mid: self.cache.bump("memory"))
@@ -124,15 +126,35 @@ class Orchestrator:
                        tools=tools, timeout=self.task_timeout)
 
     # ------------------------------------------------------------ one task
+    def stop_reason(self, run_id, task_id):
+        """Why this task must not start anything new: 'cancelled', 'timed out', or None."""
+        if self.cancelled.is_set():
+            return "cancelled"
+        with self.abandon_lock:
+            if (run_id, task_id) in self.abandoned:
+                return "timed out"
+        return None
+
+    def _guard(self, run_id, task, where):
+        why = self.stop_reason(run_id, task["id"])
+        if why:
+            self.trace(run_id, "stopped", {"task": task["id"], "why": why, "at": where})
+            raise BubsError(why)
+
     def _call(self, run_id, task, req):
-        """Model call plus a bounded tool loop. Returns the final Result."""
+        """Model call plus a bounded tool loop. Returns the final Result.
+
+        A cancel or timeout can arrive while the provider call is in flight (a Python thread can't be killed),
+        so the guard runs again after every response, before every tool call and after every approval wait:
+        a late response can be recorded, but it can never start an action."""
         steps = 0
+        should_stop = lambda: self.stop_reason(run_id, task["id"]) is not None  # noqa: E731
         while True:
-            if self.cancelled.is_set():
-                raise BubsError("cancelled")
+            self._guard(run_id, task, "before provider call")
             res = self.provider.generate(req)
             if self.ledger:
-                self.ledger.record(res, run_id, task["id"])
+                self.ledger.record(res, run_id, task["id"])   # the tokens were spent either way
+            self._guard(run_id, task, "after provider response")
             if not res.tool_calls or not self.tools:
                 return res
             steps += 1
@@ -140,8 +162,10 @@ class Orchestrator:
                 raise BubsError(f"stopped after {self.max_tool_steps} tool steps")
             req.messages.append({"role": "assistant", "content": res.text, "tool_calls": res.tool_calls})
             for c in res.tool_calls:
+                self._guard(run_id, task, f"before tool {c['name']}")
                 self.trace(run_id, "tool_call", {"task": task["id"], "tool": c["name"], "args": c["arguments"]})
-                out = self.tools.call(c["name"], c["arguments"], actor=f"{task['role']}:{task['id']}")
+                out = self.tools.call(c["name"], c["arguments"], actor=f"{task['role']}:{task['id']}",
+                                      should_stop=should_stop)
                 req.messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
                                      "content": security.untrusted(f"TOOL {c['name']}", json.dumps(out, ensure_ascii=False)[:8000])})
 
@@ -186,8 +210,14 @@ class Orchestrator:
                     if any(results[d]["status"] in BLOCKING for d in t["deps"]):
                         results[i].update(status="skipped", reason="a dependency did not finish")
                         continue
+                    if self.cancelled.is_set():
+                        results[i].update(status="cancelled")
+                        continue
                     if t.get("side_effect"):
-                        ok = bool(self.approver(t))
+                        ok = self.approver(t) is True
+                        if self.cancelled.is_set():       # cancelled while waiting for the yes
+                            results[i].update(status="cancelled", reason="cancelled while waiting for approval")
+                            continue
                         if self.tools:
                             self.tools.audit("user", "approve-task", f"{run_id}:{i}", "allow" if ok else "deny", t["task"])
                         if not ok:
@@ -199,20 +229,34 @@ class Orchestrator:
                     batch.append(i)
                 futures = {pool.submit(self._run_task, run_id, tasks[i], plan, results): i for i in batch}
                 deadline = time.monotonic() + self.task_timeout * (self.task_retries + 1) + min(5, self.task_timeout)
-                for f in futures:
-                    i = futures[f]
-                    try:
-                        res = f.result(timeout=max(0.1, deadline - time.monotonic()))
-                        results[i].update(status="done", output=res.text, usage=res.usage.as_dict())
-                    except concurrent.futures.TimeoutError:
-                        results[i].update(status="failed", reason="timed out")
-                        if self.ledger:
-                            self.ledger.record_unknown(self.provider.name, getattr(self.provider, "model", ""), run_id, i)
-                    except BubsError as e:
-                        status = "cancelled" if str(e) == "cancelled" else "failed"
-                        results[i].update(status=status, reason=str(e))
-                    results[i]["ended_at"] = now()
-                    self.trace(run_id, "task_end", {"task": i, "status": results[i]["status"]})
+                pending = set(futures)
+                while pending:
+                    done, pending = concurrent.futures.wait(pending, timeout=0.2)
+                    for f in done:
+                        i = futures[f]
+                        try:
+                            res = f.result()
+                            results[i].update(status="done", output=res.text, usage=res.usage.as_dict())
+                        except BubsError as e:
+                            status = "cancelled" if str(e) == "cancelled" else "failed"
+                            results[i].update(status=status, reason=str(e))
+                        results[i]["ended_at"] = now()
+                        self.trace(run_id, "task_end", {"task": i, "status": results[i]["status"]})
+                    stop = "cancelled" if self.cancelled.is_set() else (
+                        "timed out" if time.monotonic() >= deadline else None)
+                    if stop and pending:
+                        # Stop waiting. The threads may still be inside a provider call; marking them abandoned
+                        # means anything they return can't start a tool or an approval.
+                        for f in pending:
+                            i = futures[f]
+                            with self.abandon_lock:
+                                self.abandoned.add((run_id, i))
+                            results[i].update(status="cancelled" if stop == "cancelled" else "failed", reason=stop,
+                                              ended_at=now())
+                            if self.ledger:
+                                self.ledger.record_unknown(self.provider.name, getattr(self.provider, "model", ""), run_id, i)
+                            self.trace(run_id, "task_end", {"task": i, "status": results[i]["status"], "why": stop})
+                        pending = set()
         finally:
             pool.shutdown(wait=False, cancel_futures=True)  # a hung provider call can't hold the run open
         for i in tasks:

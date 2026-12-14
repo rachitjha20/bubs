@@ -17,26 +17,38 @@ MARKER = ".bubs-install.json"
 
 RUNTIMES = {
     "chatgpt": {"label": "ChatGPT (Skills or a Custom GPT)", "how": "upload",
-                "steps": ["Get bubs-v2-skill.zip (in dist/ of the repository or the release zip).",
-                          "In ChatGPT open Skills, then Create, then Upload, and pick the zip (plans with Skills). Or build a Custom GPT: paste "
+                "steps": ["In ChatGPT open Skills, then Create, then Upload, and pick the zip (plans with Skills). Or build a Custom GPT: paste "
                           "chatgpt/custom-gpt-instructions.md into Instructions and upload the files in chatgpt/knowledge/.",
                           "Turn on web search in the GPT or chat if you want current facts."]},
     "claude-ai": {"label": "Claude.ai or Claude desktop", "how": "upload",
-                  "steps": ["Get bubs-v2-skill.zip.",
-                            "In Claude turn on Code execution (Settings, Capabilities), then Customize, Skills, Upload the zip.",
+                  "steps": ["In Claude turn on Code execution (Settings, Capabilities), then Customize, Skills, Upload the zip.",
                             "Turn on web search for current facts."]},
     "claude-code": {"label": "Claude Code", "how": "copy", "target": os.path.join("~", ".claude", "skills", "bubs")},
     "codex": {"label": "OpenAI Codex (this project only)", "how": "copy", "target": os.path.join(".agents", "skills", "bubs")},
-    "gemini-cli": {"label": "Gemini CLI", "how": "command",
+    "gemini-cli": {"label": "Gemini CLI (unverified)", "how": "command", "verified": False,
                    "steps": ["Run in a terminal: gemini extensions install https://github.com/rachitjha20/bubs",
-                             "This installs the repository's Gemini extension (skills and a context file); Bubs can't run it for you."]},
+                             "This installs the repository's Gemini extension (gemini-extension.json, GEMINI.md and the "
+                             "V1 skills), not this app's Bubs V2 skill. Bubs can't run it for you.",
+                             "Unverified: this route has not been tested in a clean Gemini CLI install. Check that "
+                             "Gemini lists the extension before you rely on it."]},
     "other": {"label": "Any other agent that reads SKILL.md folders", "how": "copy", "target": None},
 }
 
 
+def zip_step():
+    """The first upload step, naming a skill zip path that exists, or the command that makes one."""
+    from . import skillzip
+    shipped = skillzip.find_shipped()
+    if shipped:
+        return f"Use the skill zip at {shipped}"
+    return "Make the skill zip first: python -m bubs_core skill-zip (it prints the exact path of the file it wrote)."
+
+
 def steps(runtime):
     r = RUNTIMES[runtime]
-    if r["how"] in ("upload", "command"):
+    if r["how"] == "upload":
+        return [zip_step()] + r["steps"]
+    if r["how"] == "command":
         return r["steps"]
     return [f"Copy the skill folder to {r['target'] or 'the folder your agent reads skills from'}.",
             "Start a new session so the agent picks it up, then say \"use bubs\"."]

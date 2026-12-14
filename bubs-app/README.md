@@ -35,7 +35,7 @@ The core uses only the Python standard library. The web app is the only part wit
 
 - The memory database is **not encrypted** by Bubs. Use your operating system's disk encryption.
 - Token numbers are labelled. "Actual" comes from the provider's response; "estimated" is Bubs counting
-  about 4 characters per token. Cache savings are shown only when the provider reports cache reads.
+  about 4 characters per token for ASCII, one token per character for other scripts such as Hindi. Cache savings are shown only when the provider reports cache reads.
 - Memory deletion removes text from Bubs's database and its log, not from your backups or disk snapshots.
 - Runs don't stream output yet, memory extraction is English-only and keyword-based, and the built-in tools
   are workspace files and memory search only.

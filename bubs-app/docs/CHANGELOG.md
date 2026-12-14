@@ -1,5 +1,27 @@
 # Changelog (Bubs app)
 
+## 2.0.0a3 (2026-12-14): hardening after the 2.0.0a2 follow-up audit
+
+Safety and correctness
+- Cancel and timeout now stop tool use. Bubs checks before each provider call, after each response and
+  before each tool call; a stop token reaches tool execution and every approval wait. A timed-out task is
+  abandoned at once instead of being waited on, and its late results are discarded.
+- Approvals accept only a JSON boolean `true`. The web API returns 400 for strings, numbers or null.
+- Per-tool rules are saved in the database and reloaded on start.
+- Tool and settings requests are validated whole (fields, modes, providers, numeric ranges, loopback host)
+  before anything is applied; a bad request changes nothing.
+
+Release
+- The standalone upload zip `bubs-v2-skill.zip` ships inside the app zip (`bubs-app/dist/`) and as its own
+  asset with a checksum. It is built deterministically by `bubs_core.skillzip`, and the verifier checks the
+  layout (one top folder, `SKILL.md`, `name`, `description`) and that it matches a fresh build.
+- `python -m bubs_core skill-zip` writes one anywhere; the wizard prints the exact path, or offers to write it.
+- The Gemini CLI route is labelled unverified, and the docs say it installs the V1 extension.
+
+Estimates
+- Token estimates count non-ASCII characters as whole tokens, so Hindi and other non-Latin text is no
+  longer undercounted. Still an estimate, still labelled so.
+
 ## 2.0.0a2 (2026-12-14): hardening after the 2.0.0a1 audit
 
 Safety and correctness

@@ -26,37 +26,44 @@ class Approvals:
     def __init__(self, timeout=600):
         self.pending, self.timeout, self.lock = {}, timeout, threading.Lock()
 
-    def ask(self, kind, summary, detail):
+    def ask(self, kind, summary, detail, should_stop=None):
+        """Wait for the user's answer. Returns False on timeout, or as soon as should_stop() says the run
+        was cancelled or the task timed out (the request then disappears from the UI)."""
         aid = uuid.uuid4().hex[:8]
         ev = threading.Event()
         with self.lock:
             self.pending[aid] = {"id": aid, "kind": kind, "summary": summary, "detail": security.redact(detail),
                                  "event": ev, "answer": False, "asked_at": time.time()}
-        ev.wait(self.timeout)
+        end = time.monotonic() + self.timeout
+        while not ev.wait(0.2):
+            if time.monotonic() >= end or (should_stop and should_stop()):
+                break
         with self.lock:
-            return self.pending.pop(aid)["answer"]
+            return self.pending.pop(aid)["answer"] is True
 
     def list(self):
         with self.lock:
             return [{k: v for k, v in p.items() if k != "event"} for p in self.pending.values()]
 
     def answer(self, aid, allow):
+        if not isinstance(allow, bool):
+            raise ValueError("allow must be true or false")
         with self.lock:
             p = self.pending.get(aid)
             if not p:
                 return False
-            p["answer"] = bool(allow)
+            p["answer"] = allow
             p["event"].set()
             return True
 
 
 def create_app(bubs=None, token=None):
     approvals = Approvals()
-    b = bubs or Bubs(approver=lambda t: approvals.ask("task", f"{t['id']} [{t['role']}] {t['task']}", t),
-                     tool_approver=lambda tool, args: approvals.ask("tool", f"{tool.name} ({tool.level})", args))
-    if bubs is not None:
-        b.orch.approver = lambda t: approvals.ask("task", f"{t['id']} [{t['role']}] {t['task']}", t)
-        b.tools.approver = lambda tool, args: approvals.ask("tool", f"{tool.name} ({tool.level})", args)
+    b = bubs or Bubs()
+    b.orch.approver = lambda t: approvals.ask("task", f"{t['id']} [{t['role']}] {t['task']}", t,
+                                              should_stop=b.orch.cancelled.is_set)
+    b.tools.approver = lambda tool, args, should_stop: approvals.ask("tool", f"{tool.name} ({tool.level})", args,
+                                                                     should_stop=should_stop)
     token = token or pysecrets.token_urlsafe(24)
     state = {"running": None, "results": {}, "errors": {}}
     app = FastAPI(title="Bubs", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
@@ -176,7 +183,11 @@ def create_app(bubs=None, token=None):
 
     @app.post("/api/approvals/{aid}")
     def answer(aid: str, body: dict = Body(...)):
-        if not approvals.answer(aid, body.get("allow")):
+        try:
+            found = approvals.answer(aid, body.get("allow"))
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
+        if not found:
             raise HTTPException(404, "no such pending approval")
         return {"ok": True}
 
@@ -297,20 +308,10 @@ def create_app(bubs=None, token=None):
 
     @app.put("/api/tools")
     def set_tools(body: dict = Body(...)):
-        if "mode" in body:
-            if body["mode"] not in MODES:
-                raise HTTPException(400, "unknown mode")
-            b.tools.mode = body["mode"]
-            b.cfg["tool_mode"] = body["mode"]
-            cfgmod.save(b.cfg)
-        for name, rule in (body.get("rules") or {}).items():
-            if rule not in ("allow", "ask", "deny", None):
-                raise HTTPException(400, "rule must be allow, ask or deny")
-            if rule is None:
-                b.tools.rules.pop(name, None)
-            else:
-                b.tools.rules[name] = rule
-        b.tools.audit("user", "tool-settings", None, "changed", body)
+        bad = set(body) - {"mode", "rules"}
+        if bad:
+            raise HTTPException(400, f"unknown fields: {', '.join(sorted(bad))}")
+        b.set_tool_settings(body.get("mode"), body.get("rules"))
         return tools()
 
     @app.get("/api/audit")
@@ -335,19 +336,7 @@ def create_app(bubs=None, token=None):
 
     @app.put("/api/settings")
     def set_settings(body: dict = Body(...)):
-        bad = set(body) - set(cfgmod.DEFAULTS)
-        if bad:
-            raise HTTPException(400, f"unknown settings: {', '.join(sorted(bad))}")
-        new = {**b.cfg, **body}
-        cfgmod.save(new)    # refuses secret-looking values
-        b.cfg.update(body)
-        if {"provider", "model", "base_url"} & set(body):
-            b.provider = providers.make(b.cfg["provider"], model=b.cfg.get("model"), base_url=b.cfg.get("base_url"))
-            b.orch.provider = b.provider
-        for k in ("budget_tokens", "max_tokens", "parallel", "task_timeout"):
-            if k in body:
-                setattr(b.orch, {"budget_tokens": "budget"}.get(k, k), int(body[k]))
-        return settings()
+        return b.update_settings(body)
 
     return app
 

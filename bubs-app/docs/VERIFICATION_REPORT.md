@@ -12,13 +12,41 @@ Both are produced by `python3 tools/verify_bubs_app.py` in the repository, and b
 ## Check it yourself
 
 ```bash
-sha256sum -c bubs-app-2.0.0a2.zip.sha256
-unzip bubs-app-2.0.0a2.zip && python3 bubs-app/tools/verify_release.py
+sha256sum -c bubs-app-2.0.0a3.zip.sha256 bubs-v2-skill.zip.sha256
+unzip bubs-app-2.0.0a3.zip && python3 bubs-app/tools/verify_release.py
 ```
 
 `verify_release.py` compiles the code, runs `python -m unittest discover -s tests` (no network, no keys),
-and builds a wheel. With FastAPI and httpx installed the web app tests run too; without them they are
+builds a wheel, and checks the shipped `dist/bubs-v2-skill.zip` (one top folder `bubs/`, `SKILL.md`
+with `name` and `description`, byte-identical to a fresh build from the vendored skill). It fails if the
+skill zip is missing or wrong. With FastAPI and httpx installed the web app tests run too; without them they are
 skipped and the count of skips says so.
+
+## 2.0.0a3 results at release time (2026-12-14, Linux, Python 3.13.18, SQLite 3.53.1)
+
+| Check | Result |
+|---|---|
+| Shipped tests run from the extracted zip | 140 ran, OK, 8 skipped (5 opt-in live provider tests, 3 that need the repository) |
+| Wheel from the extracted zip | built; contains the skill, migrations and UI |
+| Skill zip from the extracted zip | layout and metadata checked; matches a fresh build |
+| Full repository suite | 514 ran, OK, 8 skipped (3 existing + 5 live) |
+| Live provider calls | **not run** (no keys) |
+| Windows and macOS | by CI on the pull request (see the run linked there), not on this machine |
+
+## Audit items closed in 2.0.0a3 (follow-up audit of 2.0.0a2)
+
+| Audit finding | Fix | Test |
+|---|---|---|
+| P1 tool call could run after cancel or timeout | checks before each provider call, after each response and before each tool call; stop token passed into tool execution and approval waits; timed-out tasks abandoned | `CancelRaceTest` (6 tests) |
+| P1 no standalone skill zip in the release | `bubs_core.skillzip` builds it deterministically; shipped in the app zip and as an asset; verifier checks layout and match; wizard prints a path that exists or writes one | `test_app_skillzip.py`, `ReleaseZipTest` |
+| P2 per-tool rules not persistent | stored as `tool_rule.<tool>` in the settings table, reloaded on start | `test_tool_rules_survive_restart_and_bad_requests_change_nothing` |
+| P2 approval API accepted truthy values | only a JSON boolean; 400 otherwise; tools and orchestrator accept only `True` | `ApprovalApiTest`, `test_only_a_real_true_approves` |
+| P2 Gemini CLI not verified | labelled unverified in the wizard and docs; manifest fields checked | `test_gemini_route_is_labelled_unverified`, `test_gemini_manifest_in_the_repository_has_the_fields_the_route_relies_on` |
+| P2 settings and tool rules applied piecemeal | whole request validated first (fields, modes, providers, numeric ranges, loopback host) | `test_settings_are_validated_whole`, `test_endpoint_rejects_non_booleans` |
+| Gate C token estimates poor for Hindi | non-ASCII characters count as whole tokens; still labelled estimated | `test_estimate_counts_non_latin_characters_as_whole_tokens`, `test_truncate_and_summary_respect_the_budget_for_hindi` |
+
+Still open (gates C/D): a real tokenizer per provider, semantic or multilingual memory, streaming in the app
+UI, more tools, live provider runs, upgrade and backup tests, an outside security review.
 
 ## 2.0.0a2 results at release time (2026-12-14, Linux, Python 3.13.18, SQLite 3.53.1)
 

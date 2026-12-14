@@ -368,7 +368,8 @@ class ReleaseZipTest(unittest.TestCase):
                 z.extractall(tmp)
             for must in ("bubs-app/bubs_core/skill/SKILL.md", "bubs-app/bubs_app/static/index.html",
                          "bubs-app/docs/VERIFICATION_REPORT.md", "bubs-app/tests/test_app_memory.py",
-                         "bubs-app/tools/verify_release.py", "bubs-app/pyproject.toml"):
+                         "bubs-app/tools/verify_release.py", "bubs-app/pyproject.toml",
+                         "bubs-app/dist/bubs-v2-skill.zip"):
                 self.assertIn(must, names)
             self.assertFalse([n for n in names if "__pycache__" in n or n.endswith(".db")])
             root = os.path.join(tmp, "bubs-app")
@@ -378,6 +379,9 @@ class ReleaseZipTest(unittest.TestCase):
                                  env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=60)
             self.assertEqual(out.returncode, 0, out.stderr)
             self.assertEqual(len(out.stdout.strip().splitlines()), 31)
+            from bubs_core import skillzip
+            self.assertEqual(skillzip.check(os.path.join(root, "dist", "bubs-v2-skill.zip"))["top"], "bubs")
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "bubs-v2-skill.zip")))
             tests = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"], cwd=root,
                                    env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=300)
             self.assertEqual(tests.returncode, 0, tests.stderr[-2000:])

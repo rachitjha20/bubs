@@ -1,4 +1,5 @@
 """Tool registry with permission levels, modes, per-tool rules, approvals and an audit trail."""
+import inspect
 import json
 import os
 
@@ -52,15 +53,32 @@ class Registry:
                   (now(), actor, action, target, decision,
                    json.dumps(security.redact(detail), ensure_ascii=False)[:2000] if detail is not None else None))
 
-    def call(self, name, args, actor="agent"):
+    def _ask(self, tool, args, should_stop):
+        try:
+            params = len(inspect.signature(self.approver).parameters)
+        except (TypeError, ValueError):
+            params = 2
+        answer = self.approver(tool, args, should_stop) if params >= 3 else self.approver(tool, args)
+        return answer is True     # only a real yes counts
+
+    def call(self, name, args, actor="agent", should_stop=None):
+        """Run a tool if permitted. should_stop() is checked before asking, after the answer, and before
+        running, so a cancelled or timed-out task never acts."""
+        should_stop = should_stop or (lambda: False)
+        if should_stop():
+            self.audit(actor, "tool", name, "stopped")
+            return {"error": f"{name} not run: the task was stopped"}
         tool = self.tools.get(name)
         if tool is None:
             self.audit(actor, "tool", name, "unknown")
             return {"error": f"no tool named {name}"}
         d = self.decision(tool)
         if d == "ask":
-            d = "allow" if self.approver(tool, args) else "deny-by-user"
+            d = "allow" if self._ask(tool, args, should_stop) else "deny-by-user"
             self.audit("user", "approve", name, d, args)
+        if d == "allow" and should_stop():
+            self.audit(actor, "tool", name, "stopped", args)
+            return {"error": f"{name} not run: the task was stopped"}
         if d != "allow":
             self.audit(actor, "tool", name, d, args)
             return {"error": f"{name} not permitted ({d}) in {self.mode} mode"}

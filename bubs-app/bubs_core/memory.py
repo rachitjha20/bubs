@@ -115,6 +115,14 @@ class MemoryStore:
                   (key, str(value).lower() if isinstance(value, bool) else str(value)))
         self._event(0, "setting", f"{key}={value}")
 
+    def delete_setting(self, key):
+        self.db.x("DELETE FROM settings WHERE key = ?", (key,))
+        self._event(0, "setting", f"{key} removed")
+
+    def settings_with_prefix(self, prefix):
+        rows = self.db.q("SELECT key, value FROM settings WHERE key LIKE ?", (prefix.replace("%", "") + "%",))
+        return {r["key"][len(prefix):]: r["value"] for r in rows}
+
     def enabled(self):
         return self.setting("memory_enabled", "true") == "true"
 

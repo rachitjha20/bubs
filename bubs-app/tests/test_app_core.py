@@ -88,9 +88,20 @@ class ContextTest(unittest.TestCase):
     def S(self, *a, **k):
         return context.Section(*a, **k)
 
-    def test_estimate_is_four_chars_per_token(self):
+    def test_estimate_is_four_chars_per_token_for_ascii(self):
         self.assertEqual(context.estimate_tokens("abcd" * 10), 10)
         self.assertEqual(context.estimate_tokens(""), 0)
+
+    def test_estimate_counts_non_latin_characters_as_whole_tokens(self):
+        hindi = "नमस्ते दुनिया"          # 13 characters: 12 Devanagari and a space
+        self.assertEqual(context.estimate_tokens(hindi), 12 + 1)
+        self.assertGreater(context.estimate_tokens(hindi), len(hindi) / 4 * 3)
+        self.assertEqual(context.estimate_tokens("ab ✓"), 1 + 1)
+
+    def test_truncate_and_summary_respect_the_budget_for_hindi(self):
+        text = "\n\n".join(f"यह अनुच्छेद {i} का पहला वाक्य है। फिर और विवरण आता है।" for i in range(200))
+        self.assertLessEqual(context.estimate_tokens(context.truncate(text, 100)), 110)
+        self.assertLessEqual(context.estimate_tokens(context.summarise(text, 200)), 220)
 
     def test_dedup_keeps_the_higher_priority_copy(self):
         para = "This exact paragraph appears in two places and should only be sent once."

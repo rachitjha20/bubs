@@ -1,7 +1,10 @@
 """Context optimisation: dedup, ranking, compression, a priority-ordered token budget and a cache-aware split.
 
-Token counts here are ESTIMATES (about 4 characters per token, the same rule as V1). Real counts only
-come from a provider's usage fields and are recorded by ``usage.Ledger`` as 'actual'.
+Token counts here are ESTIMATES. ASCII text counts about 4 characters per token (the V1 rule); every
+other character (Devanagari, Tamil, Chinese, emoji, accented letters...) counts as a whole token, because
+common tokenizers split those scripts far finer than English and 4 characters per token would undercount
+Hindi several times over. That errs on the high side, so budgets are cut early rather than overrun. Real
+counts only come from a provider's usage fields and are recorded by ``usage.Ledger`` as 'actual'.
 """
 import hashlib
 import math
@@ -27,7 +30,17 @@ PRIORITY = {
 
 
 def estimate_tokens(text):
-    return math.ceil(len(text or "") / CHARS_PER_TOKEN)
+    text = text or ""
+    ascii_chars = sum(1 for c in text if c < "\x80")
+    return math.ceil(ascii_chars / CHARS_PER_TOKEN) + (len(text) - ascii_chars)
+
+
+def _chars_for(text, tokens):
+    """How many characters of this text fit in about ``tokens`` estimated tokens."""
+    est = estimate_tokens(text)
+    if not est:
+        return tokens * CHARS_PER_TOKEN
+    return int(tokens * len(text) / est)
 
 
 @dataclass
@@ -96,7 +109,7 @@ def summarise(text, max_tokens):
         firsts.append(sents[0])
         rests.append(sents[1:])
     out = []
-    budget = max_tokens * CHARS_PER_TOKEN - 40
+    budget = _chars_for(text, max_tokens) - 40
     for f in firsts:
         if sum(len(x) + 1 for x in out) + len(f) > budget:
             break
@@ -107,7 +120,7 @@ def summarise(text, max_tokens):
 
 def truncate(text, max_tokens):
     """Keep head and tail (where conclusions usually are)."""
-    limit = max(0, max_tokens * CHARS_PER_TOKEN - 30)
+    limit = max(0, _chars_for(text, max_tokens) - 30)
     if len(text) <= limit:
         return text
     head = int(limit * 0.7)

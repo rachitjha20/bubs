@@ -6,13 +6,20 @@ Run `python3 -m bubs_core setup`, pick **Skill Mode**, then the place you use it
 
 | Host | How |
 |---|---|
-| ChatGPT | Skills → Create → Upload `dist/bubs-v2-skill.zip`, or build a Custom GPT from `bubs-v2/chatgpt/` |
-| Claude.ai / desktop | Settings → Capabilities → Code execution on; Customize → Skills → Upload `dist/bubs-v2-skill.zip` |
+| ChatGPT | Skills → Create → Upload `bubs-v2-skill.zip`, or build a Custom GPT from `bubs-v2/chatgpt/` |
+| Claude.ai / desktop | Settings → Capabilities → Code execution on; Customize → Skills → Upload `bubs-v2-skill.zip` |
+| Gemini CLI (unverified) | `gemini extensions install` with the repository address. This installs the repository's V1 Gemini extension, not the V2 skill, and has not been tested in a clean Gemini CLI |
 | Claude Code | Copy `bubs-v2/` to `~/.claude/skills/bubs/` (the wizard can do this, after a yes) |
 | Codex | Copy `bubs-v2/` to `.agents/skills/bubs/` in your project (the wizard can do this, after a yes) |
 | Other agents | Copy `bubs-v2/` wherever the agent reads `SKILL.md` folders |
 
 Upload-only hosts can't be installed into by a program: the wizard prints the steps and you click.
+
+**Where the skill zip is.** The release zip carries it at `bubs-app/dist/bubs-v2-skill.zip`, and it is
+also a separate release asset with its own `.sha256`. In a repository checkout it is `dist/bubs-v2-skill.zip`.
+The wizard prints the full path of the one it found. If there is none (for example after a wheel install),
+it offers to write one, or run `python -m bubs_core skill-zip --out <file>`. Every zip is checked before it
+is kept: one top folder `bubs/`, `SKILL.md` directly inside it, with a `name` and a `description`.
 
 When the wizard copies the skill it writes `.bubs-install.json` in the folder. It will only ever replace a
 folder that has that marker, and it moves the old copy to `<folder>.backup-<time>` first. A folder without

@@ -13,6 +13,18 @@ Each tool has a level: `read`, `write`, `external`, `destructive` or `financial`
 Per-tool rules (`allow`, `ask`, `deny`) can tighten a tool. They can't remove the approval for
 destructive, external or financial tools, and can't allow anything the mode denies.
 
+Rules are saved in the database (`settings`, keys `tool_rule.<tool>`) and loaded on start, so a `deny`
+survives a restart. A change is checked whole before anything is applied: an unknown tool, an unknown rule,
+an unknown field or a bad mode rejects the whole request and changes nothing.
+
+Approvals accept only a real `true`. The web API returns 400 for `"yes"`, `1`, `"false"` or anything else
+that is not a JSON boolean, and a missing or late answer is a no.
+
+Cancelling a run, or a task passing its deadline, stops tool use: Bubs checks before every provider call,
+after every response and before every tool call, and an approval prompt that is waiting is withdrawn. A tool
+call that has already started is not interrupted, so a write that began before the cancel can still finish;
+the audit trail shows `stopped` for every call that was refused.
+
 Built-in tools, all confined to the workspace folder (paths that escape it are refused):
 `read_file`, `list_files` (read), `write_file` (write), `delete_file` (destructive), `memory_search` (read).
 

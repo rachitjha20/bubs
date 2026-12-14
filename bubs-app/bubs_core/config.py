@@ -54,3 +54,62 @@ def save(cfg):
     except OSError:
         pass
     return path()
+
+
+_INT_RANGES = {"budget_tokens": (500, 2_000_000), "max_tokens": (16, 200_000), "parallel": (1, 32),
+               "task_timeout": (5, 7200), "port": (1024, 65535)}
+
+
+def validate(changes):
+    """Check a whole settings change before anything is applied. Returns the cleaned values or raises
+    BubsError naming every problem."""
+    from . import providers
+    from .tools import MODES
+    if not isinstance(changes, dict):
+        raise BubsError("settings must be an object")
+    errors, out = [], {}
+    for k, v in changes.items():
+        if k not in DEFAULTS:
+            errors.append(f"unknown setting {k}")
+        elif k in _INT_RANGES:
+            lo, hi = _INT_RANGES[k]
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or int(v) != v or not lo <= v <= hi:
+                errors.append(f"{k} must be a whole number from {lo} to {hi}")
+            else:
+                out[k] = int(v)
+        elif k == "provider":
+            if v not in providers.REGISTRY:
+                errors.append(f"provider must be one of {', '.join(providers.REGISTRY)}")
+            else:
+                out[k] = v
+        elif k == "tool_mode":
+            if v not in MODES:
+                errors.append(f"tool_mode must be one of {', '.join(MODES)}")
+            else:
+                out[k] = v
+        elif k == "host":
+            if v not in ("127.0.0.1", "localhost"):
+                errors.append("host must be 127.0.0.1 or localhost")
+            else:
+                out[k] = v
+        elif k == "base_url":
+            if v is not None and (not isinstance(v, str) or not v.startswith(("http://", "https://")) or len(v) > 300):
+                errors.append("base_url must be an http(s) address or empty")
+            else:
+                out[k] = v or None
+        elif k == "workspace":
+            if not isinstance(v, str) or not v.strip():
+                errors.append("workspace must be a folder path")
+            else:
+                out[k] = v
+        else:   # model, mode, runtime: short text or empty
+            if v is not None and (not isinstance(v, str) or len(v) > 200):
+                errors.append(f"{k} must be short text or empty")
+            else:
+                out[k] = v or None
+    for k, v in out.items():
+        if isinstance(v, str) and security.has_secret(v):
+            errors.append(f"{k} looks like a secret; keys go in environment variables or the OS keyring")
+    if errors:
+        raise BubsError("; ".join(errors))
+    return out

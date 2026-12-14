@@ -1,7 +1,13 @@
 # Token optimisation
 
-All counts Bubs computes itself are **estimates** (about 4 characters per token) and are labelled so.
-Real counts come only from the provider's usage fields.
+All counts Bubs computes itself are **estimates** and are labelled so. Real counts come only from the
+provider's usage fields.
+
+The estimate counts ASCII text at about 4 characters per token, and every other character (Devanagari,
+Tamil, Chinese, emoji, accented letters) as a whole token. Tokenizers split those scripts far finer than
+English, so the old flat 4-characters rule undercounted Hindi several times over. The new rule errs high,
+so a budget is cut early rather than overrun. It is still not a tokenizer: the provider's count will differ,
+in either direction, and only that count is recorded as `actual`.
 
 The budget (`budget_tokens`) is an estimate of the **input content** Bubs assembles for one task. Tool
 definitions are estimated and taken off it first. It is not a hard provider limit: the provider's own

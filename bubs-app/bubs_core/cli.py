@@ -1,5 +1,6 @@
 """bubs: install wizard and command line for Application Mode. ``python -m bubs_core --help``."""
 import argparse
+import os
 import json
 import sys
 
@@ -44,6 +45,15 @@ def wizard(ask=input, say=print, project_dir=None):
         cfg["runtime"] = rt
         for s in install.steps(rt):
             say(f"  - {s}")
+        if install.RUNTIMES[rt]["how"] == "upload":
+            from . import skillzip
+            if not skillzip.find_shipped():
+                out = os.path.join(project_dir or os.getcwd(), skillzip.NAME)
+                if yes(ask, f"Write the skill zip to {out} now?"):
+                    done = skillzip.build(out)
+                    say(f"  Wrote {done['path']}. Upload that file.")
+                else:
+                    say("  Skipped. No zip was written.")
         if install.RUNTIMES[rt]["how"] == "copy" and install.RUNTIMES[rt].get("target"):
             target = install.resolve(rt, project_dir=project_dir)
             kind, info = install.inspect(target)
@@ -128,6 +138,8 @@ def main(argv=None, ask=input, say=print):
     s = sub.add_parser("serve", help="start the local web app (needs the optional FastAPI install)")
     s.add_argument("--port", type=int)
     sub.add_parser("roles", help="list the 31 roles")
+    z = sub.add_parser("skill-zip", help="write bubs-v2-skill.zip for ChatGPT or Claude.ai upload")
+    z.add_argument("--out", help="where to write it (default: bubs-v2-skill.zip in the current folder)")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "setup":
@@ -137,6 +149,12 @@ def main(argv=None, ask=input, say=print):
             from .catalog import Catalog
             for rid, role in Catalog().roles().items():
                 say(f"{role['emoji']} {rid:22} {role['does']}")
+            return 0
+        if a.cmd == "skill-zip":
+            from . import skillzip
+            done = skillzip.build(a.out or os.path.join(os.getcwd(), skillzip.NAME))
+            info = skillzip.check(done["path"])
+            say(f"Wrote {done['path']} ({done['files']} files, top folder {info['top']}/, checked)")
             return 0
         if a.cmd == "serve":
             try:

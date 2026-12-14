@@ -3,7 +3,9 @@
 bubs-v2 skill (bubs_core/skill/) so the zip works on its own. Deterministic: sorted entries, fixed times."""
 import os
 import re
+import shutil
 import sys
+import tempfile
 import zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,9 +46,20 @@ def build(out_dir=None):
     for p in files(SKILL):
         entries.append((p, "bubs-app/bubs_core/skill/" + os.path.relpath(p, SKILL).replace(os.sep, "/")))
     entries.append((os.path.join(REPO, "LICENSE"), "bubs-app/LICENSE"))
-    with zipfile.ZipFile(out, "w") as z:
-        for p, arc in sorted(entries, key=lambda e: e[1]):
-            add(z, p, arc)
+    # The standalone upload zip for ChatGPT and Claude.ai, built by the app's own (checked) builder so the
+    # wizard can name a file that exists: bubs-app/dist/bubs-v2-skill.zip. Also written to dist/ as an asset.
+    sys.path.insert(0, APP)
+    from bubs_core import skillzip
+    stage = tempfile.mkdtemp(prefix="bubs-skillzip-")
+    try:
+        skill_zip = skillzip.build(os.path.join(stage, skillzip.NAME), src=SKILL)["path"]
+        entries.append((skill_zip, "bubs-app/dist/" + skillzip.NAME))
+        with zipfile.ZipFile(out, "w") as z:
+            for p, arc in sorted(entries, key=lambda e: e[1]):
+                add(z, p, arc)
+        shutil.copyfile(skill_zip, os.path.join(out_dir, skillzip.NAME))
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
     return out
 
 

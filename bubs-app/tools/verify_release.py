@@ -32,6 +32,24 @@ def main():
                        "skipped": int(skipped.group(1)) if skipped else 0,
                        "status": "OK" if code == 0 else (failures.group(1) if failures else "error"),
                        "tail": "" if code == 0 else err[-1500:]}
+    # The standalone upload zip the wizard points to: one top folder, SKILL.md with name and description.
+    sys.path.insert(0, ROOT)
+    from bubs_core import BubsError, skillzip
+    shipped = skillzip.find_shipped()
+    if not shipped:
+        result["skill_zip"] = {"error": f"{skillzip.NAME} not found in dist/"}
+    else:
+        try:
+            info = skillzip.check(shipped)
+            # It must also match a fresh build from the vendored skill, byte for byte.
+            fresh = os.path.join(tempfile.mkdtemp(prefix="bubs-skillzip-"), skillzip.NAME)
+            skillzip.build(fresh)
+            with open(shipped, "rb") as a, open(fresh, "rb") as b:
+                info["matches_vendored_skill"] = a.read() == b.read()
+            info["path"] = os.path.relpath(shipped, ROOT).replace(os.sep, "/")
+            result["skill_zip"] = info
+        except BubsError as e:
+            result["skill_zip"] = {"error": str(e)}
     try:
         import setuptools  # noqa: F401
         out = tempfile.mkdtemp(prefix="bubs-wheel-")
@@ -57,7 +75,8 @@ def main():
     except ImportError:
         result["wheel"] = "skipped: setuptools not installed"
     print(json.dumps(result, indent=2))
-    return 0 if result["compile"] == "ok" and result["tests"]["exit"] == 0 else 1
+    zip_ok = "error" not in result["skill_zip"] and result["skill_zip"].get("matches_vendored_skill")
+    return 0 if result["compile"] == "ok" and result["tests"]["exit"] == 0 and zip_ok else 1
 
 
 if __name__ == "__main__":

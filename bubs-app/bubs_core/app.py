@@ -8,6 +8,10 @@ from .db import Database, default_path
 from .memory import MemoryStore
 from .orchestrator import Orchestrator
 from .usage import Ledger
+from . import BubsError
+
+RULE_PREFIX = "tool_rule."
+RULES = ("allow", "ask", "deny")
 
 
 class Bubs:
@@ -22,11 +26,59 @@ class Bubs:
                                                    base_url=self.cfg.get("base_url"))
         self.tools = tools.builtin(tools.Registry(self.db, self.cfg.get("tool_mode", "restricted"), tool_approver),
                                    self.cfg["workspace"], self.store)
+        # Per-tool rules are kept in the database; unknown tools or values in it are ignored, not trusted.
+        for name, rule in self.store.settings_with_prefix(RULE_PREFIX).items():
+            if name in self.tools.tools and rule in RULES:
+                self.tools.rules[name] = rule
         self.orch = Orchestrator(self.catalog, self.provider, self.db, self.store, self.ledger, self.tools,
                                  approver=approver, budget_tokens=int(self.cfg.get("budget_tokens", 12000)),
                                  max_tokens=int(self.cfg.get("max_tokens", 2048)),
                                  parallel=int(self.cfg.get("parallel", 4)),
                                  task_timeout=float(self.cfg.get("task_timeout", 180)))
+
+    def set_tool_settings(self, mode=None, rules=None):
+        """Validate the whole change first, then apply and save it. rules: {tool: allow|ask|deny|None}."""
+        errors = []
+        if mode is not None and mode not in tools.MODES:
+            errors.append(f"mode must be one of {', '.join(tools.MODES)}")
+        if rules is not None and not isinstance(rules, dict):
+            errors.append("rules must be an object")
+        for name, rule in (rules or {}).items() if isinstance(rules, dict) else []:
+            if name not in self.tools.tools:
+                errors.append(f"no tool named {name}")
+            if rule is not None and rule not in RULES:
+                errors.append(f"{name}: rule must be allow, ask, deny or null")
+        if errors:
+            raise BubsError("; ".join(errors))
+        if mode is not None:
+            cfgmod.save({**self.cfg, "tool_mode": mode})
+            self.cfg["tool_mode"] = self.tools.mode = mode
+        for name, rule in (rules or {}).items():
+            if rule is None:
+                self.tools.rules.pop(name, None)
+                self.store.delete_setting(RULE_PREFIX + name)
+            else:
+                self.tools.rules[name] = rule
+                self.store.set_setting(RULE_PREFIX + name, rule)
+        self.tools.audit("user", "tool-settings", None, "changed", {"mode": mode, "rules": rules})
+
+    def update_settings(self, changes):
+        """Validate everything, build the new provider if needed, save, and only then change the running app."""
+        clean = cfgmod.validate(changes)
+        new = {**self.cfg, **clean}
+        provider = self.provider
+        if {"provider", "model", "base_url"} & set(clean):
+            provider = providers.make(new["provider"], model=new.get("model"), base_url=new.get("base_url"))
+        cfgmod.save(new)
+        self.cfg.update(clean)
+        self.provider = self.orch.provider = provider
+        for k, attr in (("budget_tokens", "budget"), ("max_tokens", "max_tokens"), ("parallel", "parallel"),
+                        ("task_timeout", "task_timeout")):
+            if k in clean:
+                setattr(self.orch, attr, clean[k])
+        if "tool_mode" in clean:
+            self.tools.mode = clean["tool_mode"]
+        return {k: v for k, v in self.cfg.items() if k in cfgmod.DEFAULTS}
 
     def _seed_legacy_settings(self):
         """2.0.0a1 kept memory switches in config.json. Copy them into the database once, never again."""
