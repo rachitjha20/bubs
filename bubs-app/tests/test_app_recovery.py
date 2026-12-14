@@ -125,6 +125,21 @@ class PersistenceTest(Base):
         self.assertGreater(self.db.q("SELECT heartbeat_at FROM runs WHERE id = 'hb1'")[0][0], start["hb"])
 
 
+class FailedStatementTest(Base):
+    def test_a_failed_statement_does_not_freeze_this_connections_view(self):
+        """On Python 3.12 and older a failed statement kept a read snapshot open: this connection stopped
+        seeing other processes' writes and could not write ("database is locked")."""
+        with self.assertRaises(sqlite3.Error):
+            self.db.x("INSERT INTO memories_fts(memories_fts, rank) VALUES ('no-such-command', 1)")
+        other = sqlite3.connect(self.path, isolation_level=None)
+        try:
+            other.execute("INSERT INTO settings(key, value) VALUES ('seen', '1')")
+        finally:
+            other.close()
+        self.assertEqual(self.db.q("SELECT value FROM settings WHERE key = 'seen'")[0][0], "1")
+        self.db.x("UPDATE settings SET value = '2' WHERE key = 'seen'")     # and it can still write
+
+
 class CrashRecoveryTest(Base):
     def test_crash_keeps_the_finished_task_and_the_next_start_marks_the_rest_interrupted(self):
         rid = self.crash()
