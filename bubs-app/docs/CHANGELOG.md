@@ -1,5 +1,24 @@
 # Changelog (Bubs app)
 
+## Unreleased (on top of 2.0.0a7): provider correctness and privacy
+
+- Gemini: tool-calling turns are replayed with the model's original parts, so Gemini 3+ thought signatures
+  survive; all function responses for one step go in one content; ids are echoed only when Gemini gave them.
+- Gemini streams raise on an `error` payload and on a `SAFETY` finish, as `generate` does. Default model
+  `gemini-3.5-flash` when none is set.
+- Gemini web search: new `web_search` setting (off by default) adds the `google_search` tool; with Bubs's
+  tools it also sends `includeServerSideToolInvocations` + `VALIDATED` (a Gemini preview feature).
+  Server-side `toolCall`/`toolResponse` parts are replayed verbatim with their signatures. Queries and
+  source links are traced as `web_search`; Google's Search Suggestions widget is not rendered.
+- OpenAI: `store: false` on every Responses request; `include: ["reasoning.encrypted_content"]` with the
+  model's output items (reasoning, message, function calls) replayed verbatim on the next tool step. A
+  refused `include` is dropped once per model; a refused `store` stops with a config error.
+- Ollama: `options.num_ctx` on every request, sized from budget + output and capped by the model's
+  `/api/show` context length (or the new `num_ctx` setting). A smaller window lowers the input budget,
+  is reported in the Context view and traced as `context_window`. `doctor` has a `context` block.
+- `Result.provider_data` carries opaque replay data; the orchestrator keeps it in memory and never traces
+  or stores it. New tests: `tests/test_app_provider_correctness.py` (fake servers only, no live calls).
+
 ## 2.0.0a7 (2026-12-14): no-replace publish, after the 2.0.0a6 audit
 
 - New `bubs_core.fsutil.publish_new`: a hard link (atomic, fails if the name exists), or, only where the file

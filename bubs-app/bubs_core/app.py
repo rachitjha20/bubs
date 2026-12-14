@@ -14,6 +14,11 @@ RULE_PREFIX = "tool_rule."
 RULES = ("allow", "ask", "deny")
 
 
+def make_provider(cfg):
+    kw = {"num_ctx": cfg.get("num_ctx")} if cfg.get("provider") == "ollama" else {}
+    return providers.make(cfg["provider"], model=cfg.get("model"), base_url=cfg.get("base_url"), **kw)
+
+
 class Bubs:
     def __init__(self, cfg=None, db_path=None, approver=None, tool_approver=None, provider=None):
         self.cfg = cfg or cfgmod.load()
@@ -22,8 +27,7 @@ class Bubs:
         self._seed_legacy_settings()
         self.ledger = Ledger(self.db)
         self.catalog = Catalog()
-        self.provider = provider or providers.make(self.cfg["provider"], model=self.cfg.get("model"),
-                                                   base_url=self.cfg.get("base_url"))
+        self.provider = provider or make_provider(self.cfg)
         self.tools = tools.builtin(tools.Registry(self.db, self.cfg.get("tool_mode", "restricted"), tool_approver),
                                    self.cfg["workspace"], self.store)
         # Per-tool rules are kept in the database; unknown tools or values in it are ignored, not trusted.
@@ -34,7 +38,8 @@ class Bubs:
                                  approver=approver, budget_tokens=int(self.cfg.get("budget_tokens", 12000)),
                                  max_tokens=int(self.cfg.get("max_tokens", 2048)),
                                  parallel=int(self.cfg.get("parallel", 4)),
-                                 task_timeout=float(self.cfg.get("task_timeout", 180)))
+                                 task_timeout=float(self.cfg.get("task_timeout", 180)),
+                                 web_search=self.cfg.get("web_search") is True)
 
     def set_tool_settings(self, mode=None, rules=None):
         """Validate the whole change first, then apply and save it. rules: {tool: allow|ask|deny|None}."""
@@ -67,13 +72,13 @@ class Bubs:
         clean = cfgmod.validate(changes)
         new = {**self.cfg, **clean}
         provider = self.provider
-        if {"provider", "model", "base_url"} & set(clean):
-            provider = providers.make(new["provider"], model=new.get("model"), base_url=new.get("base_url"))
+        if {"provider", "model", "base_url", "num_ctx"} & set(clean):
+            provider = make_provider(new)
         cfgmod.save(new)
         self.cfg.update(clean)
         self.provider = self.orch.provider = provider
         for k, attr in (("budget_tokens", "budget"), ("max_tokens", "max_tokens"), ("parallel", "parallel"),
-                        ("task_timeout", "task_timeout")):
+                        ("task_timeout", "task_timeout"), ("web_search", "web_search")):
             if k in clean:
                 setattr(self.orch, attr, clean[k])
         if "tool_mode" in clean:
@@ -116,8 +121,22 @@ def doctor(b):
         "skill_package": b.catalog.root,
         "workspace": b.cfg["workspace"],
         "tool_mode": b.tools.mode,
+        "context": context_check(b),
         "memory": {k: b.store.setting(k) for k in ("memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs")},
     }
+
+
+def context_check(b):
+    """Does the configured input budget plus output fit the model's context window? Says how it was found
+    out, and what to change when it doesn't fit."""
+    w = b.orch.window()
+    out = {"configured_budget": b.orch.budget, "configured_max_tokens": b.orch.max_tokens,
+           "effective_budget": w["budget"], "effective_max_tokens": w["max_tokens"],
+           "context_window_requested": w["window"] or "left to the provider", "model_limit": w["limit"],
+           "source": w["source"], "ok": w["budget"] >= b.orch.budget and w["max_tokens"] >= b.orch.max_tokens}
+    if w["notes"]:
+        out["warnings"] = w["notes"]
+    return out
 
 
 def exists():

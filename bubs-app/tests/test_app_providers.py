@@ -199,6 +199,99 @@ class GeminiTest(Base):
         self.api.add({"models": [{"name": "models/gemini-x"}]})
         self.assertEqual(self.p.health()["models"], ["gemini-x"])
 
+    # ---- Gemini compliance (thought signatures, grouped replies, stream errors, defaults, grounding)
+    def _replay(self, res):
+        turn = {"role": "assistant", "content": res.text, "tool_calls": res.tool_calls,
+                "provider_data": res.provider_data}
+        tools = [{"role": "tool", "tool_call_id": c["id"], "name": c["name"], "content": "out " + c["id"]}
+                 for c in res.tool_calls]
+        self.api.add({"candidates": [{"content": {"parts": [{"text": "done"}]}, "finishReason": "STOP"}]})
+        self.p.generate(self.req(messages=[{"role": "user", "content": "go"}, turn, *tools], tools=TOOLS))
+        return self.sent["body"]["contents"]
+
+    SIGNED = [{"functionCall": {"name": "read_file", "args": {"path": "a"}}, "thoughtSignature": "sig-1"},
+              {"functionCall": {"name": "read_file", "args": {"path": "b"}}}]
+
+    def test_thought_signature_round_trips_from_parse_to_build(self):
+        self.api.add({"candidates": [{"content": {"role": "model", "parts": self.SIGNED}, "finishReason": "STOP"}]})
+        res = self.p.generate(self.req(tools=TOOLS))
+        contents = self._replay(res)
+        self.assertEqual(contents[1], {"role": "model", "parts": self.SIGNED})     # exactly as received
+        self.assertEqual(contents[1]["parts"][0]["thoughtSignature"], "sig-1")
+
+    def test_thought_signature_round_trips_from_stream_to_build(self):
+        self.api.add(sse({"candidates": [{"content": {"parts": [self.SIGNED[0]]}}]},
+                         {"candidates": [{"content": {"parts": [self.SIGNED[1]]}, "finishReason": "STOP"}]}))
+        res = list(self.p.stream(self.req(tools=TOOLS)))[-1]
+        self.assertEqual(len(res.tool_calls), 2)
+        contents = self._replay(res)
+        self.assertEqual(contents[1]["parts"], self.SIGNED)
+
+    def test_consecutive_tool_messages_become_one_user_content(self):
+        self.api.add({"candidates": [{"content": {"role": "model", "parts": self.SIGNED}, "finishReason": "STOP"}]})
+        contents = self._replay(self.p.generate(self.req(tools=TOOLS)))
+        self.assertEqual([c["role"] for c in contents], ["user", "model", "user"])
+        self.assertEqual([p["functionResponse"]["name"] for p in contents[2]["parts"]], ["read_file", "read_file"])
+        self.assertEqual(len(contents[2]["parts"]), 2)
+
+    def test_stream_raises_on_an_error_payload(self):
+        self.api.add(sse({"candidates": [{"content": {"parts": [{"text": "part"}]}}]},
+                         {"error": {"code": 429, "message": "quota exhausted"}}))
+        with self.assertRaises(ProviderError) as e:
+            list(self.p.stream(self.req()))
+        self.assertIn("quota exhausted", str(e.exception))
+
+    def test_stream_raises_on_a_safety_finish(self):
+        self.api.add(sse({"candidates": [{"content": {"parts": [{"text": "a"}]}}]},
+                         {"candidates": [{"content": {"parts": []}, "finishReason": "SAFETY"}]}))
+        with self.assertRaises(ProviderError) as e:
+            list(self.p.stream(self.req()))
+        self.assertEqual(e.exception.kind, "refusal")
+
+    def test_make_uses_the_default_gemini_model(self):
+        from bubs_core.providers import DEFAULT_MODELS
+        p = make("gemini", env=self.env)
+        self.assertEqual(p.model, DEFAULT_MODELS["gemini"])
+        self.assertTrue(p.model.startswith("gemini-"))
+
+    def test_web_search_is_off_unless_asked_and_adds_google_search(self):
+        for asked in (False, True):
+            self.api.add({"candidates": [{"content": {"parts": [{"text": "x"}]}, "finishReason": "STOP"}]})
+            self.p.generate(self.req(web_search=asked))
+            self.assertEqual("tools" in self.sent["body"], asked)
+        self.assertEqual(self.sent["body"]["tools"], [{"google_search": {}}])
+        self.assertNotIn("toolConfig", self.sent["body"])
+
+    def test_web_search_with_functions_circulates_server_side_tool_parts(self):
+        self.api.add({"candidates": [{"content": {"parts": [{"text": "x"}]}, "finishReason": "STOP"}]})
+        self.p.generate(self.req(web_search=True, tools=TOOLS))
+        b = self.sent["body"]
+        self.assertEqual(b["tools"][0], {"google_search": {}})
+        self.assertIn("functionDeclarations", b["tools"][1])
+        self.assertEqual(b["toolConfig"], {"includeServerSideToolInvocations": True,
+                                           "functionCallingConfig": {"mode": "VALIDATED"}})
+
+    def test_server_side_search_parts_are_replayed_verbatim(self):
+        parts = [{"toolCall": {"id": "s1", "toolType": "GOOGLE_SEARCH", "args": {"queries": ["q"]}}, "thoughtSignature": "t1"},
+                 {"toolResponse": {"id": "s1", "toolType": "GOOGLE_SEARCH", "response": {}}, "thoughtSignature": "t2"},
+                 {"functionCall": {"id": "f1", "name": "read_file", "args": {"path": "a"}}, "thoughtSignature": "t3"}]
+        self.api.add({"candidates": [{"content": {"parts": parts}, "finishReason": "STOP"}]})
+        res = self.p.generate(self.req(web_search=True, tools=TOOLS))
+        contents = self._replay(res)
+        self.assertEqual(contents[1]["parts"], parts)
+        self.assertEqual(contents[2]["parts"][0]["functionResponse"]["id"], "f1")
+
+    def test_grounding_sources_are_reported_without_html(self):
+        meta = {"webSearchQueries": ["euro 2024 winner"],
+                "searchEntryPoint": {"renderedContent": "<div>widget</div>"},
+                "groundingChunks": [{"web": {"uri": "https://example.com/a", "title": "A"}}, {"retrievedContext": {}}]}
+        self.api.add({"candidates": [{"content": {"parts": [{"text": "Spain"}]}, "finishReason": "STOP",
+                                      "groundingMetadata": meta}]})
+        res = self.p.generate(self.req(web_search=True))
+        self.assertEqual(res.provider_data["grounding"], {"queries": ["euro 2024 winner"],
+                                                          "sources": [{"title": "A", "uri": "https://example.com/a"}]})
+        self.assertNotIn("<div>", json.dumps(res.provider_data))
+
 
 class OllamaTest(Base):
     name = "ollama"
