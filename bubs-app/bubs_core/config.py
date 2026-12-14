@@ -21,6 +21,7 @@ DEFAULTS = {
     "budget_tokens": 12000,
     "max_tokens": 2048,
     "num_ctx": None,              # Ollama only: your explicit context window; empty = read it from the model
+    "web_search": False,          # let the provider search the web itself (Gemini google_search); costs money
     "parallel": 4,
     "task_timeout": 180,
     "host": "127.0.0.1",
@@ -97,6 +98,11 @@ def validate(changes):
         elif k == "tool_mode":
             if v not in MODES:
                 errors.append(f"tool_mode must be one of {', '.join(MODES)}")
+            else:
+                out[k] = v
+        elif k == "web_search":
+            if not isinstance(v, bool):
+                errors.append("web_search must be true or false")
             else:
                 out[k] = v
         elif k == "host":

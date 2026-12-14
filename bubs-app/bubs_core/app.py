@@ -38,7 +38,8 @@ class Bubs:
                                  approver=approver, budget_tokens=int(self.cfg.get("budget_tokens", 12000)),
                                  max_tokens=int(self.cfg.get("max_tokens", 2048)),
                                  parallel=int(self.cfg.get("parallel", 4)),
-                                 task_timeout=float(self.cfg.get("task_timeout", 180)))
+                                 task_timeout=float(self.cfg.get("task_timeout", 180)),
+                                 web_search=self.cfg.get("web_search") is True)
 
     def set_tool_settings(self, mode=None, rules=None):
         """Validate the whole change first, then apply and save it. rules: {tool: allow|ask|deny|None}."""
@@ -77,7 +78,7 @@ class Bubs:
         self.cfg.update(clean)
         self.provider = self.orch.provider = provider
         for k, attr in (("budget_tokens", "budget"), ("max_tokens", "max_tokens"), ("parallel", "parallel"),
-                        ("task_timeout", "task_timeout")):
+                        ("task_timeout", "task_timeout"), ("web_search", "web_search")):
             if k in clean:
                 setattr(self.orch, attr, clean[k])
         if "tool_mode" in clean:

@@ -62,6 +62,7 @@ class Request:
     tools: list = field(default_factory=list)
     timeout: float = 120
     context_window: int = 0          # total tokens (input + output) the provider should allocate; 0 = adapter decides
+    web_search: bool = False         # ask for the provider's own web search (only adapters that offer it use this)
 
     def full_system(self):
         return "\n\n".join(p for p in (self.cache_prefix, self.system) if p)

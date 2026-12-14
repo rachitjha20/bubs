@@ -19,7 +19,7 @@ Model support and host-runtime support are different: the host installs skills a
 |---|---|---|---|---|---|---|---|
 | OpenAI (Responses) | yes | yes | yes | actual | `cached_tokens` | yes | fake server |
 | Anthropic (Messages) | yes | yes | yes | actual | `cache_read_input_tokens`, explicit breakpoint | yes | fake server |
-| Gemini | yes | yes | yes | actual | `cachedContentTokenCount` | yes | fake server |
+| Gemini | yes | yes | yes | actual | `cachedContentTokenCount` | yes | fake server (web search: fake server, opt-in) |
 | Ollama | yes | yes | model-dependent | actual (local counts) | none | yes | fake server |
 | LM Studio | yes | yes | model-dependent | if reported | none | yes | fake server |
 | OpenAI-compatible | yes | yes | server-dependent | if reported | if reported | yes | fake server |

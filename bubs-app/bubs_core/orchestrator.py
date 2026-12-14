@@ -23,13 +23,14 @@ BLOCKING = ("failed", "skipped", "needs-approval", "cancelled")
 class Orchestrator:
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=2048, task_timeout=180, task_retries=1, parallel=4,
-                 max_tool_steps=6, scope="global"):
+                 max_tool_steps=6, scope="global", web_search=False):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
         self.approver = approver or (lambda task: False)
         self.budget, self.max_tokens = budget_tokens, max_tokens
         self.task_timeout, self.task_retries, self.parallel = task_timeout, task_retries, parallel
         self.max_tool_steps, self.scope = max_tool_steps, scope
+        self.web_search = web_search   # off unless the user turns it on: provider-side search costs money
         self.cache = context.ContextCache()
         self.cancelled = threading.Event()
         self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
@@ -162,7 +163,12 @@ class Orchestrator:
             self.trace(run_id, "over_budget", {"task": task["id"], "after_est": report["after"],
                                                "budget": self.budget, "tools_est": tool_tokens})
         return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=w["max_tokens"],
-                       tools=tools, timeout=self.task_timeout, context_window=w["window"])
+                       tools=tools, timeout=self.task_timeout, context_window=w["window"],
+                       web_search=self.web_search_on())
+
+    def web_search_on(self):
+        """Provider-side web search only when the user turned it on AND this provider offers it."""
+        return bool(self.web_search and (getattr(self.provider, "capabilities", {}) or {}).get("web_search"))
 
     # ------------------------------------------------------------ one task
     def stop_reason(self, run_id, task_id):
@@ -194,6 +200,10 @@ class Orchestrator:
             if self.ledger:
                 self.ledger.record(res, run_id, task["id"])   # the tokens were spent either way
             self._guard(run_id, task, "after provider response")
+            found = (res.provider_data or {}).get("grounding")
+            if found and run_id:   # what was searched and which pages the answer rests on (no page content)
+                self.trace(run_id, "web_search", {"task": task["id"], "queries": found["queries"],
+                                                  "sources": found["sources"]})
             if not res.tool_calls or not self.tools:
                 return res
             steps += 1

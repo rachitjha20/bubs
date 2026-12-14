@@ -390,3 +390,28 @@ class ConfigTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WebSearchSettingTest(unittest.TestCase):
+    def test_setting_is_validated_and_off_by_default(self):
+        from bubs_core import BubsError
+        from bubs_core import config as cfgmod
+        self.assertIs(cfgmod.DEFAULTS["web_search"], False)
+        self.assertEqual(cfgmod.validate({"web_search": True}), {"web_search": True})
+        with self.assertRaises(BubsError):
+            cfgmod.validate({"web_search": "yes"})
+
+    def test_orchestrator_asks_only_providers_that_offer_search(self):
+        from bubs_core.catalog import Catalog
+        from bubs_core.db import Database
+        from bubs_core.orchestrator import Orchestrator
+        db = Database(":memory:")
+        try:
+            o = Orchestrator(Catalog(), make("mock"), db, web_search=True)
+            self.assertFalse(o.web_search_on())                     # mock offers no web search
+            o.provider = make("gemini", model="g", env=GKEY)
+            self.assertTrue(o.web_search_on())
+            o.web_search = False
+            self.assertFalse(o.web_search_on())
+        finally:
+            db.close()

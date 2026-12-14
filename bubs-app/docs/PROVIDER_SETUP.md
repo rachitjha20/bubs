@@ -28,7 +28,18 @@ uses no tokens).
   `store`, Bubs stops instead. See SECURITY.md for what `store: false` does and does not guarantee.
 - **Gemini**: Gemini 3 and newer return thought signatures on tool calls and refuse the next step without
   them. Bubs replays the model's original parts unchanged and sends all tool results for one step in one
-  message. Models that return no signatures work as before.
+  message. Models that return no signatures work as before. Errors and `SAFETY` finishes that arrive inside
+  a stream raise a provider error, as they do for a normal call. With no model set, Bubs uses
+  `gemini-3.5-flash` (listed as stable by Google on 2026-12-14; model names change, so check Google's
+  models page and set `model` yourself if it has moved on).
+- **Gemini web search** (off by default): set `web_search: true` and Gemini may ground answers with Google
+  Search (`google_search` tool). Google bills it per search query on Gemini 3 and newer (a monthly free
+  allowance, then paid), so it is opt-in. With Bubs's own tools in the same request Bubs also sends
+  `includeServerSideToolInvocations` and `VALIDATED` function calling, which Google marks as a preview
+  feature. The search queries and source links are kept in the run trace (`web_search` events); the pages'
+  content is not. Google's terms require showing its Search Suggestions with grounded answers; Bubs does
+  not render that HTML widget, so check Google's grounding terms before showing grounded answers to others.
+  Other providers ignore the setting.
 - **Ollama**: every request sets `num_ctx`. Bubs asks `/api/show` for the model's context length once, and
   if input budget + output is more than that, it lowers the input budget (output keeps at most half the
   window) and says so in the Context view and the run trace. Set `num_ctx` in Settings to choose the
