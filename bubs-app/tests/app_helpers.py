@@ -16,7 +16,8 @@ class FakeAPI:
     """Serves queued responses; records every request (path, headers, JSON body).
 
     Each queued item is (status, body) where body is a dict (sent as JSON), a str (sent raw, e.g. SSE)
-    or a list of str lines.
+    or a list of str lines. body may also be a function of the recorded request that returns
+    (status, body): a fake server that checks what it was sent, the way the real API would.
     """
 
     def __init__(self):
@@ -34,6 +35,8 @@ class FakeAPI:
                                        "headers": {k.lower(): v for k, v in self.headers.items()},
                                        "body": json.loads(raw) if raw else None})
                 status, body, headers = outer.queue.pop(0) if outer.queue else (500, {"error": "nothing queued"}, {})
+                if callable(body):
+                    status, body = body(outer.requests[-1])
                 data = (json.dumps(body) if isinstance(body, dict) else
                         "".join(body) if isinstance(body, list) else body).encode()
                 self.send_response(status)

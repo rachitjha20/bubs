@@ -20,9 +20,28 @@ Models: Anthropic defaults to `claude-opus-5-5`. For the others, pick a model na
 server has; `doctor` or the Providers page lists them (it calls the provider's model-list endpoint, which
 uses no tokens).
 
+## Provider notes
+
+- **OpenAI**: requests send `store: false` and ask for `reasoning.encrypted_content`, so reasoning models
+  keep their reasoning across tool steps without OpenAI storing the conversation. If a model or server
+  refuses `include`, Bubs drops it for that model and retries once (`store: false` stays). If it refuses
+  `store`, Bubs stops instead. See SECURITY.md for what `store: false` does and does not guarantee.
+- **Gemini**: Gemini 3 and newer return thought signatures on tool calls and refuse the next step without
+  them. Bubs replays the model's original parts unchanged and sends all tool results for one step in one
+  message. Models that return no signatures work as before.
+- **Ollama**: every request sets `num_ctx`. Bubs asks `/api/show` for the model's context length once, and
+  if input budget + output is more than that, it lowers the input budget (output keeps at most half the
+  window) and says so in the Context view and the run trace. Set `num_ctx` in Settings to choose the
+  window yourself (Bubs then trusts it and does not ask the server). If the model gives no context length,
+  Bubs asks for exactly what it needs and `doctor` warns. Bubs can't see your VRAM: a large window on a
+  small GPU may be slow or fail to load, so lower `num_ctx` or `budget_tokens` if that happens.
+- `doctor` shows a `context` block: configured and effective budget and output, the window requested, the
+  model's limit and where it came from, and a suggested `budget_tokens` when they don't fit.
+
 ## Common interface
 
-Every adapter implements `generate`, `stream`, tool calling, normalised usage (`actual` / `estimated` /
+Every adapter implements `generate`, `stream`, tool calling (with opaque per-provider replay data kept
+in memory only), an optional context-window check (`plan_window`), normalised usage (`actual` / `estimated` /
 `unknown`), `health`, and error kinds (`auth`, `rate_limit`, `server`, `timeout`, `network`,
 `bad_request`, `refusal`, `config`). Retries with backoff apply to rate limits, overloads, timeouts and
 network errors, honouring `retry-after`.
@@ -35,5 +54,6 @@ four methods (`build`, `parse`, `stream_events`, `headers`).
 
 ## Live tests
 
-`tests/test_app_live.py` calls the real APIs only when `BUBS_LIVE=1` and the provider's key (and
+None of the provider notes above has been checked against the live services: the tests use a local fake
+server that behaves as each provider's documentation describes. `tests/test_app_live.py` calls the real APIs only when `BUBS_LIVE=1` and the provider's key (and
 `BUBS_LIVE_<PROVIDER>_MODEL`) are set. It is skipped otherwise, so the normal suite costs nothing.

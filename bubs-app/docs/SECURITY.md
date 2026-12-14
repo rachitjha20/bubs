@@ -14,6 +14,17 @@
   Memory can't override it.
 - **Memory leaves the machine** only inside a prompt for a run you started, and only the memories
   retrieval picked for that task. There is no sync. Turn memory off and nothing is retrieved.
+- **What providers keep** (cloud providers only; Ollama and LM Studio run on your machine):
+  - *OpenAI*: every request sends `store: false`, so OpenAI does not keep the response as application
+    state (its default is at least 30 days). This is **not** zero data retention. OpenAI may still keep
+    abuse-monitoring logs under its own policy; only a separate zero-data-retention agreement with OpenAI
+    changes that, and Bubs can't see or set it. If a server refuses `store: false`, Bubs stops with a
+    config error and does not resend without it.
+  - *Reasoning items*: with `store: false`, OpenAI reasoning models return their reasoning encrypted, and
+    Bubs passes it back on the next step of a tool loop. Bubs can't read it, and keeps it in memory for
+    that task only: it is never written to the trace, run record or database. Gemini thought signatures are
+    handled the same way.
+  - *Anthropic and Gemini*: Bubs sets no retention option for them; their own data policies apply.
 - **Encryption**: the database is not encrypted by Bubs. Its file is created with owner-only permissions
   (0600, folder 0700). Use OS disk encryption. Bubs never claims otherwise.
 - **Deletion** has two levels, and Bubs says which one happened:

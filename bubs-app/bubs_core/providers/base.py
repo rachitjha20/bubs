@@ -47,6 +47,9 @@ class Result:
     tool_calls: list = field(default_factory=list)   # [{"id", "name", "arguments": dict}]
     latency_ms: int = 0
     provider: str = ""
+    # Opaque data the provider needs back on the next step of a tool loop (Gemini thought signatures,
+    # OpenAI reasoning items). Keyed by provider; kept in memory only, never logged or written to the DB.
+    provider_data: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -58,6 +61,7 @@ class Request:
     max_tokens: int = 2048
     tools: list = field(default_factory=list)
     timeout: float = 120
+    context_window: int = 0          # total tokens (input + output) the provider should allocate; 0 = adapter decides
 
     def full_system(self):
         return "\n\n".join(p for p in (self.cache_prefix, self.system) if p)
@@ -96,6 +100,17 @@ class Provider:
 
     def models_path(self):
         return "/models"
+
+    def context_limit(self):
+        """The model's context window in tokens, if this adapter can find it out. None means unknown."""
+        return None
+
+    def plan_window(self, budget, max_tokens):
+        """How a task's tokens fit this provider's context window. Returns a dict with the effective input
+        budget, output tokens, the window to request (0 = leave it to the provider), the model's limit
+        (None = unknown) and a list of notes. The base class leaves everything as configured."""
+        return {"budget": budget, "max_tokens": max_tokens, "window": 0, "limit": None,
+                "source": "not checked for this provider", "notes": []}
 
     def parse_models(self, data):
         return sorted(m.get("id", "") for m in data.get("data", []))

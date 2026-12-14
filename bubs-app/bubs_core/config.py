@@ -20,6 +20,7 @@ DEFAULTS = {
     "workspace": None,
     "budget_tokens": 12000,
     "max_tokens": 2048,
+    "num_ctx": None,              # Ollama only: your explicit context window; empty = read it from the model
     "parallel": 4,
     "task_timeout": 180,
     "host": "127.0.0.1",
@@ -83,6 +84,11 @@ def validate(changes):
                 errors.append(f"{k} must be a whole number from {lo} to {hi}")
             else:
                 out[k] = int(v)
+        elif k == "num_ctx":
+            if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 512 <= v <= 2_000_000):
+                errors.append("num_ctx must be a whole number from 512 to 2000000, or empty")
+            else:
+                out[k] = v or None
         elif k == "provider":
             if v not in providers.REGISTRY:
                 errors.append(f"provider must be one of {', '.join(providers.REGISTRY)}")
