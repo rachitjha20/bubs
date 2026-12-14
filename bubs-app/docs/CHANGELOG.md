@@ -8,6 +8,7 @@ Safety and correctness
   abandoned at once instead of being waited on, and its late results are discarded.
 - Approvals accept only a JSON boolean `true`. The web API returns 400 for strings, numbers or null.
 - Per-tool rules are saved in the database and reloaded on start.
+- A finished run no longer reads as done in the web API before its Bubs Card is stored (found by macOS CI).
 - Tool and settings requests are validated whole (fields, modes, providers, numeric ranges, loopback host)
   before anything is applied; a bad request changes nothing.
 

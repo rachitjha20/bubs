@@ -296,6 +296,35 @@ class WebTest(Home):
         self.assertEqual(self.get(f"/usage?run_id={rid}")["totals"]["actual"]["calls"], 0)
         self.assertTrue(any(a["action"] == "approve-task" for a in self.get("/audit")))
 
+    def test_finished_row_without_its_card_still_reads_as_running(self):
+        # Regression (macOS CI, 2.0.0a2): the run row said "ok" before the worker stored the card.
+        import threading
+        orch, real, hold = self.app.state.bubs.orch, self.app.state.bubs.orch.run, threading.Event()
+
+        def slow_return(*a, **kw):
+            out = real(*a, **kw)
+            hold.wait(10)
+            return out
+        orch.run = slow_return
+        plan = {"goal": "Check", "tasks": [{"id": "a", "role": "critic", "task": "check"}]}
+        rid = self.send("POST", "/runs", {"plan": plan})["id"]
+        for _ in range(200):
+            row = self.app.state.bubs.db.q("SELECT status FROM runs WHERE id = ?", (rid,))
+            if row and row[0]["status"] not in ("running", "starting"):
+                break
+            time.sleep(0.02)
+        r = self.get(f"/runs/{rid}")
+        self.assertEqual(r["status"], "running")
+        self.assertNotIn("card", r)
+        hold.set()
+        for _ in range(200):
+            r = self.get(f"/runs/{rid}")
+            if r["status"] != "running":
+                break
+            time.sleep(0.02)
+        self.assertEqual(r["status"], "ok")
+        self.assertIn("card", r)
+
     def test_memory_api(self):
         m = self.send("POST", "/memory", {"content": "We decided on Razorpay for payments", "category": "decision"})
         self.assertEqual(self.get("/memory?q=razorpay")[0]["id"], m["id"])

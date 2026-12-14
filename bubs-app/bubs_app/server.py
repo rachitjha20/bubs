@@ -151,6 +151,10 @@ def create_app(bubs=None, token=None):
                 return {"id": rid, "status": "error", "error": state["errors"][rid]}
             raise HTTPException(404, "no such run")
         out = dict(row[0])
+        if rid == state["running"] and rid not in state["results"] and rid not in state["errors"]:
+            # The run row is written before the worker thread stores the result (and its card); until it
+            # has, the run is still running as far as a caller can tell.
+            out["status"] = "running"
         out["tasks"] = [dict(t) for t in b.db.q("SELECT * FROM run_tasks WHERE run_id = ? ORDER BY rowid", (rid,))]
         out["trace"] = [dict(t) for t in b.db.q("SELECT at, event, detail FROM trace WHERE run_id = ? ORDER BY id", (rid,))]
         out["usage"] = b.ledger.summary(rid)
