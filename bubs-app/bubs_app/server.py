@@ -166,6 +166,11 @@ def create_app(bubs=None, token=None):
                 return {"id": rid, "status": "error", "error": state["errors"][rid]}
             raise HTTPException(404, "no such run")
         out = dict(row[0])
+        out["attempt_history"] = [dict(t) for t in b.db.q("SELECT task_id, round, status, attempts, output, reason,"
+                                                          " archived_at FROM task_attempts WHERE run_id = ?"
+                                                          " ORDER BY id", (rid,))]
+        if rid in state["errors"] and rid != state["running"]:
+            out["error"] = state["errors"][rid]
         if rid == state["running"] and rid not in state["results"] and rid not in state["errors"]:
             # The run row is written before the worker thread stores the result (and its card); until it
             # has, the run is still running as far as a caller can tell.
@@ -183,6 +188,45 @@ def create_app(bubs=None, token=None):
             out["size"] = state["results"][rid].get("size")
             out["trimmed"] = state["results"][rid].get("trimmed")
         return out
+
+    @app.get("/api/runs/{rid}/retry")
+    def retry_preview(rid: str):
+        """What 'Retry failed tasks' would rerun and reuse. Nothing runs until the preview's token is posted."""
+        from bubs_core import recovery
+        try:
+            return recovery.retry_plan(b.db, rid)
+        except BubsError as e:
+            raise HTTPException(409, str(e))
+
+    @app.post("/api/runs/{rid}/retry")
+    def retry(rid: str, body: dict = Body(...)):
+        from bubs_core import recovery
+        token = body.get("token")
+        if not isinstance(token, str):
+            raise HTTPException(400, "token from the retry preview is required")
+        with run_lock:      # same slot as a new run: one run or retry at a time
+            if state["running"]:
+                raise HTTPException(409, "a run is already going; cancel it or wait")
+            try:
+                if recovery.retry_plan(b.db, rid)["token"] != token:
+                    raise HTTPException(409, "this run changed since the retry was previewed; preview it again")
+            except BubsError as e:
+                raise HTTPException(409, str(e))
+            state["running"] = rid
+            state["results"].pop(rid, None)
+            state["errors"].pop(rid, None)
+
+        def work():
+            try:
+                state["results"][rid] = b.orch.retry(rid, token)
+            except Exception as e:
+                state["errors"][rid] = security.redact(str(e))
+            finally:
+                with run_lock:
+                    if state["running"] == rid:
+                        state["running"] = None
+        threading.Thread(target=work, daemon=True).start()
+        return {"id": rid, "retrying": True}
 
     @app.post("/api/runs/{rid}/feedback")
     def feedback(rid: str, body: dict = Body(...)):

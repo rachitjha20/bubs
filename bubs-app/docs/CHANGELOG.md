@@ -1,5 +1,20 @@
 # Changelog (Bubs app)
 
+## Unreleased (on top of the Captain's final answer): crash recovery and task persistence
+
+- Task rows are written when a run starts and updated the moment each task changes; a finished task is
+  saved by its worker thread right away. Revisions and the final answer are saved as they happen.
+- A heartbeat (`runs.heartbeat_at`, every 5 s). At start, runs still `running` with a heartbeat over 60 s old
+  are marked `interrupted`, with their unfinished tasks; finished work is kept; nothing reruns by itself.
+- Retry: `bubs retry <run id>` and a Retry button, previewed first, confirmed with the preview's token and a
+  compare-and-set, so one preview starts one retry. Reuses saved outputs, keeps earlier attempts in
+  `task_attempts`, asks again for side-effect approvals. `bubs runs` lists runs.
+- Migration `005_recovery.sql`. `retry --yes` skips only the typed RETRY, never a side-effect approval.
+- Fixed: on Python 3.12 and older a failed SQL statement (such as the FTS secure-delete probe on SQLite
+  older than 3.44) kept a stale read snapshot, so the connection missed other processes' writes and its
+  own writes failed with "database is locked". The database layer now releases it after any error.
+- New tests: `tests/test_app_recovery.py` (including real child-process crashes).
+
 ## Unreleased (on top of 2.0.0a7): the Captain's final answer and one critic revision round
 
 - After the tasks, the Captain writes one final answer in six fixed sections from every task's output,

@@ -7,6 +7,8 @@
 | `setup` | the install wizard |
 | `doctor` | provider reachability, where the key comes from, database integrity, encryption status |
 | `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision) |
+| `runs` | recent runs and their status; says which runs were marked interrupted at this start |
+| `retry <run id> [--preview] [--yes]` | rerun what didn't finish in an interrupted, partial or cancelled run (shows the plan, then asks you to type RETRY; `--yes` skips that, never a side-effect approval) |
 | `feedback <run id> "text" [--rating 1-5]` | your feedback on a run, kept as memory you can review |
 | `memory list/search/add/delete/pin/confirm/export/import/stats/wipe/purge` | manage memory (`wipe` asks you to type DELETE unless `--yes`) |
 | `usage` | token usage labelled actual / estimated / unknown |
@@ -80,6 +82,36 @@ call or approval, but it cannot interrupt one that is already under way. A provi
 still finish (and be billed), and a tool that has started, such as a file write, completes and is not rolled
 back. The UI says so when you press Cancel. The built-in tools are short file operations; a future
 long-running tool will need its own deadline to be interruptible.
+
+## Crashes, recovery and retries
+
+- **Saved as it happens.** A run's row and a row for every task are written when the run starts. Each task's
+  row is updated the moment it changes: running, then done/failed with its output (written by the worker
+  thread itself, not when the run ends), skipped, cancelled or needs-approval. Verification, each revision,
+  the second review and the Captain's answer are saved as they happen too. Each write is one SQLite
+  statement or transaction, so a crash leaves the last complete state, never half a row.
+- **Heartbeat.** While a run is going, a background thread writes `runs.heartbeat_at` every 5 seconds.
+- **Recovery at start.** When the CLI or web app starts, a run still marked `running` whose heartbeat is
+  more than 60 seconds old (or missing, as for runs from older releases) belonged to a process that
+  stopped. It becomes `interrupted`. Its unfinished tasks become `interrupted`, with a reason saying they may
+  have partly run. Finished and failed tasks keep their outputs and reasons. Nothing is rerun automatically.
+  A run another Bubs process is still working on keeps a fresh heartbeat and is left alone. A computer
+  that slept for over a minute mid-run can be marked interrupted by another process; when it wakes, the
+  run carries on and writes its real end state.
+- **Retry failed tasks** (CLI `retry`, or the button on an interrupted, partial or cancelled run): first a
+  preview lists the tasks to rerun (failed, interrupted, cancelled, skipped, needs-approval, or with no
+  saved record) and the ones whose saved output is reused (done or verified). The preview's token must
+  come back with the confirmation, and the run's status is changed with a compare-and-set. So two clicks,
+  two windows or two processes start one retry, and a run that changed since the preview asks you to
+  preview again. Earlier attempts are copied to `task_attempts` first. Reused outputs feed the rerun tasks
+  as dependency outputs. Then verification, revision (only for critics that reran) and the Captain's answer
+  run again.
+- **No exactly-once promise.** Bubs can't tell whether an interrupted step had already acted: a model call
+  may have been billed, or a file write may have finished. A retry runs such a task again. Side-effect tasks
+  always ask for your approval again, and the preview warns when one may already have happened. Check
+  before you approve.
+- **Damaged records.** A run whose saved plan can't be read is still marked interrupted, but it can't be
+  retried; Bubs says so. Saved rows for task ids the plan doesn't have are ignored, and the preview lists them.
 
 ## Backup, restore and upgrades
 

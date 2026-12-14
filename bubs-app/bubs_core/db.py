@@ -92,14 +92,39 @@ class Database:
                     self.conn.execute("ROLLBACK")
                     raise BubsError(f"migration {name} failed: {e}") from None
 
+    def _execute(self, sql, args):
+        try:
+            return self.conn.execute(sql, args)
+        except sqlite3.Error:
+            self._release_snapshot()
+            raise
+
+    def _release_snapshot(self):
+        """Python 3.12 and older don't reset a statement that failed, and that statement keeps holding a read
+        snapshot of the database: this connection then stops seeing other processes' writes and every write
+        from it fails with "database is locked". Seen on SQLite older than 3.44, where the FTS secure-delete
+        probe fails, and on any caught error (a bad search query). Ending a transaction releases it. Inside
+        an explicit transaction the caller's ROLLBACK does that."""
+        if self.conn.in_transaction:
+            return
+        try:
+            self.conn.execute("BEGIN")
+            self.conn.execute("ROLLBACK")
+        except sqlite3.Error:
+            pass
+
     def q(self, sql, args=()):
         with self.lock:
-            return self.conn.execute(sql, args).fetchall()
+            return self._execute(sql, args).fetchall()
 
     def x(self, sql, args=()):
         with self.lock:
-            cur = self.conn.execute(sql, args)
-            return cur.lastrowid
+            return self._execute(sql, args).lastrowid
+
+    def changed(self, sql, args=()):
+        """Run a write and return how many rows it changed (for compare-and-set updates)."""
+        with self.lock:
+            return self._execute(sql, args).rowcount
 
     def tx(self):
         return _Tx(self)
