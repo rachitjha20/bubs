@@ -4,6 +4,7 @@ Task states: queued, running, done, verified, failed, skipped, needs-approval, c
 'done' means the role finished; 'verified' only when a separate critic task returned VERDICT: PASS.
 """
 import concurrent.futures
+import hashlib
 import json
 import re
 import threading
@@ -32,6 +33,8 @@ class Orchestrator:
         self.cache = context.ContextCache()
         self.cancelled = threading.Event()
         self.last_context = {}
+        if store is not None:   # any memory change invalidates cached memory context, from any caller
+            store.listeners.append(lambda action, mid: self.cache.bump("memory"))
 
     # ------------------------------------------------------------ tracing
     def trace(self, run_id, event, detail=None):
@@ -42,12 +45,16 @@ class Orchestrator:
         self.cancelled.set()
 
     # ------------------------------------------------------------ planning
-    def plan(self, goal, team=None):
+    def plan(self, goal, team=None, size="auto"):
         roles = self.catalog.roles()
+        if size not in planning.SIZES and size != "auto":
+            raise BubsError(f"size must be auto, {', '.join(planning.SIZES)}")
+        size = planning.triage(goal) if size == "auto" else size
         if team:
-            return planning.team_plan(goal, self.catalog.team(team)["roles"], roles)
+            return planning.team_plan(goal, self.catalog.team(team)["roles"], roles, size)
         system = self.catalog.security_policy() + "\n\n" + self.catalog.captain()
-        rules = planning.PLAN_RULES.replace("{roles}", ", ".join(sorted(roles)))
+        cap = planning.SIZES[size] or len(roles)
+        rules = planning.PLAN_RULES.replace("{roles}", ", ".join(sorted(roles))).replace("{max_roles}", str(cap))
         req = Request([{"role": "user", "content": security.untrusted("REQUEST", goal)}], system=rules,
                       cache_prefix=system, max_tokens=self.max_tokens, timeout=self.task_timeout)
         res = self.provider.generate(req)
@@ -56,21 +63,29 @@ class Orchestrator:
         plan = planning.extract_json(res.text)
         planning.validate(plan, roles)
         plan.setdefault("goal", goal)
+        plan["size"] = size
+        workers = [t for t in plan["tasks"] if t["role"] != "critic"]
+        if len(workers) > cap:
+            plan["warning"] = f"the Captain used {len(workers)} roles where {size} allows {cap}"
         return plan
 
     # ------------------------------------------------------------ context for one task
     def sections(self, task, plan, results):
-        role = self.catalog.role(task["role"])
+        rid = task["role"]
+        policy = self.cache.get_or_build("policy", ["policy"], self.catalog.security_policy)
+        role_text = self.cache.get_or_build(f"role:{rid}", [f"role:{rid}"], lambda: self.catalog.role(rid)["text"])
         secs = [
-            context.Section("Security policy", self.catalog.security_policy(), "security", stable=True,
-                            required=True, compressible=False),
-            context.Section(f"Role: {task['role']}", role["text"], "role", stable=True, required=True),
+            context.Section("Security policy", policy, "security", stable=True, required=True, compressible=False),
+            context.Section(f"Role: {rid}", role_text, "role", stable=True, required=True),
             context.Section("Task", f"ROLE: {task['role']}  TASK: {task['id']}  MODE: independent\n"
                             f"GOAL: {plan.get('goal', '')}\nDO: {task['task']}\nCHECK: {task.get('check', '')}\n"
                             "RETURN: as your role card says; be brief.", "task", required=True, compressible=False),
         ]
         if self.store is not None and self.store.enabled():
-            mems = self.store.search(task["task"] + " " + plan.get("goal", ""), scope=self.scope, limit=6)
+            query = task["task"] + " " + plan.get("goal", "")
+            key = f"memory:{self.scope}:{hashlib.sha256(query.encode()).hexdigest()[:16]}"
+            mems = self.cache.get_or_build(key, ["memory"],
+                                           lambda: self.store.search(query, scope=self.scope, limit=6))
             if mems:
                 body = "\n".join(f"- [{m['category']}#{m['id']}] {m['content']}" for m in mems)
                 secs.append(context.Section("Memory", security.untrusted("MEMORY", body), "memory",
@@ -82,14 +97,29 @@ class Orchestrator:
                                             security.untrusted(f"OUTPUT {d}", out), "dependencies"))
         return secs
 
-    def request_for(self, task, plan, results):
+    def reload_catalog(self):
+        """Call after editing role cards or the policy: cached copies are dropped."""
+        self.catalog._roles = None
+        self.cache.bump("policy")
+        for rid in list(self.catalog.roles()):
+            self.cache.bump(f"role:{rid}")
+
+    def request_for(self, task, plan, results, run_id=None):
+        tools = self.tools.specs() if self.tools else []
+        # The budget is an ESTIMATE of input content. Tool definitions are sent too, so they come off it first.
+        tool_tokens = context.estimate_tokens(json.dumps(tools)) if tools else 0
         secs = self.sections(task, plan, results)
-        kept, report = context.fit(secs, self.budget)
+        kept, report = context.fit(secs, max(0, self.budget - tool_tokens))
+        report["tool_schema_tokens_est"] = tool_tokens
+        report["budget_total"] = self.budget
         prefix, suffix, prefix_hash = context.split_for_cache(kept)
         self.last_context[task["id"]] = {"sections": [{"name": s.name, "kind": s.kind, "stable": s.stable,
                                                        "tokens_est": s.tokens} for s in kept],
-                                         "report": report, "prefix_hash": prefix_hash}
-        tools = self.tools.specs() if self.tools else []
+                                         "report": report, "prefix_hash": prefix_hash,
+                                         "cache": {"hits": self.cache.hits, "misses": self.cache.misses}}
+        if not report["fits"] and run_id:
+            self.trace(run_id, "over_budget", {"task": task["id"], "after_est": report["after"],
+                                               "budget": self.budget, "tools_est": tool_tokens})
         return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=self.max_tokens,
                        tools=tools, timeout=self.task_timeout)
 
@@ -121,7 +151,7 @@ class Orchestrator:
         for attempt in range(self.task_retries + 1):
             r["attempts"] = attempt + 1
             try:
-                req = self.request_for(task, plan, results)
+                req = self.request_for(task, plan, results, run_id)
                 return self._call(run_id, task, req)
             except ProviderError as e:
                 last = e
@@ -198,7 +228,11 @@ class Orchestrator:
                        r.get("reason"), r.get("verified_by"), r.get("started_at"), r.get("ended_at")))
         self.db.x("UPDATE runs SET status = ?, ended_at = ? WHERE id = ?", (status, now(), run_id))
         self.trace(run_id, "run_end", {"status": status})
-        return {"id": run_id, "goal": security.redact(plan.get("goal", "")), "status": status, "tasks": results}
+        out = {"id": run_id, "goal": security.redact(plan.get("goal", "")), "status": status, "tasks": results,
+               "size": plan.get("size"), "trimmed": plan.get("trimmed", [])}
+        if self.store is not None:
+            self.store.summarize_run(out, self.scope)
+        return out
 
     @staticmethod
     def _verify(tasks, results):
@@ -220,6 +254,9 @@ def card(run, ledger=None):
     icon = {"verified": "✓ verified", "done": "✓ done (not independently checked)", "failed": "✗ failed",
             "skipped": "⊘ skipped", "needs-approval": "⏸ needs approval", "cancelled": "■ cancelled"}
     lines = [f"Bubs run {run['id']}: {run['goal']}", f"Status: {run['status']}"]
+    if run.get("size"):
+        lines.append(f"Team size: {run['size']}" + (f" (left out of the preset: {', '.join(run['trimmed'])};"
+                                                     " use size full to include them)" if run.get("trimmed") else ""))
     for i, r in run["tasks"].items():
         extra = f" ({r['reason']})" if r.get("reason") else ""
         lines.append(f"  {i} {r['role']}: {icon.get(r['status'], r['status'])}{extra}")

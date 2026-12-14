@@ -6,8 +6,9 @@
 |---|---|
 | `setup` | the install wizard |
 | `doctor` | provider reachability, where the key comes from, database integrity, encryption status |
-| `run "goal" [--team preset] [--scope project:x] [--yes]` | plan with the Captain (or a preset), run, print the Bubs Card and outputs |
-| `memory list/search/add/delete/pin/export/import/stats/wipe` | manage memory |
+| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes]` | plan with the Captain (or a preset), run, print the Bubs Card and outputs |
+| `feedback <run id> "text" [--rating 1-5]` | your feedback on a run, kept as memory you can review |
+| `memory list/search/add/delete/pin/confirm/export/import/stats/wipe/purge` | manage memory (`wipe` asks you to type DELETE unless `--yes`) |
 | `usage` | token usage labelled actual / estimated / unknown |
 | `roles` | the 31 roles |
 | `serve [--port N]` | the web app on 127.0.0.1 (needs FastAPI) |
@@ -30,8 +31,15 @@ Run with `python3 -m bubs_core <command>`.
 11. **Providers**: the six adapters, where each key would come from, what each API offers, a health check.
 12. **Settings**: provider, model, base URL, budget, output cap, parallelism, task timeout, workspace. No key fields, on purpose.
 
+## Streaming
+
+Every adapter can stream (`provider.stream()`), but runs don't stream yet: tasks run in the background and
+the Runs page refreshes every 1.5 seconds. Live token-by-token output in the app is not built.
+
 ## A run, step by step
 
+0. Team size: `auto` chooses solo, duo or squad from the request; a preset is trimmed to that size and the
+   card lists the roles left out. Use `--size full` for the whole preset.
 1. The Captain plans (or a preset makes a plan). The plan is validated: known roles, unique ids, no cycles.
 2. Tasks are grouped into waves by dependency and run in parallel inside a wave (default 4 at once).
 3. A task marked `side_effect` waits for your yes. A no marks it `needs-approval` and skips what depends on it.

@@ -3,6 +3,12 @@
 All counts Bubs computes itself are **estimates** (about 4 characters per token) and are labelled so.
 Real counts come only from the provider's usage fields.
 
+The budget (`budget_tokens`) is an estimate of the **input content** Bubs assembles for one task. Tool
+definitions are estimated and taken off it first. It is not a hard provider limit: the provider's own
+tokenizer counts differently, the output allowance (`max_tokens`) is separate, and the security policy and
+task are never cut, so a task can go over. When it does, the Context view shows `fits: false` and the run
+trace records `over_budget` before the call is made.
+
 ## What runs on every task
 
 1. **Dedup**: a paragraph already in a higher-priority section is not sent twice.
@@ -15,8 +21,12 @@ Real counts come only from the provider's usage fields.
 6. **Cache-aware split**: stable sections (policy, role card) go first as a prefix, task-specific parts
    after. Anthropic gets an explicit `cache_control` breakpoint on the prefix. OpenAI and Gemini cache
    matching prefixes on their side automatically.
-7. **Context reuse and invalidation**: assembled prefixes are reused until a source changes; a memory
-   write, role edit or policy edit invalidates exactly the entries built from it.
+7. **Context reuse and invalidation**: the orchestrator builds the policy, each role card and each memory
+   retrieval through a cache. Any memory change (from the web app, the CLI or a run) invalidates the
+   memory entries; `reload_catalog()` invalidates the policy and role cards. A value is never stored if its
+   source changed while it was being built. Hits and misses are shown per task in the Context view.
+8. **Team size**: `auto` picks solo (1 role), duo (2 + critic) or squad (4 + critic) from the request; a
+   preset's full roster runs only with size `full`. Fewer roles is the biggest saving of all.
 
 ## Ranking documents
 

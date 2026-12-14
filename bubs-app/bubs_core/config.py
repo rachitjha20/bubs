@@ -1,4 +1,9 @@
-"""config.json in BUBS_HOME. Holds choices only; refuses anything that looks like a secret."""
+"""config.json in BUBS_HOME. Holds choices only; refuses anything that looks like a secret.
+
+Memory consent switches (memory on/off, learning, personal details, retention) are NOT here: their one
+source of truth is the settings table in bubs.db, so the UI, the CLI and a restart all see the same value.
+"""
+LEGACY_MEMORY_KEYS = ("memory_enabled", "auto_extract")
 import json
 import os
 
@@ -11,8 +16,6 @@ DEFAULTS = {
     "provider": "mock",
     "model": None,
     "base_url": None,
-    "memory_enabled": True,
-    "auto_extract": False,
     "tool_mode": "restricted",
     "workspace": None,
     "budget_tokens": 12000,

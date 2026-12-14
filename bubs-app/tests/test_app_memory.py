@@ -25,8 +25,7 @@ class MemoryTest(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def raw(self):
-        self.m.db.x("PRAGMA wal_checkpoint(TRUNCATE)")
-        data = b""
+        data = b""   # main file + WAL + shm, read as they are (no checkpoint by the test)
         for f in os.listdir(self.tmp):
             with open(os.path.join(self.tmp, f), "rb") as fh:
                 data += fh.read()
@@ -138,6 +137,29 @@ class MemoryTest(unittest.TestCase):
         self.assertNotIn(b"Quillfeather", self.raw())
         self.assertNotIn(b"quillfeath", self.raw())  # stemmed token gone from the FTS index too
         self.assertEqual(self.m.history(mid)[-1]["action"], "delete")
+        self.assertEqual(os.path.getsize(self.path + "-wal"), 0)
+
+    def test_delete_all_and_purge_clear_the_wal(self):
+        for i in range(30):
+            self.m.add(f"Zanzibarite note number {i} about the launch", "fact")
+        self.assertIn(b"Zanzibarite", self.raw())
+        self.m.delete_all()
+        self.assertNotIn(b"Zanzibarite", self.raw())
+        r = self.m.purge()
+        self.assertTrue(r["wal_cleared"] and r["vacuumed"])
+        self.assertTrue(self.m.integrity()["ok"])
+
+    def test_busy_reader_is_reported_not_hidden(self):
+        mid = self.m.add("Kestrelwing is a secret", "fact")
+        other = sqlite3.connect(self.path)
+        other.execute("BEGIN")
+        other.execute("SELECT * FROM memories").fetchall()     # holds a read snapshot
+        r = self.m.delete(mid)
+        other.rollback()
+        other.close()
+        self.assertFalse(r["wal_cleared"])
+        self.assertTrue(self.m.purge()["wal_cleared"])
+        self.assertNotIn(b"Kestrelwing", self.raw())
 
     def test_delete_all_by_scope(self):
         self.m.add("A fact about project x", "fact", scope="project:x")
@@ -166,6 +188,26 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(other.list()[0]["source"], "import")
         with self.assertRaises(BubsError):
             other.import_({"format": "something-else"})
+
+    def test_import_validates_everything_before_writing(self):
+        good = {"category": "fact", "content": "A valid fact", "scope": "global"}
+        bad_files = [
+            {"format": "bubs-memory", "version": 1, "memories": "nope"},
+            {"format": "bubs-memory", "version": 9, "memories": []},
+            {"format": "bubs-memory", "version": 1, "memories": [good, "a string"]},
+            {"format": "bubs-memory", "version": 1, "memories": [good, {"category": "fact", "content": 5}]},
+            {"format": "bubs-memory", "version": 1, "memories": [good, {**good, "content": "x", "status": "deleted"}]},
+            {"format": "bubs-memory", "version": 1, "memories": [good, {**good, "content": "y", "importance": "high"}]},
+            {"format": "bubs-memory", "version": 1, "memories": [good, {**good, "content": "z", "importance": 7}]},
+            {"format": "bubs-memory", "version": 1, "memories": [good, {**good, "content": "w", "scope": "../etc"}]},
+            {"format": "bubs-memory", "version": 1, "memories": [good, {**good, "content": "v", "expires_at": "soon"}]},
+            {"format": "bubs-memory", "version": 1, "memories": [good, {**good, "content": "u" * 5000}]},
+        ]
+        for data in bad_files:
+            with self.assertRaises(BubsError, msg=data):
+                self.m.import_(data)
+            self.assertEqual(self.m.count(), 0, data)       # nothing written, not even the good entry
+        self.assertEqual(self.m.import_({"format": "bubs-memory", "version": 1, "memories": [good]})["added"], 1)
 
     def test_backup_restore_and_integrity(self):
         self.m.add("Backup me", "fact")

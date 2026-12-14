@@ -14,6 +14,10 @@ Run `python3 -m bubs_core setup`, pick **Skill Mode**, then the place you use it
 
 Upload-only hosts can't be installed into by a program: the wizard prints the steps and you click.
 
+When the wizard copies the skill it writes `.bubs-install.json` in the folder. It will only ever replace a
+folder that has that marker, and it moves the old copy to `<folder>.backup-<time>` first. A folder without
+the marker (another skill, a Bubs you copied by hand), a symlink or a file is left alone and reported.
+
 ## Application Mode
 
 Requirements: Python 3.10 or newer (SQLite with FTS5, which every official Python build includes).

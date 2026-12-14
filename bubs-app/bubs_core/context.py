@@ -6,6 +6,7 @@ come from a provider's usage fields and are recorded by ``usage.Ledger`` as 'act
 import hashlib
 import math
 import re
+import threading
 from dataclasses import dataclass, field
 
 CHARS_PER_TOKEN = 4
@@ -207,20 +208,26 @@ class ContextCache:
         self.entries = {}
         self.versions = {}
         self.hits = self.misses = 0
+        self.lock = threading.RLock()
 
     def bump(self, source):
         """Mark a source changed (e.g. 'memory' after a write, 'role:architect' after an edit)."""
-        self.versions[source] = self.versions.get(source, 0) + 1
-        for k in [k for k, v in self.entries.items() if source in v["deps"]]:
-            del self.entries[k]
+        with self.lock:
+            self.versions[source] = self.versions.get(source, 0) + 1
+            for k in [k for k, v in self.entries.items() if source in v["deps"]]:
+                del self.entries[k]
 
     def get_or_build(self, key, deps, build):
-        stamp = tuple((d, self.versions.get(d, 0)) for d in sorted(deps))
-        e = self.entries.get(key)
-        if e and e["stamp"] == stamp:
-            self.hits += 1
-            return e["value"]
-        self.misses += 1
+        with self.lock:
+            stamp = tuple((d, self.versions.get(d, 0)) for d in sorted(deps))
+            e = self.entries.get(key)
+            if e and e["stamp"] == stamp:
+                self.hits += 1
+                return e["value"]
+            self.misses += 1
         value = build()
-        self.entries[key] = {"stamp": stamp, "deps": set(deps), "value": value}
+        with self.lock:
+            # Store only if no source changed while building, so a stale value is never cached.
+            if stamp == tuple((d, self.versions.get(d, 0)) for d in sorted(deps)):
+                self.entries[key] = {"stamp": stamp, "deps": set(deps), "value": value}
         return value

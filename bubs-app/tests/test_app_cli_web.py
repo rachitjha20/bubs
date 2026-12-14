@@ -65,13 +65,69 @@ class WizardTest(Home):
         self.assertTrue(os.path.isfile(os.path.join(proj, ".agents", "skills", "bubs", "SKILL.md")))
         self.assertEqual(len(os.listdir(os.path.join(proj, ".agents", "skills", "bubs", "roles"))), 31)
 
-    def test_copy_refuses_to_replace_a_foreign_folder(self):
-        dest = os.path.join(self.tmp, "taken")
+    def foreign_skill(self, name="taken"):
+        dest = os.path.join(self.tmp, name)
         os.makedirs(dest)
-        with open(os.path.join(dest, "mine.txt"), "w") as f:
-            f.write("keep")
-        with self.assertRaises(FileExistsError):
-            install.copy_skill("other", dest=dest)
+        with open(os.path.join(dest, "SKILL.md"), "w") as f:
+            f.write("---\nname: unrelated-user-skill\ndescription: mine\n---\nkeep me\n")
+        return dest
+
+    def test_installer_never_touches_a_foreign_skill_even_with_skill_md(self):
+        dest = self.foreign_skill()
+        with self.assertRaises(BubsError):
+            install.copy_skill("claude-code", dest=dest)
+        with open(os.path.join(dest, "SKILL.md")) as f:
+            self.assertIn("unrelated-user-skill", f.read())
+        self.assertEqual(os.listdir(dest), ["SKILL.md"])
+
+    def test_installer_refuses_symlinks_files_and_unmarked_bubs_copies(self):
+        real = self.foreign_skill("real")
+        link = os.path.join(self.tmp, "link")
+        try:
+            os.symlink(real, link)
+        except OSError:            # Windows without symlink rights
+            link = None
+        if link:
+            with self.assertRaises(BubsError):
+                install.copy_skill("other", dest=link)
+            self.assertTrue(os.path.islink(link))
+        f = os.path.join(self.tmp, "afile")
+        open(f, "w").close()
+        with self.assertRaises(BubsError):
+            install.copy_skill("other", dest=f)
+        legacy = os.path.join(self.tmp, "legacy")
+        shutil.copytree(install.skill_dir(), legacy)        # a Bubs copied by hand: no marker
+        with self.assertRaises(BubsError):
+            install.copy_skill("other", dest=legacy)
+
+    def test_reinstall_backs_up_and_restore_puts_it_back(self):
+        dest = os.path.join(self.tmp, "skills", "bubs")
+        first = install.copy_skill("other", dest=dest)
+        self.assertIsNone(first["backup"])
+        self.assertEqual(install.inspect(dest)[0], "bubs")
+        with open(os.path.join(dest, "note.txt"), "w") as f:
+            f.write("from the first install")
+        second = install.copy_skill("other", dest=dest)
+        self.assertTrue(os.path.isfile(os.path.join(second["backup"], "note.txt")))
+        self.assertFalse(os.path.exists(os.path.join(dest, "note.txt")))
+        with self.assertRaises(BubsError):
+            install.copy_skill("other", dest=dest, replace=False)
+        install.restore(dest, second["backup"])
+        self.assertTrue(os.path.isfile(os.path.join(dest, "note.txt")))
+
+    def test_wizard_reports_a_foreign_folder_and_copies_nothing(self):
+        proj = os.path.join(self.tmp, "proj2")
+        dest = os.path.join(proj, ".agents", "skills", "bubs")
+        os.makedirs(os.path.dirname(dest))
+        shutil.copytree(self.foreign_skill("src"), dest)
+        _, out, asked = self.drive(["1", "4"], project_dir=proj)
+        self.assertIn("didn't install", out)
+        with open(os.path.join(dest, "SKILL.md")) as f:
+            self.assertIn("unrelated-user-skill", f.read())
+
+    def test_gemini_cli_gets_the_command_not_a_copy(self):
+        _, out, _ = self.drive(["1", "5"])
+        self.assertIn("gemini extensions install", out)
 
     def test_app_mode_reports_missing_key_without_asking_for_it(self):
         cfg, out, asked = self.drive(["2", "1", "", "", "", "2"])
@@ -84,6 +140,45 @@ class WizardTest(Home):
     def test_config_refuses_secrets(self):
         with self.assertRaises(BubsError):
             cfgmod.save({**cfgmod.load(), "model": "sk-proj-abcdefghijklmnopqrstuvwx"})
+
+
+class SettingsPersistTest(Home):
+    def test_memory_switches_survive_restart_and_config_cannot_reset_them(self):
+        from bubs_core.app import Bubs
+        db = os.path.join(self.tmp, "b.db")
+        b = Bubs(cfg={**cfgmod.load(), "memory_enabled": True}, db_path=db)   # legacy config says on
+        b.store.set_setting("memory_enabled", False)
+        b.store.set_setting("auto_extract", True)
+        b.store.set_setting("retention_days.summary", 7)
+        b.close()
+        b = Bubs(cfg={**cfgmod.load(), "memory_enabled": True, "auto_extract": False}, db_path=db)
+        self.assertEqual(b.store.setting("memory_enabled"), "false")
+        self.assertEqual(b.store.setting("auto_extract"), "true")
+        self.assertEqual(b.store.setting("retention_days.summary"), "7")
+        b.store.set_setting("memory_enabled", True)
+        b.run("Remember that the bakery closes on Mondays.", team="startup", size="solo")   # learning read from the database
+        self.assertTrue(b.store.search("bakery closes Mondays"))
+        b.close()
+
+    def test_legacy_config_is_imported_once(self):
+        from bubs_core.app import Bubs
+        db = os.path.join(self.tmp, "c.db")
+        b = Bubs(cfg={**cfgmod.load(), "memory_enabled": False}, db_path=db)
+        self.assertEqual(b.store.setting("memory_enabled"), "false")
+        b.store.set_setting("memory_enabled", True)
+        b.close()
+        b = Bubs(cfg={**cfgmod.load(), "memory_enabled": False}, db_path=db)
+        self.assertEqual(b.store.setting("memory_enabled"), "true")
+        b.close()
+
+    def test_wizard_writes_switches_to_the_database_not_config(self):
+        self.drive(["2", "7", "n", "2"])
+        from bubs_core.memory import MemoryStore
+        s = MemoryStore()
+        self.assertEqual(s.setting("memory_enabled"), "false")
+        s.db.close()
+        with open(cfgmod.path()) as f:
+            self.assertNotIn("memory_enabled", json.load(f))
 
 
 class CliTest(Home):
@@ -108,7 +203,23 @@ class CliTest(Home):
         self.run_cli("memory", "export", exp)
         with open(exp) as f:
             self.assertEqual(json.load(f)["format"], "bubs-memory")
-        self.assertIn("deleted 1", self.run_cli("memory", "wipe")[1])
+        code, out = self.run_cli("memory", "wipe", answers=["no"])
+        self.assertEqual(code, 1)
+        self.assertIn("Nothing was deleted", out)
+        self.assertIn("This deletes 1 memories", out)
+        self.assertIn("deleted 1", self.run_cli("memory", "wipe", answers=["DELETE"])[1])
+        self.run_cli("memory", "add", "Another fact", "--category", "fact")
+        self.assertIn("deleted 1", self.run_cli("memory", "wipe", "--yes")[1])
+
+    def test_feedback_and_size(self):
+        code, out = self.run_cli("run", "What is TAM?", "--team", "startup")
+        self.assertIn("Team size: solo", out)
+        self.assertIn("left out of the preset", out)
+        code, out = self.run_cli("run", "What is TAM?", "--team", "startup", "--size", "full")
+        self.assertNotIn("left out", out)
+        rid = out.split()[2].rstrip(":")
+        rep = json.loads(self.run_cli("feedback", rid, "Too long, I prefer one page.", "--rating", "3")[1])
+        self.assertEqual(len(rep["added"]), 1)
 
     def test_doctor_and_errors(self):
         d = json.loads(self.run_cli("doctor")[1])
@@ -203,6 +314,25 @@ class WebTest(Home):
         self.assertEqual(self.send("POST", "/memory-import", exp)["added"], 1)   # superseded rows are not re-imported
         self.assertFalse(self.get("/memory-settings")["storage"]["encrypted"])
 
+    def test_feedback_size_and_purge_endpoints(self):
+        p = self.send("POST", "/plan", {"goal": "What is TAM?", "team": "startup"})
+        self.assertEqual((p["size"], len(p["tasks"])), ("solo", 1))
+        self.assertEqual(len(self.send("POST", "/plan", {"goal": "x", "team": "startup", "size": "full"})["tasks"]), 10)
+        r = self.send("POST", "/runs/abc/feedback", {"text": "From now on, keep it to one page.", "rating": 4})
+        self.assertEqual(len(r["added"]), 1)
+        self.send("POST", "/runs/abc/feedback", {"text": "x", "rating": 9}, status=400)
+        self.assertIn("wal_cleared", self.send("POST", "/memory-purge"))
+        self.assertTrue(self.send("DELETE", f"/memory/{r['added'][0]}")["checkpoint"]["wal_cleared"])
+
+    def test_ui_memory_settings_survive_an_app_restart(self):
+        from bubs_app.server import create_app
+        self.send("PUT", "/memory-settings", {"memory_enabled": False, "auto_extract": True})
+        self.app.state.bubs.close()
+        self.app = create_app(token="t0k")
+        self.c = TestClient(self.app)
+        s = self.get("/memory-settings")["settings"]
+        self.assertEqual((s["memory_enabled"], s["auto_extract"]), ("false", "true"))
+
     def test_context_preview_redacts(self):
         self.send("POST", "/memory", {"content": "Bakery opens at 7am in Pune", "category": "fact"})
         r = self.send("POST", "/context/preview", {"role": "researcher", "task": "bakery Pune hours password=hunter2hunter2"})
@@ -222,8 +352,9 @@ class WebTest(Home):
         self.assertEqual(self.app.state.bubs.orch.budget, 5000)
 
 
+@unittest.skipUnless(app_helpers.IN_REPO, "release build runs from the repository checkout")
 class ReleaseZipTest(unittest.TestCase):
-    def test_zip_is_self_contained(self):
+    def test_zip_is_self_contained_and_its_own_tests_pass(self):
         import subprocess
         import sys
         import zipfile
@@ -235,16 +366,22 @@ class ReleaseZipTest(unittest.TestCase):
             with zipfile.ZipFile(path) as z:
                 names = z.namelist()
                 z.extractall(tmp)
-            self.assertIn("bubs-app/bubs_core/skill/SKILL.md", names)
-            self.assertIn("bubs-app/bubs_app/static/index.html", names)
-            self.assertIn("bubs-app/docs/VERIFICATION_REPORT.md", names)
+            for must in ("bubs-app/bubs_core/skill/SKILL.md", "bubs-app/bubs_app/static/index.html",
+                         "bubs-app/docs/VERIFICATION_REPORT.md", "bubs-app/tests/test_app_memory.py",
+                         "bubs-app/tools/verify_release.py", "bubs-app/pyproject.toml"):
+                self.assertIn(must, names)
             self.assertFalse([n for n in names if "__pycache__" in n or n.endswith(".db")])
-            env = {k: v for k, v in os.environ.items() if k != "BUBS_SKILL_DIR"}
+            root = os.path.join(tmp, "bubs-app")
+            env = {k: v for k, v in os.environ.items() if k not in ("BUBS_SKILL_DIR", "BUBS_LIVE")}
             env["BUBS_HOME"] = os.path.join(tmp, "home")
-            out = subprocess.run([sys.executable, "-m", "bubs_core", "roles"], cwd=os.path.join(tmp, "bubs-app"),
+            out = subprocess.run([sys.executable, "-m", "bubs_core", "roles"], cwd=root,
                                  env=env, capture_output=True, text=True, timeout=60)
             self.assertEqual(out.returncode, 0, out.stderr)
             self.assertEqual(len(out.stdout.strip().splitlines()), 31)
+            tests = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"], cwd=root,
+                                   env=env, capture_output=True, text=True, timeout=300)
+            self.assertEqual(tests.returncode, 0, tests.stderr[-2000:])
+            self.assertRegex(tests.stderr, r"Ran (\d{2,}) tests")
             self.assertEqual(make_bubs_app.build(tmp), path)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)

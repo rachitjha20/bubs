@@ -5,8 +5,9 @@ import os
 import sys
 import threading
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP = os.path.join(REPO, "bubs-app")
+APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # bubs-app/ (repository or release zip)
+REPO = os.path.dirname(APP)
+IN_REPO = os.path.isfile(os.path.join(REPO, "tools", "make_bubs_app.py"))
 if APP not in sys.path:
     sys.path.insert(0, APP)
 

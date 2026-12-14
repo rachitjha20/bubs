@@ -106,13 +106,14 @@ def create_app(bubs=None, token=None):
     # ---------------------------------------------------------------- runs
     @app.post("/api/plan")
     def plan(body: dict = Body(...)):
-        return b.orch.plan(body.get("goal", ""), team=body.get("team") or None)
+        return b.orch.plan(body.get("goal", ""), team=body.get("team") or None, size=body.get("size") or "auto")
 
     @app.post("/api/runs")
     def start(body: dict = Body(...)):
         if state["running"]:
             raise HTTPException(409, "a run is already going; cancel it or wait")
-        p = body.get("plan") or b.orch.plan(body.get("goal", ""), team=body.get("team") or None)
+        p = body.get("plan") or b.orch.plan(body.get("goal", ""), team=body.get("team") or None,
+                                            size=body.get("size") or "auto")
         from bubs_core.planning import validate
         validate(p, b.catalog.roles())
         rid = uuid.uuid4().hex[:12]
@@ -149,7 +150,17 @@ def create_app(bubs=None, token=None):
         if rid in state["results"]:
             out["card"] = card(state["results"][rid], b.ledger)
         out["context"] = b.orch.last_context if rid == _last_run(b) else {}
+        if rid in state["results"]:
+            out["size"] = state["results"][rid].get("size")
+            out["trimmed"] = state["results"][rid].get("trimmed")
         return out
+
+    @app.post("/api/runs/{rid}/feedback")
+    def feedback(rid: str, body: dict = Body(...)):
+        rating = body.get("rating")
+        if rating is not None and (not isinstance(rating, int) or not 1 <= rating <= 5):
+            raise HTTPException(400, "rating must be 1 to 5")
+        return b.store.feedback(rid, str(body.get("text", ""))[:4000], rating)
 
     @app.post("/api/runs/{rid}/cancel")
     def cancel(rid: str):
@@ -199,9 +210,7 @@ def create_app(bubs=None, token=None):
 
     @app.delete("/api/memory/{mid}")
     def delete_memory(mid: int):
-        b.store.delete(mid)
-        b.orch.cache.bump("memory")
-        return {"deleted": mid}
+        return {"deleted": mid, "checkpoint": b.store.delete(mid)}
 
     @app.get("/api/memory/{mid}/history")
     def memory_history(mid: int):
@@ -231,7 +240,12 @@ def create_app(bubs=None, token=None):
     def wipe(body: dict = Body(...)):
         if body.get("confirm") != "DELETE":
             raise HTTPException(400, "send confirm: DELETE")
-        return {"deleted": b.store.delete_all(body.get("scope") or None)}
+        n = b.store.delete_all(body.get("scope") or None)
+        return {"deleted": n, "purge": b.store.purge()}
+
+    @app.post("/api/memory-purge")
+    def purge():
+        return b.store.purge()
 
     @app.get("/api/memory-settings")
     def memory_settings():
@@ -242,14 +256,12 @@ def create_app(bubs=None, token=None):
 
     @app.put("/api/memory-settings")
     def set_memory_settings(body: dict = Body(...)):
-        allowed = {"memory_enabled", "auto_extract", "allow_sensitive"} | {f"retention_days.{c}" for c in CATEGORIES}
+        allowed = {"memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs"} | \
+            {f"retention_days.{c}" for c in CATEGORIES}
         for k, v in body.items():
             if k not in allowed:
                 raise HTTPException(400, f"unknown setting {k}")
             b.store.set_setting(k, v)
-        if "auto_extract" in body or "memory_enabled" in body:
-            b.cfg["auto_extract"] = b.store.setting("auto_extract") == "true"
-            b.cfg["memory_enabled"] = b.store.setting("memory_enabled") == "true"
         b.orch.cache.bump("memory")
         return memory_settings()
 

@@ -1,39 +1,52 @@
-# Implementation and verification report
+# Verification report
 
-Date: 2026-12-14. Branch `claude/project-thread-2a0cjh`. Environment: Linux, Python 3.13.18, SQLite 3.53.1
-(FTS5), FastAPI 0.168 (installed only to test the optional web app).
+This file travels inside the zip, so it can't contain the zip's own checksum. The authoritative record for
+a release is the file generated **from the built archive** and published next to it:
 
-## Result
+- `bubs-app-<version>.zip.sha256`: checksum of the exact archive
+- `bubs-app-<version>.verification.md`: compile, shipped tests and wheel build, run from that archive
+  extracted into a clean folder, with the source commit
 
-| Check | Command | Result |
+Both are produced by `python3 tools/verify_bubs_app.py` in the repository, and by CI on every pull request.
+
+## Check it yourself
+
+```bash
+sha256sum -c bubs-app-2.0.0a2.zip.sha256
+unzip bubs-app-2.0.0a2.zip && python3 bubs-app/tools/verify_release.py
+```
+
+`verify_release.py` compiles the code, runs `python -m unittest discover -s tests` (no network, no keys),
+and builds a wheel. With FastAPI and httpx installed the web app tests run too; without them they are
+skipped and the count of skips says so.
+
+## 2.0.0a2 results at release time (2026-12-14, Linux, Python 3.13.18, SQLite 3.53.1)
+
+| Check | Result |
+|---|---|
+| Shipped tests run from the extracted zip | 117 ran, OK, 6 skipped (5 opt-in live provider tests, 1 that needs the repository) |
+| Wheel from the extracted zip | built; contains the skill, migrations and UI |
+| Full repository suite (`python3 -m unittest discover -s tests` in the repository) | 491 ran, OK, 8 skipped (3 existing + 5 live) |
+| Live provider calls | **not run** (no keys) |
+| Browser check | Chromium screenshots of the web app, by hand; not part of the automated tests |
+
+## Audit items closed in 2.0.0a2
+
+| Audit finding | Fix | Test |
 |---|---|---|
-| Full repository suite | `python3 -m unittest discover -s tests` | **472 tests, OK, 8 skipped** (3 existing skips + 5 opt-in live provider tests), 188 s |
-| Application Mode tests only | `python3 -m unittest test_app_core test_app_memory test_app_providers test_app_orchestrator test_app_cli_web test_app_live` (from `tests/`) | **98 tests, OK, 5 skipped** (live), 3.4 s |
-| Build | `bash tools/build.sh` | exit 0; other generated files unchanged; `dist/bubs-app-2.0.0a1.zip` built |
-| Browser check | Playwright on `serve`: dashboard, runs, memory, context, usage, tools | pages render, no console errors |
-| Live provider calls | `BUBS_LIVE=1 ...` | **not run** (no keys in this environment) |
+| P1.1 installer could replace an unrelated skill | marker-only replacement, backup, refuses foreign/symlink/file | `WizardTest.test_installer_*`, `test_reinstall_backs_up_and_restore_puts_it_back` |
+| P1.2 memory settings reset on restart | database is the single source; one-time legacy import | `SettingsPersistTest`, `WebTest.test_ui_memory_settings_survive_an_app_restart` |
+| P1.3 deleted text left in the WAL | checkpoint + truncate on delete, privacy purge, honest docs | `test_delete_removes_text_from_table_index_and_file`, `test_delete_all_and_purge_clear_the_wal`, `test_busy_reader_is_reported_not_hidden` |
+| P1.4 no tests in the zip | tests ship in `bubs-app/tests/`; zip test runs them from the extracted zip | `ReleaseZipTest` |
+| P2.1 context cache unused | wired into policy, role and memory assembly | `test_context_cache_is_used_and_invalidated_by_memory_writes` |
+| P2.2 narrow learning | feedback and opt-in run summaries as reviewable memory; English-only and keyword-only stated | `test_feedback`, `test_run_summaries_are_opt_in_candidates` |
+| P2.3 Gemini CLI claimed but absent | wizard entry (prints the command) and capability profile | `test_gemini_cli_gets_the_command_not_a_copy` |
+| P2.4 streaming not in the app | documented as adapter-only | docs |
+| P2.5 small tool set | documented as the whole set | docs |
+| P2.6 CLI wipe unconfirmed | typed DELETE or `--yes`, count shown | `CliTest.test_offline_run_memory_and_usage` |
+| P2.7 import not validated | full validation, all-or-nothing transaction | `test_import_validates_everything_before_writing` |
+| P2.8 budget overstated | tool schemas subtracted, over-budget traced, wording fixed | `test_budget_reserves_tool_schemas_and_traces_overruns` |
+| Fan-out cost | solo / duo / squad / full triage | `test_triage_sizes`, `CliTest.test_feedback_and_size` |
 
-## Milestones and evidence
-
-| # | Delivered | Evidence |
-|---|---|---|
-| M0 | Audit, architecture, risks, plan | `docs/M0_AUDIT_AND_PLAN.md` |
-| M1 | `catalog`, `capabilities`, `planning` | `test_app_core`: 31 roles / 11 presets / 10 workflows load; 7 bad-plan shapes rejected; waves; host vs model support |
-| M3 | `db` migrations, `memory` | `test_app_memory` (17): migrations once and in order; ranking with pin; scope isolation; extraction filters (secret, email, one-time); candidate → active on second sighting; near-duplicate merge; consent switch; correction history; deleted text absent from the DB file bytes and index; retention; export/import; backup/restore; integrity; 0600 file |
-| M4 | `context` | `test_app_core` (8): estimate rule, dedup, priority budget never cuts the policy, over-budget report, marked summary, ranking, stable cache prefix hash, invalidation |
-| M6 | 6 adapters + mock, `usage` ledger | `test_app_providers` (25): request paths, headers, bodies, tool-call mapping both ways, streaming (SSE and NDJSON), actual vs estimated usage, cache fields, 401 not retried and redacted, 429/529 retried, refusal is an error, unreachable server, model lists |
-| M7 | `orchestrator`, `tools` | `test_app_orchestrator` (20): critic PASS verifies only its dependencies, FIX doesn't; failure skips dependents; retry; approvals and audit; timeout → unknown usage; cancel; untrusted memory/dependency/tool wrapping; forged end-marker neutralised; secrets absent from the DB file; card labels; permission matrix; rules can't widen; workspace escape blocked; bounded tool loop |
-| M2 | `cli` wizard, `install` | `test_app_cli_web`: Skill Mode asks no key; Codex copy only on yes; refuses to overwrite a foreign folder; App Mode names the missing env var; config refuses secrets; offline run, memory, usage, export via CLI |
-| M5+M8 | `bubs_app/server.py`, `static/index.html` | `test_app_cli_web` web tests (6): token and Host guard, all 12 sections present, catalog, approval round-trip through the UI API, memory API, redacted context preview, tool and settings validation |
-| M9 | 12 docs + architecture, compatibility, this report, release zip | `docs/`; `ReleaseZipTest`: zip has the vendored skill, no caches, runs from a clean folder, rebuilds byte-identically |
-
-## What is not proven
-
-- No adapter has called a live API from here. The fake server follows each provider's documented format;
-  wire details can still differ. Run `tests/test_app_live.py` with keys to check.
-- Prompt caching savings depend on the provider; Bubs only places the stable prefix and reports what the
-  provider says.
-- The memory database is not encrypted.
-- Memory extraction is rule-based English; other languages are mostly not classified (they are skipped,
-  not misfiled).
-- The web UI was checked by screenshots in Chromium only.
+Still open (release gates C/D): live provider runs, streaming in the app UI, more tools, multilingual or
+semantic memory, Windows/macOS runs (CI is configured for them but has not run yet), a security review.

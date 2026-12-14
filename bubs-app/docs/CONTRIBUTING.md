@@ -7,6 +7,10 @@
 - A new provider: subclass `Provider` with `headers`, `build`, `parse`, `stream_events`; add it to the
   registry; add a test class in `tests/test_app_providers.py` using `FakeAPI` with the provider's
   documented request and response shapes.
-- Tests: `python3 -m unittest discover -s tests`. They must pass offline with no keys. Live tests go in
+- Tests live in `bubs-app/tests/` and ship in the release zip. From `bubs-app/`:
+  `python3 -m unittest discover -s tests`. They must pass offline with no keys. Live tests go in
   `tests/test_app_live.py` behind `BUBS_LIVE=1`.
+- Release: `python3 tools/verify_bubs_app.py` (from the repository) builds the zip, writes its SHA-256 and
+  verifies the zip itself in a clean folder. `bubs-app/tools/verify_release.py` does the in-folder part
+  and is what CI and recipients run.
 - Don't claim what wasn't run: no invented usage numbers, no "verified" without a separate check.

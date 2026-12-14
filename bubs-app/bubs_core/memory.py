@@ -6,6 +6,7 @@ user started sends, and only the memories retrieval selected for that run.
 import datetime as dt
 import hashlib
 import json
+import os
 import re
 import sqlite3
 
@@ -41,7 +42,7 @@ def similarity(a, b):
 # ---------------------------------------------------------------- extraction (rule-based, no model needed)
 _RULES = [
     ("preference", re.compile(r"(?i)\b(i (?:always |usually )?prefer|i like|i don'?t like|i hate|please (?:always|never)|"
-                              r"always use|never use|call me|my preference)\b"), 0.7),
+                              r"always use|never use|call me|my preference|from now on|going forward)\b"), 0.7),
     ("decision", re.compile(r"(?i)\b(we (?:decided|chose|agreed|will go with)|decision:|let'?s go with|"
                             r"we'?re going with|final answer:)\b"), 0.8),
     ("procedure", re.compile(r"(?i)\b(to (?:deploy|release|build|test|run)\b.*\b(?:run|use|do)|steps? to|"
@@ -102,6 +103,7 @@ class MemoryStore:
             self.secure_delete = True
         except sqlite3.Error:
             self.secure_delete = False
+        self.listeners = []   # called after any change (e.g. to invalidate cached context)
 
     # settings and consent
     def setting(self, key, default=None):
@@ -119,6 +121,8 @@ class MemoryStore:
     def _event(self, mid, action, detail=None):
         self.db.x("INSERT INTO memory_events(memory_id, action, detail, at) VALUES (?, ?, ?, ?)",
                   (mid, action, security.redact(detail) if detail else None, now()))
+        for fn in list(self.listeners):
+            fn(action, mid)
 
     # create
     def add(self, content, category, scope="global", source="user", source_ref=None, importance=0.5,
@@ -276,10 +280,39 @@ class MemoryStore:
         self._event(mid, "pin" if pinned else "unpin")
 
     def delete(self, mid):
-        """Hard delete: the text is gone from the table and the search index. The event log keeps only the id."""
+        """Delete a memory: the row and its search-index entry go, the freed pages are zeroed (secure_delete),
+        and the write-ahead log is checkpointed and truncated so the text doesn't linger there either.
+        Copies outside this file (backups, exports, disk snapshots) are not touched. Returns the checkpoint result."""
         self.get(mid)
         self.db.x("DELETE FROM memories WHERE id = ?", (mid,))
         self._event(mid, "delete")
+        return self.checkpoint()
+
+    def checkpoint(self):
+        """Flush the WAL into the database and truncate it to zero bytes. 'busy' means another connection
+        was reading; the WAL then still holds old pages until the next successful checkpoint (see purge)."""
+        if self.db.path == ":memory:":
+            return {"wal_cleared": True, "busy": False}
+        busy, _, _ = self.db.q("PRAGMA wal_checkpoint(TRUNCATE)")[0]
+        wal = self.db.path + "-wal"
+        size = os.path.getsize(wal) if os.path.exists(wal) else 0
+        return {"wal_cleared": not busy and size == 0, "busy": bool(busy), "wal_bytes": size}
+
+    def purge(self):
+        """Privacy purge: optimise the search index, rebuild the database file without free pages (VACUUM),
+        then checkpoint and truncate the WAL. Best effort within this file; it can't reach backups, exports,
+        filesystem snapshots or flash-storage remapping."""
+        self.db.x("INSERT INTO memories_fts(memories_fts) VALUES ('rebuild')")
+        self.db.x("VACUUM")
+        result = self.checkpoint()
+        result["vacuumed"] = True
+        self._event(0, "purge", f"wal_cleared={result['wal_cleared']}")
+        result.update(self.checkpoint())
+        return result
+
+    def count(self, scope=None):
+        sql = "SELECT COUNT(*) FROM memories" + (" WHERE scope = ?" if scope else "")
+        return self.db.q(sql, (scope,) if scope else ())[0][0]
 
     def delete_all(self, scope=None):
         if scope:
@@ -290,6 +323,7 @@ class MemoryStore:
             self.db.x("DELETE FROM memories")
         self._event(0, "delete_all", f"scope={scope or 'all'} count={n}")
         self.db.x("INSERT INTO memories_fts(memories_fts) VALUES ('optimize')")
+        self.checkpoint()
         return n
 
     def expire(self, at=None):
@@ -315,27 +349,110 @@ class MemoryStore:
         return {"format": "bubs-memory", "version": 1, "exported_at": now(),
                 "memories": [{k: r[k] for k in self.FIELDS} for r in rows]}
 
-    def import_(self, data):
+    MAX_CONTENT = 4000
+    STATUSES = ("candidate", "active", "superseded", "expired")
+
+    def validate_import(self, data):
+        """Check a whole export before anything is written. Returns (rows_to_add, skipped, errors)."""
+        errors, rows, skipped = [], [], 0
         if not isinstance(data, dict) or data.get("format") != "bubs-memory":
             raise BubsError("not a Bubs memory export")
-        added = skipped = 0
-        for m in data.get("memories", []):
-            if security.has_secret(m.get("content", "")) or m.get("category") not in CATEGORIES:
-                skipped += 1
+        if data.get("version") != 1:
+            raise BubsError(f"unsupported export version {data.get('version')!r}")
+        items = data.get("memories")
+        if not isinstance(items, list):
+            raise BubsError("'memories' must be a list")
+        seen = set()
+        for n, m in enumerate(items):
+            where = f"memory {n}"
+            if not isinstance(m, dict):
+                errors.append(f"{where}: not an object")
                 continue
-            if self.db.q("SELECT 1 FROM memories WHERE content_hash = ? AND scope = ?",
-                         (content_hash(m["content"]), m.get("scope", "global"))):
-                skipped += 1
+            content, cat = m.get("content"), m.get("category")
+            if not isinstance(content, str) or not content.strip():
+                errors.append(f"{where}: content must be non-empty text")
+                continue
+            if len(content) > self.MAX_CONTENT:
+                errors.append(f"{where}: content longer than {self.MAX_CONTENT} characters")
+                continue
+            if cat not in CATEGORIES:
+                errors.append(f"{where}: unknown category {cat!r}")
+                continue
+            scope = m.get("scope", "global")
+            if not isinstance(scope, str) or not re.fullmatch(r"global|project:[\w .:-]{1,80}", scope):
+                errors.append(f"{where}: bad scope {scope!r}")
                 continue
             status = m.get("status", "active")
-            if status == "superseded":
+            if status not in self.STATUSES:
+                errors.append(f"{where}: bad status {status!r}")
+                continue
+            try:
+                imp, conf = float(m.get("importance", 0.5)), float(m.get("confidence", 0.5))
+            except (TypeError, ValueError):
+                errors.append(f"{where}: importance and confidence must be numbers")
+                continue
+            if not (0 <= imp <= 1 and 0 <= conf <= 1):
+                errors.append(f"{where}: importance and confidence must be between 0 and 1")
+                continue
+            exp = m.get("expires_at")
+            if exp is not None:
+                try:
+                    dt.datetime.fromisoformat(exp)
+                except (TypeError, ValueError):
+                    errors.append(f"{where}: expires_at is not an ISO date")
+                    continue
+            ref = m.get("source_ref")
+            if ref is not None and (not isinstance(ref, str) or len(ref) > 200):
+                errors.append(f"{where}: source_ref must be short text")
+                continue
+            key = (content_hash(content), scope)
+            if (status == "superseded" or security.has_secret(content) or key in seen or
+                    self.db.q("SELECT 1 FROM memories WHERE content_hash = ? AND scope = ?", key)):
                 skipped += 1
                 continue
-            self.add(m["content"], m["category"], m.get("scope", "global"), "import", m.get("source_ref"),
-                     float(m.get("importance", 0.5)), float(m.get("confidence", 0.5)), status,
-                     bool(m.get("pinned")), m.get("expires_at"))
-            added += 1
-        return {"added": added, "skipped": skipped}
+            seen.add(key)
+            rows.append({"content": content, "category": cat, "scope": scope, "status": status,
+                         "importance": imp, "confidence": conf, "pinned": bool(m.get("pinned")),
+                         "source_ref": ref, "expires_at": exp})
+        return rows, skipped, errors
+
+    def import_(self, data):
+        """All-or-nothing: if any entry is invalid nothing is written and the errors are listed."""
+        rows, skipped, errors = self.validate_import(data)
+        if errors:
+            raise BubsError("import refused, nothing written: " + "; ".join(errors[:10]) +
+                            (f" (+{len(errors) - 10} more)" if len(errors) > 10 else ""))
+        with self.db.tx():
+            for r in rows:
+                self.add(r["content"], r["category"], r["scope"], "import", r["source_ref"], r["importance"],
+                         r["confidence"], r["status"], r["pinned"], r["expires_at"])
+        return {"added": len(rows), "skipped": skipped}
+
+    # feedback and run summaries: the user's words, reviewed before they count
+    def feedback(self, run_id, text, rating=None, scope="global"):
+        """The user's feedback on a run. Extracted memories keep the normal policy; a rating with no
+        extractable rule is kept as a candidate note so it can be confirmed or deleted."""
+        if not self.enabled():
+            raise BubsError("memory is turned off")
+        report = self.ingest(text, scope=scope, source="feedback", source_ref=f"run:{run_id}")
+        if not report["added"] and not report["merged"] and text.strip() and not security.has_secret(text):
+            note = (f"Feedback on run {run_id}" + (f" (rated {rating}/5)" if rating else "") + f": {text.strip()}")
+            report["added"].append(self.add(note[:self.MAX_CONTENT], "procedure", scope, "feedback",
+                                            f"run:{run_id}", 0.6, 0.6, "candidate"))
+        return report
+
+    def summarize_run(self, run, scope="global"):
+        """If the user turned summaries on: a short, factual record of a run, kept as a CANDIDATE (it is
+        built from model output, which isn't trusted until the user confirms it)."""
+        if not self.enabled() or self.setting("summarize_runs") != "true":
+            return None
+        counts = {}
+        for r in run["tasks"].values():
+            counts[r["status"]] = counts.get(r["status"], 0) + 1
+        roles = ", ".join(sorted({r["role"] for r in run["tasks"].values()}))
+        text = (f"Run {run['id']} on \"{security.redact(run['goal'])[:200]}\": {run['status']}; "
+                + ", ".join(f"{v} {k}" for k, v in sorted(counts.items())) + f"; roles: {roles}")
+        return self.add(text, "summary", scope, "run", f"run:{run['id']}", 0.4, 0.5, "candidate")
 
     def backup(self, path):
         dest = sqlite3.connect(path)

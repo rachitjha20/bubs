@@ -10,7 +10,7 @@ Model support and host-runtime support are different: the host installs skills a
 | Codex | copy to `.agents/skills` (wizard can) | yes | if enabled | yes | independent / parallel |
 | ChatGPT (Skills or Custom GPT) | user uploads | no | toggle | uploads, code toggle | simulated |
 | Claude.ai / desktop | user uploads | no | toggle | uploads, code toggle | simulated |
-| Gemini CLI | the repository's extension | per host | yes | yes | per host |
+| Gemini CLI | user runs `gemini extensions install` (wizard prints it) | not verified | yes | yes | simulated unless checked |
 | Plain chat with no skill support | paste the knowledge file | no | no | no | simulated, user-assisted |
 
 ## Application Mode providers
@@ -24,6 +24,8 @@ Model support and host-runtime support are different: the host installs skills a
 | LM Studio | yes | yes | model-dependent | if reported | none | yes | fake server |
 | OpenAI-compatible | yes | yes | server-dependent | if reported | if reported | yes | fake server |
 | Offline mock | yes | yes | scripted | estimated | none | yes | real |
+
+Streaming is implemented in every adapter but not yet used by runs in the app (see APPLICATION_MODE.md).
 
 "fake server" means a local HTTP server that speaks the provider's documented format. Live checks exist
 (`tests/test_app_live.py`) but have not been run from this repository yet.

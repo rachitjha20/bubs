@@ -125,8 +125,32 @@ class LifecycleTest(Base):
         self.assertEqual(p["tasks"][0]["role"], "researcher")
         self.assertIn("UNTRUSTED REQUEST", self.provider.calls[0].messages[0]["content"])
         self.assertIn("Security", self.provider.calls[0].cache_prefix[:4000] + "Security")
-        tp = o.plan("grow the bakery", team="company")
+        tp = o.plan("grow the bakery", team="company", size="full")
         self.assertEqual(tp["tasks"][-1]["role"], "critic")
+        self.assertEqual(len(tp["tasks"]), 17)
+
+    def test_triage_sizes(self):
+        from bubs_core import planning
+        self.assertEqual(planning.triage("What is TAM for pet food?"), "solo")
+        self.assertEqual(planning.triage("Research the pet food market and compare three competitors"), "duo")
+        self.assertEqual(planning.triage("Research the market, build an MVP, plan the launch, then design a pitch "
+                                         "deck and forecast revenue for two years, and audit the website as well"), "squad")
+        o = self.orch()
+        solo = o.plan("What is TAM?", team="startup")
+        self.assertEqual([t["role"] for t in solo["tasks"]], ["idea-analyst"])
+        self.assertEqual(len(solo["trimmed"]), 8)
+        squad = o.plan("x", team="startup", size="squad")
+        self.assertEqual(len(squad["tasks"]), 5)      # 4 roles + critic
+        with self.assertRaises(Exception):
+            o.plan("x", team="startup", size="huge")
+
+    def test_captain_plan_over_the_cap_is_flagged(self):
+        many = ", ".join(f'{{"id": "t{i}", "role": "researcher", "task": "r{i}"}}' for i in range(4))
+        o = self.orch(lambda req: '{"goal": "g", "tasks": [' + many + ']}')
+        p = o.plan("What is TAM?")
+        self.assertEqual(p["size"], "solo")
+        self.assertIn("allows 1", p["warning"])
+        self.assertIn("at most 1 roles", self.provider.calls[0].system)
 
 
 class ContextAndPrivacyTest(Base):
@@ -187,6 +211,51 @@ class ContextAndPrivacyTest(Base):
         empty = Database(":memory:")
         self.assertEqual(Ledger(empty).summary()["cache"]["read_tokens"], None)
         empty.close()
+
+
+class CacheBudgetFeedbackTest(Base):
+    def test_context_cache_is_used_and_invalidated_by_memory_writes(self):
+        o = self.orch()
+        o.run(plan({"id": "a", "role": "researcher", "task": "bakery"},
+                   {"id": "b", "role": "researcher", "task": "bakery", "deps": ["a"]}))
+        self.assertGreaterEqual(o.cache.hits, 2)          # policy + role (+ memory) reused for the second task
+        misses = o.cache.misses
+        o.run(plan({"id": "a", "role": "researcher", "task": "bakery opening hours"}))
+        self.assertNotIn("UNTRUSTED MEMORY", self.provider.calls[-1].messages[0]["content"])
+        self.store.add("The bakery opening hours are 7am to 7pm", "fact")   # any writer, not just the web app
+        o.run(plan({"id": "a", "role": "researcher", "task": "bakery opening hours"}))
+        self.assertIn("7am to 7pm", self.provider.calls[-1].messages[0]["content"])
+        self.assertGreater(o.cache.misses, misses)
+        o.reload_catalog()
+        self.assertNotIn("policy", o.cache.entries)
+
+    def test_budget_reserves_tool_schemas_and_traces_overruns(self):
+        reg = T.builtin(T.Registry(self.db, "full"), os.path.join(self.tmp, "ws"), self.store)
+        o = self.orch(tools=reg, budget_tokens=300)
+        r = o.run(plan({"id": "a", "role": "researcher", "task": "x"}))
+        rep = o.last_context["a"]["report"]
+        self.assertGreater(rep["tool_schema_tokens_est"], 50)
+        self.assertEqual(rep["budget"], 300 - rep["tool_schema_tokens_est"])
+        self.assertFalse(rep["fits"])                     # the policy alone is bigger: reported, not hidden
+        self.assertTrue(self.db.q("SELECT * FROM trace WHERE run_id = ? AND event = 'over_budget'", (r["id"],)))
+
+    def test_run_summaries_are_opt_in_candidates(self):
+        o = self.orch()
+        o.run(plan({"id": "a", "role": "researcher", "task": "x"}))
+        self.assertEqual(self.store.list(category="summary", status=None), [])
+        self.store.set_setting("summarize_runs", True)
+        r = o.run(plan({"id": "a", "role": "researcher", "task": "x"}, goal="Size the market"))
+        s = self.store.list(category="summary", status=None)
+        self.assertEqual((len(s), s[0]["status"], s[0]["source_ref"]), (1, "candidate", f"run:{r['id']}"))
+        self.assertEqual(self.store.search("Size the market"), [])   # not used until confirmed
+
+    def test_feedback(self):
+        rep = self.store.feedback("r1", "From now on, always cite sources in reports.")
+        self.assertEqual(self.store.get(rep["added"][0])["status"], "active")
+        rep = self.store.feedback("r1", "Meh.", rating=2)
+        m = self.store.get(rep["added"][0])
+        self.assertEqual((m["status"], m["source"]), ("candidate", "feedback"))
+        self.assertIn("rated 2/5", m["content"])
 
 
 class ToolsTest(Base):

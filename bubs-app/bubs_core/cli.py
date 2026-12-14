@@ -45,10 +45,18 @@ def wizard(ask=input, say=print, project_dir=None):
         for s in install.steps(rt):
             say(f"  - {s}")
         if install.RUNTIMES[rt]["how"] == "copy" and install.RUNTIMES[rt].get("target"):
-            if yes(ask, f"Copy the skill to {install.RUNTIMES[rt]['target']} now?"):
-                say(f"  Copied to {install.copy_skill(rt, project_dir=project_dir)}")
+            target = install.resolve(rt, project_dir=project_dir)
+            kind, info = install.inspect(target)
+            if kind in ("symlink", "file", "foreign"):
+                say(f"  {target} already holds something Bubs didn't install. Nothing was copied; move it away first.")
             else:
-                say("  Skipped. Nothing was copied.")
+                q = (f"Replace Bubs {info.get('version')} at {target}? (the old copy is kept as a backup)"
+                     if kind == "bubs" else f"Copy the skill to {target} now?")
+                if yes(ask, q):
+                    done = install.copy_skill(rt, project_dir=project_dir)
+                    say(f"  Copied to {done['path']}" + (f" (old copy kept at {done['backup']})" if done["backup"] else ""))
+                else:
+                    say("  Skipped. Nothing was copied.")
     if mode in ("app", "both"):
         p = choose(ask, say, "Which model provider?", PROVIDERS, default=len(PROVIDERS))
         cfg["provider"] = p
@@ -65,9 +73,14 @@ def wizard(ask=input, say=print, project_dir=None):
         if p != "mock":
             m = ask(f"  Model name{f' [{default_model}]' if default_model else ''}: ").strip() or default_model
             cfg["model"] = m or None
-        cfg["memory_enabled"] = yes(ask, "Keep a local memory of facts and decisions (stored only on this computer)?", True)
-        cfg["auto_extract"] = cfg["memory_enabled"] and yes(
-            ask, "Learn from your requests automatically? (otherwise only what you add by hand)", False)
+        mem_on = yes(ask, "Keep a local memory of facts and decisions (stored only on this computer)?", True)
+        learn = mem_on and yes(ask, "Learn from your requests automatically? (otherwise only what you add by hand)", False)
+        from .memory import MemoryStore
+        store = MemoryStore()   # the database is the one place these switches live
+        store.set_setting("memory_enabled", mem_on)
+        store.set_setting("auto_extract", learn)
+        store.set_setting("seeded_from_config", True)
+        store.db.close()
         cfg["tool_mode"] = choose(ask, say, "What may agents do with files in the Bubs workspace?", [
             ("read-only", "Read only"), ("restricted", "Read freely, ask before writing (recommended)"),
             ("full", "Read and write; still ask before deleting or anything external")], default=2)
@@ -97,12 +110,20 @@ def main(argv=None, ask=input, say=print):
     r.add_argument("goal")
     r.add_argument("--team")
     r.add_argument("--scope", default="global")
+    r.add_argument("--size", default="auto", choices=["auto", "solo", "duo", "squad", "full"],
+                   help="how many roles: auto picks from the goal; full uses a whole preset")
     r.add_argument("--yes", action="store_true", help="approve side-effect tasks without asking")
+    fb = sub.add_parser("feedback", help="tell Bubs what worked or didn't in a run (kept as memory you can review)")
+    fb.add_argument("run_id")
+    fb.add_argument("text")
+    fb.add_argument("--rating", type=int, choices=range(1, 6))
     m = sub.add_parser("memory", help="inspect and manage memory")
-    m.add_argument("action", choices=["list", "search", "add", "delete", "pin", "export", "import", "stats", "wipe"])
+    m.add_argument("action", choices=["list", "search", "add", "delete", "pin", "confirm", "export", "import",
+                                      "stats", "wipe", "purge"])
     m.add_argument("value", nargs="?")
     m.add_argument("--category", default="fact")
     m.add_argument("--scope")
+    m.add_argument("--yes", action="store_true", help="skip the typed confirmation for wipe")
     sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown")
     s = sub.add_parser("serve", help="start the local web app (needs the optional FastAPI install)")
     s.add_argument("--port", type=int)
@@ -133,15 +154,17 @@ def main(argv=None, ask=input, say=print):
                 from .app import doctor
                 say(json.dumps(doctor(b), indent=2))
             elif a.cmd == "run":
-                result = b.run(a.goal, team=a.team, scope=a.scope)
+                result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size)
                 say(card(result, b.ledger))
                 for i, t in result["tasks"].items():
                     if t.get("output"):
                         say(f"\n--- {i} {t['role']} ---\n{t['output']}")
+            elif a.cmd == "feedback":
+                say(json.dumps(b.store.feedback(a.run_id, a.text, a.rating), indent=2))
             elif a.cmd == "usage":
                 say(json.dumps(b.ledger.summary(), indent=2))
             elif a.cmd == "memory":
-                return _memory(b.store, a, say)
+                return _memory(b.store, a, say, ask)
         finally:
             b.close()
         return 0
@@ -150,7 +173,7 @@ def main(argv=None, ask=input, say=print):
         return 1
 
 
-def _memory(store, a, say):
+def _memory(store, a, say, ask=input):
     act = a.action
     if act == "list":
         for m in store.list(scope=a.scope, status=None):
@@ -163,6 +186,9 @@ def _memory(store, a, say):
     elif act == "delete":
         store.delete(int(a.value))
         say(f"deleted #{a.value}")
+    elif act == "confirm":
+        store.confirm(int(a.value))
+        say(f"confirmed #{a.value}")
     elif act == "pin":
         store.pin(int(a.value))
         say(f"pinned #{a.value}")
@@ -180,5 +206,13 @@ def _memory(store, a, say):
     elif act == "stats":
         say(json.dumps(store.stats(), indent=2))
     elif act == "wipe":
+        n = store.count(a.scope)
+        say(f"This deletes {n} memories in {('scope ' + a.scope) if a.scope else 'every scope'}.")
+        if not a.yes and ask("Type DELETE to confirm: ").strip() != "DELETE":
+            say("Nothing was deleted.")
+            return 1
         say(f"deleted {store.delete_all(a.scope)} memories")
+        say(json.dumps(store.purge(), indent=2))
+    elif act == "purge":
+        say(json.dumps(store.purge(), indent=2))
     return 0

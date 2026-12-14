@@ -14,7 +14,14 @@
   retrieval picked for that task. There is no sync. Turn memory off and nothing is retrieved.
 - **Encryption**: the database is not encrypted by Bubs. Its file is created with owner-only permissions
   (0600, folder 0700). Use OS disk encryption. Bubs never claims otherwise.
-- **Deletion** is real: secure-delete is on, so deleted memory text is overwritten in the file and removed
-  from the search index.
+- **Deletion** has two levels, and Bubs says which one happened:
+  - *Delete* removes the row and its search-index entry, zeroes the freed pages (SQLite secure-delete) and
+    checkpoints and truncates the write-ahead log, so the text is gone from `bubs.db` and `bubs.db-wal`.
+    If another program is reading the database at that moment, the log can't be truncated; Bubs reports
+    `wal_cleared: false` and the purge clears it later.
+  - *Privacy purge* (`memory purge`, or the button in Memory) rebuilds the search index, VACUUMs the
+    database and truncates the log.
+  - Neither reaches copies outside the database: backups you made, exports, filesystem or cloud
+    snapshots, or blocks an SSD keeps internally. This is deletion from Bubs's files, not forensic erasure.
 - **Approvals**: side-effect tasks and destructive, external or financial tool calls always need a yes.
 - **Reporting**: see the repository's `SECURITY.md`.

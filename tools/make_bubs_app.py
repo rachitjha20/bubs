@@ -9,7 +9,7 @@ import zipfile
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(REPO, "bubs-app")
 SKILL = os.path.join(REPO, "bubs-v2")
-SKIP_DIRS = {"__pycache__", ".pytest_cache"}
+SKIP_DIRS = {"__pycache__", ".pytest_cache", "build", "skill"}
 STAMP = (2026, 12, 14, 0, 0, 0)
 
 
