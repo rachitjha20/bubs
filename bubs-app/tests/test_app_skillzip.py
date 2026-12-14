@@ -58,8 +58,19 @@ class BuildTest(unittest.TestCase):
     @unittest.skipUnless(app_helpers.IN_REPO, "needs the repository's dist/")
     def test_matches_the_repository_zip_byte_for_byte(self):
         out = skillzip.build(os.path.join(self.tmp, skillzip.NAME), src=os.path.join(app_helpers.REPO, "bubs-v2"))
-        with open(out["path"], "rb") as a, open(os.path.join(app_helpers.REPO, "dist", skillzip.NAME), "rb") as b:
-            self.assertEqual(a.read(), b.read())
+        repo_zip = os.path.join(app_helpers.REPO, "dist", skillzip.NAME)
+        with open(os.path.join(app_helpers.REPO, "bubs-v2", "SKILL.md"), "rb") as f:
+            crlf = b"\r\n" in f.read()
+        if not crlf:
+            with open(out["path"], "rb") as a, open(repo_zip, "rb") as b:
+                self.assertEqual(a.read(), b.read())
+            return
+        # A checkout with Windows line endings (git core.autocrlf) changes the bytes of every text file, so
+        # compare names and contents with line endings normalised instead.
+        with zipfile.ZipFile(out["path"]) as a, zipfile.ZipFile(repo_zip) as b:
+            self.assertEqual(a.namelist(), b.namelist())
+            for n in a.namelist():
+                self.assertEqual(a.read(n).replace(b"\r\n", b"\n"), b.read(n).replace(b"\r\n", b"\n"), n)
 
 
 class CheckTest(unittest.TestCase):
