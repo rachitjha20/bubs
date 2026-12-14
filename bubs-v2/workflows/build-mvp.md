@@ -23,3 +23,15 @@ files that were **not run**, and nothing is called verified.
    story.
 
 Don't build past the MVP stories. Every extra feature is tokens the user didn't ask to spend.
+
+## Contract (V2)
+
+- **Entry conditions:** build a first working version of a product
+- **Required roles:** product-manager → architect → db-engineer + developer → qa-tester → security (accounts, payments, personal data) → critic
+- **Task sequence:** steps 1–7
+- **Dependencies:** architecture needs product.md; code needs the schema; QA needs the build; the critic needs the test results
+- **Approval gates:** installing packages, deploying and overwriting the user's files need the user's yes (security policy)
+- **Acceptance criteria:** the MVP stories' acceptance criteria pass in tests that were actually run
+- **Failure handling:** no code execution → files delivered as not run, nothing called verified; QA bugs go back to the developer, 2 rounds max, then the user decides
+- **Final deliverables:** product.md, architecture.md, the code, how to run it, the real test results, known gaps
+- **Execution modes:** as `SKILL.md` section 6 decides from the runtime's real capabilities; reviews in `simulated` mode are self-checks.

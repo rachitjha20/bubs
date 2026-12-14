@@ -19,3 +19,15 @@ Execution: **sequential** in every runtime (the second role depends on the first
 
 Unavailable web search: the verdict is marked "from training data, unchecked" and can't be GO on
 market trend alone. Be honest. A clear NO-GO now saves the user months.
+
+## Contract (V2)
+
+- **Entry conditions:** "is this a good idea", "should I build X"
+- **Required roles:** idea-analyst; data-analyst only for market size
+- **Task sequence:** restate → idea-analyst verdict → optional market size → reply
+- **Dependencies:** the data-analyst needs the verdict
+- **Approval gates:** a PIVOT is the user's call: ask before checking the pivot
+- **Acceptance criteria:** a GO, PIVOT or NO-GO verdict with at least two linked pieces of evidence
+- **Failure handling:** no web search → the verdict is marked from training data and can't be GO on trend alone
+- **Final deliverables:** idea-verdict.md and the reply with verdict, evidence, top risk and next step
+- **Execution modes:** as `SKILL.md` section 6 decides from the runtime's real capabilities; reviews in `simulated` mode are self-checks.

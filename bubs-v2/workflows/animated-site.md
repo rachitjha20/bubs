@@ -38,3 +38,15 @@ Needs files and code; an image generator and a browser where available (see step
 
 Keep it small: 60–180 frames and 4 MB at most for a page. A story that needs more frames needs fewer
 beats.
+
+## Contract (V2)
+
+- **Entry conditions:** a scroll-animated or frame-sequence site
+- **Required roles:** content-writer, designer, developer, then qa-tester and design-critic
+- **Task sequence:** story → style sheet and keyframes → frames → player → check
+- **Dependencies:** frames need approved keyframes; the player needs the frames; checks need the player
+- **Approval gates:** the story beats and the keyframes are approved by the user; the image generation count is agreed first
+- **Acceptance criteria:** one keyframe per beat on the style sheet; frame folder complete; player meets the reference's limits
+- **Failure handling:** no image tool → user-assisted prompt sheet or code-drawn frames; no browser → user scrolls and reports, counts not measured
+- **Final deliverables:** the story, style sheet, keyframes, frames and the player
+- **Execution modes:** as `SKILL.md` section 6 decides from the runtime's real capabilities; reviews in `simulated` mode are self-checks.
