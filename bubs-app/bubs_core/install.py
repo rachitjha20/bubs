@@ -25,12 +25,16 @@ RUNTIMES = {
                             "Turn on web search for current facts."]},
     "claude-code": {"label": "Claude Code", "how": "copy", "target": os.path.join("~", ".claude", "skills", "bubs")},
     "codex": {"label": "OpenAI Codex (this project only)", "how": "copy", "target": os.path.join(".agents", "skills", "bubs")},
-    "gemini-cli": {"label": "Gemini CLI (unverified)", "how": "command", "verified": False,
-                   "steps": ["Run in a terminal: gemini extensions install https://github.com/rachitjha20/bubs",
-                             "This installs the repository's Gemini extension (gemini-extension.json, GEMINI.md and the "
-                             "V1 skills), not this app's Bubs V2 skill. Bubs can't run it for you.",
-                             "Unverified: this route has not been tested in a clean Gemini CLI install. Check that "
-                             "Gemini lists the extension before you rely on it."]},
+    # Gemini CLI reads Agent Skills (SKILL.md folders) from ~/.gemini/skills/ (user) or .gemini/skills/
+    # (workspace), per its docs/cli/skills.md. So the V2 skill is copied there like for Claude Code.
+    "gemini-cli": {"label": "Gemini CLI (unverified)", "how": "copy", "verified": False,
+                   "target": os.path.join("~", ".gemini", "skills", "bubs"),
+                   "notes": ["Gemini CLI asks you to approve the skill the first time it activates it. Run /skills list "
+                             "in a session to check that bubs is listed.",
+                             "Unverified: this route has not been tested in a clean Gemini CLI install. Bubs's "
+                             "notes for this runtime are in the skill's runtimes/gemini-cli.md.",
+                             "The repository also has a separate V1 Gemini extension (gemini extensions install with "
+                             "the repository address). It is not the V2 skill; don't install both."]},
     "other": {"label": "Any other agent that reads SKILL.md folders", "how": "copy", "target": None},
 }
 
@@ -51,7 +55,7 @@ def steps(runtime):
     if r["how"] == "command":
         return r["steps"]
     return [f"Copy the skill folder to {r['target'] or 'the folder your agent reads skills from'}.",
-            "Start a new session so the agent picks it up, then say \"use bubs\"."]
+            "Start a new session so the agent picks it up, then say \"use bubs\"."] + list(r.get("notes", []))
 
 
 def resolve(runtime, dest=None, project_dir=None):

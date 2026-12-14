@@ -1,0 +1,102 @@
+{
+  "grow-company": {
+    "entry": "an existing business wants analysis, projections or department plans",
+    "roles": "company-analyst first; then only the roles the goal needs from the `company` preset; critic last",
+    "sequence": "gather → analyse → project → department plans → check → board report (steps 1–6)",
+    "deps": "analysis and strategy need the profile; the forecast needs the strategy; department plans need profile, strategy and forecast; the critic needs every file it checks",
+    "approvals": "one round of questions to the user; anything that contacts customers, spends money or changes the company's systems needs the user's yes and is out of scope here",
+    "acceptance": "every number traces to the profile, a script that ran or a source; hires match the forecast; plans fit the budget",
+    "failure": "missing numbers become marked assumptions after one question; no code execution → forecast as formulas, marked not computed; a critic FIX goes only to its owners",
+    "deliverables": "company-profile.md, analysis.md, strategy.md, forecast.md + .csv, department files, the board report and 90-day plan"
+  },
+  "idea-check": {
+    "entry": "\"is this a good idea\", \"should I build X\"",
+    "roles": "idea-analyst; data-analyst only for market size",
+    "sequence": "restate → idea-analyst verdict → optional market size → reply",
+    "deps": "the data-analyst needs the verdict",
+    "approvals": "a PIVOT is the user's call: ask before checking the pivot",
+    "acceptance": "a GO, PIVOT or NO-GO verdict with at least two linked pieces of evidence",
+    "failure": "no web search → the verdict is marked from training data and can't be GO on trend alone",
+    "deliverables": "idea-verdict.md and the reply with verdict, evidence, top risk and next step"
+  },
+  "build-mvp": {
+    "entry": "build a first working version of a product",
+    "roles": "product-manager → architect → db-engineer + developer → qa-tester → security (accounts, payments, personal data) → critic",
+    "sequence": "steps 1–7",
+    "deps": "architecture needs product.md; code needs the schema; QA needs the build; the critic needs the test results",
+    "approvals": "installing packages, deploying and overwriting the user's files need the user's yes (security policy)",
+    "acceptance": "the MVP stories' acceptance criteria pass in tests that were actually run",
+    "failure": "no code execution → files delivered as not run, nothing called verified; QA bugs go back to the developer, 2 rounds max, then the user decides",
+    "deliverables": "product.md, architecture.md, the code, how to run it, the real test results, known gaps"
+  },
+  "launch-plan": {
+    "entry": "go-to-market, pricing, \"how do I get customers\"",
+    "roles": "marketer → content-writer + sales → caller (B2B only); finance, legal, support only before going live; critic",
+    "sequence": "steps 1–5",
+    "deps": "content and sales need marketing.md; the critic needs every file",
+    "approvals": "nothing is posted, sent or called; the calendar lists what the user does",
+    "acceptance": "every claim matches what the product really does; each channel has a first action",
+    "failure": "unknown audience → one question; no web search → competitor and channel facts marked unchecked",
+    "deliverables": "marketing.md, content.md, sales.md (and calls.md), a 2-week launch calendar"
+  },
+  "pitch-deck": {
+    "entry": "an investor or customer deck",
+    "roles": "idea-analyst (no verdict yet) → data-analyst → finance → sales → critic",
+    "sequence": "steps 1–5",
+    "deps": "the deck needs the market size and unit economics; the critic needs the deck",
+    "approvals": "the user decides investors or customers if unclear",
+    "acceptance": "10–12 slides; every claim sourced or a placeholder; numbers computed with code",
+    "failure": "no traction → [PLACEHOLDER]; no slides tool → deck.md only, saying slides weren't generated",
+    "deliverables": "deck.md (and slide files only where a tool makes them)"
+  },
+  "research-report": {
+    "entry": "a sourced answer that needs several places",
+    "roles": "researcher × 2–4, data-analyst for numbers, critic",
+    "sequence": "split → research → merge → check → write",
+    "deps": "merging needs every researcher's bullets; the critic needs the draft",
+    "approvals": "none (read-only), unless the user asks to publish it",
+    "acceptance": "every claim is backed by a cited source the critic could open; disagreements noted",
+    "failure": "no web search → say it can't be sourced here and give an outline of what to check",
+    "deliverables": "report.md: 3-line answer, findings, sources"
+  },
+  "code-review": {
+    "entry": "a multi-angle code or security review",
+    "roles": "qa-tester, security, critic",
+    "sequence": "scope → reviews → confirm findings → report",
+    "deps": "the critic needs both reviews",
+    "approvals": "no code changes unless the user asks",
+    "acceptance": "each finding is confirmed by running code or by reading, and says which",
+    "failure": "findings the critic can't confirm are dropped or listed as unconfirmed; no code execution → confirmed by reading only",
+    "deliverables": "confirmed findings, most severe first, and what wasn't reviewed"
+  },
+  "website-audit": {
+    "entry": "audit and polish an existing site",
+    "roles": "qa-tester and design-critic, developer for fixes",
+    "sequence": "set the scene → review → rule on findings → fix → re-check → report",
+    "deps": "fixes need rulings; a fix that builds on another waits for that one's re-check",
+    "approvals": "changing the user's files follows the security policy (look before overwriting); deploying needs a yes",
+    "acceptance": "each fix closes with a measurement or a reviewer's check against the standing criteria",
+    "failure": "no browser → user-assisted screenshots, every measurement marked not measured; 2 fix rounds on one finding, then ask the user",
+    "deliverables": "what was fixed, what was ruled not a bug and why, before/after evidence, checks measured vs judged"
+  },
+  "discovery": {
+    "entry": "a new site, app or redesign (always before building one)",
+    "roles": "discovery-researcher, researcher × 1–3, then the Captain",
+    "sequence": "size → interview → research → brief → approval gate → hand over → gates before done",
+    "deps": "every build task depends on the approved brief",
+    "approvals": "the brief counts as approved only when the user says so in their own words",
+    "acceptance": "the brief answers references/discovery-brief.md, has 3 dated sources and 2 reference screenshots (or links where no browser)",
+    "failure": "no browser → links instead of screenshots, said so; changes requested → revise with the user's words and show again",
+    "deliverables": "the approved brief and the project-wide acceptance criteria"
+  },
+  "animated-site": {
+    "entry": "a scroll-animated or frame-sequence site",
+    "roles": "content-writer, designer, developer, then qa-tester and design-critic",
+    "sequence": "story → style sheet and keyframes → frames → player → check",
+    "deps": "frames need approved keyframes; the player needs the frames; checks need the player",
+    "approvals": "the story beats and the keyframes are approved by the user; the image generation count is agreed first",
+    "acceptance": "one keyframe per beat on the style sheet; frame folder complete; player meets the reference's limits",
+    "failure": "no image tool → user-assisted prompt sheet or code-drawn frames; no browser → user scrolls and reports, counts not measured",
+    "deliverables": "the story, style sheet, keyframes, frames and the player"
+  }
+}
