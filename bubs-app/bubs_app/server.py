@@ -1,5 +1,6 @@
 """Local web app: JSON API + one static page. Binds to 127.0.0.1; every API call needs the per-launch token
 and a localhost Host header (blocks other sites in your browser and DNS-rebinding)."""
+import json
 import os
 import secrets as pysecrets
 import threading
@@ -7,7 +8,7 @@ import time
 import uuid
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
 from bubs_core import BubsError, __version__, context, keys, providers, security
 from bubs_core import config as cfgmod
@@ -15,6 +16,8 @@ from bubs_core.app import Bubs, doctor
 from bubs_core.memory import CATEGORIES, extract
 from bubs_core.orchestrator import card
 from bubs_core.tools import MODES
+
+STREAM_KEEPALIVE = 15.0     # seconds between keepalive comments on an idle event stream
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "testserver"}
@@ -166,6 +169,7 @@ def create_app(bubs=None, token=None):
                 return {"id": rid, "status": "error", "error": state["errors"][rid]}
             raise HTTPException(404, "no such run")
         out = dict(row[0])
+        out["live"] = b.orch.events.snapshot(rid)     # read this, then stream from live.last_id: no gaps, no repeats
         out["attempt_history"] = [dict(t) for t in b.db.q("SELECT task_id, round, status, attempts, output, reason,"
                                                           " archived_at FROM task_attempts WHERE run_id = ?"
                                                           " ORDER BY id", (rid,))]
@@ -188,6 +192,40 @@ def create_app(bubs=None, token=None):
             out["size"] = state["results"][rid].get("size")
             out["trimmed"] = state["results"][rid].get("trimmed")
         return out
+
+    @app.get("/api/runs/{rid}/events")
+    def run_events(rid: str, request: Request, after: int = 0):
+        """Server-sent events for one run: task_start, text (as it arrives), task_end, approval_wanted,
+        cancel_requested, run_end (with the Captain's final answer). Each event has an id; reconnect with
+        ?after=<last id> or a Last-Event-ID header to carry on without repeats. Closing the connection never
+        cancels the run. Only this run's events are sent."""
+        if not b.db.q("SELECT 1 FROM runs WHERE id = ?", (rid,)) and rid != state["running"]:
+            raise HTTPException(404, "no such run")
+        try:
+            last = int(request.headers.get("last-event-id") or after or 0)
+        except ValueError:
+            last = 0
+        bus = b.orch.events
+
+        def stream():
+            nonlocal last
+            yield "retry: 2000\n\n"
+            while True:
+                evs, done = bus.wait(rid, after=last, timeout=STREAM_KEEPALIVE)
+                for e in evs:
+                    last = max(last, e["id"])
+                    yield f"id: {e['id']}\nevent: {e['type']}\ndata: {json.dumps(e, ensure_ascii=False)}\n\n"
+                if done:
+                    return
+                if not evs:
+                    # A run that isn't going any more and has nothing buffered (finished before the bus
+                    # existed, or the app restarted) ends the stream instead of waiting forever.
+                    if state["running"] != rid and bus.snapshot(rid)["done"] is not False:
+                        yield "event: idle\ndata: {}\n\n"
+                        return
+                    yield ": keepalive\n\n"
+        return StreamingResponse(stream(), media_type="text/event-stream",
+                                 headers={"cache-control": "no-store", "x-accel-buffering": "no"})
 
     @app.get("/api/runs/{rid}/retry")
     def retry_preview(rid: str):

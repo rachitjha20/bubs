@@ -91,12 +91,40 @@ function finalBox(r){if(!r.final_status)return ["running","starting"].includes(r
 if(r.final_status!=="done")return `<div class="card"><b>Final answer</b> ${st(r.final_status)} <span class="k">${esc(r.final_reason||"")}</span></div>`;
 return `<div class="card" aria-live="polite"><h3 style="margin-top:0">Final answer <span class="tag">Captain</span></h3>${r.final_reason?`<div class="k">${esc(r.final_reason)}</div>`:""}<pre>${esc(r.final_output||"")}</pre></div>`}
 function revBox(r,tid){const v=(r.revisions||[]).filter(x=>x.task_id===tid);return v.map(x=>`<details><summary class="k">revision: ${esc(x.status)}${x.review_verdict?" · second review "+esc(x.review_verdict):""}</summary><div class="k">Feedback from ${esc(x.critic_id)}</div><pre>${esc(x.feedback||"")}</pre>${x.reason?`<div class="k">${esc(x.reason)}</div>`:""}<div class="k">Before</div><pre>${esc(x.original_output||"")}</pre><div class="k">After</div><pre>${esc(x.revised_output||"")}</pre></details>`).join("")}
-let POLL=null;async function openRun(id){clearTimeout(POLL);const r=await api("/runs/"+id);
+// Live streaming: one fetch-based event stream per open run (EventSource can't send the token header).
+// The database view above stays the record; this only adds the text as it arrives. If streaming fails,
+// the 1.5 s refresh carries on as before.
+let LIVE={},CURRENT=null;
+function seedLive(id,r){if(LIVE[id])return;LIVE[id]={last:(r.live&&r.live.last_id)||0,partial:Object.assign({},(r.live&&r.live.partial)||{}),active:{},ok:false,tries:0,done:false};for(const k in LIVE[id].partial)LIVE[id].active[k]={role:"",phase:"task"}}
+function stopLive(id){const L=LIVE[id];if(L){L.done=true;if(L.ctrl)L.ctrl.abort()}delete LIVE[id]}
+function liveBox(id){const L=LIVE[id];if(!L)return "";const ks=Object.keys(L.active);if(!ks.length&&!L.note)return "";
+return `<div class="card" aria-live="polite"><b>Working now</b> ${L.ok?'<span class="tag actual">live</span>':'<span class="tag">refreshing</span>'}${L.note?` <span class="err">${esc(L.note)}</span>`:""}${ks.map(k=>`<div style="margin-top:8px"><span class="tag">${esc(L.active[k].phase==="synthesis"?"Captain: final answer":(L.active[k].role||"")+" "+k)}</span>${L.active[k].phase&&L.active[k].phase!=="task"&&L.active[k].phase!=="synthesis"?`<span class="k">${esc(L.active[k].phase)}</span>`:""}<pre id="lt-${id}-${esc(k)}">${esc(L.partial[k]||"")}</pre></div>`).join("")}</div>`}
+function drawLive(id){const el=$("live-"+id);if(el)el.innerHTML=liveBox(id)}
+let REFRESH=null;function refreshSoon(id){clearTimeout(REFRESH);REFRESH=setTimeout(()=>{if(CURRENT===id)openRun(id)},300)}
+function onEvent(id,e){const L=LIVE[id];if(!L)return;if(e.id&&e.type!=="gap")L.last=Math.max(L.last,e.id);
+if(e.type==="text"){L.partial[e.task]=(L.partial[e.task]||"")+e.text;if(!L.active[e.task])L.active[e.task]={role:e.role,phase:"task"};const el=$("lt-"+id+"-"+e.task);if(el)el.textContent=L.partial[e.task];else drawLive(id)}
+else if(e.type==="task_start"){L.active[e.task]={role:e.role,phase:e.phase};L.partial[e.task]="";drawLive(id)}
+else if(e.type==="text_reset"){L.partial[e.task]="";drawLive(id)}
+else if(e.type==="task_end"){delete L.active[e.task];delete L.partial[e.task];drawLive(id);refreshSoon(id)}
+else if(e.type==="cancel_requested"){L.note="Cancel requested: nothing new starts; a step under way stops at its next chunk.";drawLive(id)}
+else if(e.type==="approval_wanted"){L.note=`${e.task} is waiting for your approval (see Approvals).`;drawLive(id)}
+else if(e.type==="gap"){refreshSoon(id)}
+else if(e.type==="run_end"){L.done=true;L.active={};L.note="";refreshSoon(id)}}
+async function streamRun(id){const L=LIVE[id];if(!L||L.ctrl||L.done)return;CURRENT=id;for(const k in LIVE)if(k!==id)stopLive(k);
+const ctrl=L.ctrl=new AbortController();
+try{const res=await fetch(`/api/runs/${id}/events?after=${L.last}`,{headers:{"x-bubs-token":TOKEN},signal:ctrl.signal});if(!res.ok||!res.body)throw new Error("no stream");
+L.ok=true;L.tries=0;drawLive(id);const rd=res.body.getReader(),dec=new TextDecoder();let buf="";
+for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+while((i=buf.indexOf("\n\n"))>=0){const block=buf.slice(0,i);buf=buf.slice(i+2);let data="";for(const ln of block.split("\n"))if(ln.startsWith("data:"))data+=ln.slice(5).trim();
+if(data&&data!=="{}"){try{onEvent(id,JSON.parse(data))}catch(_){}}}}}
+catch(err){if(ctrl.signal.aborted)return}
+L.ctrl=null;L.ok=false;if(L.done||!LIVE[id])return;if(++L.tries<=5)setTimeout(()=>streamRun(id),2000);else drawLive(id)}
+let POLL=null;async function openRun(id){clearTimeout(POLL);if(CURRENT&&CURRENT!==id)stopLive(CURRENT);CURRENT=id;const r=await api("/runs/"+id);
 $("runDetail").innerHTML=`<div class="card"><h3 style="margin-top:0">${esc(r.goal||id)} ${st(r.status)} ${["running","starting"].includes(r.status)?`<button class="bad" onclick="cancelRun('${id}')">Cancel</button>`:""}${["interrupted","partial","cancelled"].includes(r.status)?`<button class="ghost" onclick="previewRetry('${id}')">Retry failed tasks</button>`:""}</h3>${r.status==="interrupted"?`<p class="err">Bubs stopped before this run finished. Finished tasks are kept; unfinished ones are marked interrupted and may have partly run.</p>`:""}<div id="retry-${id}"></div>${r.error?`<p class="err">${esc(r.error)}</p>`:""}${CANCELLED[id]&&["running","starting"].includes(r.status)?`<p class="err">Cancel requested. ${esc(CANCELLED[id])}</p>`:""}
-${finalBox(r)}<h3>Role outputs</h3>
+<div id="live-${id}">${liveBox(id)}</div>${finalBox(r)}<h3>Role outputs</h3>
 <table><tr><th>Task</th><th>Role</th><th>Status</th><th>Tries</th><th>Output</th></tr>${(r.tasks||[]).map(t=>`<tr><td>${esc(t.task_id)}</td><td>${esc(t.role)}</td><td>${st(t.status)}${t.verified_by?` <span class="k">by ${esc(t.verified_by)}</span>`:""}<div class="k">${esc(t.reason||"")}</div></td><td>${t.attempts}</td><td><details><summary class="k">show</summary><pre>${esc(t.output||"")}</pre></details>${revBox(r,t.task_id)}</td></tr>`).join("")}</table>
 ${r.card?`<h3>Bubs Card</h3><pre>${esc(r.card)}</pre>`:""}${["running","starting"].includes(r.status)?"":`<h3>Feedback</h3><div class="row"><input id="fb-${id}" placeholder="What worked or didn't? Kept as memory you can review"><select id="fbr-${id}" style="flex:0 0 90px"><option value="">rating</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join("")}</select><button onclick="sendFeedback('${id}')">Send</button></div>`}<h3>Trace</h3><pre>${(r.trace||[]).map(e=>esc(e.at+"  "+e.event+"  "+(e.detail||""))).join("\n")}</pre></div>`;
-if(["running","starting"].includes(r.status))POLL=setTimeout(()=>openRun(id),1500)}
+if(["running","starting"].includes(r.status)){seedLive(id,r);streamRun(id);POLL=setTimeout(()=>openRun(id),LIVE[id]&&LIVE[id].ok?5000:1500)}else stopLive(id)}
 
 let CANCELLED={};
 async function previewRetry(id){const p=await api("/runs/"+id+"/retry");$("retry-"+id).innerHTML=`<div class="card"><b>Retry ${p.round}</b> <span class="k">reuses as saved: ${esc(p.reuse.join(", ")||"none")}</span><table><tr><th>Task</th><th>Role</th><th>Was</th><th>Note</th></tr>${p.retry.map(t=>`<tr><td>${esc(t.id)}</td><td>${esc(t.role)}</td><td>${st(t.status)}</td><td class="k">${esc(t.note||"")}</td></tr>`).join("")}</table><div class="row"><span class="k">Nothing runs until you confirm.</span><button onclick="confirmRetry('${id}','${esc(p.token)}',this)">Rerun ${p.retry.length} task(s)</button></div></div>`}

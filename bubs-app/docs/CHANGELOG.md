@@ -1,5 +1,16 @@
 # Changelog (Bubs app)
 
+## Unreleased (on top of crash recovery): streaming
+
+- Runs stream model output where the adapter supports it. `bubs_core/events.py` holds a bounded in-memory
+  event bus per run (2000 events, 20 finished runs, `gap` events when a reader falls behind).
+- `GET /api/runs/{id}/events` serves Server-Sent Events (resume with `after` or `Last-Event-ID`,
+  keepalives). The Runs page shows each task's text live and falls back to polling.
+- Cancel is checked between chunks; a stopped stream records one call with unknown usage.
+  Falls back to a normal call when an adapter can't stream; `text_reset` when a stream fails midway.
+- Config `streaming` (default on). No schema change. Tested against fake streams only.
+- New tests: `tests/test_app_streaming.py`.
+
 ## Unreleased (on top of the Captain's final answer): crash recovery and task persistence
 
 - Task rows are written when a run starts and updated the moment each task changes; a finished task is

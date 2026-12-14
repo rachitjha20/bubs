@@ -23,6 +23,7 @@ DEFAULTS = {
     "parallel": 4,
     "synthesize": True,           # the Captain writes one final answer from the team's outputs
     "revise": True,               # a critic's FIX sends each flagged task back once, then one more review
+    "streaming": True,            # stream model output where the provider can (live text in the web app)
     "task_timeout": 180,
     "host": "127.0.0.1",
     "port": 8765,
@@ -85,7 +86,7 @@ def validate(changes):
                 errors.append(f"{k} must be a whole number from {lo} to {hi}")
             else:
                 out[k] = int(v)
-        elif k in ("synthesize", "revise"):
+        elif k in ("synthesize", "revise", "streaming"):
             if not isinstance(v, bool):
                 errors.append(f"{k} must be true or false")
             else:

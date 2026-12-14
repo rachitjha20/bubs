@@ -40,7 +40,8 @@ class Bubs:
                                  parallel=int(self.cfg.get("parallel", 4)),
                                  task_timeout=float(self.cfg.get("task_timeout", 180)),
                                  synthesize=bool(self.cfg.get("synthesize", True)),
-                                 revise=bool(self.cfg.get("revise", True)))
+                                 revise=bool(self.cfg.get("revise", True)),
+                                 streaming=bool(self.cfg.get("streaming", True)))
 
     def set_tool_settings(self, mode=None, rules=None):
         """Validate the whole change first, then apply and save it. rules: {tool: allow|ask|deny|None}."""
@@ -79,7 +80,8 @@ class Bubs:
         self.cfg.update(clean)
         self.provider = self.orch.provider = provider
         for k, attr in (("budget_tokens", "budget"), ("max_tokens", "max_tokens"), ("parallel", "parallel"),
-                        ("task_timeout", "task_timeout"), ("synthesize", "synthesize"), ("revise", "revise")):
+                        ("task_timeout", "task_timeout"), ("synthesize", "synthesize"), ("revise", "revise"),
+                        ("streaming", "streaming")):
             if k in clean:
                 setattr(self.orch, attr, clean[k])
         if "tool_mode" in clean:
