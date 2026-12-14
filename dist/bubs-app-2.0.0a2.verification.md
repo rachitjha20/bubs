@@ -1,12 +1,12 @@
 # Verification of bubs-app-2.0.0a2.zip
 
-Generated 2026-12-14 13:30 UTC by `tools/verify_bubs_app.py`
+Generated 2026-12-14 13:31 UTC by `tools/verify_bubs_app.py`
 from the archive itself (extracted to a clean folder), not from the repository checkout.
 
 | | |
 |---|---|
-| SHA-256 | `5ce2c5dad958e202a6ddcbb1b3ee54597df5d38d558f288bba54e18195be99a0` |
-| Source commit | `ca5cc74d36e91c727d89173944347701c68558fc` (with uncommitted changes in bubs-app/ or bubs-v2/) |
+| SHA-256 | `2ff77ceef88c155c5d2f777b6c6e2b929650b980b1994d79264265af7fe07dc1` |
+| Source commit | `739af3c710ee243bd8fd81dd793cbe4dedcb1edb` (with uncommitted changes in bubs-app/ or bubs-v2/) |
 | Python / SQLite | 3.13.18 / 3.53.1 |
 | Platform | Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39 |
 | Compile | ok |

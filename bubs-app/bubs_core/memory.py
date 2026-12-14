@@ -285,8 +285,15 @@ class MemoryStore:
         Copies outside this file (backups, exports, disk snapshots) are not touched. Returns the checkpoint result."""
         self.get(mid)
         self.db.x("DELETE FROM memories WHERE id = ?", (mid,))
+        self._scrub_index()
         self._event(mid, "delete")
         return self.checkpoint()
+
+    def _scrub_index(self):
+        """SQLite before 3.44 has no FTS5 secure-delete: deleted words stay in the index's segments until it
+        is rebuilt. Rebuild it then (cheap at personal-memory sizes)."""
+        if not self.secure_delete:
+            self.db.x("INSERT INTO memories_fts(memories_fts) VALUES ('rebuild')")
 
     def checkpoint(self):
         """Flush the WAL into the database and truncate it to zero bytes. 'busy' means another connection
@@ -323,6 +330,7 @@ class MemoryStore:
             self.db.x("DELETE FROM memories")
         self._event(0, "delete_all", f"scope={scope or 'all'} count={n}")
         self.db.x("INSERT INTO memories_fts(memories_fts) VALUES ('optimize')")
+        self._scrub_index()
         self.checkpoint()
         return n
 

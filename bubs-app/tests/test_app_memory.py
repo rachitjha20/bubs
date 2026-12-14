@@ -131,20 +131,20 @@ class MemoryTest(unittest.TestCase):
 
     def test_delete_removes_text_from_table_index_and_file(self):
         mid = self.m.add("Secret codename Quillfeather for the launch", "fact")
-        self.assertIn(b"Quillfeather", self.raw())
+        self.assertTrue(b"Quillfeather" in self.raw(), b"Quillfeather")
         self.m.delete(mid)
         self.assertEqual(self.m.search("Quillfeather"), [])
-        self.assertNotIn(b"Quillfeather", self.raw())
-        self.assertNotIn(b"quillfeath", self.raw())  # stemmed token gone from the FTS index too
+        self.assertFalse(b"Quillfeather" in self.raw(), b"Quillfeather")
+        self.assertFalse(b"quillfeath" in self.raw(), b"quillfeath")  # stemmed token gone from the FTS index too
         self.assertEqual(self.m.history(mid)[-1]["action"], "delete")
         self.assertEqual(os.path.getsize(self.path + "-wal"), 0)
 
     def test_delete_all_and_purge_clear_the_wal(self):
         for i in range(30):
             self.m.add(f"Zanzibarite note number {i} about the launch", "fact")
-        self.assertIn(b"Zanzibarite", self.raw())
+        self.assertTrue(b"Zanzibarite" in self.raw(), b"Zanzibarite")
         self.m.delete_all()
-        self.assertNotIn(b"Zanzibarite", self.raw())
+        self.assertFalse(b"Zanzibarite" in self.raw(), b"Zanzibarite")
         r = self.m.purge()
         self.assertTrue(r["wal_cleared"] and r["vacuumed"])
         self.assertTrue(self.m.integrity()["ok"])
@@ -159,7 +159,7 @@ class MemoryTest(unittest.TestCase):
         other.close()
         self.assertFalse(r["wal_cleared"])
         self.assertTrue(self.m.purge()["wal_cleared"])
-        self.assertNotIn(b"Kestrelwing", self.raw())
+        self.assertFalse(b"Kestrelwing" in self.raw(), b"Kestrelwing")
 
     def test_delete_all_by_scope(self):
         self.m.add("A fact about project x", "fact", scope="project:x")
