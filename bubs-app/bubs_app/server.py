@@ -171,6 +171,9 @@ def create_app(bubs=None, token=None):
             # has, the run is still running as far as a caller can tell.
             out["status"] = "running"
         out["tasks"] = [dict(t) for t in b.db.q("SELECT * FROM run_tasks WHERE run_id = ? ORDER BY rowid", (rid,))]
+        out["revisions"] = [dict(t) for t in b.db.q("SELECT task_id, critic_id, feedback, original_output, revised_output,"
+                                                    " status, reason, review_verdict, at FROM task_revisions"
+                                                    " WHERE run_id = ? ORDER BY id", (rid,))]
         out["trace"] = [dict(t) for t in b.db.q("SELECT at, event, detail FROM trace WHERE run_id = ? ORDER BY id", (rid,))]
         out["usage"] = b.ledger.summary(rid)
         if rid in state["results"]:

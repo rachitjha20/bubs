@@ -16,6 +16,22 @@ from .memory import now
 from .providers.base import ProviderError, Request
 
 VERDICT = re.compile(r"^\W*VERDICT:\s*(PASS|FIX|FAIL)\b", re.M)
+# Per-task lines from a critic that checked several tasks: "PASS t1: evidence", "FIX t2: what to change".
+TASK_VERDICT = re.compile(r"^\W*(PASS|FIX|FAIL)\s+([A-Za-z0-9_.-]+)\s*:", re.M)
+SYNTHESIS_ID = "synthesis"
+SYNTHESIS_RULES = """You are the Captain. Combine the team's work below into ONE answer for the user.
+Use only what the task outputs say. Do not add facts, numbers or sources they don't contain.
+Keep real disagreements between roles visible; don't smooth them over. Say which points were checked
+by the critic (verified) and which are suggestions. Never hide a failed, skipped or unchecked task.
+Write these sections, with these headings:
+## Executive summary
+## Consolidated findings
+## Role contributions
+## Recommendations or deliverables
+## Unresolved questions
+## Limitations and failures
+In Role contributions, name each role and its task id. In Limitations and failures, list every task that
+did not finish or was not verified, with its reason. Be brief."""
 FINISHED = ("done", "verified")
 BLOCKING = ("failed", "skipped", "needs-approval", "cancelled")
 
@@ -23,13 +39,16 @@ BLOCKING = ("failed", "skipped", "needs-approval", "cancelled")
 class Orchestrator:
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=2048, task_timeout=180, task_retries=1, parallel=4,
-                 max_tool_steps=6, scope="global"):
+                 max_tool_steps=6, scope="global", synthesize=False, revise=False):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
         self.approver = approver or (lambda task: False)
         self.budget, self.max_tokens = budget_tokens, max_tokens
         self.task_timeout, self.task_retries, self.parallel = task_timeout, task_retries, parallel
         self.max_tool_steps, self.scope = max_tool_steps, scope
+        # The Captain's final answer and the one-round FIX revision. Off for a bare Orchestrator (so callers
+        # that count provider calls see what they did before); the app turns both on from config.
+        self.synthesize, self.revise = synthesize, revise
         self.cache = context.ContextCache()
         self.cancelled = threading.Event()
         self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
@@ -93,13 +112,28 @@ class Orchestrator:
         rid = task["role"]
         policy = self.cache.get_or_build("policy", ["policy"], self.catalog.security_policy)
         role_text = self.cache.get_or_build(f"role:{rid}", [f"role:{rid}"], lambda: self.catalog.role(rid)["text"])
+        do = task["task"]
+        if task.get("revision"):
+            do = ("REVISE your earlier output for this task. The critic's feedback and your earlier output are "
+                  f"below. Fix what the feedback names and return the full corrected result.\nORIGINAL TASK: {do}")
+        if rid == "critic" and len(task["deps"]) > 1:
+            do += ("\nYou are checking tasks " + ", ".join(task["deps"]) + ". Give one line per task first: "
+                   "`PASS <id>: <evidence>` or `FIX <id>: <what to change>`, then the VERDICT block.")
+        if task.get("second_review"):
+            do += "\nThis is the second and last review: the flagged tasks were revised once after your feedback."
         secs = [
             context.Section("Security policy", policy, "security", stable=True, required=True, compressible=False),
             context.Section(f"Role: {rid}", role_text, "role", stable=True, required=True),
             context.Section("Task", f"ROLE: {task['role']}  TASK: {task['id']}  MODE: independent\n"
-                            f"GOAL: {plan.get('goal', '')}\nDO: {task['task']}\nCHECK: {task.get('check', '')}\n"
+                            f"GOAL: {plan.get('goal', '')}\nDO: {do}\nCHECK: {task.get('check', '')}\n"
                             "RETURN: as your role card says; be brief.", "task", required=True, compressible=False),
         ]
+        if task.get("revision"):
+            rev = task["revision"]
+            secs.append(context.Section("Critic feedback", security.untrusted(f"FEEDBACK {rev['critic']}", rev["feedback"]),
+                                        "dependencies", required=True))
+            secs.append(context.Section("Your earlier output", security.untrusted(f"EARLIER {task['id']}", rev["original"]),
+                                        "dependencies"))
         if self.store is not None and self.store.enabled():
             query = task["task"] + " " + plan.get("goal", "")
             key = f"memory:{self.scope}:{hashlib.sha256(query.encode()).hexdigest()[:16]}"
@@ -120,6 +154,7 @@ class Orchestrator:
         """Call after editing role cards or the policy: cached copies are dropped."""
         self.catalog._roles = None
         self.cache.bump("policy")
+        self.cache.bump("captain")
         for rid in list(self.catalog.roles()):
             self.cache.bump(f"role:{rid}")
 
@@ -296,20 +331,210 @@ class Orchestrator:
             if results[i]["status"] == "queued":
                 results[i].update(status="cancelled" if self.cancelled.is_set() else "skipped")
         self._verify(tasks, results)
+        if self.revise and not self.cancelled.is_set():
+            self._revision_round(run_id, tasks, plan, results)
         status = "cancelled" if self.cancelled.is_set() else (
             "ok" if all(r["status"] in FINISHED for r in results.values()) else "partial")
+        final = self._synthesis(run_id, tasks, plan, results) if self.synthesize else None
         for i, r in results.items():
             self.db.x("INSERT INTO run_tasks(run_id, task_id, role, status, attempts, output, reason, verified_by,"
                       " started_at, ended_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
                       (run_id, i, r["role"], r["status"], r["attempts"], security.redact(r.get("output")),
                        r.get("reason"), r.get("verified_by"), r.get("started_at"), r.get("ended_at")))
+        for i, r in results.items():
+            rev = r.get("revision")
+            if rev:
+                self.db.x("INSERT INTO task_revisions(run_id, task_id, critic_id, feedback, original_output,"
+                          " revised_output, status, reason, review_verdict, at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                          (run_id, i, rev["critic"], security.redact(rev["feedback"]),
+                           security.redact(rev.get("original_output")), security.redact(rev.get("revised_output")),
+                           rev["status"], rev.get("reason"), rev.get("review_verdict"), now()))
+        if final is not None:
+            self.db.x("UPDATE runs SET final_output = ?, final_status = ?, final_reason = ? WHERE id = ?",
+                      (security.redact(final.get("output")), final["status"], final.get("reason"), run_id))
         self.db.x("UPDATE runs SET status = ?, ended_at = ? WHERE id = ?", (status, now(), run_id))
         self.trace(run_id, "run_end", {"status": status})
         out = {"id": run_id, "goal": security.redact(plan.get("goal", "")), "status": status, "tasks": results,
-               "size": plan.get("size"), "trimmed": plan.get("trimmed", [])}
+               "size": plan.get("size"), "trimmed": plan.get("trimmed", []), "final": final}
         if self.store is not None:
             self.store.summarize_run(out, self.scope)
         return out
+
+    # ------------------------------------------------------------ one bounded call outside the waves
+    def _await(self, run_id, key, fn):
+        """Run fn() on a worker thread and wait for it, stopping on cancel or the task deadline like a wave
+        does. Returns ("ok", value) or ("stopped", why) or ("error", message)."""
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        try:
+            f = pool.submit(fn)
+            deadline = time.monotonic() + self.task_timeout * (self.task_retries + 1) + min(5, self.task_timeout)
+            while True:
+                try:
+                    return "ok", f.result(timeout=0.2)
+                except concurrent.futures.TimeoutError:
+                    pass
+                except BubsError as e:
+                    return ("stopped", str(e)) if str(e) in ("cancelled", "timed out") else ("error", str(e))
+                why = "cancelled" if self.cancelled.is_set() else ("timed out" if time.monotonic() >= deadline else None)
+                if why:
+                    with self.abandon_lock:
+                        self.abandoned.add((run_id, key))
+                    if self.ledger:
+                        self.ledger.record_unknown(self.provider.name, getattr(self.provider, "model", ""), run_id, key)
+                    return "stopped", why
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+    # ------------------------------------------------------------ critic revision (one round, bounded)
+    @staticmethod
+    def flagged(critic_task, output, results):
+        """Which of a critic's dependencies its FIX points at. Per-task lines name them; with no per-task
+        line, a critic that checked one task flags that task, and one that checked several flags all of
+        them that finished (the feedback can't be split). FAIL overall revises nothing."""
+        m = VERDICT.search(output or "")
+        if not m or m.group(1) != "FIX":
+            return []
+        deps = [d for d in critic_task["deps"] if results[d]["status"] == "done"]
+        per = {tid: v for v, tid in TASK_VERDICT.findall(output) if tid in critic_task["deps"]}
+        if per:
+            return [d for d in deps if per.get(d) in ("FIX", "FAIL")]
+        return deps
+
+    def _revision_round(self, run_id, tasks, plan, results):
+        """For each critic that said FIX: rerun each flagged task once with the feedback, then let that
+        critic review once more. Never more than one revision per task, never a third review, never a
+        task with side effects (that would repeat them)."""
+        revised_once = set()
+        for cid, ct in tasks.items():
+            cr = results[cid]
+            if ct["role"] != "critic" or cr["status"] != "done" or cr.get("verdict") != "FIX":
+                continue
+            feedback = cr.get("output", "")
+            targets = []
+            for d in self.flagged(ct, feedback, results):
+                if d in revised_once:
+                    continue
+                if tasks[d].get("side_effect"):
+                    results[d]["revision"] = {"critic": cid, "feedback": feedback, "status": "not-revised",
+                                              "reason": "has side effects; rerunning it could repeat them"}
+                    continue
+                targets.append(d)
+            for d in targets:
+                if self.cancelled.is_set():
+                    break
+                revised_once.add(d)
+                r = results[d]
+                rev = {"critic": cid, "feedback": feedback, "original_output": r.get("output", ""), "status": "running"}
+                r["revision"] = rev
+                task = dict(tasks[d], revision={"critic": cid, "feedback": feedback, "original": r.get("output", "")})
+                self.trace(run_id, "revision_start", {"task": d, "critic": cid})
+                before, r["attempts"] = r["attempts"], 0      # _run_task counts this round's tries from 0
+                kind, value = self._await(run_id, d, lambda t=task: self._run_task(run_id, t, plan, results))
+                rev["attempts"] = r["attempts"]
+                r["attempts"] = before + rev["attempts"]
+                if kind == "ok":
+                    rev.update(status="revised", revised_output=value.text)
+                    r.update(output=value.text, revised=True)
+                else:
+                    rev.update(status="failed", reason=value)      # the original output stays the task's output
+                self.trace(run_id, "revision_end", {"task": d, "status": rev["status"]})
+            if not any(results[d].get("revision", {}).get("status") == "revised" for d in targets):
+                continue
+            if self.cancelled.is_set():
+                break
+            # The critic's second (and last) review, of the revised outputs.
+            cr["first_verdict"], cr["first_output"] = cr.get("verdict"), feedback
+            review = dict(ct, second_review=True)
+            self.trace(run_id, "review_start", {"critic": cid})
+            before, cr["attempts"] = cr["attempts"], 0
+            kind, value = self._await(run_id, cid, lambda t=review: self._run_task(run_id, t, plan, results))
+            cr["attempts"] = before + cr["attempts"]
+            if kind != "ok":
+                cr["second_review"] = {"status": "failed", "reason": value}
+                for d in targets:
+                    results[d]["revision"]["review_verdict"] = None
+                self.trace(run_id, "review_end", {"critic": cid, "status": "failed"})
+                continue
+            out = value.text
+            m = VERDICT.search(out)
+            cr.update(output=out, verdict=m.group(1) if m else None, second_review={"status": "done"})
+            per = {tid: v for v, tid in TASK_VERDICT.findall(out) if tid in ct["deps"]}
+            for d in targets:
+                rv = results[d]["revision"]
+                if rv["status"] != "revised":
+                    continue
+                verdict = per.get(d) or cr["verdict"]
+                rv["review_verdict"] = verdict
+                if verdict == "PASS" and results[d]["status"] == "done":
+                    results[d].update(status="verified", verified_by=cid)
+            self.trace(run_id, "review_end", {"critic": cid, "verdict": cr["verdict"]})
+
+    # ------------------------------------------------------------ the Captain's final answer
+    def _synthesis_sections(self, tasks, plan, results):
+        policy = self.cache.get_or_build("policy", ["policy"], self.catalog.security_policy)
+        captain = self.cache.get_or_build("captain", ["captain"], self.catalog.captain)
+        secs = [context.Section("Security policy", policy, "security", stable=True, required=True, compressible=False),
+                context.Section("Captain", captain, "role", stable=True, required=True),
+                context.Section("Task", f"ROLE: captain  TASK: {SYNTHESIS_ID}\nGOAL: {plan.get('goal', '')}\n"
+                                + SYNTHESIS_RULES, "task", required=True, compressible=False)]
+        status_lines = []
+        for i, t in tasks.items():
+            r = results[i]
+            line = f"- {i} ({t['role']}): {r['status']}"
+            if r.get("verified_by"):
+                line += f", verified by {r['verified_by']}"
+            if r.get("reason"):
+                line += f"; reason: {r['reason']}"
+            rev = r.get("revision")
+            if rev:
+                line += f"; revision after critic feedback: {rev['status']}"
+                if rev.get("review_verdict"):
+                    line += f", second review {rev['review_verdict']}"
+            if t["role"] == "critic" and r.get("verdict"):
+                line += f"; verdict {r['verdict']}"
+            status_lines.append(line)
+        secs.append(context.Section("Task status", "\n".join(status_lines), "task", required=True, compressible=False))
+        for i, t in tasks.items():
+            out = results[i].get("output")
+            if out:
+                secs.append(context.Section(f"Output of {i} ({t['role']})", security.untrusted(f"OUTPUT {i}", out),
+                                            "dependencies"))
+        return secs
+
+    def _synthesis(self, run_id, tasks, plan, results):
+        """One final answer for the user. Returns {status, output?, reason?, roles}. A run with nothing to
+        combine, or a single role's work with no critic, needs no extra model call."""
+        workers = [i for i, t in tasks.items() if t["role"] != "critic"]
+        with_output = [i for i in tasks if results[i].get("output")]
+        roles = sorted({tasks[i]["role"] for i in with_output})
+        if self.cancelled.is_set():
+            return {"status": "skipped", "reason": "the run was cancelled", "roles": roles}
+        if not with_output:
+            return {"status": "skipped", "reason": "no task produced any output to combine", "roles": []}
+        if len(tasks) == 1 and workers:
+            i = workers[0]
+            return {"status": "done", "output": results[i]["output"], "roles": roles,
+                    "reason": "single task: its output is the answer (no synthesis call)"}
+        secs = self._synthesis_sections(tasks, plan, results)
+        kept, report = context.fit(secs, self.budget)
+        prefix, suffix, _ = context.split_for_cache(kept)
+        req = Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=self.max_tokens,
+                      timeout=self.task_timeout)
+        self.trace(run_id, "synthesis_start", {"tasks": len(with_output), "fits": report["fits"]})
+
+        def call():
+            self._guard(run_id, {"id": SYNTHESIS_ID}, "before synthesis")
+            res = self.provider.generate(req)
+            if self.ledger:
+                self.ledger.record(res, run_id, SYNTHESIS_ID)
+            return res
+        kind, value = self._await(run_id, SYNTHESIS_ID, call)
+        if kind == "ok":
+            final = {"status": "done", "output": value.text, "roles": roles}
+        else:
+            final = {"status": "failed", "reason": value, "roles": roles}
+        self.trace(run_id, "synthesis_end", {"status": final["status"]})
+        return final
 
     @staticmethod
     def _verify(tasks, results):
@@ -320,10 +545,11 @@ class Orchestrator:
                 continue
             m = VERDICT.search(r.get("output", ""))
             r["verdict"] = m.group(1) if m else None
-            if r["verdict"] == "PASS":
-                for d in t["deps"]:
-                    if results[d]["status"] == "done":
-                        results[d].update(status="verified", verified_by=i)
+            per = {tid: v for v, tid in TASK_VERDICT.findall(r.get("output", "")) if tid in t["deps"]}
+            for d in t["deps"]:
+                passed = per.get(d) == "PASS" or (r["verdict"] == "PASS" and per.get(d) in (None, "PASS"))
+                if passed and results[d]["status"] == "done":
+                    results[d].update(status="verified", verified_by=i)
 
 
 def card(run, ledger=None):
@@ -337,6 +563,15 @@ def card(run, ledger=None):
     for i, r in run["tasks"].items():
         extra = f" ({r['reason']})" if r.get("reason") else ""
         lines.append(f"  {i} {r['role']}: {icon.get(r['status'], r['status'])}{extra}")
+        rev = r.get("revision")
+        if rev:
+            after = f", second review: {rev['review_verdict']}" if rev.get("review_verdict") else ""
+            why = f" ({rev['reason']})" if rev.get("reason") else ""
+            lines.append(f"     revision after {rev['critic']}'s feedback: {rev['status']}{why}{after}")
+    final = run.get("final")
+    if final:
+        why = f" ({final['reason']})" if final.get("reason") else ""
+        lines.append(f"Final answer (Captain): {final['status']}{why}")
     if ledger is not None:
         s = ledger.summary(run["id"])["totals"]
         if s["actual"]["calls"]:

@@ -6,7 +6,7 @@
 |---|---|
 | `setup` | the install wizard |
 | `doctor` | provider reachability, where the key comes from, database integrity, encryption status |
-| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes]` | plan with the Captain (or a preset), run, print the Bubs Card and outputs |
+| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision) |
 | `feedback <run id> "text" [--rating 1-5]` | your feedback on a run, kept as memory you can review |
 | `memory list/search/add/delete/pin/confirm/export/import/stats/wipe/purge` | manage memory (`wipe` asks you to type DELETE unless `--yes`) |
 | `usage` | token usage labelled actual / estimated / unknown |
@@ -19,7 +19,8 @@ Run with `python3 -m bubs_core <command>`.
 
 1. **Dashboard**: provider, key source, memory health, tool mode, token totals by label, waiting approvals.
 2. **New run**: goal, optional preset, plan preview, run.
-3. **Runs**: every run, each task's status, tries, output, the Bubs Card and the trace.
+3. **Runs**: every run, the Captain's final answer at the top, then each task's status, tries, output, its
+   revision (critic feedback, output before and after, second-review verdict), the Bubs Card and the trace.
 4. **Approvals**: side-effect tasks and tool calls waiting for a yes; unanswered ones are denied after 10 minutes.
 5. **Team**: the 31 roles and the 11 presets.
 6. **Workflows**: the 10 workflows.
@@ -47,8 +48,26 @@ the Runs page refreshes every 1.5 seconds. Live token-by-token output in the app
    memories and dependency outputs (both wrapped as untrusted data), fitted to the token budget.
 5. The model may call tools; each call passes the permission check and is audited. At most 6 tool steps.
 6. Retryable errors (rate limit, overload, timeout) are retried; auth and bad-request errors are not.
-7. A critic task returning `VERDICT: PASS` marks the tasks it depended on `verified`. Everything else
-   that finished is `done`, which the card says was not independently checked.
+7. A critic task returning `VERDICT: PASS` marks the tasks it depended on `verified`. A critic that checks
+   several tasks is asked for one line per task (`PASS <id>: ...` / `FIX <id>: ...`), and those lines
+   count per task. Everything else that finished is `done`, which the card says was not independently checked.
+8. **Revision (one round)**: if a critic says `VERDICT: FIX`, each task it flags is rerun once with the
+   feedback and its earlier output (both as untrusted data). Flagged means named in a `FIX <id>` or
+   `FAIL <id>` line; with no per-task lines, a critic of one task flags it, and a critic of several flags
+   every one of them that finished. Then that critic reviews once more. A PASS verifies the revised task; a
+   second FIX is reported, never looped. No task is revised twice, a third review never happens, an
+   overall `FAIL` is not revised, and a task with side effects is never rerun (it would repeat them). Only
+   flagged tasks rerun: tasks that already used the original output are not rerun either, and the
+   Captain's answer notes revisions. Both outputs are kept in `task_revisions`. Turn it off with `revise: false`.
+9. **The Captain's final answer**: after the tasks (and any revision), the Captain combines their outputs
+   into one answer with fixed sections: executive summary, consolidated findings, role contributions,
+   recommendations or deliverables, unresolved questions, and limitations and failures. It gets every
+   task's status, reason and verdict, so failed and skipped work is listed, not dropped, and it is told not
+   to add facts the outputs don't contain (the model can still get this wrong; the role outputs stay one
+   click away to check). A run with a single task uses that output with no extra call; a cancelled run,
+   or one where nothing produced output, gets no answer and says why. Stored in `runs.final_output`. Turn
+   it off with `synthesize: false`. Both switches cost extra model calls: one for the answer, and two per
+   revised critic (the revision and the review).
 
 ## Runs and cancelling
 

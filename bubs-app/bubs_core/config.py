@@ -21,6 +21,8 @@ DEFAULTS = {
     "budget_tokens": 12000,
     "max_tokens": 2048,
     "parallel": 4,
+    "synthesize": True,           # the Captain writes one final answer from the team's outputs
+    "revise": True,               # a critic's FIX sends each flagged task back once, then one more review
     "task_timeout": 180,
     "host": "127.0.0.1",
     "port": 8765,
@@ -83,6 +85,11 @@ def validate(changes):
                 errors.append(f"{k} must be a whole number from {lo} to {hi}")
             else:
                 out[k] = int(v)
+        elif k in ("synthesize", "revise"):
+            if not isinstance(v, bool):
+                errors.append(f"{k} must be true or false")
+            else:
+                out[k] = v
         elif k == "provider":
             if v not in providers.REGISTRY:
                 errors.append(f"provider must be one of {', '.join(providers.REGISTRY)}")
