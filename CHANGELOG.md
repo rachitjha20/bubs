@@ -1,5 +1,42 @@
 # Changelog
 
+## 1.4.0: a whole company team for an existing business
+
+- Six new roles: 🏛️ **strategist** (position, competitors, growth options, quarter goals),
+  🗂️ **company-analyst** (gathers a company's information into `company-profile.md`, with a gaps list),
+  📈 **forecaster** (12 to 36 month revenue, cost and cash projections in three scenarios, computed with a
+  script), ⚙️ **operations-manager** (processes, suppliers, a weekly scorecard), 👥 **people-lead**
+  (team structure, hiring plan, job descriptions) and 🤝 **customer-success** (churn reasons, onboarding,
+  retention plays). 31 roles in all.
+- New `company` team preset with every essential member, and a new `bubs-grow-company` skill: gather the
+  company's information, analyse its data, project, then every department plans in parallel, the critic
+  checks the plans agree, and it ends with a board report and a 90-day plan. It never contacts customers,
+  posts, spends money or changes the company's systems on its own.
+- Company mode has a second path for an existing business next to the idea path.
+- The directory edition carries the new roles and skill and still passes the build's text check.
+- **ChatGPT edition:** `dist/chatgpt/bubs.zip` is one self-contained skill to upload in ChatGPT (Skills,
+  Create, Upload from your computer): the Captain, all 31 role cards and every quick-start skill as a
+  workflow in `workflows/`, rewritten to play the roles in turn inside one chat, use code for every
+  calculation and never install anything. `dist/chatgpt/bubs-knowledge.md` is the knowledge file for a
+  Custom GPT. Built from the directory edition by `tools/make_chatgpt_edition.py`.
+- **Bubs V2 (runtime-aware), in `bubs-v2/` and `dist/bubs-v2-skill.zip`:** a Captain that checks what
+  the runtime can really do (independent agents, parallel runs, web, code, files, images, browser,
+  storage) and marks every task independent, parallel, simulated, user-assisted or unavailable; a
+  Contract on each of the 31 roles; the 10 workflows rewritten without unconditional spawn or parallel
+  claims; a security policy; a Bubs Card with no invented token figures; ChatGPT, OpenAI API, Claude Code
+  and Codex runtime guides; a capability matrix; 10 compatibility cases; and a standard-library OpenAI
+  runner (one API call per role) tested against a fake API. Built by `tools/make_bubs_v2.py` from the V1
+  sources, which are unchanged. Audit and plan: `docs/bubs-v2/AUDIT_AND_MIGRATION_PLAN.md`.
+- **Bubs app 2.0.0a1 (Application Mode)** in `bubs-app/`: a standard-library engine that runs the same
+  roles on OpenAI, Anthropic, Gemini, Ollama, LM Studio or any OpenAI-compatible server, with local
+  SQLite + FTS5 memory (consent, retention, export, secure delete), a context optimiser with a priority
+  token budget and cache-aware prompts, a usage ledger that labels actual vs estimated tokens, tool
+  permission modes with approvals and an audit trail, an install wizard, and an optional FastAPI web app
+  with 12 sections. 98 new offline tests; live provider tests are opt-in. Release zip built by
+  `tools/make_bubs_app.py`.
+- Up-to-date descriptions in every manifest, the ChatGPT instructions know the company path, and a new
+  `bakery-growth-plan` eval tests the company path end to end.
+
 ## 1.3.10: directory edition text without commands or web addresses, and the icon back
 
 - The directory refused 1.3.9 for two things. **No icon:** it asks for a square PNG at

@@ -1,0 +1,92 @@
+# Application Mode
+
+## Command line
+
+| Command | Does |
+|---|---|
+| `setup` | the install wizard |
+| `doctor` | provider reachability, where the key comes from, database integrity, encryption status |
+| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes]` | plan with the Captain (or a preset), run, print the Bubs Card and outputs |
+| `feedback <run id> "text" [--rating 1-5]` | your feedback on a run, kept as memory you can review |
+| `memory list/search/add/delete/pin/confirm/export/import/stats/wipe/purge` | manage memory (`wipe` asks you to type DELETE unless `--yes`) |
+| `usage` | token usage labelled actual / estimated / unknown |
+| `roles` | the 31 roles |
+| `serve [--port N]` | the web app on 127.0.0.1 (needs FastAPI) |
+
+Run with `python3 -m bubs_core <command>`.
+
+## Web app sections
+
+1. **Dashboard**: provider, key source, memory health, tool mode, token totals by label, waiting approvals.
+2. **New run**: goal, optional preset, plan preview, run.
+3. **Runs**: every run, each task's status, tries, output, the Bubs Card and the trace.
+4. **Approvals**: side-effect tasks and tool calls waiting for a yes; unanswered ones are denied after 10 minutes.
+5. **Team**: the 31 roles and the 11 presets.
+6. **Workflows**: the 10 workflows.
+7. **Memory**: search, add, correct (keeps history), pin, confirm candidates, delete, learn from pasted text
+   with a preview, consent switches, retention per category, export/import, delete everything.
+8. **Context**: exactly what a role would be sent, with secrets redacted, the budget actions, and the cacheable prefix.
+9. **Usage**: totals per label, per provider and model, cache reads only from provider evidence.
+10. **Tools**: permission mode, per-tool rules, and the audit trail.
+11. **Providers**: the six adapters, where each key would come from, what each API offers, a health check.
+12. **Settings**: provider, model, base URL, budget, output cap, parallelism, task timeout, workspace. No key fields, on purpose.
+
+## Streaming
+
+Every adapter can stream (`provider.stream()`), but runs don't stream yet: tasks run in the background and
+the Runs page refreshes every 1.5 seconds. Live token-by-token output in the app is not built.
+
+## A run, step by step
+
+0. Team size: `auto` chooses solo, duo or squad from the request; a preset is trimmed to that size and the
+   card lists the roles left out. Use `--size full` for the whole preset.
+1. The Captain plans (or a preset makes a plan). The plan is validated: known roles, unique ids, no cycles.
+2. Tasks are grouped into waves by dependency and run in parallel inside a wave (default 4 at once).
+3. A task marked `side_effect` waits for your yes. A no marks it `needs-approval` and skips what depends on it.
+4. Each task gets a context: security policy and role card (cacheable prefix), then the task, relevant
+   memories and dependency outputs (both wrapped as untrusted data), fitted to the token budget.
+5. The model may call tools; each call passes the permission check and is audited. At most 6 tool steps.
+6. Retryable errors (rate limit, overload, timeout) are retried; auth and bad-request errors are not.
+7. A critic task returning `VERDICT: PASS` marks the tasks it depended on `verified`. Everything else
+   that finished is `done`, which the card says was not independently checked.
+
+## Runs and cancelling
+
+One run at a time. Starting a run reserves the slot before any planning, so two starts at the same moment
+give one run and one "a run is already going" answer. If planning fails, the slot is released.
+
+Cancel applies only to the run it names. A cancel sent while the run is still being planned is applied the
+moment it starts. Cancelling is **cooperative**: after Bubs sees the cancel it starts no new model call, tool
+call or approval, but it cannot interrupt one that is already under way. A provider request in flight may
+still finish (and be billed), and a tool that has started, such as a file write, completes and is not rolled
+back. The UI says so when you press Cancel. The built-in tools are short file operations; a future
+long-running tool will need its own deadline to be interruptible.
+
+## Backup, restore and upgrades
+
+```bash
+python -m bubs_core backup              # new file in BUBS_HOME/backups, safe while Bubs is running
+python -m bubs_core backup --out FILE   # somewhere else (never over an existing file)
+python -m bubs_core backup --list
+python -m bubs_core restore FILE        # asks you to type RESTORE; stop the web app first
+```
+
+A backup is a consistent SQLite copy (the online backup API), checked for integrity, mode 0600, with a
+`FILE.json` manifest: release, schema version, row counts and SHA-256. It is **not encrypted**, like the
+live database: keep backups on an encrypted disk with normal file permissions. Bubs refuses to write a
+backup or its manifest over any existing file, and its staging files are new, uniquely named files, so a
+backup can't overwrite something that happens to sit next to the destination. The finished file is put in
+place with a hard link, or, on file systems without hard links, by creating the name exclusively and copying
+into it; both fail if anything already has that name, even something created a moment earlier.
+
+Restore checks the backup (integrity, that it is a Bubs database, that it isn't from a newer release, and
+the checksum in its manifest), copies it next to the live file, upgrades the copy, checks it again, keeps
+the current database as `backups/pre-restore-<time>.db`, and only then swaps it in. If any step fails the
+live database is not touched. Restoring brings back memories deleted after the backup was made.
+
+**Upgrades** run automatically when a newer Bubs opens the database: numbered SQL migrations, each in one
+transaction, recorded in `schema_version`. A migration that fails is rolled back and the file stays usable
+by the release that wrote it. An older Bubs refuses to open a database written by a newer one, without
+changing it. The tests open real databases written by 2.0.0a1, a2 and a3 (`tests/fixtures/`, made by
+`tools/make_upgrade_fixtures.py` from those releases' own code) and check that memories, the search index,
+runs, memory switches and tool rules survive.

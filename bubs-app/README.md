@@ -1,0 +1,43 @@
+# Bubs V2: skill and local app
+
+Bubs is a team of 31 AI roles: research, strategy, finance, marketing, sales, operations, hiring,
+product, design, engineering, QA and security. You can use it in two ways.
+
+| | Skill Mode | Application Mode |
+|---|---|---|
+| What it is | The `bubs-v2` skill folder: a Captain plus role cards, workflows and team presets | A local program: the same roles, plus memory, context control, a token dashboard and tool permissions |
+| Where it runs | Inside ChatGPT, Claude, Claude Code, Codex or any agent that reads `SKILL.md` folders | On your computer: a command line, and a web page at 127.0.0.1 if you install the optional web part |
+| Needs | Nothing to install. No API key | Python 3.10+. A model: a cloud API key (OpenAI, Anthropic, Gemini) or a local server (Ollama, LM Studio). An offline demo model works with neither |
+| Memory | Whatever the host offers | Local SQLite with full-text search. Never synced anywhere |
+
+## Quick start
+
+```bash
+cd bubs-app
+python3 -m bubs_core setup          # asks: How would you like to use Bubs?
+python3 -m bubs_core doctor         # checks provider, key location, database
+python3 -m bubs_core run "Check if a dog-walking app could work in Pune" --team startup
+pip install "fastapi>=0.110" "uvicorn>=0.29"   # optional: the web app
+python3 -m bubs_core serve          # opens on http://127.0.0.1:8765/
+```
+
+The core uses only the Python standard library. The web app is the only part with dependencies.
+
+## Docs
+
+[Installation](docs/INSTALLATION.md) · [Skill Mode](docs/SKILL_MODE.md) · [Application Mode](docs/APPLICATION_MODE.md) ·
+[Memory](docs/MEMORY_ARCHITECTURE.md) · [Token optimisation](docs/TOKEN_OPTIMIZATION.md) ·
+[Providers](docs/PROVIDER_SETUP.md) · [Security](docs/SECURITY.md) · [Tool permissions](docs/TOOL_PERMISSIONS.md) ·
+[Troubleshooting](docs/TROUBLESHOOTING.md) · [Contributing](docs/CONTRIBUTING.md) · [Changelog](docs/CHANGELOG.md) ·
+[Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Verification report](docs/VERIFICATION_REPORT.md)
+
+## Honest limits
+
+- The memory database is **not encrypted** by Bubs. Use your operating system's disk encryption.
+- Token numbers are labelled. "Actual" comes from the provider's response; "estimated" is Bubs counting
+  about 4 characters per token for ASCII, one token per character for other scripts such as Hindi. Cache savings are shown only when the provider reports cache reads.
+- Memory deletion removes text from Bubs's database and its log, not from your backups or disk snapshots.
+- Runs don't stream output yet, memory extraction is English-only and keyword-based, and the built-in tools
+  are workspace files and memory search only.
+- Every provider adapter is tested against a local fake server that speaks its documented format.
+  None has been run against the live service from this repository's test suite; live tests are opt-in.

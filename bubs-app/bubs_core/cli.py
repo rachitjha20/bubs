@@ -1,0 +1,272 @@
+"""bubs: install wizard and command line for Application Mode. ``python -m bubs_core --help``."""
+import argparse
+import os
+import json
+import sys
+
+from . import BubsError, __version__
+from . import config as cfgmod
+from . import install, keys, providers
+from .orchestrator import card
+
+PROVIDERS = [("anthropic", "Anthropic (Claude)"), ("openai", "OpenAI"), ("gemini", "Google Gemini"),
+             ("ollama", "Ollama (local, no key)"), ("lmstudio", "LM Studio (local, no key)"),
+             ("openai-compatible", "Any OpenAI-compatible server"), ("mock", "Offline demo (no model)")]
+
+
+def choose(ask, say, question, options, default=1):
+    say(question)
+    for n, (_, label) in enumerate(options, 1):
+        say(f"  {n}. {label}")
+    while True:
+        raw = ask(f"Choose 1-{len(options)} [{default}]: ").strip() or str(default)
+        if raw.isdigit() and 1 <= int(raw) <= len(options):
+            return options[int(raw) - 1][0]
+        say("Please type one of the numbers.")
+
+
+def yes(ask, question, default=False):
+    raw = ask(f"{question} [{'Y/n' if default else 'y/N'}] ").strip().lower()
+    return default if not raw else raw in ("y", "yes")
+
+
+def wizard(ask=input, say=print, project_dir=None):
+    """Interactive setup. Never asks for an API key to be typed in; never needs one for Skill Mode."""
+    cfg = cfgmod.load()
+    say(f"Bubs {__version__} setup")
+    mode = choose(ask, say, "How would you like to use Bubs?", [
+        ("skill", "Skill Mode: inside ChatGPT, Claude, Codex or another agent (no install, no API key)"),
+        ("app", "Application Mode: a local app on this computer with memory and a dashboard (needs a model)"),
+        ("both", "Both")])
+    cfg["mode"] = mode
+    if mode in ("skill", "both"):
+        rt = choose(ask, say, "Where will you use the skill?",
+                    [(k, v["label"]) for k, v in install.RUNTIMES.items()])
+        cfg["runtime"] = rt
+        for s in install.steps(rt):
+            say(f"  - {s}")
+        if install.RUNTIMES[rt]["how"] == "upload":
+            from . import skillzip
+            if not skillzip.find_shipped():
+                out = os.path.join(project_dir or os.getcwd(), skillzip.NAME)
+                if os.path.lexists(out):
+                    say(f"  {out} already exists. Upload that file, or move it away to write a new one.")
+                elif yes(ask, f"Write the skill zip to {out} now?"):
+                    done = skillzip.build(out, overwrite=False)
+                    say(f"  Wrote {done['path']}. Upload that file.")
+                else:
+                    say("  Skipped. No zip was written.")
+        if install.RUNTIMES[rt]["how"] == "copy" and install.RUNTIMES[rt].get("target"):
+            target = install.resolve(rt, project_dir=project_dir)
+            kind, info = install.inspect(target)
+            if kind in ("symlink", "file", "foreign"):
+                say(f"  {target} already holds something Bubs didn't install. Nothing was copied; move it away first.")
+            else:
+                q = (f"Replace Bubs {info.get('version')} at {target}? (the old copy is kept as a backup)"
+                     if kind == "bubs" else f"Copy the skill to {target} now?")
+                if yes(ask, q):
+                    done = install.copy_skill(rt, project_dir=project_dir)
+                    say(f"  Copied to {done['path']}" + (f" (old copy kept at {done['backup']})" if done["backup"] else ""))
+                else:
+                    say("  Skipped. Nothing was copied.")
+    if mode in ("app", "both"):
+        p = choose(ask, say, "Which model provider?", PROVIDERS, default=len(PROVIDERS))
+        cfg["provider"] = p
+        where = keys.where(p)
+        if where == "missing":
+            name = keys.ENV_NAMES.get(p)
+            say(f"  No key found for {p}. Set the environment variable {name} before running Bubs.")
+            say("  Bubs never writes keys to its config or database.")
+        else:
+            say(f"  Key: {where}")
+        if p in ("openai-compatible",):
+            cfg["base_url"] = ask("  Server base URL (for example http://localhost:8000/v1): ").strip() or None
+        default_model = providers.DEFAULT_MODELS.get(p, "")
+        if p != "mock":
+            m = ask(f"  Model name{f' [{default_model}]' if default_model else ''}: ").strip() or default_model
+            cfg["model"] = m or None
+        mem_on = yes(ask, "Keep a local memory of facts and decisions (stored only on this computer)?", True)
+        learn = mem_on and yes(ask, "Learn from your requests automatically? (otherwise only what you add by hand)", False)
+        from .memory import MemoryStore
+        store = MemoryStore()   # the database is the one place these switches live
+        store.set_setting("memory_enabled", mem_on)
+        store.set_setting("auto_extract", learn)
+        store.set_setting("seeded_from_config", True)
+        store.db.close()
+        cfg["tool_mode"] = choose(ask, say, "What may agents do with files in the Bubs workspace?", [
+            ("read-only", "Read only"), ("restricted", "Read freely, ask before writing (recommended)"),
+            ("full", "Read and write; still ask before deleting or anything external")], default=2)
+    saved = cfgmod.save(cfg)
+    say(f"Saved your choices to {saved} (no secrets in it).")
+    if mode in ("app", "both"):
+        say("Next: 'python -m bubs_core doctor', then 'python -m bubs_core run \"your goal\"' or 'python -m bubs_core serve'.")
+    return cfg
+
+
+def _bubs(args, approver=None):
+    from .app import Bubs
+    return Bubs(approver=approver, tool_approver=(lambda t, a: _ask_tool(t, a)) if sys.stdin.isatty() else None)
+
+
+def _ask_tool(tool, args):
+    return yes(input, f"Allow {tool.name} ({tool.level}) with {json.dumps(args)[:200]}?")
+
+
+def main(argv=None, ask=input, say=print):
+    ap = argparse.ArgumentParser(prog="bubs", description="Bubs Application Mode")
+    ap.add_argument("--version", action="version", version=__version__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("setup", help="install wizard")
+    sub.add_parser("doctor", help="check provider, key location, database")
+    r = sub.add_parser("run", help="plan and run a goal")
+    r.add_argument("goal")
+    r.add_argument("--team")
+    r.add_argument("--scope", default="global")
+    r.add_argument("--size", default="auto", choices=["auto", "solo", "duo", "squad", "full"],
+                   help="how many roles: auto picks from the goal; full uses a whole preset")
+    r.add_argument("--yes", action="store_true", help="approve side-effect tasks without asking")
+    fb = sub.add_parser("feedback", help="tell Bubs what worked or didn't in a run (kept as memory you can review)")
+    fb.add_argument("run_id")
+    fb.add_argument("text")
+    fb.add_argument("--rating", type=int, choices=range(1, 6))
+    m = sub.add_parser("memory", help="inspect and manage memory")
+    m.add_argument("action", choices=["list", "search", "add", "delete", "pin", "confirm", "export", "import",
+                                      "stats", "wipe", "purge"])
+    m.add_argument("value", nargs="?")
+    m.add_argument("--category", default="fact")
+    m.add_argument("--scope")
+    m.add_argument("--yes", action="store_true", help="skip the typed confirmation for wipe")
+    sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown")
+    s = sub.add_parser("serve", help="start the local web app (needs the optional FastAPI install)")
+    s.add_argument("--port", type=int)
+    sub.add_parser("roles", help="list the 31 roles")
+    bk = sub.add_parser("backup", help="copy the database to a new backup file (safe while Bubs is running)")
+    bk.add_argument("--out", help="file to write (default: a new file in BUBS_HOME/backups)")
+    bk.add_argument("--list", action="store_true", help="list backups in BUBS_HOME/backups")
+    rs = sub.add_parser("restore", help="replace the database with a backup (stop the web app first)")
+    rs.add_argument("file")
+    rs.add_argument("--yes", action="store_true", help="skip the typed confirmation")
+    z = sub.add_parser("skill-zip", help="write bubs-v2-skill.zip for ChatGPT or Claude.ai upload")
+    z.add_argument("--out", help="where to write it (default: bubs-v2-skill.zip in the current folder)")
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "setup":
+            wizard(ask, say)
+            return 0
+        if a.cmd == "roles":
+            from .catalog import Catalog
+            for rid, role in Catalog().roles().items():
+                say(f"{role['emoji']} {rid:22} {role['does']}")
+            return 0
+        if a.cmd == "restore":
+            from . import backup
+            from .db import default_path
+            info = backup.verify(a.file)
+            target = default_path()
+            say(f"Backup {a.file}: schema {info['schema']}, {info['counts'].get('memories')} memories, "
+                f"{info['counts'].get('runs')} runs.")
+            say(f"This replaces {target}. The current database is kept as a pre-restore backup first. "
+                "Memories deleted since the backup come back. Stop the web app before you go on.")
+            if not a.yes and ask("Type RESTORE to go on: ").strip() != "RESTORE":
+                say("Nothing was changed.")
+                return 1
+            done = backup.restore(a.file, target)
+            say(f"Restored (schema {done['schema_before']} -> {done['schema']})."
+                + (f" Previous database kept at {done['previous']}" if done["previous"] else ""))
+            return 0
+        if a.cmd == "skill-zip":
+            from . import skillzip
+            done = skillzip.build(a.out or os.path.join(os.getcwd(), skillzip.NAME), overwrite=False)
+            info = skillzip.check(done["path"])
+            say(f"Wrote {done['path']} ({done['files']} files, top folder {info['top']}/, checked)")
+            return 0
+        if a.cmd == "serve":
+            try:
+                from bubs_app.server import serve
+            except ImportError:
+                say("The web app needs the optional install: pip install 'fastapi>=0.110' 'uvicorn>=0.29'")
+                return 2
+            serve(port=a.port)
+            return 0
+        approver = (lambda t: True) if getattr(a, "yes", False) else (
+            lambda t: yes(ask, f"{t['id']} [{t['role']}] wants a side effect: {t['task']}\nAllow it?"))
+        b = _bubs(a, approver)
+        try:
+            if a.cmd == "doctor":
+                from .app import doctor
+                say(json.dumps(doctor(b), indent=2))
+            elif a.cmd == "run":
+                result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size)
+                say(card(result, b.ledger))
+                for i, t in result["tasks"].items():
+                    if t.get("output"):
+                        say(f"\n--- {i} {t['role']} ---\n{t['output']}")
+            elif a.cmd == "feedback":
+                say(json.dumps(b.store.feedback(a.run_id, a.text, a.rating), indent=2))
+            elif a.cmd == "backup":
+                from . import backup
+                if a.list:
+                    say(json.dumps(backup.list_backups(), indent=2))
+                else:
+                    m = backup.backup(b.db, a.out)
+                    say(f"Backup written to {m['path']} ({m['counts']['memories']} memories, schema {m['schema']}, "
+                        f"sha256 {m['sha256'][:12]}...). It is not encrypted.")
+            elif a.cmd == "usage":
+                say(json.dumps(b.ledger.summary(), indent=2))
+            elif a.cmd == "memory":
+                return _memory(b.store, a, say, ask)
+        finally:
+            b.close()
+        return 0
+    except BubsError as e:
+        say(f"bubs: {e}")
+        return 1
+
+
+def _memory(store, a, say, ask=input):
+    act = a.action
+    if act == "list":
+        for m in store.list(scope=a.scope, status=None):
+            say(f"#{m['id']} [{m['category']}/{m['status']}{' pinned' if m['pinned'] else ''}] {m['content']}")
+    elif act == "search":
+        for m in store.search(a.value or "", scope=a.scope, touch=False):
+            say(f"#{m['id']} ({m['score']}) {m['content']}")
+    elif act == "add":
+        say(f"added #{store.add(a.value, a.category, scope=a.scope or 'global')}")
+    elif act == "delete":
+        store.delete(int(a.value))
+        say(f"deleted #{a.value}")
+    elif act == "confirm":
+        store.confirm(int(a.value))
+        say(f"confirmed #{a.value}")
+    elif act == "pin":
+        store.pin(int(a.value))
+        say(f"pinned #{a.value}")
+    elif act == "export":
+        data = store.to_json(a.scope)
+        if a.value:
+            try:
+                with open(a.value, "x", encoding="utf-8") as f:     # never over an existing file
+                    f.write(data)
+            except FileExistsError:
+                say(f"{a.value} already exists. Nothing was written; pick another file name.")
+                return 1
+            say(f"exported to {a.value}")
+        else:
+            say(data)
+    elif act == "import":
+        with open(a.value, encoding="utf-8") as f:
+            say(json.dumps(store.import_(json.load(f))))
+    elif act == "stats":
+        say(json.dumps(store.stats(), indent=2))
+    elif act == "wipe":
+        n = store.count(a.scope)
+        say(f"This deletes {n} memories in {('scope ' + a.scope) if a.scope else 'every scope'}.")
+        if not a.yes and ask("Type DELETE to confirm: ").strip() != "DELETE":
+            say("Nothing was deleted.")
+            return 1
+        say(f"deleted {store.delete_all(a.scope)} memories")
+        say(json.dumps(store.purge(), indent=2))
+    elif act == "purge":
+        say(json.dumps(store.purge(), indent=2))
+    return 0

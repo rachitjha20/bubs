@@ -157,7 +157,7 @@ class DirectoryEdition(unittest.TestCase):
 
     def test_contents(self):
         skills = sorted(os.listdir(os.path.join(EDITION, "skills")))
-        self.assertEqual(len(skills), 10)  # 7 + discovery (1.2) + website-audit, animated-site (1.3)
+        self.assertEqual(len(skills), 11)  # 7 + discovery (1.2) + website-audit, animated-site (1.3) + grow-company (1.4)
         self.assertNotIn("bubs-setup", skills)
         # 1.3.1: no files Claude Code loads as agents, commands, hooks or settings: the directory accepts
         # those only from verified organizations. The roles ship as cards inside the skill instead.
@@ -174,7 +174,7 @@ class DirectoryEdition(unittest.TestCase):
                         text = f.read()
                     self.assertFalse(text.startswith("---\n"), os.path.join(dirpath, name))
                     self.assertNotRegex(text, r"(?m)^(model|tools):", os.path.join(dirpath, name))
-        self.assertEqual(len(os.listdir(os.path.join(EDITION, "skills", "bubs", "roles"))), 25)
+        self.assertEqual(len(os.listdir(os.path.join(EDITION, "skills", "bubs", "roles"))), 31)
         with open(os.path.join(EDITION, "README.md")) as f:
             self.assertGreaterEqual(len(f.read().split()), 40)
 

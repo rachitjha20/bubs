@@ -1,0 +1,25 @@
+# Build an MVP
+
+Read `SKILL.md` (the Captain) first. Role cards are in `roles/`.
+
+Roles: 🧭 product-manager → 📐 architect → 🗄️ db-engineer + 💻 developer → 🧪 qa-tester → 🛡️ security
+(only if it handles accounts, payments or personal data) → ⚖️ critic.
+Needs: files and code execution to build and test. Without code execution the build is delivered as
+files that were **not run**, and nothing is called verified.
+
+1. No `idea-verdict.md` and the idea sounds unproven? Offer `workflows/idea-check.md` first in one line,
+   then carry on if the user wants to build anyway.
+2. 🧭 writes `product.md`. Hold it to 3–5 stories. The MVP is the smallest thing a real user can use.
+3. 📐 writes `architecture.md` from those stories only.
+4. 🗄️ and 💻: **parallel** only if the runtime runs independent agents at once and they touch
+   different files; otherwise **sequential**, 🗄️ first (💻 needs the schema). 💻 builds one story at a
+   time, starting with the core job.
+5. 🧪 tries to break it, running the tests and the app where code execution exists. Send its bug list
+   back to 💻 (2 rounds max). No browser: the user runs the listed checks (`user-assisted`), or the UI
+   check is `unavailable` and reported.
+6. 🛡️ audits if needed. ⚖️ checks that the build meets the acceptance criteria. In a single-context
+   runtime both are self-checks; the test output is the evidence.
+7. Reply: what works (with how to run it), the test results you actually ran, known gaps, and the next
+   story.
+
+Don't build past the MVP stories. Every extra feature is tokens the user didn't ask to spend.

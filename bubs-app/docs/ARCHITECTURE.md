@@ -1,0 +1,44 @@
+# Architecture
+
+```mermaid
+flowchart TB
+  subgraph Skill["Skill Mode: bubs-v2/ (no install, no key)"]
+    SK[SKILL.md Captain] --- RO[31 role cards] --- WF[10 workflows] --- TM[11 team presets] --- SP[security policy]
+  end
+  subgraph App["Application Mode (local, optional)"]
+    UI[Web UI, 12 sections] -->|HTTP JSON, token, localhost only| API[bubs_app FastAPI]
+    CLI[CLI + install wizard] --> CORE
+    API --> CORE
+    subgraph CORE["bubs_core (Python standard library)"]
+      CAT[catalog] --> ORC[orchestrator]
+      CAP[capabilities] --> ORC
+      PLN[planning] --> ORC
+      ORC --> CTX[context optimiser]
+      CTX --> MEM[(memory: SQLite + FTS5)]
+      ORC --> TLS[tools: registry, permissions, audit]
+      ORC --> PRV[providers]
+      PRV --> LED[(usage ledger)]
+      KEY[keys: env / keyring] --> PRV
+      SEC[security: redaction, untrusted wrapping] --> ORC
+    end
+  end
+  CAT -->|reads, never copies| Skill
+  PRV --> OA[OpenAI] & AN[Anthropic] & GE[Gemini] & OL[Ollama] & LM[LM Studio] & OC[OpenAI-compatible]
+```
+
+| Module | File | Job |
+|---|---|---|
+| catalog | `bubs_core/catalog.py` | Loads roles, workflows, presets and the policy from the skill package |
+| capabilities | `bubs_core/capabilities.py` | Host-runtime abilities, execution modes, the `CAN:` line |
+| planning | `bubs_core/planning.py` | Plan JSON parsing, validation, waves, preset plans |
+| db | `bubs_core/db.py` | Connection, data folder, versioned SQL migrations |
+| memory | `bubs_core/memory.py` | Extraction, dedup, policy, retrieval, lifecycle, portability |
+| context | `bubs_core/context.py` | Estimates, dedup, summaries, ranking, budget, cache split, reuse |
+| providers | `bubs_core/providers/` | One adapter per provider over a shared interface |
+| usage | `bubs_core/usage.py` | Ledger of calls labelled actual / estimated / unknown |
+| tools | `bubs_core/tools.py` | Registry, levels, modes, rules, approvals, audit, workspace sandbox |
+| orchestrator | `bubs_core/orchestrator.py` | Run lifecycle, retries, timeouts, cancel, tool loop, verification, card |
+| app / cli / config / install | `bubs_core/*.py` | Wiring, wizard, commands, settings file, skill copying |
+| server | `bubs_app/server.py` | Local JSON API, approval bridge, localhost guard |
+
+Data tables: `memories`, `memories_fts`, `memory_events`, `settings`, `runs`, `run_tasks`, `usage`, `audit`, `trace`, `schema_version`.

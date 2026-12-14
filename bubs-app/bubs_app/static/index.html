@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubs</title>
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e4e4e0;--acc:#2f6fed;--ok:#1a7f4b;--warn:#a86400;--bad:#b42318;--est:#7a5af8}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--panel:#1d1d20;--ink:#ececef;--mute:#9a9aa2;--line:#2c2c31;--acc:#6f9bff;--ok:#4cc38a;--warn:#f0b450;--bad:#ff7b72;--est:#a990ff}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
+nav{width:200px;flex:none;border-right:1px solid var(--line);padding:16px 10px;background:var(--panel)}
+nav h1{font-size:18px;margin:0 8px 14px}nav a{display:flex;justify-content:space-between;padding:7px 10px;border-radius:7px;color:var(--ink);text-decoration:none}
+nav a.on{background:var(--acc);color:#fff}nav a .n{font-size:12px;opacity:.8}
+main{flex:1;padding:22px 28px;max-width:1100px}h2{margin:0 0 14px;font-size:20px}h3{font-size:15px;margin:18px 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.k{font-size:12px;color:var(--mute)}.v{font-size:22px;font-weight:600}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--mute);font-weight:500}
+input,select,textarea,button{font:inherit;color:inherit}input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%}
+textarea{min-height:80px}button{background:var(--acc);color:#fff;border:0;border-radius:7px;padding:7px 14px;cursor:pointer}button.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}button.bad{background:var(--bad)}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.row>*{flex:1}.row>button{flex:none}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid var(--line);margin-right:4px}
+.actual{color:var(--ok);border-color:var(--ok)}.estimated{color:var(--est);border-color:var(--est)}.unknown{color:var(--warn);border-color:var(--warn)}
+.s-verified,.s-ok{color:var(--ok)}.s-failed,.s-error{color:var(--bad)}.s-skipped,.s-cancelled,.s-needs-approval,.s-partial{color:var(--warn)}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px;max-height:420px;overflow:auto;font-size:12.5px}
+.mute{color:var(--mute)}.err{color:var(--bad)}section{display:none}section.on{display:block}
+</style>
+</head>
+<body>
+<nav id="nav"><h1>🫧 Bubs</h1></nav>
+<main>
+<div id="flash" class="err"></div>
+
+<section id="dashboard"><h2>Dashboard</h2><div class="grid" id="dash"></div><h3>Recent runs</h3><div class="card"><table id="dashRuns"></table></div></section>
+
+<section id="new"><h2>New run</h2><div class="card">
+<label class="k">Goal</label><textarea id="goal" placeholder="For example: Check if a dog-walking app could work in Pune"></textarea>
+<div class="row" style="margin-top:8px"><select id="team"><option value="">Let the Captain plan it</option></select><select id="size" style="flex:0 0 190px"><option value="auto">Size: decide from the goal</option><option value="solo">Solo (1 role)</option><option value="duo">Duo (2 roles + critic)</option><option value="squad">Squad (4 roles + critic)</option><option value="full">Full preset</option></select><button class="ghost" onclick="makePlan()">Preview plan</button><button onclick="startRun()">Run</button></div>
+<div class="k">Tasks marked side-effect wait in Approvals for your yes. Memory sent with each task is shown in Context.</div></div>
+<div id="planBox"></div></section>
+
+<section id="runs"><h2>Runs</h2><div class="card"><table id="runList"></table></div><div id="runDetail"></div></section>
+
+<section id="approvals"><h2>Approvals</h2><div id="apprList"></div></section>
+
+<section id="team"><h2>Team</h2><div class="card"><table id="roleList"></table></div><h3>Team presets</h3><div class="card"><table id="presetList"></table></div></section>
+
+<section id="workflows"><h2>Workflows</h2><div class="card"><table id="wfList"></table></div></section>
+
+<section id="memory"><h2>Memory</h2>
+<div class="card"><div class="row"><input id="mq" placeholder="Search memory"><select id="mstatus"><option value="active">active</option><option value="candidate">candidates</option><option value="">all</option></select><button onclick="loadMemory()">Search</button></div><table id="memList"></table></div>
+<div class="card"><h3 style="margin-top:0">Add a memory</h3><div class="row"><input id="mnew" placeholder="A fact, decision or preference"><select id="mcat"></select><input id="mscope" placeholder="scope (global)"><button onclick="addMemory()">Add</button></div>
+<h3>Learn from text</h3><textarea id="mtext" placeholder="Paste notes; Bubs shows what it would keep before saving"></textarea><div class="row" style="margin-top:8px"><span></span><button class="ghost" onclick="extractMem(false)">Preview</button><button onclick="extractMem(true)">Save what it finds</button></div><div id="mextract"></div></div>
+<div class="card"><h3 style="margin-top:0">Consent and retention</h3><div id="mset"></div>
+<div class="row" style="margin-top:8px"><button class="ghost" onclick="exportMem()">Export JSON</button><label class="ghost" style="flex:none"><input type="file" id="mimport" accept=".json" style="display:none" onchange="importMem(this)"><span class="tag">Import JSON…</span></label><button class="ghost" onclick="purgeMem()">Privacy purge</button><button class="bad" onclick="wipeMem()">Delete all memory</button></div></div></section>
+
+<section id="context"><h2>Context</h2><div class="card"><div class="row"><select id="crole"></select><input id="ctask" placeholder="Task to preview"><button onclick="previewCtx()">Preview</button></div><div class="k">Shows exactly what a role would be sent (secrets redacted), the budget actions and which part is the cacheable prefix. Token counts here are estimates.</div></div><div id="ctxOut"></div></section>
+
+<section id="usage"><h2>Usage</h2><div class="card"><div class="k">actual = reported by the provider · estimated = about 4 characters per token, computed by Bubs · unknown = the call ended before usage came back. Cache savings are shown only when the provider reports cache reads.</div></div><div class="grid" id="usageTotals"></div><h3>By provider and model</h3><div class="card"><table id="usageGroups"></table></div></section>
+
+<section id="tools"><h2>Tools and permissions</h2><div class="card"><div class="row"><select id="tmode"></select><button onclick="setMode()">Set mode</button></div><div class="k">Deleting, anything external and anything financial always asks, in every mode.</div><table id="toolList"></table></div><h3>Audit trail</h3><div class="card"><table id="auditList"></table></div></section>
+
+<section id="providers"><h2>Providers</h2><div class="card"><table id="provList"></table></div><div class="k">Keys are read from environment variables (or the OS keyring if installed). Bubs never stores them.</div></section>
+
+<section id="settings"><h2>Settings</h2><div class="card" id="setForm"></div><div class="card"><h3 style="margin-top:0">System</h3><pre id="sysInfo"></pre></div></section>
+</main>
+<script>
+const TOKEN="__BUBS_TOKEN__";
+const SECTIONS=[["dashboard","Dashboard"],["new","New run"],["runs","Runs"],["approvals","Approvals"],["team","Team"],["workflows","Workflows"],["memory","Memory"],["context","Context"],["usage","Usage"],["tools","Tools"],["providers","Providers"],["settings","Settings"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path,opts={}){const r=await fetch("/api"+path,{...opts,headers:{"content-type":"application/json","x-bubs-token":TOKEN,...(opts.headers||{})},body:opts.body&&typeof opts.body!=="string"?JSON.stringify(opts.body):opts.body});const d=await r.json().catch(()=>({}));if(!r.ok){$("flash").textContent=d.detail||("Error "+r.status);throw d}$("flash").textContent="";return d}
+const loaders={dashboard:loadDash,new:loadNew,runs:loadRuns,approvals:loadAppr,team:loadTeam,workflows:loadWf,memory:loadMemory,context:loadCtx,usage:loadUsage,tools:loadTools,providers:loadProv,settings:loadSettings};
+function show(id){if(!(id in loaders))id="dashboard";document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.id===id));location.hash=id;loaders[id]()}
+$("nav").innerHTML+=SECTIONS.map(([id,l])=>`<a href="#${id}" data-id="${id}" onclick="show('${id}');return false">${l}<span class="n" id="n-${id}"></span></a>`).join("");
+const tag=k=>`<span class="tag ${k}">${k}</span>`;
+const st=s=>`<span class="s-${esc(s)}">${esc(s)}</span>`;
+let CAT=null;async function catalog(){return CAT||(CAT=await api("/catalog"))}
+
+async function loadDash(){const s=await api("/status"),u=await api("/usage"),runs=await api("/runs");
+$("dash").innerHTML=[["Provider",`${esc(s.provider)} · ${esc(s.model||"no model set")}`,s.provider_health.ok?"reachable":esc(s.provider_health.detail)],["Key",esc(s.key),""],["Memory",s.integrity.ok?"healthy":"check failed",esc(s.encryption)],["Tool mode",esc(s.tool_mode),""],["Runs",runs.length,s.running?"one running now":""],["Tokens (actual)",u.totals.actual.calls?`${u.totals.actual.input_tokens} in / ${u.totals.actual.output_tokens} out`:"none reported",tag("actual")],["Tokens (estimated)",u.totals.estimated.calls?`~${u.totals.estimated.input_tokens} in / ~${u.totals.estimated.output_tokens} out`:"none",tag("estimated")],["Waiting for you",s.pending_approvals,"approvals"]].map(([k,v,x])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="k">${x}</div></div>`).join("");
+$("dashRuns").innerHTML=runTable(runs.slice(0,6));$("n-approvals").textContent=s.pending_approvals||""}
+function runTable(runs){return "<tr><th>Goal</th><th>Status</th><th>Provider</th><th>Started</th></tr>"+runs.map(r=>`<tr><td><a href="#" onclick="openRun('${r.id}');return false">${esc(r.goal)}</a></td><td>${st(r.status)}</td><td>${esc(r.provider)} ${esc(r.model||"")}</td><td class="mute">${esc(r.started_at)}</td></tr>`).join("")}
+
+async function loadNew(){const c=await catalog();$("team").innerHTML='<option value="">Let the Captain plan it</option>'+Object.entries(c.teams).map(([k,v])=>`<option value="${esc(k)}">${esc(k)}: ${esc(v.summary||"")}</option>`).join("")}
+let PLAN=null;async function makePlan(){PLAN=await api("/plan",{method:"POST",body:{goal:$("goal").value,team:$("team").value,size:$("size").value}});$("planBox").innerHTML=`<div class="card"><h3 style="margin-top:0">Plan: ${esc(PLAN.goal)} <span class="tag">${esc(PLAN.size||"")}</span></h3>${PLAN.trimmed&&PLAN.trimmed.length?`<div class="k">Left out of the preset: ${esc(PLAN.trimmed.join(", "))}. Pick "Full preset" to include them.</div>`:""}${PLAN.warning?`<div class="err">${esc(PLAN.warning)}</div>`:""}<table><tr><th>Id</th><th>Role</th><th>Task</th><th>After</th><th></th></tr>${PLAN.tasks.map(t=>`<tr><td>${esc(t.id)}</td><td>${esc(t.role)}</td><td>${esc(t.task)}</td><td>${esc((t.deps||[]).join(", "))}</td><td>${t.side_effect?'<span class="tag unknown">needs approval</span>':""}</td></tr>`).join("")}</table></div>`}
+async function startRun(){const body=PLAN&&PLAN.goal===$("goal").value?{plan:PLAN}:{goal:$("goal").value,team:$("team").value,size:$("size").value};const r=await api("/runs",{method:"POST",body});PLAN=null;show("runs");openRun(r.id)}
+
+async function loadRuns(){$("runList").innerHTML=runTable(await api("/runs"))}
+let POLL=null;async function openRun(id){clearTimeout(POLL);const r=await api("/runs/"+id);
+$("runDetail").innerHTML=`<div class="card"><h3 style="margin-top:0">${esc(r.goal||id)} ${st(r.status)} ${["running","starting"].includes(r.status)?`<button class="bad" onclick="cancelRun('${id}')">Cancel</button>`:""}</h3>${r.error?`<p class="err">${esc(r.error)}</p>`:""}${CANCELLED[id]&&["running","starting"].includes(r.status)?`<p class="err">Cancel requested. ${esc(CANCELLED[id])}</p>`:""}
+<table><tr><th>Task</th><th>Role</th><th>Status</th><th>Tries</th><th>Output</th></tr>${(r.tasks||[]).map(t=>`<tr><td>${esc(t.task_id)}</td><td>${esc(t.role)}</td><td>${st(t.status)}${t.verified_by?` <span class="k">by ${esc(t.verified_by)}</span>`:""}<div class="k">${esc(t.reason||"")}</div></td><td>${t.attempts}</td><td><details><summary class="k">show</summary><pre>${esc(t.output||"")}</pre></details></td></tr>`).join("")}</table>
+${r.card?`<h3>Bubs Card</h3><pre>${esc(r.card)}</pre>`:""}${["running","starting"].includes(r.status)?"":`<h3>Feedback</h3><div class="row"><input id="fb-${id}" placeholder="What worked or didn't? Kept as memory you can review"><select id="fbr-${id}" style="flex:0 0 90px"><option value="">rating</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join("")}</select><button onclick="sendFeedback('${id}')">Send</button></div>`}<h3>Trace</h3><pre>${(r.trace||[]).map(e=>esc(e.at+"  "+e.event+"  "+(e.detail||""))).join("\n")}</pre></div>`;
+if(["running","starting"].includes(r.status))POLL=setTimeout(()=>openRun(id),1500)}
+
+let CANCELLED={};
+async function cancelRun(id){const r=await api(`/runs/${id}/cancel`,{method:"POST"});CANCELLED[id]=r.note;$("flash").textContent="Cancel requested. "+r.note}
+async function sendFeedback(id){const v=$("fbr-"+id).value;const r=await api(`/runs/${id}/feedback`,{method:"POST",body:{text:$("fb-"+id).value,rating:v?+v:null}});$("fb-"+id).value=`Saved ${r.added.length} new, merged ${r.merged.length}. See Memory.`}
+async function loadAppr(){const a=await api("/approvals");$("n-approvals").textContent=a.length||"";$("apprList").innerHTML=a.length?a.map(p=>`<div class="card"><b>${esc(p.kind)}</b>: ${esc(p.summary)}<pre>${esc(JSON.stringify(p.detail,null,2))}</pre><div class="row"><span></span><button class="ghost" onclick="answer('${p.id}',false)">Deny</button><button onclick="answer('${p.id}',true)">Allow once</button></div></div>`).join(""):'<div class="card mute">Nothing is waiting for you.</div>'}
+async function answer(id,allow){await api("/approvals/"+id,{method:"POST",body:{allow}});loadAppr()}
+
+async function loadTeam(){const c=await catalog();$("roleList").innerHTML="<tr><th></th><th>Role</th><th>Team</th><th>Does</th></tr>"+c.roles.map(r=>`<tr><td>${esc(r.emoji)}</td><td><b>${esc(r.name)}</b> <span class="k">${esc(r.id)}</span></td><td>${esc(r.team)}</td><td>${esc(r.does)}</td></tr>`).join("");
+$("presetList").innerHTML="<tr><th>Preset</th><th>Roles</th></tr>"+Object.entries(c.teams).map(([k,v])=>`<tr><td><b>${esc(k)}</b><div class="k">${esc(v.summary||"")}</div></td><td>${esc((v.roles||[]).join(", "))}</td></tr>`).join("")}
+async function loadWf(){const c=await catalog();$("wfList").innerHTML=c.workflows.map(w=>`<tr><td><b>${esc(w.title)}</b></td><td class="k">${esc(w.id)}</td></tr>`).join("")}
+
+async function loadMemory(){const s=await api("/memory-settings");$("mcat").innerHTML=s.categories.map(c=>`<option>${c}</option>`).join("");
+const q=$("mq").value,rows=await api(`/memory?q=${encodeURIComponent(q)}&status=${$("mstatus").value}`);
+$("memList").innerHTML="<tr><th>#</th><th>Memory</th><th>Kind</th><th>Source</th><th></th></tr>"+rows.map(m=>`<tr><td>${m.id}</td><td>${esc(m.content)}<div class="k">${esc(m.scope)} · seen ${m.seen_count}× · used ${m.use_count}× · ${esc(m.status)}${m.expires_at?" · expires "+esc(m.expires_at):""}</div></td><td>${esc(m.category)}${m.pinned?" 📌":""}</td><td class="k">${esc(m.source)}<br>${esc(m.created_at)}</td><td style="white-space:nowrap">${m.status==="candidate"?`<button class="ghost" onclick="memAct(${m.id},{confirm:true})">Confirm</button> `:""}<button class="ghost" onclick="memAct(${m.id},{pinned:${!m.pinned}})">${m.pinned?"Unpin":"Pin"}</button> <button class="ghost" onclick="memEdit(${m.id})">Correct</button> <button class="bad" onclick="memDel(${m.id})">Delete</button></td></tr>`).join("");
+const set=s.settings;$("mset").innerHTML=`<div class="row">${["memory_enabled","auto_extract","summarize_runs","allow_sensitive"].map(k=>`<label><input type="checkbox" style="width:auto" ${set[k]==="true"?"checked":""} onchange="memSet('${k}',this.checked)"> ${({memory_enabled:"Memory on",auto_extract:"Learn from my requests",summarize_runs:"Keep run summaries (as candidates to confirm)",allow_sensitive:"Allow personal details (emails, phones)"})[k]}</label>`).join("")}</div>
+<div class="k">Retention in days (0 = keep until deleted):</div><div class="row">${s.categories.map(c=>`<label class="k">${c}<input type="number" min="0" value="${esc(set["retention_days."+c])}" onchange="memSet('retention_days.${c}',this.value)"></label>`).join("")}</div>
+<div class="k">Stored at ${esc(s.storage.path)} · <b>not encrypted by Bubs</b> (use disk encryption) · integrity ${s.integrity.ok?"ok":"FAILED"} · deleting removes the text from the database file and its write-ahead log, not from backups, exports or disk snapshots</div>`}
+async function memAct(id,body){await api("/memory/"+id,{method:"PATCH",body});loadMemory()}
+async function memEdit(id){const t=prompt("Corrected text (the old version is kept as superseded):");if(t)memAct(id,{content:t})}
+async function memDel(id){if(confirm("Delete this memory for good?")){await api("/memory/"+id,{method:"DELETE"});loadMemory()}}
+async function memSet(k,v){await api("/memory-settings",{method:"PUT",body:{[k]:v}});loadMemory()}
+async function addMemory(){await api("/memory",{method:"POST",body:{content:$("mnew").value,category:$("mcat").value,scope:$("mscope").value}});$("mnew").value="";loadMemory()}
+async function extractMem(save){const r=await api("/memory/extract",{method:"POST",body:{text:$("mtext").value,save}});
+$("mextract").innerHTML=save?`<p>Added ${r.added.length}, merged ${r.merged.length}, promoted ${r.promoted.length}, skipped ${r.rejected.length}.</p>`:`<table>${r.candidates.map(c=>`<tr><td>${esc(c.category)}</td><td>${esc(c.content)}</td><td class="k">${c.explicit?"explicit":"inferred: kept as a candidate until seen again"}</td></tr>`).join("")}${r.rejected.map(x=>`<tr><td class="mute">skip</td><td class="mute">${esc(x.text)}</td><td class="k">${esc(x.why)}</td></tr>`).join("")}</table>`;if(save)loadMemory()}
+async function exportMem(){const d=await api("/memory-export");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));a.download="bubs-memory.json";a.click()}
+async function importMem(el){const f=el.files[0];if(!f)return;const r=await api("/memory-import",{method:"POST",body:await f.text()});alert(`Imported ${r.added}, skipped ${r.skipped}`);loadMemory()}
+async function purgeMem(){const r=await api("/memory-purge",{method:"POST"});alert(r.wal_cleared?"Done: the database was rebuilt and its write-ahead log emptied. Backups, exports and disk snapshots are not touched.":"Partly done: another program is reading the database. Close it and purge again.")}
+async function wipeMem(){if(prompt('Type DELETE to remove every memory')==="DELETE"){await api("/memory-wipe",{method:"POST",body:{confirm:"DELETE"}});loadMemory()}}
+
+async function loadCtx(){const c=await catalog();$("crole").innerHTML=c.roles.map(r=>`<option value="${esc(r.id)}">${esc(r.emoji+" "+r.id)}</option>`).join("")}
+async function previewCtx(){const r=await api("/context/preview",{method:"POST",body:{role:$("crole").value,task:$("ctask").value,goal:$("ctask").value}});
+$("ctxOut").innerHTML=`<div class="card">Budget ${r.report.budget} · before ~${r.report.before} · after ~${r.report.after} ${tag("estimated")} · cacheable prefix ~${r.prefix_tokens_est} (hash ${esc(r.prefix_hash)}) · per-task part ~${r.suffix_tokens_est}<div class="k">${esc(r.report.actions.join("; ")||"no cuts needed")}</div></div>`+r.sections.map(s=>`<div class="card"><b>${esc(s.name)}</b> <span class="tag">${esc(s.kind)}</span>${s.stable?'<span class="tag">cacheable</span>':""}${s.required?'<span class="tag">required</span>':""} <span class="k">~${s.tokens_est} tokens</span><details><summary class="k">show text</summary><pre>${esc(s.text)}</pre></details></div>`).join("")}
+
+async function loadUsage(){const u=await api("/usage");$("usageTotals").innerHTML=["actual","estimated","unknown"].map(k=>`<div class="card"><div class="k">${tag(k)}</div><div class="v">${u.totals[k].calls} calls</div><div class="k">${k==="unknown"?"tokens not reported":`${k==="estimated"?"~":""}${u.totals[k].input_tokens} in · ${k==="estimated"?"~":""}${u.totals[k].output_tokens} out`}</div></div>`).join("")+`<div class="card"><div class="k">Cache reads</div><div class="v">${u.cache.read_tokens??"–"}</div><div class="k">${esc(u.cache.source)}</div></div>`;
+$("usageGroups").innerHTML="<tr><th>Kind</th><th>Provider</th><th>Model</th><th>Calls</th><th>In</th><th>Out</th><th>Cache read</th><th>Avg ms</th></tr>"+u.groups.map(g=>`<tr><td>${tag(g.kind)}</td><td>${esc(g.provider)}</td><td>${esc(g.model)}</td><td>${g.calls}</td><td>${g.input_tokens??"–"}</td><td>${g.output_tokens??"–"}</td><td>${g.cache_read_tokens??"–"}</td><td>${g.avg_latency_ms?Math.round(g.avg_latency_ms):"–"}</td></tr>`).join("")}
+
+async function loadTools(){const t=await api("/tools");$("tmode").innerHTML=Object.keys(t.modes).map(m=>`<option ${m===t.mode?"selected":""}>${m}</option>`).join("");
+$("toolList").innerHTML="<tr><th>Tool</th><th>Level</th><th>Now</th><th>Rule</th></tr>"+t.tools.map(x=>`<tr><td><b>${esc(x.name)}</b><div class="k">${esc(x.description)}</div></td><td>${esc(x.level)}</td><td>${esc(x.decision)}</td><td><select onchange="setRule('${x.name}',this.value)">${["","allow","ask","deny"].map(r=>`<option value="${r}" ${(t.rules[x.name]||"")===r?"selected":""}>${r||"mode default"}</option>`).join("")}</select></td></tr>`).join("");
+const a=await api("/audit");$("auditList").innerHTML="<tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Decision</th><th>Detail</th></tr>"+a.map(e=>`<tr><td class="k">${esc(e.at)}</td><td>${esc(e.actor)}</td><td>${esc(e.action)}</td><td>${esc(e.target)}</td><td>${esc(e.decision)}</td><td class="k">${esc((e.detail||"").slice(0,160))}</td></tr>`).join("")}
+async function setMode(){await api("/tools",{method:"PUT",body:{mode:$("tmode").value}});loadTools()}
+async function setRule(n,r){await api("/tools",{method:"PUT",body:{rules:{[n]:r||null}}});loadTools()}
+
+async function loadProv(){const p=await api("/providers");$("provList").innerHTML="<tr><th>Provider</th><th>Key</th><th>Offers</th><th></th></tr>"+p.map(x=>`<tr><td><b>${esc(x.name)}</b>${x.active?' <span class="tag actual">active</span>':""}</td><td>${esc(x.key)}</td><td class="k">${Object.entries(x.capabilities).map(([k,v])=>`${k}: ${v===true?"yes":v===false?"no":esc(v)}`).join(" · ")}</td><td><button class="ghost" onclick="health('${x.name}',this)">Check</button></td></tr>`).join("")}
+async function health(name,btn){btn.textContent="…";const h=await api("/providers/health",{method:"POST",body:{name}});btn.textContent=h.ok?"✓ "+h.detail:"✗ "+h.detail}
+
+async function loadSettings(){const s=await api("/settings"),p=await api("/providers");const f=[["provider","select",p.map(x=>x.name)],["model","text"],["base_url","text"],["budget_tokens","number"],["max_tokens","number"],["parallel","number"],["task_timeout","number"],["workspace","text"]];
+$("setForm").innerHTML=f.map(([k,t,o])=>`<div class="row"><label class="k" style="flex:0 0 140px">${k}</label>${t==="select"?`<select id="set-${k}">${o.map(v=>`<option ${v===s[k]?"selected":""}>${v}</option>`).join("")}</select>`:`<input id="set-${k}" type="${t}" value="${esc(s[k]??"")}">`}</div>`).join("")+`<div class="row"><span class="k">API keys are never entered here: set them as environment variables.</span><button onclick="saveSettings()">Save</button></div>`;
+$("sysInfo").textContent=JSON.stringify(await api("/status"),null,2)}
+async function saveSettings(){const body={};["provider","model","base_url","workspace"].forEach(k=>body[k]=$("set-"+k).value||null);["budget_tokens","max_tokens","parallel","task_timeout"].forEach(k=>body[k]=+$("set-"+k).value);await api("/settings",{method:"PUT",body});CAT=null;loadSettings()}
+
+show(location.hash.slice(1));
+window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(!document.getElementById(id)?.classList.contains("on"))show(id)});
+setInterval(()=>api("/approvals").then(a=>$("n-approvals").textContent=a.length||"").catch(()=>{}),4000);
+</script>
+</body>
+</html>

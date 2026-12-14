@@ -1,0 +1,380 @@
+"""Local web app: JSON API + one static page. Binds to 127.0.0.1; every API call needs the per-launch token
+and a localhost Host header (blocks other sites in your browser and DNS-rebinding)."""
+import os
+import secrets as pysecrets
+import threading
+import time
+import uuid
+
+from fastapi import Body, FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+
+from bubs_core import BubsError, __version__, context, keys, providers, security
+from bubs_core import config as cfgmod
+from bubs_core.app import Bubs, doctor
+from bubs_core.memory import CATEGORIES, extract
+from bubs_core.orchestrator import card
+from bubs_core.tools import MODES
+
+STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+ALLOWED_HOSTS = {"127.0.0.1", "localhost", "testserver"}
+
+
+class Approvals:
+    """Bridges a run thread waiting for a yes/no to the UI. Unanswered requests are denied after a timeout."""
+
+    def __init__(self, timeout=600):
+        self.pending, self.timeout, self.lock = {}, timeout, threading.Lock()
+
+    def ask(self, kind, summary, detail, should_stop=None):
+        """Wait for the user's answer. Returns False on timeout, or as soon as should_stop() says the run
+        was cancelled or the task timed out (the request then disappears from the UI)."""
+        aid = uuid.uuid4().hex[:8]
+        ev = threading.Event()
+        with self.lock:
+            self.pending[aid] = {"id": aid, "kind": kind, "summary": summary, "detail": security.redact(detail),
+                                 "event": ev, "answer": False, "asked_at": time.time()}
+        end = time.monotonic() + self.timeout
+        while not ev.wait(0.2):
+            if time.monotonic() >= end or (should_stop and should_stop()):
+                break
+        with self.lock:
+            return self.pending.pop(aid)["answer"] is True
+
+    def list(self):
+        with self.lock:
+            return [{k: v for k, v in p.items() if k != "event"} for p in self.pending.values()]
+
+    def answer(self, aid, allow):
+        if not isinstance(allow, bool):
+            raise ValueError("allow must be true or false")
+        with self.lock:
+            p = self.pending.get(aid)
+            if not p:
+                return False
+            p["answer"] = allow
+            p["event"].set()
+            return True
+
+
+def create_app(bubs=None, token=None):
+    approvals = Approvals()
+    b = bubs or Bubs()
+    b.orch.approver = lambda t: approvals.ask("task", f"{t['id']} [{t['role']}] {t['task']}", t,
+                                              should_stop=b.orch.cancelled.is_set)
+    b.tools.approver = lambda tool, args, should_stop: approvals.ask("tool", f"{tool.name} ({tool.level})", args,
+                                                                     should_stop=should_stop)
+    token = token or pysecrets.token_urlsafe(24)
+    state = {"running": None, "results": {}, "errors": {}}
+    run_lock = threading.Lock()
+    app = FastAPI(title="Bubs", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.bubs, app.state.token, app.state.approvals = b, token, approvals
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
+        if host not in ALLOWED_HOSTS:
+            return JSONResponse({"detail": "Bubs only answers on localhost"}, status_code=403)
+        if request.url.path.startswith("/api/") and request.headers.get("x-bubs-token") != token:
+            return JSONResponse({"detail": "missing or wrong token"}, status_code=401)
+        resp = await call_next(request)
+        resp.headers["cache-control"] = "no-store"
+        resp.headers["x-content-type-options"] = "nosniff"
+        resp.headers["content-security-policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'"
+        return resp
+
+    @app.exception_handler(BubsError)
+    async def bubs_error(_, e):
+        return JSONResponse({"detail": str(e)}, status_code=400)
+
+    @app.get("/", response_class=HTMLResponse)
+    def index():
+        with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
+            return f.read().replace("__BUBS_TOKEN__", token)
+
+    # ---------------------------------------------------------------- status, catalog
+    @app.get("/api/status")
+    def status():
+        d = doctor(b)
+        d["version"] = __version__
+        d["running"] = state["running"]
+        d["pending_approvals"] = len(approvals.list())
+        return d
+
+    @app.get("/api/catalog")
+    def catalog():
+        roles = [{k: v for k, v in r.items() if k != "text"} for r in b.catalog.roles().values()]
+        wfs = [{"id": w["id"], "title": w["title"]} for w in b.catalog.workflows().values()]
+        return {"roles": roles, "teams": b.catalog.teams(), "workflows": wfs}
+
+    @app.get("/api/roles/{rid}")
+    def role(rid: str):
+        return b.catalog.role(rid)
+
+    # ---------------------------------------------------------------- runs
+    @app.post("/api/plan")
+    def plan(body: dict = Body(...)):
+        return b.orch.plan(body.get("goal", ""), team=body.get("team") or None, size=body.get("size") or "auto")
+
+    @app.post("/api/runs")
+    def start(body: dict = Body(...)):
+        # Reserve the run slot atomically BEFORE the slow part (planning may call the model). Two requests
+        # at once: exactly one gets the slot, the other a 409. Any failure before the worker starts
+        # releases the slot.
+        rid = uuid.uuid4().hex[:12]
+        with run_lock:
+            if state["running"]:
+                raise HTTPException(409, "a run is already going; cancel it or wait")
+            state["running"] = rid
+        started = False
+        try:
+            p = body.get("plan") or b.orch.plan(body.get("goal", ""), team=body.get("team") or None,
+                                                size=body.get("size") or "auto")
+            from bubs_core.planning import validate
+            validate(p, b.catalog.roles())
+
+            def work():
+                try:
+                    state["results"][rid] = b.orch.run(p, run_id=rid)
+                except Exception as e:  # recorded for the UI, never raised into the server
+                    state["errors"][rid] = security.redact(str(e))
+                finally:
+                    with run_lock:
+                        if state["running"] == rid:
+                            state["running"] = None
+            threading.Thread(target=work, daemon=True).start()
+            started = True
+        finally:
+            if not started:
+                with run_lock:
+                    if state["running"] == rid:
+                        state["running"] = None
+        return {"id": rid}
+
+    @app.get("/api/runs")
+    def runs():
+        return [dict(r) for r in b.db.q("SELECT id, goal, provider, model, status, started_at, ended_at FROM runs"
+                                        " ORDER BY started_at DESC LIMIT 100")]
+
+    @app.get("/api/runs/{rid}")
+    def run(rid: str):
+        row = b.db.q("SELECT * FROM runs WHERE id = ?", (rid,))
+        if not row:
+            if rid == state["running"]:
+                return {"id": rid, "status": "starting"}
+            if rid in state["errors"]:
+                return {"id": rid, "status": "error", "error": state["errors"][rid]}
+            raise HTTPException(404, "no such run")
+        out = dict(row[0])
+        if rid == state["running"] and rid not in state["results"] and rid not in state["errors"]:
+            # The run row is written before the worker thread stores the result (and its card); until it
+            # has, the run is still running as far as a caller can tell.
+            out["status"] = "running"
+        out["tasks"] = [dict(t) for t in b.db.q("SELECT * FROM run_tasks WHERE run_id = ? ORDER BY rowid", (rid,))]
+        out["trace"] = [dict(t) for t in b.db.q("SELECT at, event, detail FROM trace WHERE run_id = ? ORDER BY id", (rid,))]
+        out["usage"] = b.ledger.summary(rid)
+        if rid in state["results"]:
+            out["card"] = card(state["results"][rid], b.ledger)
+        out["context"] = b.orch.last_context if rid == _last_run(b) else {}
+        if rid in state["results"]:
+            out["size"] = state["results"][rid].get("size")
+            out["trimmed"] = state["results"][rid].get("trimmed")
+        return out
+
+    @app.post("/api/runs/{rid}/feedback")
+    def feedback(rid: str, body: dict = Body(...)):
+        rating = body.get("rating")
+        if rating is not None and (not isinstance(rating, int) or not 1 <= rating <= 5):
+            raise HTTPException(400, "rating must be 1 to 5")
+        return b.store.feedback(rid, str(body.get("text", ""))[:4000], rating)
+
+    @app.post("/api/runs/{rid}/cancel")
+    def cancel(rid: str):
+        # Checked and applied under the same lock as the reservation, and scoped to this run id, so a cancel
+        # can never land on a different run. A cancel during planning is applied when the run starts.
+        with run_lock:
+            if state["running"] != rid:
+                raise HTTPException(409, "that run is not going")
+            b.orch.cancel(rid)
+        return {"cancelling": rid, "note": "Nothing new will start. A step already under way may still finish."}
+
+    # ---------------------------------------------------------------- approvals
+    @app.get("/api/approvals")
+    def pending():
+        return approvals.list()
+
+    @app.post("/api/approvals/{aid}")
+    def answer(aid: str, body: dict = Body(...)):
+        try:
+            found = approvals.answer(aid, body.get("allow"))
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
+        if not found:
+            raise HTTPException(404, "no such pending approval")
+        return {"ok": True}
+
+    # ---------------------------------------------------------------- memory
+    @app.get("/api/memory")
+    def memories(q: str = "", scope: str = "", category: str = "", status: str = "active"):
+        if q:
+            return b.store.search(q, scope=scope or None, limit=50, touch=False)
+        return b.store.list(scope=scope or None, category=category or None, status=status or None)
+
+    @app.post("/api/memory")
+    def add_memory(body: dict = Body(...)):
+        mid = b.store.add(body.get("content", ""), body.get("category", "fact"), body.get("scope") or "global",
+                          "user", pinned=bool(body.get("pinned")))
+        b.orch.cache.bump("memory")
+        return b.store.get(mid)
+
+    @app.patch("/api/memory/{mid}")
+    def edit_memory(mid: int, body: dict = Body(...)):
+        if "content" in body:
+            mid = b.store.correct(mid, body["content"])
+        if "pinned" in body:
+            b.store.pin(mid, bool(body["pinned"]))
+        if body.get("confirm"):
+            b.store.confirm(mid)
+        fields = {k: body[k] for k in ("importance", "confidence", "scope", "expires_at") if k in body}
+        if fields:
+            b.store.update(mid, **fields)
+        b.orch.cache.bump("memory")
+        return b.store.get(mid)
+
+    @app.delete("/api/memory/{mid}")
+    def delete_memory(mid: int):
+        return {"deleted": mid, "checkpoint": b.store.delete(mid)}
+
+    @app.get("/api/memory/{mid}/history")
+    def memory_history(mid: int):
+        return b.store.history(mid)
+
+    @app.post("/api/memory/extract")
+    def extract_memory(body: dict = Body(...)):
+        """Preview by default; saves only with save=true."""
+        if body.get("save"):
+            r = b.store.ingest(body.get("text", ""), scope=body.get("scope") or "global", source="user")
+            b.orch.cache.bump("memory")
+            return r
+        cands, rejected = extract(body.get("text", ""), allow_sensitive=b.store.setting("allow_sensitive") == "true")
+        return {"candidates": cands, "rejected": rejected}
+
+    @app.get("/api/memory-export")
+    def export_memory(scope: str = ""):
+        return b.store.export(scope or None)
+
+    @app.post("/api/memory-import")
+    def import_memory(body: dict = Body(...)):
+        r = b.store.import_(body)
+        b.orch.cache.bump("memory")
+        return r
+
+    @app.post("/api/memory-wipe")
+    def wipe(body: dict = Body(...)):
+        if body.get("confirm") != "DELETE":
+            raise HTTPException(400, "send confirm: DELETE")
+        n = b.store.delete_all(body.get("scope") or None)
+        return {"deleted": n, "purge": b.store.purge()}
+
+    @app.post("/api/memory-purge")
+    def purge():
+        return b.store.purge()
+
+    @app.get("/api/memory-settings")
+    def memory_settings():
+        rows = b.db.q("SELECT key, value FROM settings ORDER BY key")
+        return {"settings": {r["key"]: r["value"] for r in rows}, "categories": CATEGORIES,
+                "stats": b.store.stats(), "integrity": b.store.integrity(),
+                "storage": {"path": b.db.path, "encrypted": False}}
+
+    @app.put("/api/memory-settings")
+    def set_memory_settings(body: dict = Body(...)):
+        allowed = {"memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs"} | \
+            {f"retention_days.{c}" for c in CATEGORIES}
+        for k, v in body.items():
+            if k not in allowed:
+                raise HTTPException(400, f"unknown setting {k}")
+            b.store.set_setting(k, v)
+        b.orch.cache.bump("memory")
+        return memory_settings()
+
+    # ---------------------------------------------------------------- context viewer
+    @app.post("/api/context/preview")
+    def context_preview(body: dict = Body(...)):
+        """What a role would be sent for a task, with secrets redacted. Nothing is sent anywhere."""
+        task = {"id": "preview", "role": body.get("role", "researcher"), "task": body.get("task", ""), "deps": []}
+        p = {"goal": body.get("goal", "")}
+        secs = b.orch.sections(task, p, {})
+        kept, report = context.fit(secs, int(body.get("budget") or b.orch.budget))
+        prefix, suffix, h = context.split_for_cache(kept)
+        return {"sections": [{"name": s.name, "kind": s.kind, "stable": s.stable, "required": s.required,
+                              "tokens_est": s.tokens, "text": security.redact(s.text)} for s in kept],
+                "report": report, "prefix_hash": h, "prefix_tokens_est": context.estimate_tokens(prefix),
+                "suffix_tokens_est": context.estimate_tokens(suffix)}
+
+    # ---------------------------------------------------------------- usage
+    @app.get("/api/usage")
+    def usage(run_id: str = ""):
+        s = b.ledger.summary(run_id or None)
+        s["per_run"] = [dict(r) for r in b.db.q(
+            "SELECT run_id, kind, COUNT(*) AS calls, SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens"
+            " FROM usage GROUP BY run_id, kind ORDER BY MAX(at) DESC LIMIT 60")]
+        return s
+
+    # ---------------------------------------------------------------- tools and audit
+    @app.get("/api/tools")
+    def tools():
+        return {"mode": b.tools.mode, "modes": MODES, "rules": b.tools.rules,
+                "tools": [{"name": t.name, "level": t.level, "description": t.description,
+                           "decision": b.tools.decision(t)} for t in b.tools.tools.values()]}
+
+    @app.put("/api/tools")
+    def set_tools(body: dict = Body(...)):
+        bad = set(body) - {"mode", "rules"}
+        if bad:
+            raise HTTPException(400, f"unknown fields: {', '.join(sorted(bad))}")
+        b.set_tool_settings(body.get("mode"), body.get("rules"))
+        return tools()
+
+    @app.get("/api/audit")
+    def audit(limit: int = 200):
+        return b.tools.log(limit)
+
+    # ---------------------------------------------------------------- providers and settings
+    @app.get("/api/providers")
+    def provider_list():
+        return [{"name": n, "capabilities": c.capabilities, "needs_key": c.needs_key,
+                 "key": keys.where(n), "active": n == b.provider.name} for n, c in providers.REGISTRY.items()]
+
+    @app.post("/api/providers/health")
+    def provider_health(body: dict = Body(default={})):
+        name = body.get("name") or b.provider.name
+        p = b.provider if name == b.provider.name else providers.make(name, base_url=body.get("base_url"))
+        return {"name": name, **p.health()}
+
+    @app.get("/api/settings")
+    def settings():
+        return {k: v for k, v in b.cfg.items() if k in cfgmod.DEFAULTS}
+
+    @app.put("/api/settings")
+    def set_settings(body: dict = Body(...)):
+        return b.update_settings(body)
+
+    return app
+
+
+def _last_run(b):
+    row = b.db.q("SELECT id FROM runs ORDER BY started_at DESC, rowid DESC LIMIT 1")
+    return row[0]["id"] if row else None
+
+
+def serve(port=None, host=None):
+    import uvicorn
+    cfg = cfgmod.load()
+    host = host or cfg.get("host") or "127.0.0.1"
+    if host not in ("127.0.0.1", "localhost"):
+        raise BubsError("Bubs serves on 127.0.0.1 only")
+    app = create_app()
+    port = port or int(cfg.get("port") or 8765)
+    print(f"Bubs is running at http://127.0.0.1:{port}/  (Ctrl+C to stop)")
+    uvicorn.run(app, host=host, port=port, log_level="warning")

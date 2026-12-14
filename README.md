@@ -62,7 +62,9 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 |---|---|---|
 | **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 11 skills, 25 real subagents, hooks, status line, widget |
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
-| **ChatGPT** | upload [`dist/bubs.zip`](dist/bubs.zip) as a skill, or paste [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) into a Custom GPT | the skill, or a GPT |
+| **Bubs V2 (runtime-aware)** | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip): ChatGPT Skills or Custom GPT, the OpenAI API (with a small runner), Claude Code and Codex; see [`bubs-v2/README.md`](bubs-v2/README.md) | the V2 skill |
+| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0a7.zip`](dist/bubs-app-2.0.0a7.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
+| **ChatGPT** | Skills → Create → Upload [`dist/chatgpt/bubs.zip`](dist/chatgpt/bubs.zip) (one skill with every role and workflow), or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](dist/chatgpt/bubs-knowledge.md) as its knowledge file | the skill, or a GPT |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` | skills + a context file |
 | **Cursor, Copilot, Codex, Windsurf, Cline, OpenCode, Amp…** | `npx skills add rachitjha20/bubs` (open [Agent Skills](https://agentskills.io) format; `-a cursor`, `-g` for global) | the skills |
 | **Plain files** | `./install.sh` (`--project`, `--install-mode=ask\|trusted\|direct`) | skills, agents and hooks in `~/.claude` |
@@ -70,7 +72,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 
 **Two editions.** The Claude plugin directory accepts only Markdown, JSON and images from
 unverified publishers, so [`directory-edition/`](directory-edition/) packages the Captain protocol,
-25 roles, team presets and 10 skills without the Python ledger, hooks or widget. It's generated from
+31 roles, team presets and 11 skills without the Python ledger, hooks or widget. It's generated from
 the same sources by `tools/build.sh`. The full edition above is everything.
 
 Only Claude Code has been installed and exercised end to end from this repo. The other targets
@@ -112,17 +114,17 @@ risk add up to one.
 
 ---
 
-## 🤖 The team: 25 roles
+## 🤖 The team: 31 roles
 
 | Team | Bots |
 |---|---|
 | **Lead** | 🧠 **Captain**: plans, delegates, verifies, sleeps |
 | **Core** | 🔎 Scout-R *research* · ⚖️ Judge *critic* · 🧩 Finder *skill-scout* · 🛠️ Bolt *builder* · 📡 Watch *monitor* · 💰 Penny *token-economist* |
-| **Strategy** | 🧭 Atlas *discovery: interview, live research, the brief* · 🔮 Oracle *idea analyst* · 📊 Lens *data analyst* |
+| **Strategy** | 🧭 Atlas *discovery: interview, live research, the brief* · 🗂️ Dossier *company analyst* · 🔮 Oracle *idea analyst* · 📊 Lens *data analyst* · 🏛️ Helm *strategist* |
 | **Product** | 🧭 Compass *product manager* · 🎨 Pixel *designer* · 🪞 Muse *design critic: the taste gate* |
 | **Engineering** | 📐 Blueprint *architect* · 💻 Dev *developer* · 🗄️ Schema *DB engineer* · 🧪 Probe *QA, with a browser* · 🚀 Pipeline *DevOps* · 🛡️ Shield *security* |
-| **Growth** | 📣 Buzz *marketing* · ✍️ Quill *content & SEO* · 💼 Closer *sales* · 📞 Ring *calling* |
-| **Operations** | 🧾 Ledger *finance* · 📜 Lex *legal* · 🎧 Echo *support* |
+| **Growth** | 📣 Buzz *marketing* · ✍️ Quill *content & SEO* · 💼 Closer *sales* · 📞 Ring *calling* · 🤝 Anchor *customer success* |
+| **Operations** | 📈 Horizon *forecasts* · 🧾 Ledger *finance* · ⚙️ Gears *operations* · 👥 Kin *people & hiring* · 📜 Lex *legal* · 🎧 Echo *support* |
 
 Every role declares its **capabilities**, so the Captain picks by what the job needs
 (`agent select --capability architecture,coding,review` → architect + developer + critic). Each runs
@@ -131,7 +133,7 @@ and writing; Opus for the critic, architect, security and legal.
 
 **Bring your own:** `bubs.py roles add lawyer --team operations --prompt "…"` adds a role card, a
 bot in the widget and a real Claude Code agent. **Team presets** keep the table small:
-`web-studio` (with head-count ranges), `website`, `startup`, `dev-team`, `marketing-agency`, `sales-team`, `research-lab`, `launch-ops`,
+`company` (the whole company), `web-studio` (with head-count ranges), `website`, `startup`, `dev-team`, `marketing-agency`, `sales-team`, `research-lab`, `launch-ops`,
 `core`, or your own (`team save my-crew --roles …`).
 
 ---
@@ -227,6 +229,7 @@ bubs.py cost                                  # real subagent tokens per task
 | `bubs-discovery` | interview → live research (up to 3 researchers) → a brief you approve → build | 🧭 🔎×1–3 |
 | `bubs-idea-check` | GO / PIVOT / NO-GO: trend, pain, usability, competition, audience, with sources | 🔮 📊 |
 | `bubs-build-mvp` | scope → architecture → DB + code → QA → security → a working first version | 🧭 📐 🗄️ 💻 🧪 🛡️ ⚖️ |
+| `bubs-grow-company` | an existing business: gather its information → analyse data → 3-scenario projections → every department's plan → board report and 90-day plan | 🗂️ 📊 🏛️ 📈 📣 💼 🤝 🧭 📐 ⚙️ 👥 ⚖️ |
 | `bubs-launch-plan` | positioning, content, pricing, outreach, call scripts, 2-week calendar | 📣 ✍️ 💼 📞 🧾 📜 🎧 |
 | `bubs-pitch-deck` | investor or customer deck with sourced numbers and speaker notes | 🔮 📊 🧾 💼 ⚖️ |
 | `bubs-research-report` | parallel researchers plus a fact-checker → a sourced report | 🔎×4 📊 ⚖️ |
@@ -451,7 +454,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT / Gem instructions
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       348 deterministic tests, offline (a fake `claude` stands in)
+tests/                       561 deterministic tests, offline (a fake `claude` stands in)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -475,7 +478,7 @@ problems privately as [SECURITY.md](SECURITY.md) describes.
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 348 deterministic tests, offline, ~2½ min
+python3 -m unittest discover -s tests   # 561 deterministic tests (8 opt-in skips), offline, ~3 min
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate

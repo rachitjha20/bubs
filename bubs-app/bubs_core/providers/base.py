@@ -1,0 +1,243 @@
+"""Normalised provider interface. Every adapter maps its wire format to these shapes.
+
+Messages: [{"role": "user"|"assistant"|"tool", "content": str, "tool_calls"?: [...], "tool_call_id"?: str, "name"?: str}]
+Tools:    [{"name": str, "description": str, "parameters": <JSON schema>}]
+"""
+import json
+import socket
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+
+from .. import BubsError
+from ..context import estimate_tokens
+
+
+class ProviderError(BubsError):
+    """kind: auth | rate_limit | server | timeout | network | bad_request | refusal | config"""
+
+    def __init__(self, message, kind="server", status=None, retry_after=None):
+        super().__init__(message)
+        self.kind, self.status, self.retry_after = kind, status, retry_after
+
+    @property
+    def retryable(self):
+        return self.kind in ("rate_limit", "server", "timeout", "network")
+
+
+@dataclass
+class Usage:
+    kind: str = "unknown"            # actual | estimated | unknown
+    input_tokens: int = None
+    output_tokens: int = None
+    cache_read_tokens: int = None    # only from provider fields, never inferred
+    cache_write_tokens: int = None
+
+    def as_dict(self):
+        return dict(self.__dict__)
+
+
+@dataclass
+class Result:
+    text: str
+    usage: Usage
+    model: str = ""
+    stop_reason: str = ""
+    tool_calls: list = field(default_factory=list)   # [{"id", "name", "arguments": dict}]
+    latency_ms: int = 0
+    provider: str = ""
+
+
+@dataclass
+class Request:
+    messages: list
+    system: str = ""
+    cache_prefix: str = ""           # stable part of the system prompt, sent where the provider can cache it
+    model: str = ""
+    max_tokens: int = 2048
+    tools: list = field(default_factory=list)
+    timeout: float = 120
+
+    def full_system(self):
+        return "\n\n".join(p for p in (self.cache_prefix, self.system) if p)
+
+
+class Provider:
+    name = "base"
+    needs_key = True
+    default_base = ""
+    # What the provider's API offers. The host runtime may still lack these (see capabilities.py).
+    capabilities = {"streaming": True, "tools": True, "prompt_cache": False, "usage": True, "web_search": False}
+
+    def __init__(self, key=None, base_url=None, model=None, retries=2, opener=None):
+        self.key = key
+        self.base = (base_url or self.default_base).rstrip("/")
+        self.model = model
+        self.retries = retries
+        self._open = opener or urllib.request.urlopen
+
+    def __repr__(self):  # never show the key
+        return f"<{type(self).__name__} base={self.base} model={self.model} key={'set' if self.key else 'none'}>"
+
+    # ---- to implement
+    def headers(self):
+        return {}
+
+    def build(self, req, stream=False):
+        raise NotImplementedError
+
+    def parse(self, data):
+        raise NotImplementedError
+
+    def stream_events(self, lines):
+        """Yield ("text", str) and finally ("done", Result) from response lines."""
+        raise NotImplementedError
+
+    def models_path(self):
+        return "/models"
+
+    def parse_models(self, data):
+        return sorted(m.get("id", "") for m in data.get("data", []))
+
+    # ---- shared
+    def _check(self, req):
+        if self.needs_key and not self.key:
+            raise ProviderError(f"{self.name}: no API key. Set it in the environment (see PROVIDER_SETUP.md)", "config")
+        req.model = req.model or self.model
+        if not req.model:
+            raise ProviderError(f"{self.name}: no model chosen", "config")
+
+    def _http(self, method, url, body=None, timeout=60, stream=False):
+        data = json.dumps(body).encode() if body is not None else None
+        h = {"content-type": "application/json", **self.headers()}
+        r = urllib.request.Request(url, data=data, headers=h, method=method)
+        try:
+            resp = self._open(r, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            raise _http_error(self.name, e) from None
+        except (socket.timeout, TimeoutError):
+            raise ProviderError(f"{self.name}: timed out after {timeout}s", "timeout") from None
+        except urllib.error.URLError as e:
+            kind = "timeout" if isinstance(e.reason, (socket.timeout, TimeoutError)) else "network"
+            raise ProviderError(f"{self.name}: can't reach {self.base} ({e.reason})", kind) from None
+        if stream:
+            return resp
+        with resp:
+            raw = resp.read()
+        try:
+            return json.loads(raw or b"{}")
+        except json.JSONDecodeError:
+            raise ProviderError(f"{self.name}: response is not JSON", "server") from None
+
+    def _retry(self, fn):
+        last = None
+        for attempt in range(self.retries + 1):
+            try:
+                return fn()
+            except ProviderError as e:
+                last = e
+                if not e.retryable or attempt == self.retries:
+                    raise
+                time.sleep(min(e.retry_after or (0.5 * 2 ** attempt), 20))
+        raise last
+
+    def generate(self, req):
+        self._check(req)
+        url, body = self.build(req)
+        t0 = time.monotonic()
+        data = self._retry(lambda: self._http("POST", url, body, req.timeout))
+        res = self.parse(data)
+        res.latency_ms = int((time.monotonic() - t0) * 1000)
+        res.provider, res.model = self.name, res.model or req.model
+        return _fill_estimate(res, req)
+
+    def stream(self, req):
+        """Yield text chunks; the last item yielded is the final Result."""
+        self._check(req)
+        url, body = self.build(req, stream=True)
+        t0 = time.monotonic()
+        resp = self._retry(lambda: self._http("POST", url, body, req.timeout, stream=True))
+        final = None
+        with resp:
+            lines = (ln.decode("utf-8", "replace").rstrip("\r\n") for ln in resp)
+            for kind, value in self.stream_events(lines):
+                if kind == "text":
+                    yield value
+                elif kind == "done":
+                    final = value
+        if final is None:
+            raise ProviderError(f"{self.name}: stream ended without a final event", "server")
+        final.latency_ms = int((time.monotonic() - t0) * 1000)
+        final.provider, final.model = self.name, final.model or req.model
+        yield _fill_estimate(final, req)
+
+    def health(self):
+        """Cheap check that needs no tokens: list models. Returns {ok, detail, models}."""
+        if self.needs_key and not self.key:
+            return {"ok": False, "detail": "no API key", "models": []}
+        try:
+            data = self._http("GET", self.base + self.models_path(), timeout=10)
+            models = self.parse_models(data)
+            return {"ok": True, "detail": f"{len(models)} models", "models": models}
+        except ProviderError as e:
+            return {"ok": False, "detail": str(e), "models": [], "kind": e.kind}
+
+
+def _fill_estimate(res, req):
+    """If the provider gave no usage, record an ESTIMATE and label it so."""
+    if res.usage.kind == "actual":
+        return res
+    prompt = req.full_system() + "".join(m.get("content") or "" for m in req.messages)
+    res.usage = Usage("estimated", estimate_tokens(prompt), estimate_tokens(res.text))
+    return res
+
+
+def _http_error(name, e):
+    try:
+        body = e.read().decode("utf-8", "replace")[:300]
+    except Exception:
+        body = ""
+    status = e.code
+    retry_after = None
+    try:
+        retry_after = float(e.headers.get("retry-after")) if e.headers and e.headers.get("retry-after") else None
+    except ValueError:
+        pass
+    kind = ("auth" if status in (401, 403) else "rate_limit" if status == 429 else
+            "server" if status >= 500 or status == 529 else "bad_request")
+    from ..security import redact
+    return ProviderError(f"{name}: HTTP {status} {redact(body)}", kind, status, retry_after)
+
+
+def sse(lines):
+    """Parse server-sent events into (event, data_dict) pairs."""
+    event, data = None, []
+    for line in lines:
+        if line == "":
+            if data:
+                payload = "\n".join(data)
+                if payload != "[DONE]":
+                    try:
+                        yield event, json.loads(payload)
+                    except json.JSONDecodeError:
+                        pass
+            event, data = None, []
+        elif line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data:"):
+            data.append(line[5:].strip())
+    if data and "\n".join(data) != "[DONE]":
+        try:
+            yield event, json.loads("\n".join(data))
+        except json.JSONDecodeError:
+            pass
+
+
+def args_json(a):
+    if isinstance(a, dict):
+        return a
+    try:
+        return json.loads(a or "{}")
+    except json.JSONDecodeError:
+        return {"_raw": a}

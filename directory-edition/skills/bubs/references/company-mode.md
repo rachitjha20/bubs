@@ -1,18 +1,23 @@
 # Company mode
 
 Use when the user brings a product or business idea ("I want to build…", "launch…", "start a company
-that…") or asks for teams such as engineering, marketing or sales. The squad behaves like a small
-startup. You, the Manager, act as its CEO.
+that…"), runs an existing business and wants it to grow ("grow my business", "make projections",
+"act as my company"), or asks for teams such as engineering, marketing or sales. The squad behaves like
+a company. You, the Manager, act as its CEO.
+
+**Two paths.** A new idea runs the phases below, starting with the idea gate. An existing business skips
+the gate and runs the company path instead (see "Existing business" below, and the `bubs-grow-company`
+skill): gather its information, analyse, project, then every department plans.
 
 ## Teams
 
 | Team | Roles | Owns |
 |---|---|---|
-| Strategy | 🔮 idea-analyst, 📊 data-analyst | the go/no-go verdict, audience, market size |
+| Strategy | 🗂️ company-analyst, 🔮 idea-analyst, 📊 data-analyst, 🏛️ strategist | `company-profile.md`, the go/no-go verdict, `analysis.md`, `strategy.md` |
 | Product | 🧭 product-manager, 🎨 designer | `product.md` (MVP scope), `design.md` |
 | Engineering | 📐 architect → 🗄️ db-engineer + 💻 developer → 🧪 qa-tester, 🛡️ security, 🚀 devops | `architecture.md`, schema, working code, tests, deploy |
-| Growth | 📣 marketer → ✍️ content-writer + 💼 sales → 📞 caller | `marketing.md`, `content.md`, `sales.md`, `calls.md` |
-| Operations | 🧾 finance, 📜 legal, 🎧 support | `finance.md`, legal risks, `support.md` |
+| Growth | 📣 marketer → ✍️ content-writer + 💼 sales → 📞 caller, 🤝 customer-success | `marketing.md`, `content.md`, `sales.md`, `calls.md`, `customers.md` |
+| Operations | 📈 forecaster, 🧾 finance, ⚙️ operations-manager, 👥 people-lead, 📜 legal, 🎧 support | `forecast.md`, `finance.md`, `operations.md`, `people.md`, legal risks, `support.md` |
 | Core | researcher, critic, skill-scout, monitor, token-economist | support for any team |
 
 Custom roles join the team named in their card. Use them where they fit.
@@ -59,6 +64,23 @@ Next 3 actions: <owner: action>
 squad: 🔮T1 ✅ 📐T2 ✅ 🗄️T3 ✅ 💻T4 ✅ 📣T5 ✅ 💼T6 ✅ 📞T7 ✅
 ```
 
+## Existing business
+
+For a company that already sells, the order is gather → analyse → project → plan → check → report:
+
+1. 🗂️ company-analyst builds `company-profile.md` from what the user shares, their website and public
+   facts, with a gaps list. Ask the user once for any gap the forecast needs; mark the rest as assumptions.
+2. 📊 data-analyst (`analysis.md`, from their data files) and 🏛️ strategist (`strategy.md`) in one turn.
+3. 📈 forecaster: `forecast.md` and `forecast.csv`, three scenarios from the real numbers.
+4. Department plans in one turn, each reading the profile, strategy and forecast: growth (📣 ✍️ 💼 🤝),
+   product and tech (🧭 roadmap, 📐 tech review, 🛡️ if payments or personal data), operations (⚙️ 👥 📜).
+   Builders (💻 🗄️) only when the user asks for something to be built.
+5. ⚖️ critic checks the plans agree: hires match the forecast, claims match the product, every number
+   has a source. Then one board report and a 90-day plan (week → action → owner → number it moves).
+
+Projections are not promises and not financial advice. The company never contacts customers, posts,
+spends money or changes the user's systems on its own; it hands the user a plan.
+
 ## Audience changes the playbook
 
 | Audience | Marketing | Sales | Calls |
@@ -76,9 +98,9 @@ US TCPA and EU ePrivacy rules). Say so if the user asks for live calls.
 
 ## Teams and custom roles
 
-**Teams.** The presets are in `teams.json`: startup, dev-team, marketing-agency, sales-team,
-research-lab, launch-ops and core. When the user names one ("use my dev team", "act like a marketing
-agency"), work with that team's roles only. Fewer roles on the table means fewer tokens spent
+**Teams.** The presets are in `teams.json`: company, startup, dev-team, marketing-agency,
+sales-team, research-lab, launch-ops and core. When the user names one ("act as my company", "use my
+dev team"), work with that team's roles only. Fewer roles on the table means fewer tokens spent
 considering them. The user can name their own team by listing its roles.
 
 **Roles.** Every role has a card in `roles/`. If the user asks for a role that doesn't exist yet, write
