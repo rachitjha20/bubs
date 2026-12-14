@@ -10,6 +10,9 @@
   compare-and-set, so one preview starts one retry. Reuses saved outputs, keeps earlier attempts in
   `task_attempts`, asks again for side-effect approvals. `bubs runs` lists runs.
 - Migration `005_recovery.sql`. `retry --yes` skips only the typed RETRY, never a side-effect approval.
+- Fixed: on Python 3.12 and older a failed SQL statement (such as the FTS secure-delete probe on SQLite
+  older than 3.44) kept a stale read snapshot, so the connection missed other processes' writes and its
+  own writes failed with "database is locked". The database layer now releases it after any error.
 - New tests: `tests/test_app_recovery.py` (including real child-process crashes).
 
 ## Unreleased (on top of 2.0.0a7): the Captain's final answer and one critic revision round
