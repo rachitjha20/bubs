@@ -53,6 +53,7 @@ class Orchestrator:
         self.cancelled = threading.Event()
         self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
         self.abandon_lock = threading.Lock()
+        self.save_lock = threading.Lock()     # a task's final state is decided (and saved) once, by whoever is first
         # One run at a time per orchestrator: they share the cancel event, cache and provider.
         self.run_lock = threading.Lock()
         self.state_lock = threading.Lock()    # guards active_run / pending_cancel / the cancel event
@@ -240,6 +241,30 @@ class Orchestrator:
         raise last
 
     # ------------------------------------------------------------ whole run
+    def _claim(self, run_id):
+        with self.state_lock:
+            self.active_run = run_id
+            self.cancelled.clear()
+            if self.pending_cancel == run_id:
+                self.cancelled.set()
+            self.pending_cancel = None
+
+    HEARTBEAT = 5          # seconds; recovery treats a run with no heartbeat for recovery.STALE_AFTER as stopped
+
+    def _heartbeat(self, run_id):
+        """Write runs.heartbeat_at every HEARTBEAT seconds until the returned event is set. Its own thread, so a
+        long approval wait or provider call can't make a live run look stopped."""
+        stop = threading.Event()
+
+        def beat():
+            while not stop.wait(self.HEARTBEAT):
+                try:
+                    self.db.x("UPDATE runs SET heartbeat_at = ? WHERE id = ?", (now(), run_id))
+                except Exception:   # a closed database at shutdown: nothing to keep alive
+                    return
+        threading.Thread(target=beat, daemon=True, name=f"bubs-heartbeat-{run_id}").start()
+        return stop
+
     def run(self, plan, run_id=None):
         """Run a plan. Refuses (BubsError) while another run is going on this orchestrator."""
         if not self.run_lock.acquire(blocking=False):
@@ -248,25 +273,118 @@ class Orchestrator:
             roles = self.catalog.roles()
             planning.validate(plan, roles)
             run_id = run_id or uuid.uuid4().hex[:12]
-            with self.state_lock:
-                self.active_run = run_id
-                self.cancelled.clear()
-                if self.pending_cancel == run_id:
-                    self.cancelled.set()
-                self.pending_cancel = None
+            self._claim(run_id)
             return self._run(plan, run_id, roles)
         finally:
             with self.state_lock:
                 self.active_run = None
             self.run_lock.release()
 
+    def retry(self, run_id, token):
+        """Rerun what didn't finish in an interrupted, partial or cancelled run, reusing what did. token is
+        from recovery.retry_plan: if the run changed since that preview (another retry started, it was
+        recovered again), this refuses instead of running a plan the user didn't see."""
+        from . import recovery
+        if not self.run_lock.acquire(blocking=False):
+            raise BubsError("a run is already going; cancel it or wait")
+        try:
+            preview = recovery.retry_plan(self.db, run_id)
+            if token != preview["token"]:
+                raise BubsError("this run changed since the retry was previewed; preview it again")
+            plan = recovery.load_plan(self.db.q("SELECT * FROM runs WHERE id = ?", (run_id,))[0])
+            planning.validate(plan, self.catalog.roles())
+            round_no = preview["round"]
+            todo = {t["id"] for t in preview["retry"]}
+            with self.db.tx():
+                # compare-and-set on the status the preview saw: a second confirmation of the same preview loses
+                if not self.db.changed("UPDATE runs SET status = 'running', ended_at = NULL, heartbeat_at = ?,"
+                                       " retries = ? WHERE id = ? AND status = ? AND retries = ?",
+                                       (now(), round_no, run_id, preview["run_status"], round_no - 1)):
+                    raise BubsError("this run is already being retried")
+                for r in self.db.q("SELECT * FROM run_tasks WHERE run_id = ?", (run_id,)):
+                    if r["task_id"] in todo:
+                        self.db.x("INSERT INTO task_attempts(run_id, task_id, round, role, status, attempts, output,"
+                                  " reason, verified_by, started_at, ended_at, archived_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                                  (run_id, r["task_id"], round_no - 1, r["role"], r["status"], r["attempts"],
+                                   r["output"], r["reason"], r["verified_by"], r["started_at"], r["ended_at"], now()))
+            saved = {r["task_id"]: dict(r) for r in self.db.q("SELECT * FROM run_tasks WHERE run_id = ?", (run_id,))}
+            results = {}
+            for t in plan["tasks"]:
+                r = saved.get(t["id"]) or {}
+                if t["id"] in todo:
+                    results[t["id"]] = {"role": t["role"], "status": "queued", "attempts": r.get("attempts") or 0}
+                else:
+                    results[t["id"]] = {"role": t["role"], "status": r["status"], "attempts": r["attempts"],
+                                        "output": r["output"], "verified_by": r["verified_by"],
+                                        "started_at": r["started_at"], "ended_at": r["ended_at"], "reused": True}
+            self._claim(run_id)
+            self.trace(run_id, "retry_start", {"round": round_no, "retry": sorted(todo)})
+            return self._execute(plan, run_id, results, todo)
+        finally:
+            with self.state_lock:
+                self.active_run = None
+            self.run_lock.release()
+
+    def _work(self, run_id, task, plan, results):
+        """One task on a worker thread. Its result is saved the moment it ends, here, not when the main loop
+        next looks, so a crash a moment later still keeps it. Never raises."""
+        i = task["id"]
+        try:
+            res = self._run_task(run_id, task, plan, results)
+            change = {"status": "done", "output": res.text, "usage": res.usage.as_dict()}
+        except BubsError as e:
+            change = {"status": "cancelled" if str(e) == "cancelled" else "failed", "reason": str(e)}
+        except Exception as e:     # a bug must not leave a task "running" forever
+            change = {"status": "failed", "reason": f"{type(e).__name__}: {e}"}
+        with self.save_lock:
+            with self.abandon_lock:
+                abandoned = (run_id, i) in self.abandoned
+            if results[i]["status"] == "running" and not abandoned:
+                results[i].update(change, ended_at=now())
+                self._save(run_id, i, results[i])
+
+    def _save(self, run_id, i, r):
+        """Write one task's current state now (not at the end of the run), so a crash keeps it."""
+        self.db.x("INSERT INTO run_tasks(run_id, task_id, role, status, attempts, output, reason, verified_by,"
+                  " started_at, ended_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(run_id, task_id) DO UPDATE SET"
+                  " role = excluded.role, status = excluded.status, attempts = excluded.attempts,"
+                  " output = excluded.output, reason = excluded.reason, verified_by = excluded.verified_by,"
+                  " started_at = excluded.started_at, ended_at = excluded.ended_at",
+                  (run_id, i, r["role"], r["status"], r["attempts"], security.redact(r.get("output")),
+                   r.get("reason"), r.get("verified_by"), r.get("started_at"), r.get("ended_at")))
+
+    def _save_revision(self, run_id, i, rev):
+        self.db.x("INSERT INTO task_revisions(run_id, task_id, critic_id, feedback, original_output,"
+                  " revised_output, status, reason, review_verdict, at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                  (run_id, i, rev["critic"], security.redact(rev["feedback"]),
+                   security.redact(rev.get("original_output")), security.redact(rev.get("revised_output")),
+                   rev["status"], rev.get("reason"), rev.get("review_verdict"), now()))
+        rev["saved_id"] = self.db.q("SELECT last_insert_rowid()")[0][0]
+
     def _run(self, plan, run_id, roles):
+        results = {t["id"]: {"role": t["role"], "status": "queued", "attempts": 0} for t in plan["tasks"]}
+        with self.db.tx():   # the run and every task row exist from the start, so a crash leaves a full record
+            self.db.x("INSERT INTO runs(id, goal, provider, model, status, started_at, plan_json, heartbeat_at)"
+                      " VALUES (?,?,?,?,?,?,?,?)",
+                      (run_id, security.redact(plan.get("goal", "")), self.provider.name,
+                       getattr(self.provider, "model", ""), "running", now(),
+                       json.dumps(security.redact(plan), ensure_ascii=False), now()))
+            for i, r in results.items():
+                self._save(run_id, i, r)
+        self.trace(run_id, "run_start", {"tasks": len(results)})
+        return self._execute(plan, run_id, results, set(results))
+
+    def _execute(self, plan, run_id, results, todo):
+        """Run the tasks in todo (all of them for a new run; the unfinished ones for a retry). Tasks outside
+        todo keep their saved results and only feed their outputs to the others."""
         tasks = {t["id"]: t for t in plan["tasks"]}
-        results = {i: {"role": t["role"], "status": "queued", "attempts": 0} for i, t in tasks.items()}
-        self.db.x("INSERT INTO runs(id, goal, provider, model, status, started_at, plan_json) VALUES (?,?,?,?,?,?,?)",
-                  (run_id, security.redact(plan.get("goal", "")), self.provider.name, getattr(self.provider, "model", ""), "running",
-                   now(), json.dumps(security.redact(plan), ensure_ascii=False)))
-        self.trace(run_id, "run_start", {"tasks": len(tasks)})
+        beat = self._heartbeat(run_id)
+        try:
+            return self._execute_inner(plan, run_id, tasks, results, todo)
+        finally:
+            beat.set()
+
+    def _execute_inner(self, plan, run_id, tasks, results, todo):
         pool = concurrent.futures.ThreadPoolExecutor(max_workers=max(1, self.parallel))
         try:
             for wave in planning.waves(plan):
@@ -274,53 +392,58 @@ class Orchestrator:
                     break
                 batch = []
                 for i in wave:
+                    if i not in todo:
+                        continue
                     t = tasks[i]
                     if any(results[d]["status"] in BLOCKING for d in t["deps"]):
                         results[i].update(status="skipped", reason="a dependency did not finish")
+                        self._save(run_id, i, results[i])
                         continue
                     if self.cancelled.is_set():
                         results[i].update(status="cancelled")
+                        self._save(run_id, i, results[i])
                         continue
                     if t.get("side_effect"):
                         ok = self.approver(t) is True
                         if self.cancelled.is_set():       # cancelled while waiting for the yes
                             results[i].update(status="cancelled", reason="cancelled while waiting for approval")
+                            self._save(run_id, i, results[i])
                             continue
                         if self.tools:
                             self.tools.audit("user", "approve-task", f"{run_id}:{i}", "allow" if ok else "deny", t["task"])
                         if not ok:
                             results[i].update(status="needs-approval", reason="the user did not approve this side effect")
+                            self._save(run_id, i, results[i])
                             continue
                         results[i]["approved"] = True
                     results[i]["status"] = "running"
                     results[i]["started_at"] = now()
+                    results[i].pop("reason", None)
+                    self._save(run_id, i, results[i])
                     batch.append(i)
-                futures = {pool.submit(self._run_task, run_id, tasks[i], plan, results): i for i in batch}
+                futures = {pool.submit(self._work, run_id, tasks[i], plan, results): i for i in batch}
                 deadline = time.monotonic() + self.task_timeout * (self.task_retries + 1) + min(5, self.task_timeout)
                 pending = set(futures)
                 while pending:
                     done, pending = concurrent.futures.wait(pending, timeout=0.2)
                     for f in done:
                         i = futures[f]
-                        try:
-                            res = f.result()
-                            results[i].update(status="done", output=res.text, usage=res.usage.as_dict())
-                        except BubsError as e:
-                            status = "cancelled" if str(e) == "cancelled" else "failed"
-                            results[i].update(status=status, reason=str(e))
-                        results[i]["ended_at"] = now()
                         self.trace(run_id, "task_end", {"task": i, "status": results[i]["status"]})
                     stop = "cancelled" if self.cancelled.is_set() else (
                         "timed out" if time.monotonic() >= deadline else None)
                     if stop and pending:
                         # Stop waiting. The threads may still be inside a provider call; marking them abandoned
-                        # means anything they return can't start a tool or an approval.
+                        # means anything they return can't start a tool or an approval, or change the result.
                         for f in pending:
                             i = futures[f]
-                            with self.abandon_lock:
-                                self.abandoned.add((run_id, i))
-                            results[i].update(status="cancelled" if stop == "cancelled" else "failed", reason=stop,
-                                              ended_at=now())
+                            with self.save_lock:
+                                with self.abandon_lock:
+                                    self.abandoned.add((run_id, i))
+                                if results[i]["status"] != "running":
+                                    continue     # it finished just now and was saved: keep that
+                                results[i].update(status="cancelled" if stop == "cancelled" else "failed",
+                                                  reason=stop, ended_at=now())
+                                self._save(run_id, i, results[i])
                             if self.ledger:
                                 self.ledger.record_unknown(self.provider.name, getattr(self.provider, "model", ""), run_id, i)
                             self.trace(run_id, "task_end", {"task": i, "status": results[i]["status"], "why": stop})
@@ -330,31 +453,26 @@ class Orchestrator:
         for i in tasks:
             if results[i]["status"] == "queued":
                 results[i].update(status="cancelled" if self.cancelled.is_set() else "skipped")
+                self._save(run_id, i, results[i])
         self._verify(tasks, results)
+        for i in tasks:
+            if results[i]["status"] == "verified":
+                self._save(run_id, i, results[i])
         if self.revise and not self.cancelled.is_set():
-            self._revision_round(run_id, tasks, plan, results)
+            self._revision_round(run_id, tasks, plan, results, todo)
         status = "cancelled" if self.cancelled.is_set() else (
             "ok" if all(r["status"] in FINISHED for r in results.values()) else "partial")
         final = self._synthesis(run_id, tasks, plan, results) if self.synthesize else None
-        for i, r in results.items():
-            self.db.x("INSERT INTO run_tasks(run_id, task_id, role, status, attempts, output, reason, verified_by,"
-                      " started_at, ended_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                      (run_id, i, r["role"], r["status"], r["attempts"], security.redact(r.get("output")),
-                       r.get("reason"), r.get("verified_by"), r.get("started_at"), r.get("ended_at")))
-        for i, r in results.items():
-            rev = r.get("revision")
-            if rev:
-                self.db.x("INSERT INTO task_revisions(run_id, task_id, critic_id, feedback, original_output,"
-                          " revised_output, status, reason, review_verdict, at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                          (run_id, i, rev["critic"], security.redact(rev["feedback"]),
-                           security.redact(rev.get("original_output")), security.redact(rev.get("revised_output")),
-                           rev["status"], rev.get("reason"), rev.get("review_verdict"), now()))
+        with self.db.tx():
+            for i, r in results.items():
+                self._save(run_id, i, r)
         if final is not None:
             self.db.x("UPDATE runs SET final_output = ?, final_status = ?, final_reason = ? WHERE id = ?",
                       (security.redact(final.get("output")), final["status"], final.get("reason"), run_id))
-        self.db.x("UPDATE runs SET status = ?, ended_at = ? WHERE id = ?", (status, now(), run_id))
+        self.db.x("UPDATE runs SET status = ?, ended_at = ?, heartbeat_at = ? WHERE id = ?", (status, now(), now(), run_id))
         self.trace(run_id, "run_end", {"status": status})
-        out = {"id": run_id, "goal": security.redact(plan.get("goal", "")), "status": status, "tasks": results,
+        out = {"id": run_id, "goal": security.redact(plan.get("goal", "")), "status": status,
+               "tasks": {i: results[i] for i in tasks},
                "size": plan.get("size"), "trimmed": plan.get("trimmed", []), "final": final}
         if self.store is not None:
             self.store.summarize_run(out, self.scope)
@@ -400,7 +518,7 @@ class Orchestrator:
             return [d for d in deps if per.get(d) in ("FIX", "FAIL")]
         return deps
 
-    def _revision_round(self, run_id, tasks, plan, results):
+    def _revision_round(self, run_id, tasks, plan, results, todo=None):
         """For each critic that said FIX: rerun each flagged task once with the feedback, then let that
         critic review once more. Never more than one revision per task, never a third review, never a
         task with side effects (that would repeat them)."""
@@ -409,6 +527,8 @@ class Orchestrator:
             cr = results[cid]
             if ct["role"] != "critic" or cr["status"] != "done" or cr.get("verdict") != "FIX":
                 continue
+            if todo is not None and cid not in todo:
+                continue       # a reused critic from before a retry: its round already happened
             feedback = cr.get("output", "")
             targets = []
             for d in self.flagged(ct, feedback, results):
@@ -417,6 +537,7 @@ class Orchestrator:
                 if tasks[d].get("side_effect"):
                     results[d]["revision"] = {"critic": cid, "feedback": feedback, "status": "not-revised",
                                               "reason": "has side effects; rerunning it could repeat them"}
+                    self._save_revision(run_id, d, results[d]["revision"])
                     continue
                 targets.append(d)
             for d in targets:
@@ -437,6 +558,8 @@ class Orchestrator:
                     r.update(output=value.text, revised=True)
                 else:
                     rev.update(status="failed", reason=value)      # the original output stays the task's output
+                self._save(run_id, d, r)
+                self._save_revision(run_id, d, rev)
                 self.trace(run_id, "revision_end", {"task": d, "status": rev["status"]})
             if not any(results[d].get("revision", {}).get("status") == "revised" for d in targets):
                 continue
@@ -467,6 +590,10 @@ class Orchestrator:
                 rv["review_verdict"] = verdict
                 if verdict == "PASS" and results[d]["status"] == "done":
                     results[d].update(status="verified", verified_by=cid)
+                self._save(run_id, d, results[d])
+                if rv.get("saved_id"):
+                    self.db.x("UPDATE task_revisions SET review_verdict = ? WHERE id = ?", (verdict, rv["saved_id"]))
+            self._save(run_id, cid, cr)
             self.trace(run_id, "review_end", {"critic": cid, "verdict": cr["verdict"]})
 
     # ------------------------------------------------------------ the Captain's final answer

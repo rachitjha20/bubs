@@ -126,6 +126,11 @@ def main(argv=None, ask=input, say=print):
                    help="how many roles: auto picks from the goal; full uses a whole preset")
     r.add_argument("--yes", action="store_true", help="approve side-effect tasks without asking")
     r.add_argument("--details", action="store_true", help="also print every role's output (and pre-revision output)")
+    rt = sub.add_parser("retry", help="rerun the failed or interrupted tasks of a run, reusing what finished")
+    rt.add_argument("run_id")
+    rt.add_argument("--preview", action="store_true", help="only show what would be rerun")
+    rt.add_argument("--yes", action="store_true", help="skip the typed confirmation")
+    sub.add_parser("runs", help="recent runs and their status (interrupted ones can be retried)")
     fb = sub.add_parser("feedback", help="tell Bubs what worked or didn't in a run (kept as memory you can review)")
     fb.add_argument("run_id")
     fb.add_argument("text")
@@ -189,7 +194,8 @@ def main(argv=None, ask=input, say=print):
                 return 2
             serve(port=a.port)
             return 0
-        approver = (lambda t: True) if getattr(a, "yes", False) else (
+        # Only `run --yes` pre-approves side effects. `retry --yes` skips the typed RETRY, never an approval.
+        approver = (lambda t: True) if a.cmd == "run" and getattr(a, "yes", False) else (
             lambda t: yes(ask, f"{t['id']} [{t['role']}] wants a side effect: {t['task']}\nAllow it?"))
         b = _bubs(a, approver)
         try:
@@ -210,6 +216,29 @@ def main(argv=None, ask=input, say=print):
                             say(f"\n--- {i} {t['role']} ---\n{t['output']}")
                 else:
                     say("\nEach role's own output: add --details, or open the run in the web app.")
+            elif a.cmd == "runs":
+                for r in b.db.q("SELECT id, status, retries, started_at, goal FROM runs ORDER BY started_at DESC LIMIT 30"):
+                    extra = f" (retried {r['retries']}x)" if r["retries"] else ""
+                    say(f"{r['id']}  {r['status']:12} {r['started_at']}  {r['goal'][:60]}{extra}")
+                if b.recovered:
+                    say(f"\nMarked interrupted at this start: {', '.join(b.recovered)}. Retry with: retry <run id>")
+            elif a.cmd == "retry":
+                from .recovery import retry_plan
+                p = retry_plan(b.db, a.run_id)
+                say(f"Retry {p['round']} of run {a.run_id} ({p['run_status']}). Reused as saved: "
+                    f"{', '.join(p['reuse']) or 'none'}.\nWill rerun:")
+                for t in p["retry"]:
+                    say(f"  {t['id']} {t['role']}: was {t['status']}" + (f"; {t['note']}" if t["note"] else ""))
+                if a.preview:
+                    return 0
+                if not a.yes and ask(f"Type RETRY to rerun {len(p['retry'])} task(s): ").strip() != "RETRY":
+                    say("Nothing was run.")
+                    return 1
+                result = b.orch.retry(a.run_id, p["token"])
+                final = result.get("final") or {}
+                if final.get("output"):
+                    say(f"=== Final answer (Captain) ===\n{final['output']}\n")
+                say(card(result, b.ledger))
             elif a.cmd == "feedback":
                 say(json.dumps(b.store.feedback(a.run_id, a.text, a.rating), indent=2))
             elif a.cmd == "backup":

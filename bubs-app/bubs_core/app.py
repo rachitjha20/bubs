@@ -19,6 +19,10 @@ class Bubs:
         self.cfg = cfg or cfgmod.load()
         self.db = Database(db_path or default_path())
         self.store = MemoryStore(self.db)
+        from . import recovery
+        # Runs left "running" by a process that stopped (crash, power cut, closed terminal) are marked
+        # interrupted now. Finished tasks keep their output; nothing is rerun until you ask for a retry.
+        self.recovered = recovery.recover(self.db)
         self._seed_legacy_settings()
         self.ledger = Ledger(self.db)
         self.catalog = Catalog()
@@ -118,6 +122,7 @@ def doctor(b):
         "skill_package": b.catalog.root,
         "workspace": b.cfg["workspace"],
         "tool_mode": b.tools.mode,
+        "interrupted_runs": [r[0] for r in b.db.q("SELECT id FROM runs WHERE status = 'interrupted' ORDER BY started_at DESC LIMIT 20")],
         "memory": {k: b.store.setting(k) for k in ("memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs")},
     }
 

@@ -101,6 +101,11 @@ class Database:
             cur = self.conn.execute(sql, args)
             return cur.lastrowid
 
+    def changed(self, sql, args=()):
+        """Run a write and return how many rows it changed (for compare-and-set updates)."""
+        with self.lock:
+            return self.conn.execute(sql, args).rowcount
+
     def tx(self):
         return _Tx(self)
 

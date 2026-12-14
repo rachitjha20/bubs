@@ -38,7 +38,8 @@ flowchart TB
 | usage | `bubs_core/usage.py` | Ledger of calls labelled actual / estimated / unknown |
 | tools | `bubs_core/tools.py` | Registry, levels, modes, rules, approvals, audit, workspace sandbox |
 | orchestrator | `bubs_core/orchestrator.py` | Run lifecycle, retries, timeouts, cancel, tool loop, verification, one critic revision round, the Captain's final answer, card |
+| recovery | `bubs_core/recovery.py` | Marks stopped runs interrupted at start; retry preview and token |
 | app / cli / config / install | `bubs_core/*.py` | Wiring, wizard, commands, settings file, skill copying |
 | server | `bubs_app/server.py` | Local JSON API, approval bridge, localhost guard |
 
-Data tables: `memories`, `memories_fts`, `memory_events`, `settings`, `runs` (with the Captain's `final_output`), `run_tasks`, `task_revisions`, `usage`, `audit`, `trace`, `schema_version`.
+Data tables: `memories`, `memories_fts`, `memory_events`, `settings`, `runs` (with the Captain's `final_output`), `run_tasks`, `task_revisions`, `task_attempts`, `usage`, `audit`, `trace`, `schema_version`.
