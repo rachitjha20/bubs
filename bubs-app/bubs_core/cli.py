@@ -1,0 +1,184 @@
+"""bubs: install wizard and command line for Application Mode. ``python -m bubs_core --help``."""
+import argparse
+import json
+import sys
+
+from . import BubsError, __version__
+from . import config as cfgmod
+from . import install, keys, providers
+from .orchestrator import card
+
+PROVIDERS = [("anthropic", "Anthropic (Claude)"), ("openai", "OpenAI"), ("gemini", "Google Gemini"),
+             ("ollama", "Ollama (local, no key)"), ("lmstudio", "LM Studio (local, no key)"),
+             ("openai-compatible", "Any OpenAI-compatible server"), ("mock", "Offline demo (no model)")]
+
+
+def choose(ask, say, question, options, default=1):
+    say(question)
+    for n, (_, label) in enumerate(options, 1):
+        say(f"  {n}. {label}")
+    while True:
+        raw = ask(f"Choose 1-{len(options)} [{default}]: ").strip() or str(default)
+        if raw.isdigit() and 1 <= int(raw) <= len(options):
+            return options[int(raw) - 1][0]
+        say("Please type one of the numbers.")
+
+
+def yes(ask, question, default=False):
+    raw = ask(f"{question} [{'Y/n' if default else 'y/N'}] ").strip().lower()
+    return default if not raw else raw in ("y", "yes")
+
+
+def wizard(ask=input, say=print, project_dir=None):
+    """Interactive setup. Never asks for an API key to be typed in; never needs one for Skill Mode."""
+    cfg = cfgmod.load()
+    say(f"Bubs {__version__} setup")
+    mode = choose(ask, say, "How would you like to use Bubs?", [
+        ("skill", "Skill Mode: inside ChatGPT, Claude, Codex or another agent (no install, no API key)"),
+        ("app", "Application Mode: a local app on this computer with memory and a dashboard (needs a model)"),
+        ("both", "Both")])
+    cfg["mode"] = mode
+    if mode in ("skill", "both"):
+        rt = choose(ask, say, "Where will you use the skill?",
+                    [(k, v["label"]) for k, v in install.RUNTIMES.items()])
+        cfg["runtime"] = rt
+        for s in install.steps(rt):
+            say(f"  - {s}")
+        if install.RUNTIMES[rt]["how"] == "copy" and install.RUNTIMES[rt].get("target"):
+            if yes(ask, f"Copy the skill to {install.RUNTIMES[rt]['target']} now?"):
+                say(f"  Copied to {install.copy_skill(rt, project_dir=project_dir)}")
+            else:
+                say("  Skipped. Nothing was copied.")
+    if mode in ("app", "both"):
+        p = choose(ask, say, "Which model provider?", PROVIDERS, default=len(PROVIDERS))
+        cfg["provider"] = p
+        where = keys.where(p)
+        if where == "missing":
+            name = keys.ENV_NAMES.get(p)
+            say(f"  No key found for {p}. Set the environment variable {name} before running Bubs.")
+            say("  Bubs never writes keys to its config or database.")
+        else:
+            say(f"  Key: {where}")
+        if p in ("openai-compatible",):
+            cfg["base_url"] = ask("  Server base URL (for example http://localhost:8000/v1): ").strip() or None
+        default_model = providers.DEFAULT_MODELS.get(p, "")
+        if p != "mock":
+            m = ask(f"  Model name{f' [{default_model}]' if default_model else ''}: ").strip() or default_model
+            cfg["model"] = m or None
+        cfg["memory_enabled"] = yes(ask, "Keep a local memory of facts and decisions (stored only on this computer)?", True)
+        cfg["auto_extract"] = cfg["memory_enabled"] and yes(
+            ask, "Learn from your requests automatically? (otherwise only what you add by hand)", False)
+        cfg["tool_mode"] = choose(ask, say, "What may agents do with files in the Bubs workspace?", [
+            ("read-only", "Read only"), ("restricted", "Read freely, ask before writing (recommended)"),
+            ("full", "Read and write; still ask before deleting or anything external")], default=2)
+    saved = cfgmod.save(cfg)
+    say(f"Saved your choices to {saved} (no secrets in it).")
+    if mode in ("app", "both"):
+        say("Next: 'python -m bubs_core doctor', then 'python -m bubs_core run \"your goal\"' or 'python -m bubs_core serve'.")
+    return cfg
+
+
+def _bubs(args, approver=None):
+    from .app import Bubs
+    return Bubs(approver=approver, tool_approver=(lambda t, a: _ask_tool(t, a)) if sys.stdin.isatty() else None)
+
+
+def _ask_tool(tool, args):
+    return yes(input, f"Allow {tool.name} ({tool.level}) with {json.dumps(args)[:200]}?")
+
+
+def main(argv=None, ask=input, say=print):
+    ap = argparse.ArgumentParser(prog="bubs", description="Bubs Application Mode")
+    ap.add_argument("--version", action="version", version=__version__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("setup", help="install wizard")
+    sub.add_parser("doctor", help="check provider, key location, database")
+    r = sub.add_parser("run", help="plan and run a goal")
+    r.add_argument("goal")
+    r.add_argument("--team")
+    r.add_argument("--scope", default="global")
+    r.add_argument("--yes", action="store_true", help="approve side-effect tasks without asking")
+    m = sub.add_parser("memory", help="inspect and manage memory")
+    m.add_argument("action", choices=["list", "search", "add", "delete", "pin", "export", "import", "stats", "wipe"])
+    m.add_argument("value", nargs="?")
+    m.add_argument("--category", default="fact")
+    m.add_argument("--scope")
+    sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown")
+    s = sub.add_parser("serve", help="start the local web app (needs the optional FastAPI install)")
+    s.add_argument("--port", type=int)
+    sub.add_parser("roles", help="list the 31 roles")
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "setup":
+            wizard(ask, say)
+            return 0
+        if a.cmd == "roles":
+            from .catalog import Catalog
+            for rid, role in Catalog().roles().items():
+                say(f"{role['emoji']} {rid:22} {role['does']}")
+            return 0
+        if a.cmd == "serve":
+            try:
+                from bubs_app.server import serve
+            except ImportError:
+                say("The web app needs the optional install: pip install 'fastapi>=0.110' 'uvicorn>=0.29'")
+                return 2
+            serve(port=a.port)
+            return 0
+        approver = (lambda t: True) if getattr(a, "yes", False) else (
+            lambda t: yes(ask, f"{t['id']} [{t['role']}] wants a side effect: {t['task']}\nAllow it?"))
+        b = _bubs(a, approver)
+        try:
+            if a.cmd == "doctor":
+                from .app import doctor
+                say(json.dumps(doctor(b), indent=2))
+            elif a.cmd == "run":
+                result = b.run(a.goal, team=a.team, scope=a.scope)
+                say(card(result, b.ledger))
+                for i, t in result["tasks"].items():
+                    if t.get("output"):
+                        say(f"\n--- {i} {t['role']} ---\n{t['output']}")
+            elif a.cmd == "usage":
+                say(json.dumps(b.ledger.summary(), indent=2))
+            elif a.cmd == "memory":
+                return _memory(b.store, a, say)
+        finally:
+            b.close()
+        return 0
+    except BubsError as e:
+        say(f"bubs: {e}")
+        return 1
+
+
+def _memory(store, a, say):
+    act = a.action
+    if act == "list":
+        for m in store.list(scope=a.scope, status=None):
+            say(f"#{m['id']} [{m['category']}/{m['status']}{' pinned' if m['pinned'] else ''}] {m['content']}")
+    elif act == "search":
+        for m in store.search(a.value or "", scope=a.scope, touch=False):
+            say(f"#{m['id']} ({m['score']}) {m['content']}")
+    elif act == "add":
+        say(f"added #{store.add(a.value, a.category, scope=a.scope or 'global')}")
+    elif act == "delete":
+        store.delete(int(a.value))
+        say(f"deleted #{a.value}")
+    elif act == "pin":
+        store.pin(int(a.value))
+        say(f"pinned #{a.value}")
+    elif act == "export":
+        data = store.to_json(a.scope)
+        if a.value:
+            with open(a.value, "w", encoding="utf-8") as f:
+                f.write(data)
+            say(f"exported to {a.value}")
+        else:
+            say(data)
+    elif act == "import":
+        with open(a.value, encoding="utf-8") as f:
+            say(json.dumps(store.import_(json.load(f))))
+    elif act == "stats":
+        say(json.dumps(store.stats(), indent=2))
+    elif act == "wipe":
+        say(f"deleted {store.delete_all(a.scope)} memories")
+    return 0

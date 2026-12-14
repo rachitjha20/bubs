@@ -27,6 +27,13 @@
   and Codex runtime guides; a capability matrix; 10 compatibility cases; and a standard-library OpenAI
   runner (one API call per role) tested against a fake API. Built by `tools/make_bubs_v2.py` from the V1
   sources, which are unchanged. Audit and plan: `docs/bubs-v2/AUDIT_AND_MIGRATION_PLAN.md`.
+- **Bubs app 2.0.0a1 (Application Mode)** in `bubs-app/`: a standard-library engine that runs the same
+  roles on OpenAI, Anthropic, Gemini, Ollama, LM Studio or any OpenAI-compatible server, with local
+  SQLite + FTS5 memory (consent, retention, export, secure delete), a context optimiser with a priority
+  token budget and cache-aware prompts, a usage ledger that labels actual vs estimated tokens, tool
+  permission modes with approvals and an audit trail, an install wizard, and an optional FastAPI web app
+  with 12 sections. 98 new offline tests; live provider tests are opt-in. Release zip built by
+  `tools/make_bubs_app.py`.
 - Up-to-date descriptions in every manifest, the ChatGPT instructions know the company path, and a new
   `bakery-growth-plan` eval tests the company path end to end.
 

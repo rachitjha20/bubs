@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bubs-app"
+version = "2.0.0a1"
+description = "Bubs Application Mode: a local multi-role agent team with adaptive memory, context optimisation and any model provider"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []          # the core is standard library only
+
+[project.optional-dependencies]
+web = ["fastapi>=0.110", "uvicorn>=0.29"]
+keyring = ["keyring>=24"]
+test = ["httpx>=0.27"]
+
+[project.scripts]
+bubs-app = "bubs_core.cli:main"
+
+[tool.setuptools]
+packages = ["bubs_core", "bubs_core.providers", "bubs_app"]
+
+[tool.setuptools.package-data]
+bubs_core = ["migrations/*.sql", "skill/**/*"]
+bubs_app = ["static/*"]

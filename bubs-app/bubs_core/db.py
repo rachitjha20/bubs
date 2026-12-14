@@ -1,0 +1,120 @@
+"""SQLite connection, data location and versioned SQL migrations."""
+import os
+import sqlite3
+import threading
+
+from . import BubsError
+
+MIGRATIONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "migrations")
+
+
+def home():
+    path = os.environ.get("BUBS_HOME") or os.path.join(os.path.expanduser("~"), ".bubs")
+    os.makedirs(path, exist_ok=True)
+    try:
+        os.chmod(path, 0o700)
+    except OSError:
+        pass
+    return path
+
+
+def default_path():
+    return os.path.join(home(), "bubs.db")
+
+
+def migrations():
+    files = sorted(f for f in os.listdir(MIGRATIONS) if f.endswith(".sql"))
+    return [(int(f.split("_", 1)[0]), f) for f in files]
+
+
+class Database:
+    """One connection shared across threads behind a lock (SQLite serialises writes anyway)."""
+
+    def __init__(self, path=None):
+        self.path = path or default_path()
+        new = self.path != ":memory:" and not os.path.exists(self.path)
+        self.conn = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
+        self.conn.row_factory = sqlite3.Row
+        self.lock = threading.RLock()
+        if new:
+            try:
+                os.chmod(self.path, 0o600)
+            except OSError:
+                pass
+        with self.lock:
+            self.conn.execute("PRAGMA foreign_keys = ON")
+            self.conn.execute("PRAGMA secure_delete = ON")  # deleted memory text is overwritten on disk
+            if self.path != ":memory:":
+                self.conn.execute("PRAGMA journal_mode = WAL")
+        self.migrate()
+
+    def version(self):
+        self.conn.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY, name TEXT, applied_at TEXT)")
+        row = self.conn.execute("SELECT MAX(version) FROM schema_version").fetchone()
+        return row[0] or 0
+
+    def migrate(self):
+        with self.lock:
+            current = self.version()
+            for version, name in migrations():
+                if version <= current:
+                    continue
+                with open(os.path.join(MIGRATIONS, name), encoding="utf-8") as f:
+                    sql = f.read()
+                try:
+                    self.conn.execute("BEGIN")
+                    for stmt in _statements(sql):
+                        self.conn.execute(stmt)
+                    self.conn.execute("INSERT INTO schema_version VALUES (?, ?, datetime('now'))", (version, name))
+                    self.conn.execute("COMMIT")
+                except sqlite3.Error as e:
+                    self.conn.execute("ROLLBACK")
+                    raise BubsError(f"migration {name} failed: {e}") from None
+
+    def q(self, sql, args=()):
+        with self.lock:
+            return self.conn.execute(sql, args).fetchall()
+
+    def x(self, sql, args=()):
+        with self.lock:
+            cur = self.conn.execute(sql, args)
+            return cur.lastrowid
+
+    def tx(self):
+        return _Tx(self)
+
+    def close(self):
+        with self.lock:
+            self.conn.close()
+
+
+class _Tx:
+    def __init__(self, db):
+        self.db = db
+
+    def __enter__(self):
+        self.db.lock.acquire()
+        self.db.conn.execute("BEGIN")
+        return self.db
+
+    def __exit__(self, exc_type, *_):
+        try:
+            self.db.conn.execute("ROLLBACK" if exc_type else "COMMIT")
+        finally:
+            self.db.lock.release()
+
+
+def _statements(sql):
+    """Split a migration into statements; CREATE TRIGGER bodies contain ';' so complete_statement decides."""
+    out, buf = [], ""
+    for line in sql.splitlines(keepends=True):
+        if line.strip().startswith("--") and not buf.strip():
+            continue
+        buf += line
+        if sqlite3.complete_statement(buf):
+            if buf.strip():
+                out.append(buf.strip())
+            buf = ""
+    if buf.strip():
+        out.append(buf.strip())
+    return out

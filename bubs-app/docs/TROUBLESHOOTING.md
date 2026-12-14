@@ -1,0 +1,18 @@
+# Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `no API key` | Set the variable named in PROVIDER_SETUP.md in the shell that runs Bubs; `doctor` says where it looked |
+| `HTTP 401` / `auth` | The key is wrong or for another project; Bubs does not retry these |
+| `rate_limit` or `server` errors | Bubs already retried with backoff; lower `parallel` in Settings |
+| `can't reach http://localhost:11434` | Start Ollama (or LM Studio's server) and check the port |
+| `no model chosen` | Set `model` in Settings or rerun `setup` |
+| A task `timed out` | Raise `task_timeout` in Settings (seconds) or pick a faster model; its usage shows as unknown |
+| Tasks `skipped` | Something they depended on failed or was not approved; see its reason |
+| `needs-approval` | You said no (or nobody answered within 10 minutes) to a side-effect task |
+| Web app says `missing or wrong token` | Open the page from the address `serve` printed; restart if you restarted the server |
+| `Bubs only answers on localhost` | Use 127.0.0.1 or localhost in the address |
+| `serve` asks for FastAPI | `pip install "fastapi>=0.110" "uvicorn>=0.29"` |
+| `Bubs V2 skill package not found` | Run from the repository or release folder, or set `BUBS_SKILL_DIR` |
+| Memory not used | Check it is on, the memory is `active` (not a candidate) and in the run's scope |
+| Integrity check failed | Restore from a backup made with `MemoryStore.backup`, or export, delete the database and import |

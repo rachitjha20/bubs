@@ -1,0 +1,123 @@
+"""Tool registry with permission levels, modes, per-tool rules, approvals and an audit trail."""
+import json
+import os
+
+from . import BubsError, security
+from .memory import now
+
+LEVELS = ("read", "write", "external", "destructive", "financial")
+# Levels that always need a yes from the user, whatever the mode.
+ALWAYS_ASK = {"external", "destructive", "financial"}
+MODES = {
+    "read-only": {"read": "allow", "write": "deny", "external": "deny", "destructive": "deny", "financial": "deny"},
+    "restricted": {"read": "allow", "write": "ask", "external": "ask", "destructive": "ask", "financial": "deny"},
+    "full": {"read": "allow", "write": "allow", "external": "ask", "destructive": "ask", "financial": "ask"},
+}
+
+
+class Tool:
+    def __init__(self, name, description, parameters, level, fn):
+        if level not in LEVELS:
+            raise BubsError(f"bad tool level {level}")
+        self.name, self.description, self.parameters, self.level, self.fn = name, description, parameters, level, fn
+
+    def spec(self):
+        return {"name": self.name, "description": self.description, "parameters": self.parameters}
+
+
+class Registry:
+    def __init__(self, db, mode="restricted", approver=None, rules=None):
+        if mode not in MODES:
+            raise BubsError(f"unknown tool mode {mode!r}; use one of {', '.join(MODES)}")
+        self.db, self.mode, self.tools = db, mode, {}
+        self.rules = dict(rules or {})          # per-tool override: allow | ask | deny
+        self.approver = approver or (lambda tool, args: False)   # default: no one said yes
+
+    def register(self, tool):
+        self.tools[tool.name] = tool
+
+    def specs(self):
+        return [t.spec() for t in self.tools.values() if self.decision(t) != "deny"]
+
+    def decision(self, tool):
+        d = self.rules.get(tool.name) or MODES[self.mode][tool.level]
+        if tool.level in ALWAYS_ASK and d == "allow":
+            d = "ask"   # a per-tool rule can't remove the approval for destructive, external or financial actions
+        if MODES[self.mode][tool.level] == "deny":
+            d = "deny"  # nor can it widen the mode
+        return d
+
+    def audit(self, actor, action, target, decision, detail=None):
+        self.db.x("INSERT INTO audit(at, actor, action, target, decision, detail) VALUES (?,?,?,?,?,?)",
+                  (now(), actor, action, target, decision,
+                   json.dumps(security.redact(detail), ensure_ascii=False)[:2000] if detail is not None else None))
+
+    def call(self, name, args, actor="agent"):
+        tool = self.tools.get(name)
+        if tool is None:
+            self.audit(actor, "tool", name, "unknown")
+            return {"error": f"no tool named {name}"}
+        d = self.decision(tool)
+        if d == "ask":
+            d = "allow" if self.approver(tool, args) else "deny-by-user"
+            self.audit("user", "approve", name, d, args)
+        if d != "allow":
+            self.audit(actor, "tool", name, d, args)
+            return {"error": f"{name} not permitted ({d}) in {self.mode} mode"}
+        try:
+            out = tool.fn(**(args or {}))
+            self.audit(actor, "tool", name, "ran", args)
+            return {"result": out}
+        except Exception as e:  # tool errors go back to the model, not up the stack
+            self.audit(actor, "tool", name, "error", {"args": args, "error": str(e)})
+            return {"error": f"{type(e).__name__}: {e}"}
+
+    def log(self, limit=200):
+        return [dict(r) for r in self.db.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,))]
+
+
+def _inside(root, path):
+    full = os.path.realpath(os.path.join(root, path))
+    if not (full == os.path.realpath(root) or full.startswith(os.path.realpath(root) + os.sep)):
+        raise PermissionError(f"{path} is outside the workspace")
+    return full
+
+
+def builtin(registry, workspace, store=None):
+    """File tools confined to one workspace folder, plus memory search."""
+    os.makedirs(workspace, exist_ok=True)
+    s = {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}
+
+    def read_file(path):
+        with open(_inside(workspace, path), encoding="utf-8") as f:
+            return f.read()[:20000]
+
+    def list_files(path="."):
+        return sorted(os.listdir(_inside(workspace, path)))
+
+    def write_file(path, content):
+        full = _inside(workspace, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as f:
+            f.write(content)
+        return f"wrote {len(content)} characters to {path}"
+
+    def delete_file(path):
+        os.remove(_inside(workspace, path))
+        return f"deleted {path}"
+
+    registry.register(Tool("read_file", "Read a text file in the workspace", s, "read", read_file))
+    registry.register(Tool("list_files", "List a folder in the workspace",
+                           {"type": "object", "properties": {"path": {"type": "string"}}}, "read", list_files))
+    registry.register(Tool("write_file", "Create or overwrite a text file in the workspace",
+                           {"type": "object", "properties": {"path": {"type": "string"}, "content": {"type": "string"}},
+                            "required": ["path", "content"]}, "write", write_file))
+    registry.register(Tool("delete_file", "Delete a file in the workspace", s, "destructive", delete_file))
+    if store is not None:
+        def memory_search(query):
+            return [{"id": m["id"], "category": m["category"], "content": m["content"]}
+                    for m in store.search(query, limit=5)]
+        registry.register(Tool("memory_search", "Search the user's local Bubs memory",
+                               {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
+                               "read", memory_search))
+    return registry

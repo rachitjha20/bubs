@@ -21,6 +21,8 @@ python3 tools/make_directory_edition.py
 python3 tools/make_chatgpt_edition.py
 # 5. Bubs V2 (runtime-aware): bubs-v2/ and dist/bubs-v2-skill.zip, from the directory edition and tools/v2-text/
 python3 tools/make_bubs_v2.py
-# 6. Check
+# 6. Bubs app (Application Mode): dist/bubs-app-<version>.zip with the bubs-v2 skill vendored inside
+python3 tools/make_bubs_app.py
+# 7. Check
 command -v claude >/dev/null && claude plugin validate . | tail -1 || true
 ls -la dist

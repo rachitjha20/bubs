@@ -1,0 +1,43 @@
+# Application Mode
+
+## Command line
+
+| Command | Does |
+|---|---|
+| `setup` | the install wizard |
+| `doctor` | provider reachability, where the key comes from, database integrity, encryption status |
+| `run "goal" [--team preset] [--scope project:x] [--yes]` | plan with the Captain (or a preset), run, print the Bubs Card and outputs |
+| `memory list/search/add/delete/pin/export/import/stats/wipe` | manage memory |
+| `usage` | token usage labelled actual / estimated / unknown |
+| `roles` | the 31 roles |
+| `serve [--port N]` | the web app on 127.0.0.1 (needs FastAPI) |
+
+Run with `python3 -m bubs_core <command>`.
+
+## Web app sections
+
+1. **Dashboard**: provider, key source, memory health, tool mode, token totals by label, waiting approvals.
+2. **New run**: goal, optional preset, plan preview, run.
+3. **Runs**: every run, each task's status, tries, output, the Bubs Card and the trace.
+4. **Approvals**: side-effect tasks and tool calls waiting for a yes; unanswered ones are denied after 10 minutes.
+5. **Team**: the 31 roles and the 11 presets.
+6. **Workflows**: the 10 workflows.
+7. **Memory**: search, add, correct (keeps history), pin, confirm candidates, delete, learn from pasted text
+   with a preview, consent switches, retention per category, export/import, delete everything.
+8. **Context**: exactly what a role would be sent, with secrets redacted, the budget actions, and the cacheable prefix.
+9. **Usage**: totals per label, per provider and model, cache reads only from provider evidence.
+10. **Tools**: permission mode, per-tool rules, and the audit trail.
+11. **Providers**: the six adapters, where each key would come from, what each API offers, a health check.
+12. **Settings**: provider, model, base URL, budget, output cap, parallelism, task timeout, workspace. No key fields, on purpose.
+
+## A run, step by step
+
+1. The Captain plans (or a preset makes a plan). The plan is validated: known roles, unique ids, no cycles.
+2. Tasks are grouped into waves by dependency and run in parallel inside a wave (default 4 at once).
+3. A task marked `side_effect` waits for your yes. A no marks it `needs-approval` and skips what depends on it.
+4. Each task gets a context: security policy and role card (cacheable prefix), then the task, relevant
+   memories and dependency outputs (both wrapped as untrusted data), fitted to the token budget.
+5. The model may call tools; each call passes the permission check and is audited. At most 6 tool steps.
+6. Retryable errors (rate limit, overload, timeout) are retried; auth and bad-request errors are not.
+7. A critic task returning `VERDICT: PASS` marks the tasks it depended on `verified`. Everything else
+   that finished is `done`, which the card says was not independently checked.

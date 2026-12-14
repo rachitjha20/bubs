@@ -1,0 +1,85 @@
+"""OpenAI-compatible Chat Completions (POST /chat/completions): LM Studio, vLLM, llama.cpp server, gateways."""
+import json
+
+from .base import Provider, ProviderError, Result, Usage, args_json, sse
+
+
+class OpenAICompatible(Provider):
+    name = "openai-compatible"
+    default_base = ""
+    needs_key = False   # many local servers need none; a key is sent if one is set
+    stream_usage = True
+    capabilities = {"streaming": True, "tools": "depends on the server and model", "prompt_cache": False,
+                    "usage": "if the server reports it", "web_search": False}
+
+    def _check(self, req):
+        if not self.base:
+            raise ProviderError(f"{self.name}: no base URL set", "config")
+        super()._check(req)
+
+    def headers(self):
+        return {"authorization": f"Bearer {self.key}"} if self.key else {}
+
+    def build(self, req, stream=False):
+        msgs = [{"role": "system", "content": req.full_system()}] if req.full_system() else []
+        for m in req.messages:
+            if m["role"] == "tool":
+                msgs.append({"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]})
+            elif m["role"] == "assistant" and m.get("tool_calls"):
+                msgs.append({"role": "assistant", "content": m.get("content") or None, "tool_calls": [
+                    {"id": c["id"], "type": "function",
+                     "function": {"name": c["name"], "arguments": json.dumps(c["arguments"])}} for c in m["tool_calls"]]})
+            else:
+                msgs.append({"role": m["role"], "content": m["content"]})
+        body = {"model": req.model, "messages": msgs, "max_tokens": req.max_tokens}
+        if req.tools:
+            body["tools"] = [{"type": "function", "function": {
+                "name": t["name"], "description": t.get("description", ""),
+                "parameters": t.get("parameters", {"type": "object", "properties": {}})}} for t in req.tools]
+        if stream:
+            body["stream"] = True
+            if self.stream_usage:
+                body["stream_options"] = {"include_usage": True}
+        return self.base + "/chat/completions", body
+
+    def _usage(self, u):
+        if u and isinstance(u.get("prompt_tokens"), int):
+            return Usage("actual", u["prompt_tokens"], u.get("completion_tokens"),
+                         (u.get("prompt_tokens_details") or {}).get("cached_tokens"))
+        return Usage()
+
+    def parse(self, data):
+        if data.get("error"):
+            raise ProviderError(f"{self.name}: {data['error']}", "bad_request")
+        choices = data.get("choices") or [{}]
+        msg = choices[0].get("message", {})
+        calls = [{"id": c.get("id"), "name": c["function"]["name"], "arguments": args_json(c["function"].get("arguments"))}
+                 for c in msg.get("tool_calls") or []]
+        return Result(msg.get("content") or "", self._usage(data.get("usage")), data.get("model", ""),
+                      choices[0].get("finish_reason") or "", calls)
+
+    def stream_events(self, lines):
+        text, usage, model, stop, calls = [], Usage(), "", "", {}
+        for _, d in sse(lines):
+            model = d.get("model", model)
+            if d.get("usage"):
+                usage = self._usage(d["usage"])
+            for ch in d.get("choices") or []:
+                delta = ch.get("delta") or {}
+                if delta.get("content"):
+                    text.append(delta["content"])
+                    yield "text", delta["content"]
+                for tc in delta.get("tool_calls") or []:
+                    slot = calls.setdefault(tc.get("index", 0), {"id": "", "name": "", "arguments": ""})
+                    slot["id"] = tc.get("id") or slot["id"]
+                    fn = tc.get("function") or {}
+                    slot["name"] = fn.get("name") or slot["name"]
+                    slot["arguments"] += fn.get("arguments") or ""
+                stop = ch.get("finish_reason") or stop
+        out = [{"id": c["id"], "name": c["name"], "arguments": args_json(c["arguments"])} for _, c in sorted(calls.items())]
+        yield "done", Result("".join(text), usage, model, stop, out)
+
+
+class LMStudio(OpenAICompatible):
+    name = "lmstudio"
+    default_base = "http://localhost:1234/v1"
