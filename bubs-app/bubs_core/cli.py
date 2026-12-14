@@ -125,6 +125,7 @@ def main(argv=None, ask=input, say=print):
     r.add_argument("--size", default="auto", choices=["auto", "solo", "duo", "squad", "full"],
                    help="how many roles: auto picks from the goal; full uses a whole preset")
     r.add_argument("--yes", action="store_true", help="approve side-effect tasks without asking")
+    r.add_argument("--details", action="store_true", help="also print every role's output (and pre-revision output)")
     fb = sub.add_parser("feedback", help="tell Bubs what worked or didn't in a run (kept as memory you can review)")
     fb.add_argument("run_id")
     fb.add_argument("text")
@@ -197,10 +198,18 @@ def main(argv=None, ask=input, say=print):
                 say(json.dumps(doctor(b), indent=2))
             elif a.cmd == "run":
                 result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size)
+                final = result.get("final") or {}
+                if final.get("output"):
+                    say(f"=== Final answer (Captain) ===\n{final['output']}\n")
                 say(card(result, b.ledger))
-                for i, t in result["tasks"].items():
-                    if t.get("output"):
-                        say(f"\n--- {i} {t['role']} ---\n{t['output']}")
+                if a.details or not final.get("output"):
+                    for i, t in result["tasks"].items():
+                        if t.get("revision", {}).get("original_output"):
+                            say(f"\n--- {i} {t['role']} (before revision) ---\n{t['revision']['original_output']}")
+                        if t.get("output"):
+                            say(f"\n--- {i} {t['role']} ---\n{t['output']}")
+                else:
+                    say("\nEach role's own output: add --details, or open the run in the web app.")
             elif a.cmd == "feedback":
                 say(json.dumps(b.store.feedback(a.run_id, a.text, a.rating), indent=2))
             elif a.cmd == "backup":

@@ -1,5 +1,18 @@
 # Changelog (Bubs app)
 
+## Unreleased (on top of 2.0.0a7): the Captain's final answer and one critic revision round
+
+- After the tasks, the Captain writes one final answer in six fixed sections from every task's output,
+  status, reason and verdict (failed and skipped work is listed, not dropped). Single-task runs reuse the
+  output with no extra call. Shown first in the CLI (`--details` for each role) and the Runs page.
+- A critic's `VERDICT: FIX` reruns each flagged task once with the feedback, then that critic reviews once
+  more. Per-task `PASS <id>:` / `FIX <id>:` lines target the right tasks. At most one revision per task,
+  no third review, no rerun of side-effect tasks, `FAIL` not revised.
+- Migration `004_synthesis.sql`: `runs.final_output/final_status/final_reason` and a `task_revisions`
+  table (feedback, output before and after, second-review verdict). Old runs keep their rows.
+- Config `synthesize` and `revise` (both on in the app; a bare `Orchestrator` keeps them off).
+  New tests: `tests/test_app_synthesis.py`.
+
 ## 2.0.0a7 (2026-12-14): no-replace publish, after the 2.0.0a6 audit
 
 - New `bubs_core.fsutil.publish_new`: a hard link (atomic, fails if the name exists), or, only where the file
