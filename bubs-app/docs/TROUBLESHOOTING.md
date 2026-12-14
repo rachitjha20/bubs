@@ -15,4 +15,5 @@
 | `serve` asks for FastAPI | `pip install "fastapi>=0.110" "uvicorn>=0.29"` |
 | `Bubs V2 skill package not found` | Run from the repository or release folder, or set `BUBS_SKILL_DIR` |
 | Memory not used | Check it is on, the memory is `active` (not a candidate) and in the run's scope |
-| Integrity check failed | Restore from a backup made with `MemoryStore.backup`, or export, delete the database and import |
+| Integrity check failed | `python -m bubs_core restore <backup>` (list them with `backup --list`), or export, delete the database and import |
+| "written by a newer Bubs" | The database or backup came from a later release. Use that release, or restore a backup made by this one. Nothing was changed |

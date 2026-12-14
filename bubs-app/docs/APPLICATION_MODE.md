@@ -61,3 +61,28 @@ call or approval, but it cannot interrupt one that is already under way. A provi
 still finish (and be billed), and a tool that has started, such as a file write, completes and is not rolled
 back. The UI says so when you press Cancel. The built-in tools are short file operations; a future
 long-running tool will need its own deadline to be interruptible.
+
+## Backup, restore and upgrades
+
+```bash
+python -m bubs_core backup              # new file in BUBS_HOME/backups, safe while Bubs is running
+python -m bubs_core backup --out FILE   # somewhere else (never over an existing file)
+python -m bubs_core backup --list
+python -m bubs_core restore FILE        # asks you to type RESTORE; stop the web app first
+```
+
+A backup is a consistent SQLite copy (the online backup API), checked for integrity, mode 0600, with a
+`FILE.json` manifest: release, schema version, row counts and SHA-256. It is **not encrypted**, like the
+live database.
+
+Restore checks the backup (integrity, that it is a Bubs database, that it isn't from a newer release, and
+the checksum in its manifest), copies it next to the live file, upgrades the copy, checks it again, keeps
+the current database as `backups/pre-restore-<time>.db`, and only then swaps it in. If any step fails the
+live database is not touched. Restoring brings back memories deleted after the backup was made.
+
+**Upgrades** run automatically when a newer Bubs opens the database: numbered SQL migrations, each in one
+transaction, recorded in `schema_version`. A migration that fails is rolled back and the file stays usable
+by the release that wrote it. An older Bubs refuses to open a database written by a newer one, without
+changing it. The tests open real databases written by 2.0.0a1, a2 and a3 (`tests/fixtures/`, made by
+`tools/make_upgrade_fixtures.py` from those releases' own code) and check that memories, the search index,
+runs, memory switches and tool rules survive.

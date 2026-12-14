@@ -138,6 +138,12 @@ def main(argv=None, ask=input, say=print):
     s = sub.add_parser("serve", help="start the local web app (needs the optional FastAPI install)")
     s.add_argument("--port", type=int)
     sub.add_parser("roles", help="list the 31 roles")
+    bk = sub.add_parser("backup", help="copy the database to a new backup file (safe while Bubs is running)")
+    bk.add_argument("--out", help="file to write (default: a new file in BUBS_HOME/backups)")
+    bk.add_argument("--list", action="store_true", help="list backups in BUBS_HOME/backups")
+    rs = sub.add_parser("restore", help="replace the database with a backup (stop the web app first)")
+    rs.add_argument("file")
+    rs.add_argument("--yes", action="store_true", help="skip the typed confirmation")
     z = sub.add_parser("skill-zip", help="write bubs-v2-skill.zip for ChatGPT or Claude.ai upload")
     z.add_argument("--out", help="where to write it (default: bubs-v2-skill.zip in the current folder)")
     a = ap.parse_args(argv)
@@ -149,6 +155,22 @@ def main(argv=None, ask=input, say=print):
             from .catalog import Catalog
             for rid, role in Catalog().roles().items():
                 say(f"{role['emoji']} {rid:22} {role['does']}")
+            return 0
+        if a.cmd == "restore":
+            from . import backup
+            from .db import default_path
+            info = backup.verify(a.file)
+            target = default_path()
+            say(f"Backup {a.file}: schema {info['schema']}, {info['counts'].get('memories')} memories, "
+                f"{info['counts'].get('runs')} runs.")
+            say(f"This replaces {target}. The current database is kept as a pre-restore backup first. "
+                "Memories deleted since the backup come back. Stop the web app before you go on.")
+            if not a.yes and ask("Type RESTORE to go on: ").strip() != "RESTORE":
+                say("Nothing was changed.")
+                return 1
+            done = backup.restore(a.file, target)
+            say(f"Restored (schema {done['schema_before']} -> {done['schema']})."
+                + (f" Previous database kept at {done['previous']}" if done["previous"] else ""))
             return 0
         if a.cmd == "skill-zip":
             from . import skillzip
@@ -179,6 +201,14 @@ def main(argv=None, ask=input, say=print):
                         say(f"\n--- {i} {t['role']} ---\n{t['output']}")
             elif a.cmd == "feedback":
                 say(json.dumps(b.store.feedback(a.run_id, a.text, a.rating), indent=2))
+            elif a.cmd == "backup":
+                from . import backup
+                if a.list:
+                    say(json.dumps(backup.list_backups(), indent=2))
+                else:
+                    m = backup.backup(b.db, a.out)
+                    say(f"Backup written to {m['path']} ({m['counts']['memories']} memories, schema {m['schema']}, "
+                        f"sha256 {m['sha256'][:12]}...). It is not encrypted.")
             elif a.cmd == "usage":
                 say(json.dumps(b.ledger.summary(), indent=2))
             elif a.cmd == "memory":

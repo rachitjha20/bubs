@@ -41,12 +41,33 @@ class Database:
                 os.chmod(self.path, 0o600)
             except OSError:
                 pass
+        try:
+            self._refuse_newer()        # before any PRAGMA that writes: a refused file is left byte-for-byte as is
+        except Exception:
+            self.conn.close()
+            raise
         with self.lock:
             self.conn.execute("PRAGMA foreign_keys = ON")
             self.conn.execute("PRAGMA secure_delete = ON")  # deleted memory text is overwritten on disk
             if self.path != ":memory:":
                 self.conn.execute("PRAGMA journal_mode = WAL")
-        self.migrate()
+        try:
+            self.migrate()
+        except Exception:
+            self.conn.close()
+            raise
+
+    def _refuse_newer(self):
+        """Opened by an OLDER Bubs than the one that wrote it: refuse instead of running on a schema this code
+        doesn't understand."""
+        has = self.conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'").fetchone()
+        if not has:
+            return
+        current = self.conn.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] or 0
+        known = max(v for v, _ in migrations())
+        if current > known:
+            raise BubsError(f"{self.path} was written by a newer Bubs (schema {current}; this release knows "
+                            f"up to {known}). Upgrade Bubs, or restore a backup made by this version.")
 
     def version(self):
         self.conn.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY, name TEXT, applied_at TEXT)")

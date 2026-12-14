@@ -400,7 +400,9 @@ class ReleaseZipTest(unittest.TestCase):
                          "bubs-app/tools/verify_release.py", "bubs-app/pyproject.toml",
                          "bubs-app/dist/bubs-v2-skill.zip"):
                 self.assertIn(must, names)
-            self.assertFalse([n for n in names if "__pycache__" in n or n.endswith(".db")])
+            self.assertFalse([n for n in names if "__pycache__" in n or
+                              (n.endswith(".db") and not n.startswith("bubs-app/tests/fixtures/db-"))])
+            self.assertIn("bubs-app/tests/fixtures/db-2.0.0a1.db", names)
             root = os.path.join(tmp, "bubs-app")
             env = {k: v for k, v in os.environ.items() if k not in ("BUBS_SKILL_DIR", "BUBS_LIVE")}
             env["BUBS_HOME"] = os.path.join(tmp, "home")

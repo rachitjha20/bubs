@@ -471,23 +471,15 @@ class MemoryStore:
         return self.add(text, "summary", scope, "run", f"run:{run['id']}", 0.4, 0.5, "candidate")
 
     def backup(self, path):
-        dest = sqlite3.connect(path)
-        with self.db.lock:
-            self.db.conn.backup(dest)
-        dest.close()
-        return path
+        """Kept for callers of 2.0.0a1-a4; see bubs_core.backup for the manifest and safety checks."""
+        from . import backup
+        return backup.backup(self.db, path)["path"]
 
     @staticmethod
     def restore(backup_path, target_path):
-        src = sqlite3.connect(backup_path)
-        ok = src.execute("PRAGMA integrity_check").fetchone()[0]
-        if ok != "ok":
-            src.close()
-            raise BubsError(f"backup failed its integrity check: {ok}")
-        dest = sqlite3.connect(target_path)
-        src.backup(dest)
-        src.close()
-        dest.close()
+        """Checked, upgrading restore that keeps the current file as a pre-restore backup."""
+        from . import backup
+        backup.restore(backup_path, target_path)
         return target_path
 
     def integrity(self):

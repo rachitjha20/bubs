@@ -1,5 +1,17 @@
 # Changelog (Bubs app)
 
+## 2.0.0a5 (2026-12-14): backup, restore and upgrade safety
+
+- `bubs backup` (online, consistent, integrity-checked, 0600, manifest with checksum; never overwrites),
+  `bubs backup --list`, `bubs restore FILE` (typed RESTORE; verifies, upgrades a staged copy, keeps the
+  current database as a pre-restore backup, then swaps; nothing changes if any check fails).
+- Restore refuses garbage, truncated files, other SQLite files, backups from a newer release and backups
+  whose checksum no longer matches their manifest.
+- An older Bubs refuses to open a database written by a newer one, and leaves it byte-for-byte unchanged.
+- Upgrade tests open real databases written by 2.0.0a1, a2 and a3 (fixtures made from those releases' code)
+  and check memories, the search index, runs, memory switches and tool rules; a failing migration rolls back.
+- `MemoryStore.backup/restore` now use the checked path.
+
 ## 2.0.0a4 (2026-12-14): run concurrency, after the 2.0.0a3 audit
 
 - The web API reserves the run slot under a lock before planning: two simultaneous starts give exactly one

@@ -61,8 +61,8 @@ confirm, pin, expire (retention sweep; pinned never expire), delete (row, search
 does not reach), delete all (optionally one scope; the CLI asks you to type DELETE), privacy purge, export JSON,
 import JSON (the whole file is validated first: types, sizes, categories, statuses, scopes, dates;
 any error refuses the import with nothing written; then it is written in one transaction, skipping
-duplicates, secrets and superseded rows), backup (SQLite online backup), restore
-(integrity-checked first), integrity check of the table and the index. Every change is logged in
+duplicates, secrets and superseded rows), backup and restore of the whole database (see
+Application Mode, Backup, restore and upgrades), integrity check of the table and the index. Every change is logged in
 `memory_events` without copying the text.
 
 ## Consent
