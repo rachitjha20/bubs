@@ -1,5 +1,15 @@
 # Changelog (Bubs app)
 
+## 2.0.0a6 (2026-12-14): collision-safe staging, after the 2.0.0a5 audit
+
+- Backup, restore, the skill zip and config saves stage into a new file created exclusively under a unique
+  hidden name (`mkstemp`), never `<file>.part`. An unrelated file at an old predictable name is not opened.
+- A backup refuses an existing destination or `<file>.json` manifest, publishes the database with an
+  exclusive hard link (check-then-rename where links aren't available), writes the manifest with exclusive
+  create, and withdraws its own file if the manifest name was taken meanwhile. Staging is removed on every
+  failure.
+- `skill-zip --out` and `memory export FILE` refuse to overwrite an existing file.
+
 ## 2.0.0a5 (2026-12-14): backup, restore and upgrade safety
 
 - `bubs backup` (online, consistent, integrity-checked, 0600, manifest with checksum; never overwrites),

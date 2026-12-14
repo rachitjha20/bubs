@@ -9,6 +9,7 @@ frontmatter block with ``name`` and ``description``, no absolute or ``..`` paths
 """
 import os
 import re
+import tempfile
 import zipfile
 
 from . import BubsError
@@ -33,23 +34,50 @@ def _entries(src):
     return sorted(out)
 
 
-def build(out_path, src=None):
-    """Write the skill zip to out_path and return {"path", "files"} after checking it."""
+def build(out_path, src=None, overwrite=True):
+    """Write the skill zip to out_path and return {"path", "files"} after checking it.
+
+    Staging goes to a new, exclusively created file beside out_path (never a predictable name). With
+    overwrite=False an existing out_path is refused instead of replaced."""
     src = src or skill_dir()
     if not os.path.isfile(os.path.join(src, "SKILL.md")):
         raise BubsError(f"no SKILL.md in {src}")
-    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    out_path = os.path.abspath(out_path)
+    if not overwrite and os.path.lexists(out_path):
+        raise BubsError(f"{out_path} already exists; pass another --out or move it away")
+    directory = os.path.dirname(out_path)
+    os.makedirs(directory, exist_ok=True)
     entries = _entries(src)
-    tmp = out_path + ".part"
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-        for arc, p in entries:
-            info = zipfile.ZipInfo(arc, FIXED)
-            info.external_attr = ((0o100755 if os.access(p, os.X_OK) else 0o100644) & 0xFFFF) << 16
-            info.compress_type = zipfile.ZIP_DEFLATED
-            with open(p, "rb") as f:
-                z.writestr(info, f.read())
-    check(tmp)
-    os.replace(tmp, out_path)
+    fd, tmp = tempfile.mkstemp(prefix="." + os.path.basename(out_path) + ".", suffix=".part", dir=directory)
+    try:
+        with os.fdopen(fd, "wb") as raw, zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED) as z:
+            for arc, p in entries:
+                info = zipfile.ZipInfo(arc, FIXED)
+                info.external_attr = ((0o100755 if os.access(p, os.X_OK) else 0o100644) & 0xFFFF) << 16
+                info.compress_type = zipfile.ZIP_DEFLATED
+                with open(p, "rb") as f:
+                    z.writestr(info, f.read())
+        check(tmp)
+        try:
+            os.chmod(tmp, 0o644)        # mkstemp makes 0600; an upload file is meant to be readable
+        except OSError:
+            pass
+        if overwrite:
+            os.replace(tmp, out_path)
+        else:
+            try:
+                os.link(tmp, out_path)
+                os.remove(tmp)
+            except FileExistsError:
+                raise BubsError(f"{out_path} already exists; pass another --out or move it away") from None
+            except OSError:
+                if os.path.lexists(out_path):
+                    raise BubsError(f"{out_path} already exists; pass another --out or move it away") from None
+                os.rename(tmp, out_path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
     return {"path": os.path.abspath(out_path), "files": len(entries)}
 
 

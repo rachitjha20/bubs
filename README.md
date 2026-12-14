@@ -63,7 +63,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 | **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 11 skills, 25 real subagents, hooks, status line, widget |
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
 | **Bubs V2 (runtime-aware)** | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip): ChatGPT Skills or Custom GPT, the OpenAI API (with a small runner), Claude Code and Codex; see [`bubs-v2/README.md`](bubs-v2/README.md) | the V2 skill |
-| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0a5.zip`](dist/bubs-app-2.0.0a5.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
+| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0a6.zip`](dist/bubs-app-2.0.0a6.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
 | **ChatGPT** | Skills → Create → Upload [`dist/chatgpt/bubs.zip`](dist/chatgpt/bubs.zip) (one skill with every role and workflow), or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](dist/chatgpt/bubs-knowledge.md) as its knowledge file | the skill, or a GPT |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` | skills + a context file |
 | **Cursor, Copilot, Codex, Windsurf, Cline, OpenCode, Amp…** | `npx skills add rachitjha20/bubs` (open [Agent Skills](https://agentskills.io) format; `-a cursor`, `-g` for global) | the skills |
@@ -454,7 +454,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT / Gem instructions
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       540 deterministic tests, offline (a fake `claude` stands in)
+tests/                       550 deterministic tests, offline (a fake `claude` stands in)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -478,7 +478,7 @@ problems privately as [SECURITY.md](SECURITY.md) describes.
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 540 deterministic tests (8 opt-in skips), offline, ~3 min
+python3 -m unittest discover -s tests   # 550 deterministic tests (8 opt-in skips), offline, ~3 min
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate

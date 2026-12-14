@@ -73,7 +73,9 @@ python -m bubs_core restore FILE        # asks you to type RESTORE; stop the web
 
 A backup is a consistent SQLite copy (the online backup API), checked for integrity, mode 0600, with a
 `FILE.json` manifest: release, schema version, row counts and SHA-256. It is **not encrypted**, like the
-live database.
+live database: keep backups on an encrypted disk with normal file permissions. Bubs refuses to write a
+backup or its manifest over any existing file, and its staging files are new, uniquely named files, so a
+backup can't overwrite something that happens to sit next to the destination.
 
 Restore checks the backup (integrity, that it is a Bubs database, that it isn't from a newer release, and
 the checksum in its manifest), copies it next to the live file, upgrades the copy, checks it again, keeps

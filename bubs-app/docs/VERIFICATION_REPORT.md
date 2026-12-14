@@ -12,8 +12,8 @@ Both are produced by `python3 tools/verify_bubs_app.py` in the repository, and b
 ## Check it yourself
 
 ```bash
-sha256sum -c bubs-app-2.0.0a5.zip.sha256 bubs-v2-skill.zip.sha256
-unzip bubs-app-2.0.0a5.zip && python3 bubs-app/tools/verify_release.py
+sha256sum -c bubs-app-2.0.0a6.zip.sha256 bubs-v2-skill.zip.sha256
+unzip bubs-app-2.0.0a6.zip && python3 bubs-app/tools/verify_release.py
 ```
 
 `verify_release.py` compiles the code, runs `python -m unittest discover -s tests` (no network, no keys),
@@ -21,6 +21,18 @@ builds a wheel, and checks the shipped `dist/bubs-v2-skill.zip` (one top folder 
 with `name` and `description`, byte-identical to a fresh build from the vendored skill). It fails if the
 skill zip is missing or wrong. With FastAPI and httpx installed the web app tests run too; without them they are
 skipped and the count of skips says so.
+
+## 2.0.0a6 results at release time (2026-12-14, Linux, Python 3.13.18, SQLite 3.53.1)
+
+| Check | Result |
+|---|---|
+| Shipped tests run from the extracted zip | 176 ran, OK, 8 skipped (5 opt-in live provider tests, 3 that need the repository) |
+| Full repository suite | 550 ran, OK, 8 skipped |
+| Live provider calls | **not run** (no keys) |
+
+| Audit finding (2.0.0a5) | Fix | Test |
+|---|---|---|
+| P2 backup staging at `<file>.part` could overwrite an unrelated SQLite file | exclusive unique staging (`mkstemp`) for backup, restore, pre-restore copy, skill zip and config; exclusive publish; manifest created with `x`; cleanup on failure | `test_app_staging.py` (10 tests; 6 fail on 2.0.0a5), incl. the audit's reproduction `test_existing_part_database_is_untouched` |
 
 ## 2.0.0a5 results at release time (2026-12-14, Linux, Python 3.13.18, SQLite 3.53.1)
 

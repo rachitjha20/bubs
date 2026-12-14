@@ -49,8 +49,10 @@ def wizard(ask=input, say=print, project_dir=None):
             from . import skillzip
             if not skillzip.find_shipped():
                 out = os.path.join(project_dir or os.getcwd(), skillzip.NAME)
-                if yes(ask, f"Write the skill zip to {out} now?"):
-                    done = skillzip.build(out)
+                if os.path.lexists(out):
+                    say(f"  {out} already exists. Upload that file, or move it away to write a new one.")
+                elif yes(ask, f"Write the skill zip to {out} now?"):
+                    done = skillzip.build(out, overwrite=False)
                     say(f"  Wrote {done['path']}. Upload that file.")
                 else:
                     say("  Skipped. No zip was written.")
@@ -174,7 +176,7 @@ def main(argv=None, ask=input, say=print):
             return 0
         if a.cmd == "skill-zip":
             from . import skillzip
-            done = skillzip.build(a.out or os.path.join(os.getcwd(), skillzip.NAME))
+            done = skillzip.build(a.out or os.path.join(os.getcwd(), skillzip.NAME), overwrite=False)
             info = skillzip.check(done["path"])
             say(f"Wrote {done['path']} ({done['files']} files, top folder {info['top']}/, checked)")
             return 0
@@ -243,8 +245,12 @@ def _memory(store, a, say, ask=input):
     elif act == "export":
         data = store.to_json(a.scope)
         if a.value:
-            with open(a.value, "w", encoding="utf-8") as f:
-                f.write(data)
+            try:
+                with open(a.value, "x", encoding="utf-8") as f:     # never over an existing file
+                    f.write(data)
+            except FileExistsError:
+                say(f"{a.value} already exists. Nothing was written; pick another file name.")
+                return 1
             say(f"exported to {a.value}")
         else:
             say(data)

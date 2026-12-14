@@ -45,10 +45,16 @@ def save(cfg):
     for k, v in clean.items():
         if isinstance(v, str) and security.has_secret(v):
             raise BubsError(f"refused to save {k}: it looks like a secret. Keys go in environment variables or the OS keyring")
-    tmp = path() + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(clean, f, indent=2)
-    os.replace(tmp, path())
+    import tempfile
+    fd, tmp = tempfile.mkstemp(prefix=".config.", suffix=".part", dir=os.path.dirname(path()))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(clean, f, indent=2)
+        os.replace(tmp, path())
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
     try:
         os.chmod(path(), 0o600)
     except OSError:

@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import sqlite3
+import tempfile
 
 from . import BubsError, __version__
 from .db import Database, home, migrations
@@ -60,6 +61,45 @@ def _counts(conn):
         except sqlite3.Error:
             out[t] = None
     return out
+
+
+def _reserve(directory, prefix, suffix=""):
+    """A new, uniquely named, empty file created exclusively (O_CREAT | O_EXCL via mkstemp) in directory.
+    Bubs only ever writes staging data into a file it has just created this way, never into an existing
+    one, so a file that happens to sit at a predictable name can't be overwritten."""
+    os.makedirs(directory, exist_ok=True)
+    for _ in range(20):
+        fd, path = tempfile.mkstemp(prefix=prefix, suffix=suffix, dir=directory)
+        os.close(fd)
+        # SQLite would replay a stale journal beside the name; with a fresh unique name there is none, but
+        # if there is, give the name up rather than touch it.
+        if not any(os.path.exists(path + side) for side in ("-wal", "-shm", "-journal")):
+            return path
+        os.remove(path)
+    raise BubsError(f"could not reserve a staging file in {directory}")
+
+
+def _discard(path):
+    """Remove a staging file Bubs created, and the journal files SQLite may have made beside it."""
+    for side in ("", "-wal", "-shm", "-journal"):
+        try:
+            os.remove(path + side)
+        except FileNotFoundError:
+            pass
+
+
+def _publish(staged, path):
+    """Move staged to path without ever replacing an existing file at path."""
+    try:
+        os.link(staged, path)               # atomic and exclusive: fails if path exists
+    except FileExistsError:
+        raise BubsError(f"{path} already exists; Bubs never writes a backup over another file") from None
+    except OSError:                         # no hard links on this file system: check, then rename
+        if os.path.lexists(path):
+            raise BubsError(f"{path} already exists; Bubs never writes a backup over another file") from None
+        os.rename(staged, path)
+        return
+    os.remove(staged)
 
 
 def _copy(src_conn, dest_path):
@@ -105,24 +145,30 @@ def verify(path):
 def backup(db, path=None):
     """Copy the open Database to a new file. Returns the manifest (also written to <file>.json)."""
     path = os.path.abspath(path or os.path.join(backups_dir(), f"bubs-{_stamp()}.db"))
-    if os.path.exists(path):
-        raise BubsError(f"{path} already exists; Bubs never writes a backup over another file")
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".part"
-    with db.lock:
-        _copy(db.conn, tmp)
+    for p in (path, path + ".json"):
+        if os.path.lexists(p):
+            raise BubsError(f"{p} already exists; Bubs never writes a backup over another file")
+    directory = os.path.dirname(path)
+    tmp = _reserve(directory, "." + os.path.basename(path) + ".", ".part")
     try:
+        with db.lock:
+            _copy(db.conn, tmp)
         info = verify(tmp)
-    except BubsError:
-        os.remove(tmp)
+        digest = _sha256(tmp)
+        _publish(tmp, path)
+    except BaseException:
+        _discard(tmp)
         raise
-    os.replace(tmp, path)
     manifest = {"file": os.path.basename(path), "made_by": __version__, "schema": info["schema"],
-                "counts": info["counts"], "sha256": _sha256(path),
+                "counts": info["counts"], "sha256": digest,
                 "created_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                 "encrypted": False}
-    with open(path + ".json", "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2)
+    try:
+        with open(path + ".json", "x", encoding="utf-8") as f:    # exclusive: never over an existing file
+            json.dump(manifest, f, indent=2)
+    except FileExistsError:
+        os.remove(path)                     # the backup we just published; the other file is left alone
+        raise BubsError(f"{path}.json appeared while backing up; nothing was written over it") from None
     manifest["path"] = path
     return manifest
 
@@ -159,14 +205,14 @@ def restore(path, target):
             meta = json.load(f)
         if meta.get("sha256") and meta["sha256"] != _sha256(path):
             raise BubsError(f"{path}: checksum differs from its manifest; the file changed after the backup")
-    os.makedirs(os.path.dirname(target), exist_ok=True)
-    staged = f"{target}.restore-{_stamp()}"
-    src = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    staged = _reserve(os.path.dirname(target), "." + os.path.basename(target) + ".restore-", ".part")
+    previous = None
     try:
-        _copy(src, staged)
-    finally:
-        src.close()
-    try:
+        src = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            _copy(src, staged)
+        finally:
+            src.close()
         upgraded = Database(staged)                     # runs this release's migrations on the copy only
         try:
             ok = upgraded.q("PRAGMA integrity_check")[0][0]
@@ -181,12 +227,15 @@ def restore(path, target):
         missing = [t for t in REQUIRED_TABLES if t not in tables]
         if missing:
             raise BubsError(f"restored copy is missing tables {missing}")
-        previous = None
         if os.path.exists(target):
+            previous = _reserve(backups_dir(), f"pre-restore-{_stamp()}-", ".db")
             live = sqlite3.connect(target)
             try:
-                previous = os.path.join(backups_dir(), f"pre-restore-{_stamp()}.db")
                 _copy(live, previous)
+            except BaseException:
+                _discard(previous)
+                previous = None
+                raise
             finally:
                 live.close()
         for side in ("-wal", "-shm"):
@@ -194,8 +243,6 @@ def restore(path, target):
                 os.remove(target + side)
         os.replace(staged, target)
     finally:
-        for side in ("", "-wal", "-shm"):
-            if os.path.exists(staged + side):
-                os.remove(staged + side)
+        _discard(staged)
     return {"restored_from": path, "target": target, "previous": previous,
             "schema_before": info["schema"], "schema": schema}
