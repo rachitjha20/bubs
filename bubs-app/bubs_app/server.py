@@ -66,6 +66,7 @@ def create_app(bubs=None, token=None):
                                                                      should_stop=should_stop)
     token = token or pysecrets.token_urlsafe(24)
     state = {"running": None, "results": {}, "errors": {}}
+    run_lock = threading.Lock()
     app = FastAPI(title="Bubs", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.bubs, app.state.token, app.state.approvals = b, token, approvals
 
@@ -117,23 +118,37 @@ def create_app(bubs=None, token=None):
 
     @app.post("/api/runs")
     def start(body: dict = Body(...)):
-        if state["running"]:
-            raise HTTPException(409, "a run is already going; cancel it or wait")
-        p = body.get("plan") or b.orch.plan(body.get("goal", ""), team=body.get("team") or None,
-                                            size=body.get("size") or "auto")
-        from bubs_core.planning import validate
-        validate(p, b.catalog.roles())
+        # Reserve the run slot atomically BEFORE the slow part (planning may call the model). Two requests
+        # at once: exactly one gets the slot, the other a 409. Any failure before the worker starts
+        # releases the slot.
         rid = uuid.uuid4().hex[:12]
-        state["running"] = rid
+        with run_lock:
+            if state["running"]:
+                raise HTTPException(409, "a run is already going; cancel it or wait")
+            state["running"] = rid
+        started = False
+        try:
+            p = body.get("plan") or b.orch.plan(body.get("goal", ""), team=body.get("team") or None,
+                                                size=body.get("size") or "auto")
+            from bubs_core.planning import validate
+            validate(p, b.catalog.roles())
 
-        def work():
-            try:
-                state["results"][rid] = b.orch.run(p, run_id=rid)
-            except Exception as e:  # recorded for the UI, never raised into the server
-                state["errors"][rid] = security.redact(str(e))
-            finally:
-                state["running"] = None
-        threading.Thread(target=work, daemon=True).start()
+            def work():
+                try:
+                    state["results"][rid] = b.orch.run(p, run_id=rid)
+                except Exception as e:  # recorded for the UI, never raised into the server
+                    state["errors"][rid] = security.redact(str(e))
+                finally:
+                    with run_lock:
+                        if state["running"] == rid:
+                            state["running"] = None
+            threading.Thread(target=work, daemon=True).start()
+            started = True
+        finally:
+            if not started:
+                with run_lock:
+                    if state["running"] == rid:
+                        state["running"] = None
         return {"id": rid}
 
     @app.get("/api/runs")
@@ -175,10 +190,13 @@ def create_app(bubs=None, token=None):
 
     @app.post("/api/runs/{rid}/cancel")
     def cancel(rid: str):
-        if state["running"] != rid:
-            raise HTTPException(409, "that run is not going")
-        b.orch.cancel()
-        return {"cancelling": rid}
+        # Checked and applied under the same lock as the reservation, and scoped to this run id, so a cancel
+        # can never land on a different run. A cancel during planning is applied when the run starts.
+        with run_lock:
+            if state["running"] != rid:
+                raise HTTPException(409, "that run is not going")
+            b.orch.cancel(rid)
+        return {"cancelling": rid, "note": "Nothing new will start. A step already under way may still finish."}
 
     # ---------------------------------------------------------------- approvals
     @app.get("/api/approvals")

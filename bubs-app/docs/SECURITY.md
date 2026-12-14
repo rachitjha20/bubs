@@ -7,6 +7,8 @@
   A test plants a key in a goal, a task and a model reply and checks the database file's bytes.
 - **Local only**: the web app binds to 127.0.0.1, refuses requests whose Host isn't localhost (blocks DNS
   rebinding), and needs a per-launch token on every API call (blocks other web pages in your browser).
+- **Cancel is cooperative**: it stops new model calls, tool calls and approvals for that run only; it does
+  not interrupt or undo a step already under way (see Application Mode, Runs and cancelling).
 - **Untrusted content**: memories, dependency outputs, tool results and the user's request are wrapped as
   untrusted data with an unforgeable end marker. The security policy is always first and never budget-cut.
   Memory can't override it.

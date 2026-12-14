@@ -34,6 +34,11 @@ class Orchestrator:
         self.cancelled = threading.Event()
         self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
         self.abandon_lock = threading.Lock()
+        # One run at a time per orchestrator: they share the cancel event, cache and provider.
+        self.run_lock = threading.Lock()
+        self.state_lock = threading.Lock()    # guards active_run / pending_cancel / the cancel event
+        self.active_run = None
+        self.pending_cancel = None            # a cancel for a run that has been reserved but not started yet
         self.last_context = {}
         if store is not None:   # any memory change invalidates cached memory context, from any caller
             store.listeners.append(lambda action, mid: self.cache.bump("memory"))
@@ -43,8 +48,20 @@ class Orchestrator:
         self.db.x("INSERT INTO trace(run_id, at, event, detail) VALUES (?,?,?,?)",
                   (run_id, now(), event, json.dumps(security.redact(detail), ensure_ascii=False)[:4000] if detail else None))
 
-    def cancel(self):
-        self.cancelled.set()
+    def cancel(self, run_id=None):
+        """Ask a run to stop. With run_id, only that run: a cancel for any other run is ignored, and a cancel
+        that arrives before that run starts is kept and applied when it does. Returns True if accepted.
+
+        Cooperative: nothing new starts after the cancel is seen, but a provider request or tool call that
+        is already under way is not interrupted and may still finish."""
+        with self.state_lock:
+            if run_id is None or run_id == self.active_run:
+                if self.active_run is None and run_id is None:
+                    return False
+                self.cancelled.set()
+                return True
+            self.pending_cancel = run_id
+            return True
 
     # ------------------------------------------------------------ planning
     def plan(self, goal, team=None, size="auto"):
@@ -189,10 +206,26 @@ class Orchestrator:
 
     # ------------------------------------------------------------ whole run
     def run(self, plan, run_id=None):
-        roles = self.catalog.roles()
-        planning.validate(plan, roles)
-        run_id = run_id or uuid.uuid4().hex[:12]
-        self.cancelled.clear()
+        """Run a plan. Refuses (BubsError) while another run is going on this orchestrator."""
+        if not self.run_lock.acquire(blocking=False):
+            raise BubsError("a run is already going; cancel it or wait")
+        try:
+            roles = self.catalog.roles()
+            planning.validate(plan, roles)
+            run_id = run_id or uuid.uuid4().hex[:12]
+            with self.state_lock:
+                self.active_run = run_id
+                self.cancelled.clear()
+                if self.pending_cancel == run_id:
+                    self.cancelled.set()
+                self.pending_cancel = None
+            return self._run(plan, run_id, roles)
+        finally:
+            with self.state_lock:
+                self.active_run = None
+            self.run_lock.release()
+
+    def _run(self, plan, run_id, roles):
         tasks = {t["id"]: t for t in plan["tasks"]}
         results = {i: {"role": t["role"], "status": "queued", "attempts": 0} for i, t in tasks.items()}
         self.db.x("INSERT INTO runs(id, goal, provider, model, status, started_at, plan_json) VALUES (?,?,?,?,?,?,?)",

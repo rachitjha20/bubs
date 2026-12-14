@@ -12,8 +12,8 @@ Both are produced by `python3 tools/verify_bubs_app.py` in the repository, and b
 ## Check it yourself
 
 ```bash
-sha256sum -c bubs-app-2.0.0a3.zip.sha256 bubs-v2-skill.zip.sha256
-unzip bubs-app-2.0.0a3.zip && python3 bubs-app/tools/verify_release.py
+sha256sum -c bubs-app-2.0.0a4.zip.sha256 bubs-v2-skill.zip.sha256
+unzip bubs-app-2.0.0a4.zip && python3 bubs-app/tools/verify_release.py
 ```
 
 `verify_release.py` compiles the code, runs `python -m unittest discover -s tests` (no network, no keys),
@@ -21,6 +21,29 @@ builds a wheel, and checks the shipped `dist/bubs-v2-skill.zip` (one top folder 
 with `name` and `description`, byte-identical to a fresh build from the vendored skill). It fails if the
 skill zip is missing or wrong. With FastAPI and httpx installed the web app tests run too; without them they are
 skipped and the count of skips says so.
+
+## 2.0.0a4 results at release time (2026-12-14, Linux, Python 3.13.18, SQLite 3.53.1)
+
+| Check | Result |
+|---|---|
+| Shipped tests run from the extracted zip | 149 ran, OK, 8 skipped (5 opt-in live provider tests, 3 that need the repository) |
+| Wheel and skill zip from the extracted zip | built and checked |
+| Full repository suite | 523 ran, OK, 8 skipped |
+| Live provider calls | **not run** (no keys) |
+| Windows and macOS | by CI on the pull request, not on this machine |
+
+## Audit items closed in 2.0.0a4 (audit of 2.0.0a3)
+
+| Audit finding | Fix | Test |
+|---|---|---|
+| Run-start race: two `POST /api/runs` could both start | slot reserved under a lock before planning; released on failure; orchestrator refuses a second concurrent run | `test_two_simultaneous_starts_exactly_one_wins`, `test_second_run_on_the_same_orchestrator_is_refused`, `test_planning_failure_releases_the_slot` |
+| Cancel not scoped; a new run could clear another's cancel | cancel takes the run id, checked under the same lock; pending cancel for a run not yet started | `test_cancel_is_scoped_to_the_active_run`, `test_cancel_for_another_run_id_does_not_touch_the_active_run`, `test_cancel_before_start_is_applied_to_that_run_only`, `test_new_run_does_not_reset_a_running_runs_cancel` |
+| Cancel can't undo a step under way | stated in the UI, Application Mode and Security docs | `test_cancel_while_a_tool_is_running` (the running call finishes, nothing starts after it) |
+
+The 8 new tests were run against the 2.0.0a3 code first: 6 failed there, as expected.
+
+Still open: per-tool deadline contracts for future long-running tools, provider tokenizers, multilingual or
+semantic memory, streaming in the app UI, more tools, live provider runs, backup/restore and upgrade tests.
 
 ## 2.0.0a3 results at release time (2026-12-14, Linux, Python 3.13.18, SQLite 3.53.1)
 

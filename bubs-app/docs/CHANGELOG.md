@@ -1,5 +1,16 @@
 # Changelog (Bubs app)
 
+## 2.0.0a4 (2026-12-14): run concurrency, after the 2.0.0a3 audit
+
+- The web API reserves the run slot under a lock before planning: two simultaneous starts give exactly one
+  run and one 409. A planning or validation failure releases the slot.
+- The orchestrator refuses a second concurrent run itself (CLI included), so a new run can no longer clear
+  another run's cancel.
+- Cancel is scoped to a run id and checked under the same lock; a cancel during planning is applied when
+  that run starts; a cancel for any other run changes nothing.
+- The UI and docs say what cancel does: nothing new starts, an action already under way may still finish
+  and is not rolled back.
+
 ## 2.0.0a3 (2026-12-14): hardening after the 2.0.0a2 follow-up audit
 
 Safety and correctness

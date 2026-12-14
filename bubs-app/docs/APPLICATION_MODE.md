@@ -49,3 +49,15 @@ the Runs page refreshes every 1.5 seconds. Live token-by-token output in the app
 6. Retryable errors (rate limit, overload, timeout) are retried; auth and bad-request errors are not.
 7. A critic task returning `VERDICT: PASS` marks the tasks it depended on `verified`. Everything else
    that finished is `done`, which the card says was not independently checked.
+
+## Runs and cancelling
+
+One run at a time. Starting a run reserves the slot before any planning, so two starts at the same moment
+give one run and one "a run is already going" answer. If planning fails, the slot is released.
+
+Cancel applies only to the run it names. A cancel sent while the run is still being planned is applied the
+moment it starts. Cancelling is **cooperative**: after Bubs sees the cancel it starts no new model call, tool
+call or approval, but it cannot interrupt one that is already under way. A provider request in flight may
+still finish (and be billed), and a tool that has started, such as a file write, completes and is not rolled
+back. The UI says so when you press Cancel. The built-in tools are short file operations; a future
+long-running tool will need its own deadline to be interruptible.
