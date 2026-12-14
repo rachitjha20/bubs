@@ -36,8 +36,22 @@ Run with `python3 -m bubs_core <command>`.
 
 ## Streaming
 
-Every adapter can stream (`provider.stream()`), but runs don't stream yet: tasks run in the background and
-the Runs page refreshes every 1.5 seconds. Live token-by-token output in the app is not built.
+Runs stream model output when the provider adapter says it can (`capabilities["streaming"]`) and the
+`streaming` setting is on (default). Each run publishes events to an in-memory bus: `run_start`,
+`task_start`, `text` (chunks as they arrive), `text_reset`, `task_end`, `approval_wanted`,
+`cancel_requested`, revision and review start/end, the Captain's final answer, and `run_end`.
+
+- The web app reads them from `GET /api/runs/{id}/events` (Server-Sent Events, token header required,
+  `after=` or `Last-Event-ID` to resume, keepalive every 15 s). The Runs page shows "Working now" with
+  each task's text as it arrives, reconnects up to 5 times, and falls back to polling.
+- Events live in memory only: at most 2000 per run and 20 finished runs. If a reader falls behind it gets
+  a `gap` event and reloads the saved run. The database stays the record; events are a view.
+- Cancel is checked between chunks, so a stream stops within one chunk. Usage for a stopped stream is
+  recorded as one call with unknown tokens, never as an estimate.
+- An adapter that can't stream (raises `NotImplementedError` before any text) falls back to a normal call.
+  If a stream fails after some text, a `text_reset` event clears it and the usual retry rules apply.
+- Turn it off with `streaming: false` in the config file (or `PUT /api/settings`); runs then behave as before.
+- Streaming is tested against local fake streams only. No live provider stream has been run.
 
 ## A run, step by step
 

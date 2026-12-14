@@ -39,6 +39,7 @@ flowchart TB
 | tools | `bubs_core/tools.py` | Registry, levels, modes, rules, approvals, audit, workspace sandbox |
 | orchestrator | `bubs_core/orchestrator.py` | Run lifecycle, retries, timeouts, cancel, tool loop, verification, one critic revision round, the Captain's final answer, card |
 | recovery | `bubs_core/recovery.py` | Marks stopped runs interrupted at start; retry preview and token |
+| events | `bubs_core/events.py` | In-memory, bounded event bus per run for live streaming (SSE in the web app) |
 | app / cli / config / install | `bubs_core/*.py` | Wiring, wizard, commands, settings file, skill copying |
 | server | `bubs_app/server.py` | Local JSON API, approval bridge, localhost guard |
 

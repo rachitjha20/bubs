@@ -25,7 +25,7 @@ Model support and host-runtime support are different: the host installs skills a
 | OpenAI-compatible | yes | yes | server-dependent | if reported | if reported | yes | fake server |
 | Offline mock | yes | yes | scripted | estimated | none | yes | real |
 
-Streaming is implemented in every adapter but not yet used by runs in the app (see APPLICATION_MODE.md).
+Runs stream through these adapters when the `streaming` setting is on (see APPLICATION_MODE.md). Tested against fake streams only.
 
 "fake server" means a local HTTP server that speaks the provider's documented format. Live checks exist
 (`tests/test_app_live.py`) but have not been run from this repository yet.
