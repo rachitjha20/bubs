@@ -12,8 +12,8 @@ Both are produced by `python3 tools/verify_bubs_app.py` in the repository, and b
 ## Check it yourself
 
 ```bash
-sha256sum -c bubs-app-2.0.0a6.zip.sha256 bubs-v2-skill.zip.sha256
-unzip bubs-app-2.0.0a6.zip && python3 bubs-app/tools/verify_release.py
+sha256sum -c bubs-app-2.0.0a7.zip.sha256 bubs-v2-skill.zip.sha256
+unzip bubs-app-2.0.0a7.zip && python3 bubs-app/tools/verify_release.py
 ```
 
 `verify_release.py` compiles the code, runs `python -m unittest discover -s tests` (no network, no keys),
@@ -21,6 +21,18 @@ builds a wheel, and checks the shipped `dist/bubs-v2-skill.zip` (one top folder 
 with `name` and `description`, byte-identical to a fresh build from the vendored skill). It fails if the
 skill zip is missing or wrong. With FastAPI and httpx installed the web app tests run too; without them they are
 skipped and the count of skips says so.
+
+## 2.0.0a7 results at release time (2026-12-14, Linux, Python 3.13.18, SQLite 3.53.1)
+
+| Check | Result |
+|---|---|
+| Shipped tests run from the extracted zip | 187 ran, OK, 8 skipped (5 opt-in live provider tests, 3 that need the repository) |
+| Full repository suite | 561 ran, OK, 8 skipped |
+| Live provider calls | **not run** (no keys) |
+
+| Audit finding (2.0.0a6) | Fix | Test |
+|---|---|---|
+| P2 publish fallback was check-then-rename; a destination created in between was replaced | `fsutil.publish_new`: hard link, else exclusive-create copy; only "links unsupported" errors fall back; others fail closed; used by backup and skill zip | `test_app_fsutil.py` (11 tests), incl. the audit's reproduction `test_fallback_race_keeps_the_file_that_appeared` and `test_backup_race_without_hard_links_keeps_the_competitor`. The race was first reproduced against the 2.0.0a6 code: its backup succeeded and the competing table was gone |
 
 ## 2.0.0a6 results at release time (2026-12-14, Linux, Python 3.13.18, SQLite 3.53.1)
 

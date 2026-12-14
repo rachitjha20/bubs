@@ -1,5 +1,15 @@
 # Changelog (Bubs app)
 
+## 2.0.0a7 (2026-12-14): no-replace publish, after the 2.0.0a6 audit
+
+- New `bubs_core.fsutil.publish_new`: a hard link (atomic, fails if the name exists), or, only where the file
+  system can't make hard links, an exclusive-create (`O_CREAT | O_EXCL`) copy. The check-then-rename
+  fallback is gone: on POSIX `rename` replaces, so a file created between the check and the rename was lost
+  (reproduced by the audit on 2.0.0a6).
+- Only "links unsupported" errors use the fallback; permission, I/O, full-disk and read-only errors fail
+  closed with nothing written at the destination.
+- Backups and `skill-zip` without overwrite both use it.
+
 ## 2.0.0a6 (2026-12-14): collision-safe staging, after the 2.0.0a5 audit
 
 - Backup, restore, the skill zip and config saves stage into a new file created exclusively under a unique

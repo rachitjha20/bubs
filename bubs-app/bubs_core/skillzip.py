@@ -12,7 +12,7 @@ import re
 import tempfile
 import zipfile
 
-from . import BubsError
+from . import BubsError, fsutil
 from .catalog import skill_dir
 
 NAME = "bubs-v2-skill.zip"
@@ -63,17 +63,12 @@ def build(out_path, src=None, overwrite=True):
         except OSError:
             pass
         if overwrite:
-            os.replace(tmp, out_path)
+            os.replace(tmp, out_path)       # only for the release builder, which owns its dist/ folder
         else:
             try:
-                os.link(tmp, out_path)
-                os.remove(tmp)
-            except FileExistsError:
+                fsutil.publish_new(tmp, out_path, 0o644)
+            except BubsError:
                 raise BubsError(f"{out_path} already exists; pass another --out or move it away") from None
-            except OSError:
-                if os.path.lexists(out_path):
-                    raise BubsError(f"{out_path} already exists; pass another --out or move it away") from None
-                os.rename(tmp, out_path)
     except BaseException:
         if os.path.exists(tmp):
             os.remove(tmp)

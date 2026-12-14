@@ -20,7 +20,7 @@ import os
 import sqlite3
 import tempfile
 
-from . import BubsError, __version__
+from . import BubsError, __version__, fsutil
 from .db import Database, home, migrations
 
 REQUIRED_TABLES = ("schema_version", "memories", "settings", "runs", "run_tasks", "trace")
@@ -89,17 +89,8 @@ def _discard(path):
 
 
 def _publish(staged, path):
-    """Move staged to path without ever replacing an existing file at path."""
-    try:
-        os.link(staged, path)               # atomic and exclusive: fails if path exists
-    except FileExistsError:
-        raise BubsError(f"{path} already exists; Bubs never writes a backup over another file") from None
-    except OSError:                         # no hard links on this file system: check, then rename
-        if os.path.lexists(path):
-            raise BubsError(f"{path} already exists; Bubs never writes a backup over another file") from None
-        os.rename(staged, path)
-        return
-    os.remove(staged)
+    """Move staged to path without ever replacing an existing file at path (see fsutil.publish_new)."""
+    fsutil.publish_new(staged, path, 0o600)
 
 
 def _copy(src_conn, dest_path):

@@ -75,7 +75,9 @@ A backup is a consistent SQLite copy (the online backup API), checked for integr
 `FILE.json` manifest: release, schema version, row counts and SHA-256. It is **not encrypted**, like the
 live database: keep backups on an encrypted disk with normal file permissions. Bubs refuses to write a
 backup or its manifest over any existing file, and its staging files are new, uniquely named files, so a
-backup can't overwrite something that happens to sit next to the destination.
+backup can't overwrite something that happens to sit next to the destination. The finished file is put in
+place with a hard link, or, on file systems without hard links, by creating the name exclusively and copying
+into it; both fail if anything already has that name, even something created a moment earlier.
 
 Restore checks the backup (integrity, that it is a Bubs database, that it isn't from a newer release, and
 the checksum in its manifest), copies it next to the live file, upgrades the copy, checks it again, keeps
