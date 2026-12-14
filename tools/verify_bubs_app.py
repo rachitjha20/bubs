@@ -28,15 +28,15 @@ def main():
     with zipfile.ZipFile(zpath) as z:
         z.extractall(tmp)
     p = subprocess.run([sys.executable, os.path.join(tmp, "bubs-app", "tools", "verify_release.py")],
-                       capture_output=True, text=True, timeout=1200)
+                       capture_output=True, encoding="utf-8", errors="replace", timeout=1200)
     try:
         res = json.loads(p.stdout)
     except json.JSONDecodeError:
         print(p.stdout, p.stderr)
         return 1
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, encoding="utf-8", errors="replace").stdout.strip()
     dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", "bubs-app", "bubs-v2"], cwd=REPO,
-                                capture_output=True, text=True).stdout.strip())
+                                capture_output=True, encoding="utf-8", errors="replace").stdout.strip())
     t = res["tests"]
     wheel = res["wheel"] if isinstance(res["wheel"], str) else (
         f"built {res['wheel'].get('file')} ({res['wheel'].get('how')}); skill {res['wheel'].get('has_skill')}, migrations "

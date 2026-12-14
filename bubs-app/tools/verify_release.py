@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def run(cmd, **kw):
-    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **kw)
+    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace", **kw)
     return p.returncode, p.stdout, p.stderr
 
 

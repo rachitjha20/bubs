@@ -375,11 +375,11 @@ class ReleaseZipTest(unittest.TestCase):
             env = {k: v for k, v in os.environ.items() if k not in ("BUBS_SKILL_DIR", "BUBS_LIVE")}
             env["BUBS_HOME"] = os.path.join(tmp, "home")
             out = subprocess.run([sys.executable, "-m", "bubs_core", "roles"], cwd=root,
-                                 env=env, capture_output=True, text=True, timeout=60)
+                                 env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=60)
             self.assertEqual(out.returncode, 0, out.stderr)
             self.assertEqual(len(out.stdout.strip().splitlines()), 31)
             tests = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"], cwd=root,
-                                   env=env, capture_output=True, text=True, timeout=300)
+                                   env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=300)
             self.assertEqual(tests.returncode, 0, tests.stderr[-2000:])
             self.assertRegex(tests.stderr, r"Ran (\d{2,}) tests")
             self.assertEqual(make_bubs_app.build(tmp), path)
