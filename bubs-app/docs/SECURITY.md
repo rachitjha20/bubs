@@ -25,8 +25,10 @@
     that task only: it is never written to the trace, run record or database. Gemini thought signatures are
     handled the same way.
   - *Anthropic and Gemini*: Bubs sets no retention option for them; their own data policies apply.
-  - *Gemini web search* (`web_search`, off by default) lets Google run searches based on the prompt. The
-    queries and source links go in the run trace; turn it on only if that is acceptable.
+  - *Web search* (`web_search`, off by default) lets the provider (Google, OpenAI or Anthropic) run
+    searches based on the prompt, billed by that provider. The queries and source links go in the run
+    trace; turn it on only if that is acceptable. Search results are the provider's, not Bubs's
+    untrusted-data wrapping, so treat cited pages as you would any web source.
 - **Encryption**: the database is not encrypted by Bubs. Its file is created with owner-only permissions
   (0600, folder 0700). Use OS disk encryption. Bubs never claims otherwise.
 - **Deletion** has two levels, and Bubs says which one happened:

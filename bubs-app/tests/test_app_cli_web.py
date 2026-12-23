@@ -6,6 +6,7 @@ import shutil
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 import app_helpers  # noqa: F401
 from bubs_core import BubsError, cli, install
@@ -145,6 +146,23 @@ class WizardTest(Home):
         self.assertIn("never writes keys", out)
         with open(cfgmod.path()) as f:
             self.assertNotIn("key", json.load(f).get("provider", ""))
+
+    def test_local_server_is_checked_and_its_first_model_offered(self):
+        from app_helpers import FakeAPI
+        api = FakeAPI()
+        api.add({"models": [{"name": "qwen3:8b"}, {"name": "llama3.2"}]})
+        try:
+            with mock.patch.dict(os.environ, {"BUBS_OLLAMA_BASE_URL": api.url}):
+                cfg, out, _ = self.drive(["2", "4", "", "", "", "2"])
+        finally:
+            api.close()
+        self.assertEqual(api.requests[0]["path"], "/api/tags")            # a model list: no tokens
+        self.assertIn("reachable, 2 models", out)
+        self.assertEqual(cfg["model"], "llama3.2")
+        with mock.patch.dict(os.environ, {"BUBS_OLLAMA_BASE_URL": "http://127.0.0.1:9"}):
+            cfg, out, _ = self.drive(["2", "4", "my-model", "", "", "2"])  # unreachable: setup still finishes
+        self.assertIn("Couldn't reach ollama yet", out)
+        self.assertEqual(cfg["model"], "my-model")
 
     def test_config_refuses_secrets(self):
         with self.assertRaises(BubsError):

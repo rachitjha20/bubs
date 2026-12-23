@@ -27,7 +27,7 @@ skipped and the count of skips says so.
 | Check | Result |
 |---|---|
 | Shipped tests run from the extracted zip | 325 ran, OK (without FastAPI, so the web tests were among the skips) |
-| Full repository suite, with FastAPI 0.168 + Starlette 1.11 + httpx2 | 745 ran, OK, 8 skipped |
+| Full repository suite, with FastAPI 0.168 + Starlette 1.11 + httpx2 | 758 ran, OK, 8 skipped |
 | Provider tests through the streaming path | every orchestrator case of the provider fixes also runs streamed (`*StreamingTest`) |
 | Upgrade from real 2.0.0a1, a2, a3 and **a7** databases | data kept, schema 5 (`UpgradeTest`) |
 | Web app in a real browser | Chromium (Playwright): dashboard, plan preview, run, live list update, report download, formatted output, phone width; no console errors. Markdown renderer checked against script, image and `javascript:` link injection |

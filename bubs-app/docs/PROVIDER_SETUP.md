@@ -39,7 +39,19 @@ uses no tokens).
   feature. The search queries and source links are kept in the run trace (`web_search` events); the pages'
   content is not. Google's terms require showing its Search Suggestions with grounded answers; Bubs does
   not render that HTML widget, so check Google's grounding terms before showing grounded answers to others.
-  Other providers ignore the setting.
+- **OpenAI web search** (same `web_search` setting): adds the Responses `web_search` tool. OpenAI runs and
+  bills the searches. The queries (`web_search_call` items) and cited pages (`url_citation` annotations) go
+  in the trace.
+- **Anthropic web search** (same setting): adds the server tool `web_search` (`web_search_20260318` on Claude
+  4.6 and later, `web_search_20250305` on older models), at most 5 searches per call. Anthropic runs and
+  bills them. A long search turn can end with `pause_turn`; Bubs sends the turn back unchanged so the model
+  continues (each continuation counts as one of the 6 tool steps). Queries and result pages go in the trace;
+  the encrypted result content does not.
+- **Anthropic replay**: current Claude models think on every turn and check that earlier assistant turns
+  come back exactly as sent. Bubs keeps each tool-calling turn's original content blocks (thinking blocks
+  and signatures included) in memory and replays them unchanged, streamed or not; they are never logged or
+  saved. A turn cut off at `max_tokens` runs none of its partial tool calls.
+- The local and compatible providers ignore `web_search`.
 - **Ollama**: every request sets `num_ctx`. Bubs asks `/api/show` for the model's context length once, and
   if input budget + output is more than that, it lowers the input budget (output keeps at most half the
   window) and says so in the Context view and the run trace. Set `num_ctx` in Settings to choose the

@@ -20,7 +20,8 @@ class OpenAI(Provider):
     name = "openai"
     default_base = "https://api.openai.com/v1"
     capabilities = {"streaming": True, "tools": True, "prompt_cache": "automatic (reported as cached_tokens)",
-                    "usage": True, "web_search": True}
+                    "usage": True, "web_search": "web_search tool (opt-in: the web_search setting; billed per "
+                                                 "search by OpenAI)"}
 
     def headers(self):
         return {"authorization": f"Bearer {self.key}"}
@@ -50,9 +51,12 @@ class OpenAI(Provider):
             body["include"] = list(INCLUDE)
         if req.full_system():
             body["instructions"] = req.full_system()
-        if req.tools:
-            body["tools"] = [{"type": "function", "name": t["name"], "description": t.get("description", ""),
-                              "parameters": t.get("parameters", {"type": "object", "properties": {}})} for t in req.tools]
+        tools = [{"type": "function", "name": t["name"], "description": t.get("description", ""),
+                  "parameters": t.get("parameters", {"type": "object", "properties": {}})} for t in req.tools or []]
+        if req.web_search:
+            tools.append({"type": "web_search"})
+        if tools:
+            body["tools"] = tools
         if stream:
             body["stream"] = True
         return self.base + "/responses", body
@@ -79,7 +83,30 @@ class OpenAI(Provider):
         state = {}
         if calls:   # only a tool-calling turn is replayed; keep its items exactly as returned
             state = {"openai_output": [i for i in data.get("output", []) if isinstance(i, dict)]}
+        found = self.grounding(data.get("output", []))
+        if found:
+            state["grounding"] = found
         return Result("".join(text), usage, data.get("model", ""), data.get("status", ""), calls, provider_data=state)
+
+    @staticmethod
+    def grounding(output):
+        """What the web_search tool searched for and the pages the answer cites (url_citation annotations)."""
+        queries, sources, seen = [], [], set()
+        for item in output or []:
+            if not isinstance(item, dict):
+                continue
+            if item.get("type") == "web_search_call":
+                action = item.get("action") or {}
+                for q in ([action.get("query")] + list(action.get("queries") or [])):
+                    if q and str(q)[:500] not in queries:
+                        queries.append(str(q)[:500])
+            elif item.get("type") == "message":
+                for c in item.get("content", []) or []:
+                    for a in (c.get("annotations") or []) if isinstance(c, dict) else []:
+                        if isinstance(a, dict) and a.get("type") == "url_citation" and a.get("url") and a["url"] not in seen:
+                            seen.add(a["url"])
+                            sources.append({"title": str(a.get("title") or "")[:200], "uri": str(a["url"])[:2000]})
+        return {"queries": queries[:20], "sources": sources[:50]} if (queries or sources) else None
 
     # The include parameter is an optimisation for reasoning models; store:false is a privacy setting.
     # If an API refuses include, Bubs retries once without it. If it refuses store, Bubs stops: it never

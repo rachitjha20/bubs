@@ -82,6 +82,21 @@ def wizard(ask=input, say=print, project_dir=None):
         if p in ("openai-compatible",):
             cfg["base_url"] = ask("  Server base URL (for example http://localhost:8000/v1): ").strip() or None
         default_model = providers.DEFAULT_MODELS.get(p, "")
+        if p != "mock" and where != "missing":
+            # A model list costs no tokens, and tells a new user now (not at the first run) whether the
+            # server or key works, and which model names it has.
+            try:
+                h = providers.make(p, base_url=cfg.get("base_url")).health()
+            except Exception as e:          # never let a check stop the setup
+                h = {"ok": False, "detail": str(e), "models": []}
+            if h.get("ok"):
+                models = h.get("models") or []
+                say(f"  Checked {p}: reachable, {len(models)} models (no tokens used).")
+                if models and not default_model:
+                    default_model = models[0]
+                    say("  Models there: " + ", ".join(models[:8]) + (" ..." if len(models) > 8 else ""))
+            else:
+                say(f"  Couldn't reach {p} yet: {h.get('detail')}. You can finish setup and run 'doctor' later.")
         if p != "mock":
             m = ask(f"  Model name{f' [{default_model}]' if default_model else ''}: ").strip() or default_model
             cfg["model"] = m or None

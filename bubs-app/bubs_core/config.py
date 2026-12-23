@@ -21,7 +21,7 @@ DEFAULTS = {
     "budget_tokens": 12000,
     "max_tokens": 2048,
     "num_ctx": None,              # Ollama only: your explicit context window; empty = read it from the model
-    "web_search": False,          # let the provider search the web itself (Gemini google_search); costs money
+    "web_search": False,          # let the provider search the web itself (Gemini, OpenAI, Anthropic); costs money
     "parallel": 4,
     "synthesize": True,           # the Captain writes one final answer from the team's outputs
     "revise": True,               # a critic's FIX sends each flagged task back once, then one more review
