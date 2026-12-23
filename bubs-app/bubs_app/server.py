@@ -107,8 +107,19 @@ def create_app(bubs=None, token=None):
     @app.get("/api/catalog")
     def catalog():
         roles = [{k: v for k, v in r.items() if k != "text"} for r in b.catalog.roles().values()]
-        wfs = [{"id": w["id"], "title": w["title"]} for w in b.catalog.workflows().values()]
-        return {"roles": roles, "teams": b.catalog.teams(), "workflows": wfs}
+        from bubs_core.app import custom_roles
+        wfs = []
+        for wid in b.catalog.workflows():
+            w = b.catalog.workflow(wid)
+            wfs.append({k: w[k] for k in ("id", "title", "roles", "entry", "acceptance", "deliverables")})
+        return {"roles": roles, "teams": b.catalog.teams(), "workflows": wfs, "custom": custom_roles(b)}
+
+    @app.post("/api/roles/reload")
+    def reload_roles():
+        """Read the role cards again (after you add or edit one of your own)."""
+        b.orch.reload_catalog()
+        from bubs_core.app import custom_roles
+        return custom_roles(b)
 
     @app.get("/api/roles/{rid}")
     def role(rid: str):
@@ -118,7 +129,9 @@ def create_app(bubs=None, token=None):
     @app.post("/api/plan")
     def plan(body: dict = Body(...)):
         return b.orch.plan(body.get("goal", ""), team=body.get("team") or None, size=body.get("size") or "auto",
-                           docs=body.get("documents"))
+                           docs=body.get("documents"),
+                           workflow=body.get("workflow") or None,
+                           after=body.get("after") or None)
 
     @app.post("/api/runs")
     def start(body: dict = Body(...)):
@@ -133,7 +146,9 @@ def create_app(bubs=None, token=None):
         started = False
         try:
             p = body.get("plan") or b.orch.plan(body.get("goal", ""), team=body.get("team") or None,
-                                                size=body.get("size") or "auto", docs=body.get("documents"))
+                                                size=body.get("size") or "auto", docs=body.get("documents"),
+                                                workflow=body.get("workflow") or None,
+                                                after=body.get("after") or None)
             if isinstance(p, dict) and p.get("documents"):
                 from bubs_core import documents
                 p["documents"] = documents.check(p["documents"])
@@ -418,6 +433,16 @@ def create_app(bubs=None, token=None):
             "SELECT run_id, kind, COUNT(*) AS calls, SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens"
             " FROM usage GROUP BY run_id, kind ORDER BY MAX(at) DESC LIMIT 60")]
         return s
+
+    @app.get("/api/prices")
+    def price_list():
+        from bubs_core import prices as pricing
+        mine = b.ledger.prices
+        rows = []
+        for m in sorted(set(pricing.BUILT_IN) | set(mine)):
+            p, src = pricing.lookup(m, mine)
+            rows.append({"model": m, **p, "source": src})
+        return {"prices": rows, "yours": mine, "as_of": pricing.PRICES_AS_OF}
 
     # ---------------------------------------------------------------- tools and audit
     @app.get("/api/tools")

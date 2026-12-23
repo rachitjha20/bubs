@@ -118,21 +118,51 @@ class Orchestrator:
         return self._windows[key]
 
     # ------------------------------------------------------------ planning
-    def plan(self, goal, team=None, size="auto", docs=None):
-        """Plan a goal (see _plan), with any attached documents kept on the plan for every task."""
+    FOLLOW_CHARS = 6000      # how much of the earlier run a follow-up carries (its final answer, or role outputs)
+
+    def earlier(self, run_id):
+        """What a follow-up run carries from an earlier one: its goal and final answer (or, without one, the
+        outputs of the tasks that finished), cut to FOLLOW_CHARS. Refuses a run that is still going."""
+        rows = self.db.q("SELECT id, goal, status, final_output, final_status FROM runs WHERE id = ?", (run_id,))
+        if not rows:
+            raise BubsError(f"no run {run_id!r} to follow up on")
+        r = dict(rows[0])
+        if r["status"] in ("running", "starting"):
+            raise BubsError(f"run {run_id} is still going; follow up once it ends")
+        text = r["final_output"] if r.get("final_status") == "done" and r.get("final_output") else ""
+        if not text:
+            done = self.db.q("SELECT task_id, role, output FROM run_tasks WHERE run_id = ? AND status IN"
+                             " ('done', 'verified') AND output IS NOT NULL ORDER BY rowid", (run_id,))
+            text = "\n\n".join(f"### {t['task_id']} ({t['role']})\n{t['output']}" for t in done)
+        if not text.strip():
+            raise BubsError(f"run {run_id} has no finished output to follow up on")
+        if len(text) > self.FOLLOW_CHARS:
+            text = text[:self.FOLLOW_CHARS] + "\n[... cut: the rest is in the earlier run]"
+        return {"run": r["id"], "goal": r["goal"], "status": r["status"], "answer": text}
+
+    def plan(self, goal, team=None, size="auto", docs=None, workflow=None, after=None):
+        """Plan a goal (see _plan). docs: attached documents, kept on the plan for every task. after: an
+        earlier run this one follows up on; every task, and the Captain, see that run's goal and answer."""
         docs = documents.check(docs)
-        plan = self._plan(goal, team, size, docs)
+        prev = self.earlier(after) if after else None
+        plan = self._plan(goal, team, size, docs, workflow, prev)
         if docs:
             plan["documents"] = docs
+        if prev:
+            plan["after"] = prev
         return plan
 
-    def _plan(self, goal, team, size, docs):
+    def _plan(self, goal, team, size, docs, workflow=None, prev=None):
         """Plan a goal. With a team preset the roles come from that preset; without one, from every role.
 
         A model that can plan (every real provider) is asked first, with the role cards' one-line summaries.
         A plan that isn't valid JSON or names unknown roles gets ONE repair request with the reason. If
         that fails too, or the provider can't plan (the offline mock), Bubs builds the plan itself from the
         goal's words, says so in plan['note'], and the run goes on."""
+        if workflow:
+            if team:
+                raise BubsError("pick a team preset or a workflow, not both: a workflow names its own roles")
+            return self._workflow_plan(goal, workflow, docs, prev)
         roles = self.catalog.roles()
         if size not in planning.SIZES and size != "auto":
             raise BubsError(f"size must be auto, {', '.join(planning.SIZES)}")
@@ -146,7 +176,7 @@ class Orchestrator:
             allowed.setdefault("critic", roles["critic"])
         cap = planning.SIZES[size] or len([r for r in allowed if r != "critic"])
         try:
-            plan = self._captain_plan(goal, allowed, cap, docs)
+            plan = self._captain_plan(goal, allowed, cap, docs, prev=prev)
         except ProviderError as e:
             if e.kind in ("auth", "config"):
                 raise                                   # a setup problem: the run would fail the same way
@@ -162,6 +192,35 @@ class Orchestrator:
             plan["warning"] = f"the Captain used {len(workers)} roles where {size} allows {cap}"
         return plan
 
+    def _workflow_plan(self, goal, wid, docs=None, prev=None):
+        """Plan with one of the skill's workflows: the Captain plans with the workflow's roles and its
+        contract as the playbook; without a model (or after two unusable plans), the contract's own order."""
+        wf = self.catalog.workflow(wid)
+        roles = self.catalog.roles()
+        caps = getattr(self.provider, "capabilities", {}) or {}
+        plan, note = None, None
+        if caps.get("plans") is not False and wf["roles"]:
+            allowed = {r: roles[r] for r in wf["roles"] + wf.get("optional_roles", [])}
+            extra = (f"\nFollow this workflow ({wf['title']}). Use only its roles, in its order, and its "
+                     "acceptance criteria as each task's check:\n" + wf["contract"])
+            try:
+                plan = self._captain_plan(goal, allowed, len([r for r in allowed if r != "critic"]) or 1, docs, extra, prev)
+            except ProviderError as e:
+                if e.kind in ("auth", "config"):
+                    raise
+                note = f"the Captain couldn't plan ({e})"
+            except BubsError as e:
+                note = f"the Captain's plan was unusable twice ({e})"
+        if plan is None:
+            plan = planning.workflow_plan(goal, wf, roles)
+            if note:
+                plan["note"] = f"Planned from the workflow's own steps: {note}"
+        plan.update(workflow=wid, size=plan.get("size") or "full")
+        for t in plan["tasks"]:
+            if not str(t.get("check") or "").strip():
+                t["check"] = wf["acceptance"]
+        return plan
+
     def _fallback_plan(self, goal, preset, size, why):
         roles = self.catalog.roles()
         plan = planning.team_plan(goal, preset, roles, size) if preset else planning.fallback_plan(goal, roles, size)
@@ -169,18 +228,22 @@ class Orchestrator:
             plan["note"] = f"Planned by Bubs from the goal's words: {why}"
         return plan
 
-    def _captain_plan(self, goal, allowed, cap, docs=None):
+    def _captain_plan(self, goal, allowed, cap, docs=None, extra="", prev=None):
         system = self.catalog.security_policy() + "\n\n" + self.catalog.captain()
         menu = "\n".join(f"- {rid}: {info.get('does', '')}" for rid, info in sorted(allowed.items()))
         rules = (planning.PLAN_RULES.replace("{roles}", ", ".join(sorted(allowed))).replace("{max_roles}", str(cap))
                  + "\nWhat each role does:\n" + menu
                  + "\nGive each task a concrete, role-specific instruction (not the goal repeated), and use deps "
-                   "when one role needs another's output.")
+                   "when one role needs another's output." + extra)
         w = self.window()
         msgs = [{"role": "user", "content": security.untrusted("REQUEST", goal)}]
         if docs:   # names and sizes only: each task gets the passages that match it
             msgs[0]["content"] += ("\n\nThe user attached these documents; every task will see the passages "
                                    "that match its own task:\n" + documents.summary(docs))
+        if prev:   # a follow-up: plan only what the new request adds or changes
+            msgs[0]["content"] += ("\n\nThis follows up on an earlier run. Plan only the work the new request "
+                                   "needs; the earlier answer is below.\n" +
+                                   security.untrusted("EARLIER RUN", f"GOAL: {prev['goal']}\n{prev['answer'][:3000]}"))
         last = None
         for attempt in range(2):
             req = Request(list(msgs), system=rules, cache_prefix=system, max_tokens=w["max_tokens"],
@@ -241,6 +304,15 @@ class Orchestrator:
             sec = documents.section(plan["documents"], task["task"] + " " + plan.get("goal", ""))
             if sec:
                 secs.append(sec)
+        if plan.get("workflow"):
+            wid = plan["workflow"]
+            text = self.cache.get_or_build(f"workflow:{wid}", ["policy"], lambda: self.catalog.workflow(wid)["contract"])
+            secs.append(context.Section(f"Workflow: {wid}", text, "workflow", stable=True))
+        if plan.get("after"):
+            a = plan["after"]
+            secs.append(context.Section(f"Earlier run {a['run']} (this run follows up on it)",
+                                        security.untrusted("EARLIER RUN", f"GOAL: {a['goal']}\n\n{a['answer']}"),
+                                        "history"))
         for d in task["deps"]:
             out = results[d].get("output", "")
             if out:
@@ -946,7 +1018,8 @@ def card(run, ledger=None):
         why = f" ({final['reason']})" if final.get("reason") else ""
         lines.append(f"Final answer (Captain): {final['status']}{why}")
     if ledger is not None:
-        s = ledger.summary(run["id"])["totals"]
+        summ = ledger.summary(run["id"])
+        s = summ["totals"]
         if s["actual"]["calls"]:
             lines.append(f"Tokens (actual, from the provider): {s['actual']['input_tokens']} in, {s['actual']['output_tokens']} out")
         if s["estimated"]["calls"]:
@@ -954,4 +1027,7 @@ def card(run, ledger=None):
                          f"~{s['estimated']['output_tokens']} out")
         if s["unknown"]["calls"]:
             lines.append(f"Calls with unknown usage: {s['unknown']['calls']}")
+        from .prices import line as cost_line
+        if cost_line(summ.get("cost") or {"actual_usd": 0, "estimated_usd": 0}):
+            lines.append(cost_line(summ["cost"]))
     return "\n".join(lines)

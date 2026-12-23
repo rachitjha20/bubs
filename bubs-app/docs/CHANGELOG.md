@@ -1,5 +1,24 @@
 # Changelog (Bubs app)
 
+## Unreleased
+
+- **Your own roles**: a Markdown card in `~/.bubs/roles/` joins the catalog; the Captain and the offline
+  planner can pick it, and its tasks run with your card (and its model size). `roles new <id>` writes a
+  starter without overwriting; bad cards (built-in id, no Does line, too long, a secret, unfilled starter)
+  are skipped and reported by `roles`, `doctor` and the Team page, which has a Reload roles button.
+  See CUSTOM_ROLES.md.
+- **Run a workflow**: `run --workflow <id>`, a workflow picker on New run and a Use button on the
+  Workflows page. The workflow's roles and order come from its contract, every task is checked against
+  its acceptance criteria, the contract rides in each task's cacheable prefix, and the Captain plans inside
+  it. New `workflows` command. See APPLICATION_MODE.md.
+- **Follow-up runs**: `run --after <run id|last>` or the Follow up box under a finished run. Every task
+  and the Captain see the earlier goal and answer (untrusted, history priority, 6,000 characters at most);
+  the link survives a retry, is named in the report and links back in the web app.
+- `export` with no run id picked the wrong run when two started in the same second; it now takes the latest.
+- **Cost in money**: the Usage page, each run, the run summary and `usage` show dollars (tokens x price).
+  Claude list prices are built in, dated; set your own for any model with the `prices` setting (Usage page)
+  and they win. New `prices` command and `GET /api/prices`. Estimates are marked, unknown calls aren't priced.
+
 ## 2.0.0a10 (2026-12-23): a model per role size, a token limit per run, documents for a run
 
 - **A model per role size** (`model_tiers`): role cards now say small, medium or large, and each task runs

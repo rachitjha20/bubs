@@ -65,6 +65,21 @@ already running finish and tasks in the same wave start together. Past the limit
 start, and the run ends `partial`. The final answer is still written, so you see what was done. A retry gets
 a fresh allowance and runs only the skipped tasks.
 
+## What it cost
+
+The Usage page, each run's page, the run summary and `usage` show cost in US dollars: tokens times a price
+per million tokens. It is never a bill (check the provider's own usage page for that).
+
+- Bubs ships the Claude list prices it was built with, dated (`prices` shows them and the date). A cache
+  read uses its own price and a cache write 1.25x input.
+- Any other model, or a different price, goes in the `prices` setting:
+  `{"gpt-5.5": {"input": 1.25, "output": 10, "cache_read": 0.125}}`. Yours always win. Set it on the
+  Usage page or in `config.json`.
+- OpenAI, Gemini and local servers count cached tokens inside input, Anthropic counts them apart; Bubs
+  prices each the right way. With no `cache_read` price, cached tokens are priced as input (the higher figure).
+- Cost from provider-reported tokens and cost from Bubs' estimate are shown apart (`~` marks an estimate).
+  Calls whose usage never came back are counted, not priced, and a model with no price is named.
+
 ## Ranking documents
 
 `context.rank()` scores chunks by query-word coverage, hit density, and optional recency or boost metadata.
@@ -77,6 +92,7 @@ No embedding model is needed.
 | Actual input/output tokens | provider usage fields |
 | Estimated tokens | Bubs's 4-characters rule, only when the provider gave none |
 | Unknown | the call timed out or was cut before usage came back |
+| Cost | tokens above times the built-in list price (dated) or yours; estimates marked `~` |
 | Cache reads | only provider fields (`cache_read_input_tokens`, `cached_tokens`, `cachedContentTokenCount`) |
 | "Savings" from caching | never computed without those fields |
 | Budget cuts | per task in the Context view, labelled estimated |

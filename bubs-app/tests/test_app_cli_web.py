@@ -215,7 +215,8 @@ class CliTest(Home):
         return code, "\n".join(out)
 
     def test_offline_run_memory_and_usage(self):
-        self.assertEqual(self.run_cli("roles")[1].count("\n"), 30)
+        listed = self.run_cli("roles")[1].split("\n\n")[0]       # then a line on where your own roles go
+        self.assertEqual(listed.count("\n"), 30)
         code, out = self.run_cli("memory", "add", "We chose Postgres", "--category", "decision")
         self.assertEqual(code, 0)
         self.assertIn("Postgres", self.run_cli("memory", "search", "postgres")[1])
@@ -481,7 +482,7 @@ class ReleaseZipTest(unittest.TestCase):
             out = subprocess.run([sys.executable, "-m", "bubs_core", "roles"], cwd=root,
                                  env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=60)
             self.assertEqual(out.returncode, 0, out.stderr)
-            self.assertEqual(len(out.stdout.strip().splitlines()), 31)
+            self.assertEqual(len(out.stdout.split("\n\n")[0].strip().splitlines()), 31)
             from bubs_core import skillzip
             self.assertEqual(skillzip.check(os.path.join(root, "dist", "bubs-v2-skill.zip"))["top"], "bubs")
             self.assertTrue(os.path.isfile(os.path.join(tmp, "bubs-v2-skill.zip")))

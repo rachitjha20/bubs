@@ -29,7 +29,7 @@ class Bubs:
         # interrupted now. Finished tasks keep their output; nothing is rerun until you ask for a retry.
         self.recovered = recovery.recover(self.db)
         self._seed_legacy_settings()
-        self.ledger = Ledger(self.db)
+        self.ledger = Ledger(self.db, self.cfg.get("prices"))
         self.catalog = Catalog()
         self.provider = provider or make_provider(self.cfg)
         self.tools = tools.builtin(tools.Registry(self.db, self.cfg.get("tool_mode", "restricted"), tool_approver),
@@ -100,6 +100,8 @@ class Bubs:
             self.orch.model_tiers = cfgmod.tiers_for(self.cfg, provider)
         if "run_token_limit" in clean:
             self.orch.run_token_limit = clean["run_token_limit"]
+        if "prices" in clean:
+            self.ledger.prices = clean["prices"]
         if "tool_mode" in clean:
             self.tools.mode = clean["tool_mode"]
         return {k: v for k, v in self.cfg.items() if k in cfgmod.DEFAULTS}
@@ -113,12 +115,12 @@ class Bubs:
                 self.store.set_setting(k, bool(self.cfg[k]))
         self.store.set_setting("seeded_from_config", True)
 
-    def run(self, goal, team=None, scope="global", size="auto", docs=None):
+    def run(self, goal, team=None, scope="global", size="auto", docs=None, workflow=None, after=None):
         self.orch.scope = scope
         if self.store.setting("auto_extract") == "true" and self.store.enabled():
             # Only the user's own words are mined for memory, never model output (it could be poisoned).
             self.store.ingest(goal, scope=scope, source="user", source_ref="goal")
-        plan = self.orch.plan(goal, team=team, size=size, docs=docs)
+        plan = self.orch.plan(goal, team=team, size=size, docs=docs, workflow=workflow, after=after)
         return self.orch.run(plan)
 
     def close(self):
@@ -149,9 +151,17 @@ def doctor(b):
         "context": context_check(b),
         "mcp": b.mcp_status,
         "models_by_role_size": models_by_size(b),
+        "custom_roles": custom_roles(b),
         "run_token_limit": b.orch.run_token_limit or "none",
         "memory": {k: b.store.setting(k) for k in ("memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs")},
     }
+
+
+def custom_roles(b):
+    from .catalog import custom_dir
+    roles = [r["id"] for r in b.catalog.roles().values() if r.get("custom")]
+    return {"folder": custom_dir() if b.catalog.custom is None else b.catalog.custom, "loaded": roles,
+            "skipped": dict(b.catalog.custom_errors)}
 
 
 def models_by_size(b):

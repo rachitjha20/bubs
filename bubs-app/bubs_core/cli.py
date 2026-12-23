@@ -127,6 +127,26 @@ def _ask_tool(tool, args):
     return yes(input, f"Allow {tool.name} ({tool.level}) with {json.dumps(args)[:200]}?")
 
 
+def new_role(a, say):
+    """Write a starter card for a custom role. Never writes over a file."""
+    from . import catalog as cat
+    if not a.id or not cat.CUSTOM_ID.match(a.id):
+        raise BubsError("give the new role an id: 2-40 lowercase letters, digits or -, e.g. pastry-chef")
+    if a.id in cat.Catalog(custom=False).roles():
+        raise BubsError(f"{a.id} is a built-in role; pick another id")
+    folder = cat.custom_dir()
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, a.id + ".md")
+    name = a.name or a.id.replace("-", " ").title()
+    try:
+        with open(path, "x", encoding="utf-8") as f:
+            f.write(cat.TEMPLATE.format(emoji=a.emoji, name=name))
+    except FileExistsError:
+        raise BubsError(f"{path} already exists; edit it, or pick another id") from None
+    say(f"Wrote {path}. Fill in the <...> parts; `roles` shows whether it loads.")
+    return 0
+
+
 def main(argv=None, ask=input, say=print):
     ap = argparse.ArgumentParser(prog="bubs", description="Bubs Application Mode")
     ap.add_argument("--version", action="version", version=__version__)
@@ -136,6 +156,10 @@ def main(argv=None, ask=input, say=print):
     r = sub.add_parser("run", help="plan and run a goal")
     r.add_argument("goal")
     r.add_argument("--team")
+    r.add_argument("--workflow", help="follow one of the skill's workflows (see `workflows`): its roles, order "
+                                      "and acceptance criteria")
+    r.add_argument("--after", metavar="RUN_ID", help="follow up on an earlier run: every role sees its goal and "
+                                                     "final answer (`last` = the latest run)")
     r.add_argument("--scope", default="global")
     r.add_argument("--size", default="auto", choices=["auto", "solo", "duo", "squad", "full"],
                    help="how many roles: auto picks from the goal; full uses a whole preset")
@@ -165,11 +189,17 @@ def main(argv=None, ask=input, say=print):
     m.add_argument("--category", default="fact")
     m.add_argument("--scope")
     m.add_argument("--yes", action="store_true", help="skip the typed confirmation for wipe")
-    sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown")
+    sub.add_parser("workflows", help="the workflows a run can follow (run --workflow <id>)")
+    sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown, and its cost")
+    sub.add_parser("prices", help="the price per model that cost figures use (built-in Claude list prices, yours)")
     sub.add_parser("mcp", help="the MCP servers in config.json: started or not, and the tools each one gives")
     s = sub.add_parser("serve", help="start the local web app (needs the optional FastAPI install)")
     s.add_argument("--port", type=int)
-    sub.add_parser("roles", help="list the 31 roles")
+    ro = sub.add_parser("roles", help="list the roles: the 31 built-in ones and your own")
+    ro.add_argument("action", nargs="?", choices=["list", "new"], default="list")
+    ro.add_argument("id", nargs="?", help="for new: the role id, e.g. pastry-chef (also the file name)")
+    ro.add_argument("--name", help="for new: the role's display name (default: from the id)")
+    ro.add_argument("--emoji", default="🧩", help="for new: the role's emoji")
     bk = sub.add_parser("backup", help="copy the database to a new backup file (safe while Bubs is running)")
     bk.add_argument("--out", help="file to write (default: a new file in BUBS_HOME/backups)")
     bk.add_argument("--list", action="store_true", help="list backups in BUBS_HOME/backups")
@@ -183,10 +213,26 @@ def main(argv=None, ask=input, say=print):
         if a.cmd == "setup":
             wizard(ask, say)
             return 0
-        if a.cmd == "roles":
+        if a.cmd == "workflows":
             from .catalog import Catalog
-            for rid, role in Catalog().roles().items():
-                say(f"{role['emoji']} {rid:22} {role['does']}")
+            c = Catalog()
+            for wid in c.workflows():
+                wf = c.workflow(wid)
+                say(f"{wid:18} {wf['title']}\n{'':18} roles: {', '.join(wf['roles']) or '-'}"
+                    + (f"\n{'':18} use for: {wf['entry']}" if wf["entry"] else ""))
+            say('\nRun one: run "your goal" --workflow <id>')
+            return 0
+        if a.cmd == "roles":
+            from . import catalog as cat
+            if a.action == "new":
+                return new_role(a, say)
+            c = cat.Catalog()
+            for rid, role in c.roles().items():
+                tag = "  [yours]" if role.get("custom") else ""
+                say(f"{role['emoji']} {rid:22} {role['does']}{tag}")
+            for name, err in c.custom_errors.items():
+                say(f"Skipped {os.path.join(cat.custom_dir(), name)}: {err}")
+            say(f"\nYour own roles go in {cat.custom_dir()} (one .md card each; `roles new <id>` writes a starter).")
             return 0
         if a.cmd == "restore":
             from . import backup
@@ -228,8 +274,8 @@ def main(argv=None, ask=input, say=print):
                 say(json.dumps(doctor(b), indent=2))
             elif a.cmd == "export":
                 from . import report
-                rid = a.run_id or next(iter(r["id"] for r in b.db.q(
-                    "SELECT id FROM runs ORDER BY started_at DESC LIMIT 1")), None)
+                rid = a.run_id or next(iter(r["id"] for r in b.db.q(     # rowid: two runs in the same second
+                    "SELECT id FROM runs ORDER BY started_at DESC, rowid DESC LIMIT 1")), None)
                 if not rid:
                     raise BubsError("no runs yet")
                 text = report.run_markdown(b.db, rid, details=not a.brief)
@@ -237,9 +283,16 @@ def main(argv=None, ask=input, say=print):
             elif a.cmd == "run":
                 if a.out and os.path.exists(a.out):     # say so before spending any tokens
                     raise BubsError(f"{a.out} already exists. Nothing was run; pick another file name.")
+                after = a.after
+                if after == "last":
+                    after = next(iter(r["id"] for r in b.db.q(
+                        "SELECT id FROM runs ORDER BY started_at DESC, rowid DESC LIMIT 1")), None)
+                    if not after:
+                        raise BubsError("no runs yet to follow up on")
                 from . import documents
                 docs = documents.load_files(a.file)       # refused before planning, so no tokens are spent
-                result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size, docs=docs)
+                result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size, docs=docs, workflow=a.workflow,
+                               after=after)
                 if result.get("plan_note"):
                     say(f"Note: {result['plan_note']}\n")
                 final = result.get("final") or {}
@@ -306,6 +359,18 @@ def main(argv=None, ask=input, say=print):
                         say(f"{name}: not started: {st['error']}")
             elif a.cmd == "usage":
                 say(json.dumps(b.ledger.summary(), indent=2))
+            elif a.cmd == "prices":
+                from . import prices as pricing
+                say(f"Dollars per million tokens. Built-in: Claude list prices on {pricing.PRICES_AS_OF}. "
+                    "Set your own with the prices setting (it wins).")
+                mine = b.ledger.prices
+                for m in sorted(set(pricing.BUILT_IN) | set(mine)):
+                    p, src = pricing.lookup(m, mine)
+                    extra = f", cache read {p['cache_read']:g}" if "cache_read" in p else ""
+                    say(f"  {m}: in {p['input']:g}, out {p['output']:g}{extra}  ({src})")
+                cur = b.cfg.get("model") or getattr(b.orch.provider, "model", None)
+                if cur and not pricing.lookup(cur, mine)[0]:
+                    say(f"Your model {cur} has no price, so its runs show tokens only.")
             elif a.cmd == "memory":
                 return _memory(b.store, a, say, ask)
         finally:
