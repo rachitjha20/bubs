@@ -2,7 +2,10 @@
 import argparse
 import os
 import json
+import shutil
 import sys
+import tempfile
+import time
 
 from . import BubsError, __version__
 from . import config as cfgmod
@@ -192,6 +195,16 @@ def main(argv=None, ask=input, say=print):
     sub.add_parser("workflows", help="the workflows a run can follow (run --workflow <id>)")
     sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown, and its cost")
     sub.add_parser("prices", help="the price per model that cost figures use (built-in Claude list prices, yours)")
+    lc = sub.add_parser("live-check", help="a short, capped test against the real AI services you have keys for")
+    lc.add_argument("--provider", action="append", choices=["anthropic", "openai", "gemini", "ollama", "lmstudio",
+                                                            "openai-compatible"],
+                    help="which to check (repeatable); default: every cloud provider you have a key for")
+    lc.add_argument("--model", action="append", default=[], metavar="PROVIDER=MODEL",
+                    help="the model to use, e.g. openai=<model>; default: a cheap one where Bubs knows it")
+    lc.add_argument("--web", action="store_true", help="also try the provider's web search (billed by the provider)")
+    lc.add_argument("--mcp", action="store_true", help="also start the MCP servers in config.json and list their tools")
+    lc.add_argument("--out", help="where to write the report (default: live-check-<time>.md in this folder)")
+    lc.add_argument("--yes", action="store_true", help="don't ask before spending")
     sub.add_parser("mcp", help="the MCP servers in config.json: started or not, and the tools each one gives")
     s = sub.add_parser("serve", help="start the local web app (needs the optional FastAPI install)")
     s.add_argument("--port", type=int)
@@ -234,6 +247,8 @@ def main(argv=None, ask=input, say=print):
                 say(f"Skipped {os.path.join(cat.custom_dir(), name)}: {err}")
             say(f"\nYour own roles go in {cat.custom_dir()} (one .md card each; `roles new <id>` writes a starter).")
             return 0
+        if a.cmd == "live-check":
+            return _live_check(a, say, ask)
         if a.cmd == "restore":
             from . import backup
             from .db import default_path
@@ -379,6 +394,67 @@ def main(argv=None, ask=input, say=print):
     except BubsError as e:
         say(f"bubs: {e}")
         return 1
+
+
+def _live_check(a, say, ask=input):
+    """Run livecheck against real services and write a report that is safe to send back."""
+    from . import config as cfgmod
+    from . import livecheck
+    from .db import Database
+    from .usage import Ledger
+    models = {}
+    for m in a.model:
+        if "=" not in m:
+            raise BubsError(f"--model takes PROVIDER=MODEL, got {m!r}")
+        k, v = m.split("=", 1)
+        models[k.strip()] = v.strip()
+    chosen = a.provider or livecheck.available()
+    cfg = cfgmod.load()
+    if not chosen and not a.mcp:
+        say("No API key found for Anthropic, OpenAI or Gemini in the environment or the OS keyring, so there is "
+            "nothing to check. Set one (see PROVIDER_SETUP.md) or name a local one with --provider ollama.")
+        return 1
+    plan = []
+    for p in chosen:
+        model = livecheck.default_model(p, models.get(p))
+        if not model:
+            say(f"{p}: name the model to try with --model {p}=<model> (Bubs doesn't pick one for {p}).")
+            return 1
+        plan.append((p, model))
+    out = a.out or os.path.join(os.getcwd(), time.strftime("live-check-%Y%m%d-%H%M%S.md"))
+    if os.path.exists(out):
+        raise BubsError(f"{out} already exists; pick another --out")
+    say("Live check: real calls that cost real (small) money, billed by each provider to your key.")
+    for p, model in plan:
+        say(f"  {p} · {model}: up to 8 calls of at most {livecheck.REPLY_TOKENS} output tokens, plus one "
+            f"one-role run capped at ${livecheck.RUN_COST_CAP} (or {livecheck.RUN_TOKEN_CAP:,} tokens without a price)"
+            + ("; plus one web search" if a.web else ""))
+    if a.mcp:
+        say(f"  MCP: start {len(cfg.get('mcp_servers') or {})} server(s) from config.json and list their tools")
+    say(f"The report goes to {out}. It has no keys and none of your own prompts or files.")
+    if not a.yes and ask("Go? [y/N] ").strip().lower() not in ("y", "yes"):
+        say("Nothing was sent.")
+        return 1
+    tmp = tempfile.mkdtemp(prefix="bubs-livecheck-")
+    db = Database(os.path.join(tmp, "check.db"))
+    try:
+        ledger = Ledger(db, cfg.get("prices"))
+        checks = []
+        for p, model in plan:
+            say(f"Checking {p} · {model} ...")
+            c = livecheck.Check(p, model, ledger, web=a.web)
+            for r in c.all():
+                say(f"  {r['stage']:13} {r['status']:8} {' '.join(livecheck.scrub(r['detail'] or '').split())[:110]}")
+            checks.append(c)
+        mcp_results = livecheck.mcp_check(cfg.get("mcp_servers")) if a.mcp else None
+        text = livecheck.report(checks, mcp_results, ledger)
+    finally:
+        db.close()
+        shutil.rmtree(tmp, ignore_errors=True)
+    with open(out, "x", encoding="utf-8") as f:
+        f.write(text + "\n")
+    say(f"Report: {out}")
+    return 0 if "**0 failed.**" in text else 2
 
 
 def _memory(store, a, say, ask=input):

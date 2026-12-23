@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`live-check`**: a short test against the real AI services you have keys for. Per provider, it runs a reply, a
+  streamed reply, a tool round trip (plain and streamed), and a real one-role run with a $0.10 cap, plus web search and
+  MCP servers if you ask for them. It asks before spending and writes a report with no keys in it. See LIVE_CHECK.md.
 - **A dollar limit per run** (`run_cost_limit`, off by default): no new task starts once a run has spent
   it at your prices; the rest are skipped and can be retried with a fresh allowance. With a limit set, a run
   whose models have no price is refused before anything is spent. In settings and `doctor`.

@@ -13,6 +13,7 @@
 | `feedback <run id> "text" [--rating 1-5]` | your feedback on a run, kept as memory you can review |
 | `memory list/search/add/delete/pin/confirm/export/import/stats/wipe/purge` | manage memory (`wipe` asks you to type DELETE unless `--yes`) |
 | `usage` | token usage labelled actual / estimated / unknown, with its cost |
+| `live-check [--provider p] [--model p=m] [--web] [--mcp]` | a short, capped test against the real AI services you have keys for; writes a report that is safe to send back ([LIVE_CHECK](LIVE_CHECK.md)) |
 | `prices` | the dollars per million tokens that costs use: built-in Claude list prices and your own |
 | `roles [new <id>]` | the 31 roles and your own; `new` writes a starter card for your own role ([CUSTOM_ROLES](CUSTOM_ROLES.md)) |
 | `workflows` | the 10 workflows a run can follow, with their roles and what each is for |

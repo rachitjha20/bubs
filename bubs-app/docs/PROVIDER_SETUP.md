@@ -77,6 +77,8 @@ four methods (`build`, `parse`, `stream_events`, `headers`).
 
 ## Live tests
 
+To check Bubs against the real services with your own keys, run `live-check`: see [LIVE_CHECK.md](LIVE_CHECK.md).
+
 None of the provider notes above has been checked against the live services: the tests use a local fake
 server that behaves as each provider's documentation describes. `tests/test_app_live.py` calls the real APIs only when `BUBS_LIVE=1` and the provider's key (and
 `BUBS_LIVE_<PROVIDER>_MODEL`) are set. It is skipped otherwise, so the normal suite costs nothing.
