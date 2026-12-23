@@ -20,6 +20,8 @@ DEFAULTS = {
     "workspace": None,
     "budget_tokens": 12000,
     "max_tokens": 2048,
+    "num_ctx": None,              # Ollama only: your explicit context window; empty = read it from the model
+    "web_search": False,          # let the provider search the web itself (Gemini google_search); costs money
     "parallel": 4,
     "synthesize": True,           # the Captain writes one final answer from the team's outputs
     "revise": True,               # a critic's FIX sends each flagged task back once, then one more review
@@ -91,6 +93,11 @@ def validate(changes):
                 errors.append(f"{k} must be true or false")
             else:
                 out[k] = v
+        elif k == "num_ctx":
+            if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 512 <= v <= 2_000_000):
+                errors.append("num_ctx must be a whole number from 512 to 2000000, or empty")
+            else:
+                out[k] = v or None
         elif k == "provider":
             if v not in providers.REGISTRY:
                 errors.append(f"provider must be one of {', '.join(providers.REGISTRY)}")
@@ -99,6 +106,11 @@ def validate(changes):
         elif k == "tool_mode":
             if v not in MODES:
                 errors.append(f"tool_mode must be one of {', '.join(MODES)}")
+            else:
+                out[k] = v
+        elif k == "web_search":
+            if not isinstance(v, bool):
+                errors.append("web_search must be true or false")
             else:
                 out[k] = v
         elif k == "host":

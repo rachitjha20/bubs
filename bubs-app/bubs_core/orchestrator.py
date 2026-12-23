@@ -40,7 +40,8 @@ BLOCKING = ("failed", "skipped", "needs-approval", "cancelled")
 class Orchestrator:
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=2048, task_timeout=180, task_retries=1, parallel=4,
-                 max_tool_steps=6, scope="global", synthesize=False, revise=False, streaming=True, events=None):
+                 max_tool_steps=6, scope="global", synthesize=False, revise=False, streaming=True, events=None,
+                 web_search=False):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
         self.approver = approver or (lambda task: False)
@@ -53,6 +54,7 @@ class Orchestrator:
         # Live events (task started, text as it arrives, task ended) for the web app. In memory only.
         self.streaming = streaming
         self.events = events or EventBus()
+        self.web_search = web_search   # off unless the user turns it on: provider-side search costs money
         self.cache = context.ContextCache()
         self.cancelled = threading.Event()
         self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
@@ -65,6 +67,7 @@ class Orchestrator:
         self.active_run = None
         self.pending_cancel = None            # a cancel for a run that has been reserved but not started yet
         self.last_context = {}
+        self._windows = {}                    # (provider, model, budget, max_tokens) -> plan_window result
         if store is not None:   # any memory change invalidates cached memory context, from any caller
             store.listeners.append(lambda action, mid: self.cache.bump("memory"))
 
@@ -90,6 +93,19 @@ class Orchestrator:
             self.pending_cancel = run_id
             return True
 
+    # ------------------------------------------------------------ context window
+    def window(self):
+        """The provider's view of how budget + output fit its context (see Provider.plan_window). Asked once
+        per provider, model and setting; a provider without the hook keeps the configured numbers."""
+        p = self.provider
+        key = (id(p), getattr(p, "model", None), self.budget, self.max_tokens)
+        if key not in self._windows:
+            fn = getattr(p, "plan_window", None)
+            w = fn(self.budget, self.max_tokens) if fn else None
+            self._windows[key] = w or {"budget": self.budget, "max_tokens": self.max_tokens, "window": 0,
+                                       "limit": None, "source": "not checked for this provider", "notes": []}
+        return self._windows[key]
+
     # ------------------------------------------------------------ planning
     def plan(self, goal, team=None, size="auto"):
         roles = self.catalog.roles()
@@ -101,8 +117,10 @@ class Orchestrator:
         system = self.catalog.security_policy() + "\n\n" + self.catalog.captain()
         cap = planning.SIZES[size] or len(roles)
         rules = planning.PLAN_RULES.replace("{roles}", ", ".join(sorted(roles))).replace("{max_roles}", str(cap))
+        w = self.window()
         req = Request([{"role": "user", "content": security.untrusted("REQUEST", goal)}], system=rules,
-                      cache_prefix=system, max_tokens=self.max_tokens, timeout=self.task_timeout)
+                      cache_prefix=system, max_tokens=w["max_tokens"], timeout=self.task_timeout,
+                      context_window=w["window"])
         res = self.provider.generate(req)
         if self.ledger:
             self.ledger.record(res, task_id="plan")
@@ -170,10 +188,16 @@ class Orchestrator:
         tools = self.tools.specs() if self.tools else []
         # The budget is an ESTIMATE of input content. Tool definitions are sent too, so they come off it first.
         tool_tokens = context.estimate_tokens(json.dumps(tools)) if tools else 0
+        w = self.window()      # a model with a smaller context window lowers the budget, never raises it
         secs = self.sections(task, plan, results)
-        kept, report = context.fit(secs, max(0, self.budget - tool_tokens))
+        kept, report = context.fit(secs, max(0, w["budget"] - tool_tokens))
         report["tool_schema_tokens_est"] = tool_tokens
-        report["budget_total"] = self.budget
+        report["budget_total"] = w["budget"]
+        report["budget_configured"] = self.budget
+        report["context_window"] = {k: w[k] for k in ("window", "limit", "source", "max_tokens", "notes")}
+        if run_id and w["budget"] < self.budget:
+            self.trace(run_id, "context_window", {"task": task["id"], "budget": w["budget"], "configured": self.budget,
+                                                  "limit": w["limit"], "max_tokens": w["max_tokens"]})
         prefix, suffix, prefix_hash = context.split_for_cache(kept)
         self.last_context[task["id"]] = {"sections": [{"name": s.name, "kind": s.kind, "stable": s.stable,
                                                        "tokens_est": s.tokens} for s in kept],
@@ -182,8 +206,13 @@ class Orchestrator:
         if not report["fits"] and run_id:
             self.trace(run_id, "over_budget", {"task": task["id"], "after_est": report["after"],
                                                "budget": self.budget, "tools_est": tool_tokens})
-        return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=self.max_tokens,
-                       tools=tools, timeout=self.task_timeout)
+        return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=w["max_tokens"],
+                       tools=tools, timeout=self.task_timeout, context_window=w["window"],
+                       web_search=self.web_search_on())
+
+    def web_search_on(self):
+        """Provider-side web search only when the user turned it on AND this provider offers it."""
+        return bool(self.web_search and (getattr(self.provider, "capabilities", {}) or {}).get("web_search"))
 
     # ------------------------------------------------------------ one task
     def stop_reason(self, run_id, task_id):
@@ -215,12 +244,19 @@ class Orchestrator:
             if self.ledger:
                 self.ledger.record(res, run_id, task["id"])   # the tokens were spent either way
             self._guard(run_id, task, "after provider response")
+            found = (res.provider_data or {}).get("grounding")
+            if found and run_id:   # what was searched and which pages the answer rests on (no page content)
+                self.trace(run_id, "web_search", {"task": task["id"], "queries": found["queries"],
+                                                  "sources": found["sources"]})
             if not res.tool_calls or not self.tools:
                 return res
             steps += 1
             if steps > self.max_tool_steps:
                 raise BubsError(f"stopped after {self.max_tool_steps} tool steps")
-            req.messages.append({"role": "assistant", "content": res.text, "tool_calls": res.tool_calls})
+            turn = {"role": "assistant", "content": res.text, "tool_calls": res.tool_calls}
+            if res.provider_data:     # opaque replay data (signatures, reasoning): in memory only, never traced
+                turn["provider_data"] = res.provider_data
+            req.messages.append(turn)
             for c in res.tool_calls:
                 self._guard(run_id, task, f"before tool {c['name']}")
                 self.trace(run_id, "tool_call", {"task": task["id"], "tool": c["name"], "args": c["arguments"]})

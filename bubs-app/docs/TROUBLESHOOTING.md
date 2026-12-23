@@ -19,3 +19,6 @@
 | "written by a newer Bubs" | The database or backup came from a later release. Use that release, or restore a backup made by this one. Nothing was changed |
 | A run says `interrupted` | Bubs stopped (crash, closed terminal, power cut) before it finished. Finished tasks are kept. Use `retry <run id>` or the Retry button |
 | `this run changed since the retry was previewed` | Another window or process retried it, or it was recovered again. Preview again |
+| Ollama answers ignore the role or the security policy | The prompt was bigger than the model's window. Run `doctor`: its `context` block shows the limit and a `budget_tokens` that fits |
+| `refused store:false` (OpenAI or a compatible proxy) | That server would keep requests. Use the OpenAI API directly or another provider; Bubs won't send without it |
+| Gemini `missing a thought_signature` | Fixed in this release; if you still see it, the request was built by an older Bubs or another tool |

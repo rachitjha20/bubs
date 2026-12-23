@@ -39,5 +39,9 @@ The core uses only the Python standard library. The web app is the only part wit
 - Memory deletion removes text from Bubs's database and its log, not from your backups or disk snapshots.
 - Live streamed output is tested against fake streams only, memory extraction is English-only and keyword-based, and the built-in tools
   are workspace files and memory search only.
+- With OpenAI, Bubs sends `store: false` so responses aren't kept as application state. That is not zero
+  data retention: OpenAI's abuse-monitoring logs still follow its own policy (see docs/SECURITY.md).
+- With Ollama, Bubs sets the context window from the model's own limit and lowers its budget to fit.
+  It can't see your GPU memory, so a large window may still be slow on a small machine.
 - Every provider adapter is tested against a local fake server that speaks its documented format.
   None has been run against the live service from this repository's test suite; live tests are opt-in.
