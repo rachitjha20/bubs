@@ -149,9 +149,17 @@ def doctor(b):
         "context": context_check(b),
         "mcp": b.mcp_status,
         "models_by_role_size": models_by_size(b),
+        "custom_roles": custom_roles(b),
         "run_token_limit": b.orch.run_token_limit or "none",
         "memory": {k: b.store.setting(k) for k in ("memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs")},
     }
+
+
+def custom_roles(b):
+    from .catalog import custom_dir
+    roles = [r["id"] for r in b.catalog.roles().values() if r.get("custom")]
+    return {"folder": custom_dir() if b.catalog.custom is None else b.catalog.custom, "loaded": roles,
+            "skipped": dict(b.catalog.custom_errors)}
 
 
 def models_by_size(b):

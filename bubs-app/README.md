@@ -27,7 +27,7 @@ The core uses only the Python standard library. The web app is the only part wit
 
 [Installation](docs/INSTALLATION.md) · [Skill Mode](docs/SKILL_MODE.md) · [Application Mode](docs/APPLICATION_MODE.md) ·
 [Memory](docs/MEMORY_ARCHITECTURE.md) · [Token optimisation](docs/TOKEN_OPTIMIZATION.md) ·
-[Providers](docs/PROVIDER_SETUP.md) · [Security](docs/SECURITY.md) · [Tool permissions](docs/TOOL_PERMISSIONS.md) · [MCP servers](docs/MCP.md) ·
+[Providers](docs/PROVIDER_SETUP.md) · [Security](docs/SECURITY.md) · [Tool permissions](docs/TOOL_PERMISSIONS.md) · [MCP servers](docs/MCP.md) · [Your own roles](docs/CUSTOM_ROLES.md) ·
 [Troubleshooting](docs/TROUBLESHOOTING.md) · [Contributing](docs/CONTRIBUTING.md) · [Changelog](docs/CHANGELOG.md) ·
 [Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Verification report](docs/VERIFICATION_REPORT.md)
 

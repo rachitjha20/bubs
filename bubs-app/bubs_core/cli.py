@@ -127,6 +127,26 @@ def _ask_tool(tool, args):
     return yes(input, f"Allow {tool.name} ({tool.level}) with {json.dumps(args)[:200]}?")
 
 
+def new_role(a, say):
+    """Write a starter card for a custom role. Never writes over a file."""
+    from . import catalog as cat
+    if not a.id or not cat.CUSTOM_ID.match(a.id):
+        raise BubsError("give the new role an id: 2-40 lowercase letters, digits or -, e.g. pastry-chef")
+    if a.id in cat.Catalog(custom=False).roles():
+        raise BubsError(f"{a.id} is a built-in role; pick another id")
+    folder = cat.custom_dir()
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, a.id + ".md")
+    name = a.name or a.id.replace("-", " ").title()
+    try:
+        with open(path, "x", encoding="utf-8") as f:
+            f.write(cat.TEMPLATE.format(emoji=a.emoji, name=name))
+    except FileExistsError:
+        raise BubsError(f"{path} already exists; edit it, or pick another id") from None
+    say(f"Wrote {path}. Fill in the <...> parts; `roles` shows whether it loads.")
+    return 0
+
+
 def main(argv=None, ask=input, say=print):
     ap = argparse.ArgumentParser(prog="bubs", description="Bubs Application Mode")
     ap.add_argument("--version", action="version", version=__version__)
@@ -166,7 +186,11 @@ def main(argv=None, ask=input, say=print):
     sub.add_parser("mcp", help="the MCP servers in config.json: started or not, and the tools each one gives")
     s = sub.add_parser("serve", help="start the local web app (needs the optional FastAPI install)")
     s.add_argument("--port", type=int)
-    sub.add_parser("roles", help="list the 31 roles")
+    ro = sub.add_parser("roles", help="list the roles: the 31 built-in ones and your own")
+    ro.add_argument("action", nargs="?", choices=["list", "new"], default="list")
+    ro.add_argument("id", nargs="?", help="for new: the role id, e.g. pastry-chef (also the file name)")
+    ro.add_argument("--name", help="for new: the role's display name (default: from the id)")
+    ro.add_argument("--emoji", default="🧩", help="for new: the role's emoji")
     bk = sub.add_parser("backup", help="copy the database to a new backup file (safe while Bubs is running)")
     bk.add_argument("--out", help="file to write (default: a new file in BUBS_HOME/backups)")
     bk.add_argument("--list", action="store_true", help="list backups in BUBS_HOME/backups")
@@ -181,9 +205,16 @@ def main(argv=None, ask=input, say=print):
             wizard(ask, say)
             return 0
         if a.cmd == "roles":
-            from .catalog import Catalog
-            for rid, role in Catalog().roles().items():
-                say(f"{role['emoji']} {rid:22} {role['does']}")
+            from . import catalog as cat
+            if a.action == "new":
+                return new_role(a, say)
+            c = cat.Catalog()
+            for rid, role in c.roles().items():
+                tag = "  [yours]" if role.get("custom") else ""
+                say(f"{role['emoji']} {rid:22} {role['does']}{tag}")
+            for name, err in c.custom_errors.items():
+                say(f"Skipped {os.path.join(cat.custom_dir(), name)}: {err}")
+            say(f"\nYour own roles go in {cat.custom_dir()} (one .md card each; `roles new <id>` writes a starter).")
             return 0
         if a.cmd == "restore":
             from . import backup
