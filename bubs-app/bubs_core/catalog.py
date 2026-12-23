@@ -62,6 +62,7 @@ class Catalog:
                     "does": fields.get("responsibility", ""),
                     "output": fields.get("output", ""),
                     "when": fields.get("when to invoke", ""),
+                    "size": fields.get("model size", "").split()[0].strip("`*.,").lower() if fields.get("model size") else "",
                     "text": text,
                 }
             self._roles = out
