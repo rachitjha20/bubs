@@ -418,7 +418,7 @@ def create_app(bubs=None, token=None):
     # ---------------------------------------------------------------- tools and audit
     @app.get("/api/tools")
     def tools():
-        return {"mode": b.tools.mode, "modes": MODES, "rules": b.tools.rules,
+        return {"mode": b.tools.mode, "modes": MODES, "rules": b.tools.rules, "mcp": b.mcp_status,
                 "tools": [{"name": t.name, "level": t.level, "description": t.description,
                            "decision": b.tools.decision(t)} for t in b.tools.tools.values()]}
 

@@ -163,6 +163,7 @@ def main(argv=None, ask=input, say=print):
     m.add_argument("--scope")
     m.add_argument("--yes", action="store_true", help="skip the typed confirmation for wipe")
     sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown")
+    sub.add_parser("mcp", help="the MCP servers in config.json: started or not, and the tools each one gives")
     s = sub.add_parser("serve", help="start the local web app (needs the optional FastAPI install)")
     s.add_argument("--port", type=int)
     sub.add_parser("roles", help="list the 31 roles")
@@ -284,6 +285,20 @@ def main(argv=None, ask=input, say=print):
                     m = backup.backup(b.db, a.out)
                     say(f"Backup written to {m['path']} ({m['counts']['memories']} memories, schema {m['schema']}, "
                         f"sha256 {m['sha256'][:12]}...). It is not encrypted.")
+            elif a.cmd == "mcp":
+                if not b.mcp_status:
+                    say("No MCP servers are set. Add them under mcp_servers in " + cfgmod.path() +
+                        " (see docs/MCP.md).")
+                for name, st in b.mcp_status.items():
+                    if st["ok"]:
+                        srv = st.get("server") or {}
+                        say(f"{name}: running ({st['transport']}, {srv.get('name') or 'unnamed'} "
+                            f"{srv.get('version') or ''}".rstrip() + f"), {len(st['tools'])} tools")
+                        for t in st["tools"]:
+                            tool = b.tools.tools[t]
+                            say(f"  {t}  [{tool.level}, now {b.tools.decision(tool)}]")
+                    else:
+                        say(f"{name}: not started: {st['error']}")
             elif a.cmd == "usage":
                 say(json.dumps(b.ledger.summary(), indent=2))
             elif a.cmd == "memory":

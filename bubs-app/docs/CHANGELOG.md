@@ -2,6 +2,11 @@
 
 ## 2.0.0a9 (2026-12-23): web search on every cloud provider, exact Claude replay
 
+- **MCP servers**: the tools of MCP servers (stdio or Streamable HTTP, revision 2025-11-25) become Bubs
+  tools `mcp__<server>__<tool>`, set up only in config.json (`mcp_servers`), never from the web API. Same
+  permission checks, approvals and audit as built-in tools; level defaults to `external`, a server's
+  `destructiveHint` can raise it but never lower it. Secrets only as `"$ENV_NAME"`; stdio servers get a
+  small environment. New `mcp` command, MCP status in `doctor` and on the Tools page. See docs/MCP.md.
 - **Web search on OpenAI and Anthropic too**, with the same opt-in `web_search` setting (it used to work
   only on Gemini; OpenAI said it could search but sent nothing). Queries and cited pages are traced.
 - **Anthropic turns are replayed exactly.** A tool-calling turn's original content blocks (thinking with

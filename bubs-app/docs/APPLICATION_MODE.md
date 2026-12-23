@@ -14,6 +14,7 @@
 | `memory list/search/add/delete/pin/confirm/export/import/stats/wipe/purge` | manage memory (`wipe` asks you to type DELETE unless `--yes`) |
 | `usage` | token usage labelled actual / estimated / unknown |
 | `roles` | the 31 roles |
+| `mcp` | MCP servers from config.json: connected or why not, their tools, level and decision ([MCP](MCP.md)) |
 | `serve [--port N]` | the web app on 127.0.0.1 (needs FastAPI) |
 
 Run with `python3 -m bubs_core <command>`.

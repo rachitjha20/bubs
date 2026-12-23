@@ -34,6 +34,9 @@ class Bubs:
         self.provider = provider or make_provider(self.cfg)
         self.tools = tools.builtin(tools.Registry(self.db, self.cfg.get("tool_mode", "restricted"), tool_approver),
                                    self.cfg["workspace"], self.store)
+        # MCP servers from config.json: their tools join the registry, under the same permission rules.
+        from . import mcp
+        self.mcp_clients, self.mcp_status = mcp.connect_all(self.cfg.get("mcp_servers") or {}, self.tools)
         # Per-tool rules are kept in the database; unknown tools or values in it are ignored, not trusted.
         for name, rule in self.store.settings_with_prefix(RULE_PREFIX).items():
             if name in self.tools.tools and rule in RULES:
@@ -113,6 +116,11 @@ class Bubs:
         return self.orch.run(plan)
 
     def close(self):
+        for c in getattr(self, "mcp_clients", {}).values():
+            try:
+                c.close()
+            except Exception:       # a server that won't stop must not keep Bubs from closing
+                pass
         self.db.close()
 
 
@@ -133,6 +141,7 @@ def doctor(b):
         "tool_mode": b.tools.mode,
         "interrupted_runs": [r[0] for r in b.db.q("SELECT id FROM runs WHERE status = 'interrupted' ORDER BY started_at DESC LIMIT 20")],
         "context": context_check(b),
+        "mcp": b.mcp_status,
         "memory": {k: b.store.setting(k) for k in ("memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs")},
     }
 
