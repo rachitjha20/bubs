@@ -28,8 +28,9 @@ the audit trail shows `stopped` for every call that was refused.
 Built-in tools, all confined to the workspace folder (paths that escape it are refused):
 `read_file`, `list_files` (read), `write_file` (write), `delete_file` (destructive), `memory_search` (read).
 
-That is the whole built-in set. There is no web search, browser, shell, Git or deployment tool yet; roles
-that need those say so instead of pretending. New tools register through `tools.Tool` with a level.
+That is the whole built-in set. There is no browser, shell, Git or deployment tool yet; roles that need
+those say so instead of pretending. Web search is not a Bubs tool: with the `web_search` setting on, the
+provider's own search (Gemini, OpenAI or Anthropic) runs on the provider's side and is billed there. New tools register through `tools.Tool` with a level.
 
 Every call, approval and denial is written to the audit trail with arguments redacted. Tool results go
 back to the model wrapped as untrusted data. A task may take at most 6 tool steps.

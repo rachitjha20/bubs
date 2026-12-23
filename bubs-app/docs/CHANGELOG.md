@@ -1,5 +1,20 @@
 # Changelog (Bubs app)
 
+## 2.0.0a9 (2026-12-23): web search on every cloud provider, exact Claude replay
+
+- **Web search on OpenAI and Anthropic too**, with the same opt-in `web_search` setting (it used to work
+  only on Gemini; OpenAI said it could search but sent nothing). Queries and cited pages are traced.
+- **Anthropic turns are replayed exactly.** A tool-calling turn's original content blocks (thinking with
+  its signature, text with citations, tool and server-tool blocks) are kept in memory and sent back
+  unchanged, from plain and streamed replies alike. Before, Bubs rebuilt the turn from its text and tool
+  calls and dropped the thinking blocks, which current Claude models check for. `pause_turn` is
+  continued; a turn cut off at `max_tokens` runs none of its partial tool calls.
+- **Setup checks the provider.** After you pick a provider whose key or server is there, `setup` lists its
+  models (no tokens used), says whether it answered, and offers a local server's first model as the default.
+  An unreachable server doesn't stop the setup.
+- The repository README linked a release zip that no longer existed; a new test checks every relative
+  link in the repository's Markdown.
+
 ## 2.0.0a8 (2026-12-23): the four upgrade PRs together, smarter planning, a readable web app
 
 This release combines the provider fixes, the Captain's final answer, crash recovery and streaming (the

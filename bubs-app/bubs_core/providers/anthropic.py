@@ -1,5 +1,17 @@
-"""Anthropic Messages API (POST /v1/messages), raw HTTP so the core stays standard-library only."""
+"""Anthropic Messages API (POST /v1/messages), raw HTTP so the core stays standard-library only.
+
+Replay: current Claude models think on every turn and check, on the next request, that the conversation's
+earlier assistant turns come back exactly as they were sent, thinking blocks and signatures included. So
+an assistant turn from this adapter is replayed with its ORIGINAL content blocks (kept in
+``provider_data["anthropic_content"]``, in memory only), never rebuilt from its text and tool calls.
+
+Web search (opt-in, the ``web_search`` setting) is Anthropic's server tool: Anthropic runs the searches,
+bills them per search, and returns ``server_tool_use`` / ``web_search_tool_result`` blocks plus citations
+on the text. A long search turn can stop with ``pause_turn``; the orchestrator then sends the turn back
+so the model continues.
+"""
 import json
+import re
 
 from .base import Provider, ProviderError, Result, Usage, sse
 
@@ -10,7 +22,17 @@ class Anthropic(Provider):
     name = "anthropic"
     default_base = "https://api.anthropic.com/v1"
     capabilities = {"streaming": True, "tools": True, "prompt_cache": "explicit (cache_control on the stable prefix)",
-                    "usage": True, "web_search": "server tool, not wired in Bubs yet"}
+                    "usage": True, "web_search": "server tool web_search (opt-in: the web_search setting; billed "
+                                                 "per search by Anthropic)"}
+
+    @staticmethod
+    def search_tool(model):
+        """The newest web search tool the model takes: the dynamic-filtering version on Claude 4.6 and later,
+        the basic one on older models."""
+        m = re.search(r"claude-(?:opus|sonnet|haiku)-(\d+)(?:-(\d{1,2})(?!\d))?", model or "")
+        version = (int(m.group(1)), int(m.group(2) or 0)) if m else None
+        old = (version is not None and version < (4, 6)) or "claude-3" in (model or "")
+        return {"type": "web_search_20250305" if old else "web_search_20260318", "name": "web_search", "max_uses": 5}
 
     def headers(self):
         return {"x-api-key": self.key, "anthropic-version": API_VERSION}
@@ -25,6 +47,8 @@ class Anthropic(Provider):
                     msgs[-1]["content"].append(block)
                 else:
                     msgs.append({"role": "user", "content": [block]})
+            elif m["role"] == "assistant" and (m.get("provider_data") or {}).get("anthropic_content"):
+                msgs.append({"role": "assistant", "content": [dict(b) for b in m["provider_data"]["anthropic_content"]]})
             elif m["role"] == "assistant" and m.get("tool_calls"):
                 content = [{"type": "text", "text": m["content"]}] if m.get("content") else []
                 content += [{"type": "tool_use", "id": c["id"], "name": c["name"], "input": c["arguments"]}
@@ -40,9 +64,12 @@ class Anthropic(Provider):
             system.append({"type": "text", "text": req.system})
         if system:
             body["system"] = system
-        if req.tools:
-            body["tools"] = [{"name": t["name"], "description": t.get("description", ""),
-                              "input_schema": t.get("parameters", {"type": "object", "properties": {}})} for t in req.tools]
+        tools = [{"name": t["name"], "description": t.get("description", ""),
+                  "input_schema": t.get("parameters", {"type": "object", "properties": {}})} for t in req.tools or []]
+        if req.web_search:
+            tools.append(self.search_tool(req.model))
+        if tools:
+            body["tools"] = tools
         if stream:
             body["stream"] = True
         return self.base + "/messages", body
@@ -54,45 +81,99 @@ class Anthropic(Provider):
                          u.get("cache_read_input_tokens"), u.get("cache_creation_input_tokens"))
         return Usage()
 
+    @staticmethod
+    def grounding(blocks):
+        """Queries and result pages of the server's web searches, small and plain (no page content)."""
+        queries, sources, seen = [], [], set()
+        for b in blocks:
+            if b.get("type") == "server_tool_use" and b.get("name") == "web_search":
+                q = (b.get("input") or {}).get("query")
+                if q:
+                    queries.append(str(q)[:500])
+            elif b.get("type") == "web_search_tool_result" and isinstance(b.get("content"), list):
+                for r in b["content"]:
+                    if isinstance(r, dict) and r.get("url") and r["url"] not in seen:
+                        seen.add(r["url"])
+                        sources.append({"title": str(r.get("title") or "")[:200], "uri": str(r["url"])[:2000]})
+        return {"queries": queries[:20], "sources": sources[:50]} if (queries or sources) else None
+
+    def _result(self, blocks, usage, model, stop):
+        if stop == "refusal":
+            raise ProviderError("anthropic: the model declined this request (stop_reason refusal)", "refusal")
+        if stop == "schema_enforcement_failed":
+            raise ProviderError("anthropic: the reply didn't match the tool schema (schema_enforcement_failed)", "server")
+        text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
+        # Tool calls run only when the model stopped to call them; a cut-off turn's partial calls never run.
+        calls = [{"id": b["id"], "name": b["name"], "arguments": b.get("input") or {}}
+                 for b in blocks if b.get("type") == "tool_use"] if stop in ("tool_use", "") else []
+        state = {}
+        if calls or stop == "pause_turn":
+            state["anthropic_content"] = blocks
+        if stop == "pause_turn":
+            state["continue"] = True         # the server paused a long turn: send it back to let it go on
+        found = self.grounding(blocks)
+        if found:
+            state["grounding"] = found
+        return Result(text, usage, model, stop or "", calls, provider_data=state)
+
     def parse(self, data):
         if data.get("type") == "error":
             raise ProviderError(f"anthropic: {data.get('error', {}).get('message')}", "bad_request")
-        if data.get("stop_reason") == "refusal":
-            raise ProviderError("anthropic: the model declined this request (stop_reason refusal)", "refusal")
-        text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
-        calls = [{"id": b["id"], "name": b["name"], "arguments": b.get("input") or {}}
-                 for b in data.get("content", []) if b.get("type") == "tool_use"]
-        return Result(text, self._usage(data.get("usage")), data.get("model", ""), data.get("stop_reason") or "", calls)
+        blocks = [b for b in data.get("content", []) if isinstance(b, dict)]
+        return self._result(blocks, self._usage(data.get("usage")), data.get("model", ""), data.get("stop_reason") or "")
+
+    @staticmethod
+    def _close_input(block, raw):
+        try:
+            block["input"] = json.loads(raw) if raw else (block.get("input") or {})
+        except ValueError:
+            raise ProviderError("anthropic stream: a tool call's input was not valid JSON", "server") from None
 
     def stream_events(self, lines):
-        text, usage_in, out_tokens, model, stop = [], {}, None, "", ""
-        blocks = {}
+        """Rebuild every content block from the stream exactly as the non-streamed reply would hold it
+        (thinking with its signature, text with citations, tool and server-tool blocks), so a streamed turn
+        can be replayed like any other."""
+        usage_in, out_tokens, model, stop = {}, None, "", ""
+        blocks, partial = {}, {}
         for event, d in sse(lines):
             t = d.get("type") or event
             if t == "message_start":
                 msg = d.get("message", {})
                 model, usage_in = msg.get("model", ""), msg.get("usage", {})
             elif t == "content_block_start":
-                b = d.get("content_block", {})
-                if b.get("type") == "tool_use":
-                    blocks[d.get("index")] = {"id": b["id"], "name": b["name"], "json": ""}
+                b = dict(d.get("content_block") or {})
+                if b.get("type") in ("tool_use", "server_tool_use"):
+                    partial[d.get("index")] = ""
+                blocks[d.get("index")] = b
             elif t == "content_block_delta":
-                delta = d.get("delta", {})
-                if delta.get("type") == "text_delta":
-                    text.append(delta["text"])
-                    yield "text", delta["text"]
-                elif delta.get("type") == "input_json_delta" and d.get("index") in blocks:
-                    blocks[d["index"]]["json"] += delta.get("partial_json", "")
+                delta, kind = d.get("delta") or {}, (d.get("delta") or {}).get("type")
+                if d.get("index") not in blocks and kind == "text_delta":   # tolerate a missing block start
+                    blocks[d.get("index")] = {"type": "text", "text": ""}
+                b = blocks.get(d.get("index"))
+                if b is None:
+                    continue
+                if kind == "text_delta":
+                    b["text"] = b.get("text", "") + delta.get("text", "")
+                    yield "text", delta.get("text", "")
+                elif kind == "input_json_delta" and d.get("index") in partial:
+                    partial[d["index"]] += delta.get("partial_json", "")
+                elif kind == "thinking_delta":
+                    b["thinking"] = b.get("thinking", "") + delta.get("thinking", "")
+                elif kind == "signature_delta":
+                    b["signature"] = b.get("signature", "") + delta.get("signature", "")
+                elif kind == "citations_delta" and delta.get("citation"):
+                    b.setdefault("citations", []).append(delta["citation"])
+            elif t == "content_block_stop" and d.get("index") in partial:
+                self._close_input(blocks[d["index"]], partial.pop(d["index"]))
             elif t == "message_delta":
                 stop = (d.get("delta") or {}).get("stop_reason") or stop
                 out_tokens = (d.get("usage") or {}).get("output_tokens", out_tokens)
             elif t == "error":
                 raise ProviderError(f"anthropic stream: {d.get('error', {}).get('message')}", "server")
-        if stop == "refusal":
-            raise ProviderError("anthropic: the model declined this request (stop_reason refusal)", "refusal")
+        for i, raw in partial.items():          # a stream that ended without the block's stop event
+            self._close_input(blocks[i], raw)
         u = dict(usage_in)
         if out_tokens is not None:
             u["output_tokens"] = out_tokens
-        calls = [{"id": b["id"], "name": b["name"], "arguments": json.loads(b["json"] or "{}")}
-                 for _, b in sorted(blocks.items())]
-        yield "done", Result("".join(text), self._usage(u), model, stop, calls)
+        ordered = [b for _, b in sorted(blocks.items(), key=lambda kv: kv[0] if isinstance(kv[0], int) else 0)]
+        yield "done", self._result(ordered, self._usage(u), model, stop)

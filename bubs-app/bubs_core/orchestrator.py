@@ -285,7 +285,7 @@ class Orchestrator:
         A cancel or timeout can arrive while the provider call is in flight (a Python thread can't be killed),
         so the guard runs again after every response, before every tool call and after every approval wait:
         a late response can be recorded, but it can never start an action."""
-        steps = 0
+        steps, carried = 0, ""     # carried: text of paused turns, which the continued reply goes on from
         should_stop = lambda: self.stop_reason(run_id, task["id"]) is not None  # noqa: E731
         while True:
             self._guard(run_id, task, "before provider call")
@@ -297,7 +297,18 @@ class Orchestrator:
             if found and run_id:   # what was searched and which pages the answer rests on (no page content)
                 self.trace(run_id, "web_search", {"task": task["id"], "queries": found["queries"],
                                                   "sources": found["sources"]})
+            if (res.provider_data or {}).get("continue"):
+                # The provider paused a long server-side turn (Anthropic pause_turn during web search): send
+                # the turn back as it was so the model carries on. Counts as a step, so it can't loop forever.
+                steps += 1
+                if steps > self.max_tool_steps:
+                    raise BubsError(f"stopped after {self.max_tool_steps} tool steps")
+                req.messages.append({"role": "assistant", "content": res.text, "provider_data": res.provider_data})
+                carried += res.text
+                continue
             if not res.tool_calls or not self.tools:
+                if carried:
+                    res.text = carried + res.text
                 return res
             steps += 1
             if steps > self.max_tool_steps:
