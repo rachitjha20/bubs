@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A dollar limit per run** (`run_cost_limit`, off by default): no new task starts once a run has spent
+  it at your prices; the rest are skipped and can be retried with a fresh allowance. With a limit set, a run
+  whose models have no price is refused before anything is spent. In settings and `doctor`.
 - **Your own roles**: a Markdown card in `~/.bubs/roles/` joins the catalog; the Captain and the offline
   planner can pick it, and its tasks run with your card (and its model size). `roles new <id>` writes a
   starter without overwriting; bad cards (built-in id, no Does line, too long, a secret, unfilled starter)

@@ -52,7 +52,8 @@ class Bubs:
                                  web_search=self.cfg.get("web_search") is True,
                                  captain_plans_teams=bool(self.cfg.get("captain_plans_teams", True)),
                                  model_tiers=cfgmod.tiers_for(self.cfg, self.provider),
-                                 run_token_limit=int(self.cfg.get("run_token_limit") or 0))
+                                 run_token_limit=int(self.cfg.get("run_token_limit") or 0),
+                                 run_cost_limit=float(self.cfg.get("run_cost_limit") or 0))
 
     def set_tool_settings(self, mode=None, rules=None):
         """Validate the whole change first, then apply and save it. rules: {tool: allow|ask|deny|None}."""
@@ -102,6 +103,8 @@ class Bubs:
             self.orch.run_token_limit = clean["run_token_limit"]
         if "prices" in clean:
             self.ledger.prices = clean["prices"]
+        if "run_cost_limit" in clean:
+            self.orch.run_cost_limit = clean["run_cost_limit"]
         if "tool_mode" in clean:
             self.tools.mode = clean["tool_mode"]
         return {k: v for k, v in self.cfg.items() if k in cfgmod.DEFAULTS}
@@ -153,6 +156,8 @@ def doctor(b):
         "models_by_role_size": models_by_size(b),
         "custom_roles": custom_roles(b),
         "run_token_limit": b.orch.run_token_limit or "none",
+        "run_cost_limit": (f"${b.orch.run_cost_limit:g}" + (f" (no price for {', '.join(b.orch.unpriced_models())}: runs are refused)"
+                                                            if b.orch.unpriced_models() else "")) if b.orch.run_cost_limit else "none",
         "memory": {k: b.store.setting(k) for k in ("memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs")},
     }
 
