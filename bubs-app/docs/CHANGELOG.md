@@ -7,6 +7,10 @@
   starter without overwriting; bad cards (built-in id, no Does line, too long, a secret, unfilled starter)
   are skipped and reported by `roles`, `doctor` and the Team page, which has a Reload roles button.
   See CUSTOM_ROLES.md.
+- **Run a workflow**: `run --workflow <id>`, a workflow picker on New run and a Use button on the
+  Workflows page. The workflow's roles and order come from its contract, every task is checked against
+  its acceptance criteria, the contract rides in each task's cacheable prefix, and the Captain plans inside
+  it. New `workflows` command. See APPLICATION_MODE.md.
 
 ## 2.0.0a10 (2026-12-23): a model per role size, a token limit per run, documents for a run
 

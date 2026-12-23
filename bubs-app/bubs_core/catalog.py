@@ -156,6 +156,30 @@ class Catalog:
                 out[name[:-3]] = {"id": name[:-3], "title": title, "text": text}
         return out
 
+    def workflow(self, wid):
+        """One workflow with its V2 contract read into fields: the roles it uses (in the order its
+        contract names them), its acceptance criteria, approval gates and deliverables."""
+        wf = self.workflows().get(wid)
+        if not wf:
+            raise BubsError(f"unknown workflow {wid!r}; one of: {', '.join(sorted(self.workflows()))}")
+        text = wf["text"]
+        contract = text[text.index("## Contract"):] if "## Contract" in text else ""
+        fields = {m.group("k").strip().lower(): m.group("v").strip() for m in _FIELD.finditer(contract)}
+        known = self.roles()
+        order = []
+        for word in re.findall(r"[a-z][a-z-]+", fields.get("required roles", "")):
+            if word in known and word not in order:
+                order.append(word)
+        extra = []      # "only the roles the goal needs from the `company` preset": the Captain may pick from it
+        for preset in re.findall(r"`([a-z-]+)` preset", fields.get("required roles", "")):
+            try:
+                extra += [r for r in self.team(preset)["roles"] if r in known and r not in order and r not in extra]
+            except BubsError:
+                pass
+        return {**wf, "contract": contract.strip(), "roles": order, "optional_roles": extra,
+                "acceptance": fields.get("acceptance criteria", ""), "gates": fields.get("approval gates", ""),
+                "deliverables": fields.get("final deliverables", ""), "entry": fields.get("entry conditions", "")}
+
     def teams(self):
         return json.loads(self.read("teams", "teams.json"))
 

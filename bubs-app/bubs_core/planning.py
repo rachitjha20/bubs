@@ -199,6 +199,30 @@ def team_plan(goal, preset_roles, catalog_roles, size="full"):
     return {"goal": goal, "tasks": tasks, "size": size, "trimmed": trimmed}
 
 
+def workflow_plan(goal, wf, catalog_roles):
+    """A plan from a workflow without a model: its roles in the contract's order, each after the one
+    before, every task checked against the workflow's acceptance criteria; a critic, if the workflow has
+    one, checks all of them last."""
+    roles = [r for r in wf["roles"] if r in catalog_roles]
+    if not roles:
+        raise BubsError(f"workflow {wf['id']} names no roles this catalog has")
+    workers = [r for r in roles if r != "critic"]
+    extra = [r for r in wf.get("optional_roles", []) if r in catalog_roles and r != "critic"]
+    if extra:      # roles the workflow lets the goal choose from a preset: the ones its words fit best
+        workers += [r for r in pick_roles(goal, extra, catalog_roles, 3)
+                    if any(sc > 0 for x, sc in rank_roles(goal, [r], catalog_roles))]
+    tasks, prev = [], []
+    for n, r in enumerate(workers, 1):
+        tasks.append({"id": f"t{n}", "role": r, "task": _role_task(goal, catalog_roles.get(r)) +
+                      f". Follow the {wf['title']} workflow.", "deps": prev, "check": wf.get("acceptance", "")})
+        prev = [f"t{n}"]
+    if "critic" in roles:
+        tasks.append({"id": f"t{len(tasks) + 1}", "role": "critic", "deps": [t["id"] for t in tasks],
+                      "task": "Check every result against the workflow's acceptance criteria",
+                      "check": wf.get("acceptance", "")})
+    return {"goal": goal, "tasks": tasks, "size": "full", "workflow": wf["id"]}
+
+
 def _role_task(goal, info):
     does = (info or {}).get("does", "")
     return f"Your part of: {goal}" + (f" (your focus: {does[:1].lower() + does[1:]})" if does else "")

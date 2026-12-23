@@ -156,6 +156,8 @@ def main(argv=None, ask=input, say=print):
     r = sub.add_parser("run", help="plan and run a goal")
     r.add_argument("goal")
     r.add_argument("--team")
+    r.add_argument("--workflow", help="follow one of the skill's workflows (see `workflows`): its roles, order "
+                                      "and acceptance criteria")
     r.add_argument("--scope", default="global")
     r.add_argument("--size", default="auto", choices=["auto", "solo", "duo", "squad", "full"],
                    help="how many roles: auto picks from the goal; full uses a whole preset")
@@ -185,6 +187,7 @@ def main(argv=None, ask=input, say=print):
     m.add_argument("--category", default="fact")
     m.add_argument("--scope")
     m.add_argument("--yes", action="store_true", help="skip the typed confirmation for wipe")
+    sub.add_parser("workflows", help="the workflows a run can follow (run --workflow <id>)")
     sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown")
     sub.add_parser("mcp", help="the MCP servers in config.json: started or not, and the tools each one gives")
     s = sub.add_parser("serve", help="start the local web app (needs the optional FastAPI install)")
@@ -206,6 +209,15 @@ def main(argv=None, ask=input, say=print):
     try:
         if a.cmd == "setup":
             wizard(ask, say)
+            return 0
+        if a.cmd == "workflows":
+            from .catalog import Catalog
+            c = Catalog()
+            for wid in c.workflows():
+                wf = c.workflow(wid)
+                say(f"{wid:18} {wf['title']}\n{'':18} roles: {', '.join(wf['roles']) or '-'}"
+                    + (f"\n{'':18} use for: {wf['entry']}" if wf["entry"] else ""))
+            say('\nRun one: run "your goal" --workflow <id>')
             return 0
         if a.cmd == "roles":
             from . import catalog as cat
@@ -270,7 +282,7 @@ def main(argv=None, ask=input, say=print):
                     raise BubsError(f"{a.out} already exists. Nothing was run; pick another file name.")
                 from . import documents
                 docs = documents.load_files(a.file)       # refused before planning, so no tokens are spent
-                result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size, docs=docs)
+                result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size, docs=docs, workflow=a.workflow)
                 if result.get("plan_note"):
                     say(f"Note: {result['plan_note']}\n")
                 final = result.get("final") or {}
