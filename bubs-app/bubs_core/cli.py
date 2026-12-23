@@ -142,6 +142,9 @@ def main(argv=None, ask=input, say=print):
     r.add_argument("--yes", action="store_true", help="approve side-effect tasks without asking")
     r.add_argument("--details", action="store_true", help="also print every role's output (and pre-revision output)")
     r.add_argument("--out", help="also save the answer and every role's output as a new Markdown file")
+    r.add_argument("--file", action="append", default=[], metavar="PATH",
+                   help="attach a text file (Markdown, text, CSV, JSON, HTML, code); repeat for more. Each role gets "
+                        "the passages that match its task")
     ex = sub.add_parser("export", help="save a run as a Markdown file: final answer first, then each role")
     ex.add_argument("run_id", nargs="?", help="default: the latest run")
     ex.add_argument("--out", help="new file to write (default: print it)")
@@ -234,7 +237,9 @@ def main(argv=None, ask=input, say=print):
             elif a.cmd == "run":
                 if a.out and os.path.exists(a.out):     # say so before spending any tokens
                     raise BubsError(f"{a.out} already exists. Nothing was run; pick another file name.")
-                result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size)
+                from . import documents
+                docs = documents.load_files(a.file)       # refused before planning, so no tokens are spent
+                result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size, docs=docs)
                 if result.get("plan_note"):
                     say(f"Note: {result['plan_note']}\n")
                 final = result.get("final") or {}

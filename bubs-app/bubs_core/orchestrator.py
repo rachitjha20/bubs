@@ -11,7 +11,7 @@ import threading
 import time
 import uuid
 
-from . import BubsError, context, planning, security
+from . import BubsError, context, documents, planning, security
 from .events import EventBus
 from .memory import now
 from .providers.base import ProviderError, Request
@@ -118,7 +118,15 @@ class Orchestrator:
         return self._windows[key]
 
     # ------------------------------------------------------------ planning
-    def plan(self, goal, team=None, size="auto"):
+    def plan(self, goal, team=None, size="auto", docs=None):
+        """Plan a goal (see _plan), with any attached documents kept on the plan for every task."""
+        docs = documents.check(docs)
+        plan = self._plan(goal, team, size, docs)
+        if docs:
+            plan["documents"] = docs
+        return plan
+
+    def _plan(self, goal, team, size, docs):
         """Plan a goal. With a team preset the roles come from that preset; without one, from every role.
 
         A model that can plan (every real provider) is asked first, with the role cards' one-line summaries.
@@ -138,7 +146,7 @@ class Orchestrator:
             allowed.setdefault("critic", roles["critic"])
         cap = planning.SIZES[size] or len([r for r in allowed if r != "critic"])
         try:
-            plan = self._captain_plan(goal, allowed, cap)
+            plan = self._captain_plan(goal, allowed, cap, docs)
         except ProviderError as e:
             if e.kind in ("auth", "config"):
                 raise                                   # a setup problem: the run would fail the same way
@@ -161,7 +169,7 @@ class Orchestrator:
             plan["note"] = f"Planned by Bubs from the goal's words: {why}"
         return plan
 
-    def _captain_plan(self, goal, allowed, cap):
+    def _captain_plan(self, goal, allowed, cap, docs=None):
         system = self.catalog.security_policy() + "\n\n" + self.catalog.captain()
         menu = "\n".join(f"- {rid}: {info.get('does', '')}" for rid, info in sorted(allowed.items()))
         rules = (planning.PLAN_RULES.replace("{roles}", ", ".join(sorted(allowed))).replace("{max_roles}", str(cap))
@@ -170,6 +178,9 @@ class Orchestrator:
                    "when one role needs another's output.")
         w = self.window()
         msgs = [{"role": "user", "content": security.untrusted("REQUEST", goal)}]
+        if docs:   # names and sizes only: each task gets the passages that match it
+            msgs[0]["content"] += ("\n\nThe user attached these documents; every task will see the passages "
+                                   "that match its own task:\n" + documents.summary(docs))
         last = None
         for attempt in range(2):
             req = Request(list(msgs), system=rules, cache_prefix=system, max_tokens=w["max_tokens"],
@@ -226,6 +237,10 @@ class Orchestrator:
                 body = "\n".join(f"- [{m['category']}#{m['id']}] {m['content']}" for m in mems)
                 secs.append(context.Section("Memory", security.untrusted("MEMORY", body), "memory",
                                             meta={"ids": [m["id"] for m in mems]}))
+        if plan.get("documents"):
+            sec = documents.section(plan["documents"], task["task"] + " " + plan.get("goal", ""))
+            if sec:
+                secs.append(sec)
         for d in task["deps"]:
             out = results[d].get("output", "")
             if out:
