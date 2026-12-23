@@ -29,6 +29,9 @@ def run_markdown(db, run_id, details=True):
     docs = [d.get("name", "") for d in plan.get("documents") or [] if isinstance(d, dict)]
     if docs:
         out += ["Attached documents: " + ", ".join(f"`{n}`" for n in docs), ""]
+    after = plan.get("after") if isinstance(plan.get("after"), dict) else None
+    if after:
+        out += [f"Follows up on run `{after.get('run')}`: {after.get('goal', '')}", ""]
     if run.get("final_status") == "done" and run.get("final_output"):
         out += ["## Final answer", "", run["final_output"].strip(), ""]
     elif run.get("final_status"):

@@ -130,7 +130,8 @@ def create_app(bubs=None, token=None):
     def plan(body: dict = Body(...)):
         return b.orch.plan(body.get("goal", ""), team=body.get("team") or None, size=body.get("size") or "auto",
                            docs=body.get("documents"),
-                           workflow=body.get("workflow") or None)
+                           workflow=body.get("workflow") or None,
+                           after=body.get("after") or None)
 
     @app.post("/api/runs")
     def start(body: dict = Body(...)):
@@ -146,7 +147,8 @@ def create_app(bubs=None, token=None):
         try:
             p = body.get("plan") or b.orch.plan(body.get("goal", ""), team=body.get("team") or None,
                                                 size=body.get("size") or "auto", docs=body.get("documents"),
-                                                workflow=body.get("workflow") or None)
+                                                workflow=body.get("workflow") or None,
+                                                after=body.get("after") or None)
             if isinstance(p, dict) and p.get("documents"):
                 from bubs_core import documents
                 p["documents"] = documents.check(p["documents"])
