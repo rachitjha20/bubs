@@ -1,16 +1,16 @@
 # Verification of bubs-app-2.0.0a10.zip
 
-Generated 2026-12-23 18:31 UTC by `tools/verify_bubs_app.py`
+Generated 2026-12-23 18:49 UTC by `tools/verify_bubs_app.py`
 from the archive itself (extracted to a clean folder), not from the repository checkout.
 
 | | |
 |---|---|
-| SHA-256 | `a370e789ec3aa6e74149ef6ca941b85e4678501c1405c05a4175725006b19a7b` |
-| Source commit | `a8c665d4cbb1ca0ac835fb66177248197c530209` |
+| SHA-256 | `53e086da0320354703479f2904dfec385efd525323d950f78dc86662743b2b12` |
+| Source commit | `0e0d82711e079e3091a1c8ae2a8d369b2eabc006` |
 | Python / SQLite | 3.13.18 / 3.55.0 |
 | Platform | Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39 |
 | Compile | ok |
-| Shipped tests (`python -m unittest discover -s tests`) | OK: ran 406, skipped 32 (skips are opt-in live provider tests and checks that need the repository) |
+| Shipped tests (`python -m unittest discover -s tests`) | OK: ran 411, skipped 32 (skips are opt-in live provider tests and checks that need the repository) |
 | Wheel | built bubs_app-2.0.0a10-py3-none-any.whl (isolated build environment (installed setuptools failed)); skill True, migrations True, UI True |
 | Skill zip (for ChatGPT and Claude.ai upload) | `dist/bubs-v2-skill.zip`: top folder `bubs/`, 73 files, name `bubs`, description 716 chars, matches a fresh build: True |
 | Skill zip SHA-256 | `1ee3735844a20fa549547a8dc72012d367d36212b9725091320adb40e611d3c4` |

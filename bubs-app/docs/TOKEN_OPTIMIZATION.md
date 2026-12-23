@@ -65,6 +65,17 @@ already running finish and tasks in the same wave start together. Past the limit
 start, and the run ends `partial`. The final answer is still written, so you see what was done. A retry gets
 a fresh allowance and runs only the skipped tasks.
 
+## A dollar limit per run
+
+`run_cost_limit` (default 0, no limit) caps what one run, or one retry of it, may spend in US dollars, at the
+prices below (built-in Claude list prices, or yours). It works like the token limit: checked before each
+task starts, the rest are **skipped** with "run cost limit reached ($X of $Y)", and a retry gets a fresh
+allowance. Both limits can be on at once; the first one reached stops new tasks.
+
+Bubs keeps to a dollar limit only if it can price every call, so with a limit set, a run (or a plan, or a
+retry) is refused **before anything is spent** if the main model or a role-size model has no price. Add the
+price on the Usage page, or set the limit to 0. `doctor` shows the limit and any model without a price.
+
 ## What it cost
 
 The Usage page, each run's page, the run summary and `usage` show cost in US dollars: tokens times a price

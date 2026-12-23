@@ -41,7 +41,8 @@ class Orchestrator:
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=2048, task_timeout=180, task_retries=1, parallel=4,
                  max_tool_steps=6, scope="global", synthesize=False, revise=False, streaming=True, events=None,
-                 web_search=False, captain_plans_teams=False, model_tiers=None, run_token_limit=0):
+                 web_search=False, captain_plans_teams=False, model_tiers=None, run_token_limit=0,
+                 run_cost_limit=0):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
         self.approver = approver or (lambda task: False)
@@ -65,7 +66,11 @@ class Orchestrator:
         # Most tokens (input + output, actual or estimated) one run, or one retry of it, may spend. 0 = no limit.
         # Checked before each task starts: running tasks finish, the rest are skipped and can be retried.
         self.run_token_limit = int(run_token_limit or 0)
+        # Most dollars (tokens x price, see prices.py) one run, or one retry, may spend. 0 = no limit. Needs a
+        # price for every model the run can use: without one, Bubs refuses to start rather than guess.
+        self.run_cost_limit = float(run_cost_limit or 0)
         self._spent_base = {}         # run_id -> tokens the run had spent when this round started
+        self._cost_base = {}          # run_id -> dollars the run had spent when this round started
         self.cache = context.ContextCache()
         self.cancelled = threading.Event()
         self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
@@ -143,6 +148,7 @@ class Orchestrator:
     def plan(self, goal, team=None, size="auto", docs=None, workflow=None, after=None):
         """Plan a goal (see _plan). docs: attached documents, kept on the plan for every task. after: an
         earlier run this one follows up on; every task, and the Captain, see that run's goal and answer."""
+        self.check_cost_limit()                       # before the Captain's call costs anything
         docs = documents.check(docs)
         prev = self.earlier(after) if after else None
         plan = self._plan(goal, team, size, docs, workflow, prev)
@@ -345,14 +351,42 @@ class Orchestrator:
         t = self.ledger.summary(run_id)["totals"]
         return sum((t[k]["input_tokens"] or 0) + (t[k]["output_tokens"] or 0) for k in ("actual", "estimated"))
 
+    def spent_usd(self, run_id):
+        """Dollars this run has spent so far, from provider-reported and estimated tokens."""
+        if not self.ledger or not run_id:
+            return 0.0
+        c = self.ledger.summary(run_id).get("cost") or {}
+        return (c.get("actual_usd") or 0) + (c.get("estimated_usd") or 0)
+
+    def unpriced_models(self):
+        """Models this orchestrator can call that have no price (only matters with a cost limit)."""
+        from . import prices
+        custom = getattr(self.ledger, "prices", None) or {}
+        models = [getattr(self.provider, "model", "") or ""] + list(self.model_tiers.values())
+        return sorted({m for m in models if not prices.lookup(m, custom)[0]})
+
+    def check_cost_limit(self):
+        """Refuse before anything is spent if a cost limit is set but a model has no price to count it by."""
+        if not self.run_cost_limit:
+            return
+        missing = self.unpriced_models()
+        if missing:
+            raise BubsError(f"run_cost_limit is set but there's no price for {', '.join(m or 'the default model' for m in missing)}, "
+                            "so Bubs can't keep to it. Add the price (prices setting or the Usage page), or set "
+                            "run_cost_limit to 0")
+
     def over_limit(self, run_id):
         """None, or why no new task may start in this round."""
-        if not self.run_token_limit:
-            return None
-        used = self.spent(run_id) - self._spent_base.get(run_id, 0)
-        if used < self.run_token_limit:
-            return None
-        return f"run token limit reached ({used:,} of {self.run_token_limit:,} tokens)"
+        if self.run_token_limit:
+            used = self.spent(run_id) - self._spent_base.get(run_id, 0)
+            if used >= self.run_token_limit:
+                return f"run token limit reached ({used:,} of {self.run_token_limit:,} tokens)"
+        if self.run_cost_limit:
+            from .prices import money
+            usd = self.spent_usd(run_id) - self._cost_base.get(run_id, 0)
+            if usd >= self.run_cost_limit:
+                return f"run cost limit reached ({money(usd)} of {money(self.run_cost_limit)})"
+        return None
 
     def request_for(self, task, plan, results, run_id=None):
         tools = self.tools.specs() if self.tools else []
@@ -535,6 +569,7 @@ class Orchestrator:
         if not self.run_lock.acquire(blocking=False):
             raise BubsError("a run is already going; cancel it or wait")
         try:
+            self.check_cost_limit()
             roles = self.catalog.roles()
             planning.validate(plan, roles)
             run_id = run_id or uuid.uuid4().hex[:12]
@@ -553,6 +588,7 @@ class Orchestrator:
         if not self.run_lock.acquire(blocking=False):
             raise BubsError("a run is already going; cancel it or wait")
         try:
+            self.check_cost_limit()
             preview = recovery.retry_plan(self.db, run_id)
             if token != preview["token"]:
                 raise BubsError("this run changed since the retry was previewed; preview it again")
@@ -665,11 +701,13 @@ class Orchestrator:
                             tasks=[{"id": t["id"], "role": t["role"], "rerun": t["id"] in todo} for t in plan["tasks"]])
         beat = self._heartbeat(run_id)
         self._spent_base[run_id] = self.spent(run_id)
+        self._cost_base[run_id] = self.spent_usd(run_id)
         try:
             return self._execute_inner(plan, run_id, tasks, results, todo)
         finally:
             beat.set()
             self._spent_base.pop(run_id, None)
+            self._cost_base.pop(run_id, None)
 
     def _execute_inner(self, plan, run_id, tasks, results, todo):
         pool = concurrent.futures.ThreadPoolExecutor(max_workers=max(1, self.parallel))

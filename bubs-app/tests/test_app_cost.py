@@ -149,3 +149,56 @@ class TokenLimitTest(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CostLimitTest(Base):
+    """run_cost_limit: dollars, at the built-in or your own prices; refused up front when a model has no price."""
+    spender = staticmethod(TokenLimitTest.spender)
+
+    def three(self):
+        return plan({"id": "a", "role": "researcher", "task": "one"},
+                    {"id": "b", "role": "developer", "task": "two", "deps": ["a"]},
+                    {"id": "c", "role": "marketer", "task": "three", "deps": ["b"]})
+
+    def test_no_task_starts_after_the_limit(self):
+        self.ledger.prices = {"mock-1": {"input": 10, "output": 10}}       # 1,200 tokens = $0.012 a call
+        o = self.orch(self.spender(600), run_cost_limit=0.01, parallel=1)
+        r = o.run(self.three())
+        self.assertEqual(r["tasks"]["a"]["status"], "done")
+        self.assertEqual(r["tasks"]["b"]["status"], "skipped")
+        self.assertIn("run cost limit reached ($0.0120 of $0.0100)", r["tasks"]["b"]["reason"])
+        self.assertEqual(r["status"], "partial")
+
+    def test_a_retry_gets_a_fresh_allowance(self):
+        self.ledger.prices = {"mock-1": {"input": 10, "output": 10}}
+        o = self.orch(self.spender(600), run_cost_limit=0.01, parallel=1)
+        r = o.run(self.three())
+        o.retry(r["id"], recovery.retry_plan(self.db, r["id"])["token"])
+        statuses = {t["task_id"]: t["status"] for t in self.db.q("SELECT task_id, status FROM run_tasks WHERE run_id = ?", (r["id"],))}
+        self.assertEqual(statuses["b"], "done")
+        self.assertEqual(statuses["c"], "skipped")
+
+    def test_refused_without_a_price(self):
+        o = self.orch(self.spender(600), run_cost_limit=1)
+        with self.assertRaises(BubsError) as e:
+            o.run(self.three())
+        self.assertIn("no price for mock-1", str(e.exception))
+        with self.assertRaises(BubsError):
+            o.plan("anything")
+        self.assertEqual(self.db.q("SELECT COUNT(*) AS n FROM usage")[0]["n"], 0)    # nothing was spent
+
+    def test_tier_models_need_prices_too(self):
+        self.ledger.prices = {"mock-1": {"input": 1, "output": 1}}
+        o = self.orch(self.spender(10), run_cost_limit=1, model_tiers={"small": "tiny-model"})
+        self.assertEqual(o.unpriced_models(), ["tiny-model"])
+        with self.assertRaises(BubsError):
+            o.run(self.three())
+
+    def test_off_by_default_and_validated(self):
+        o = self.orch(self.spender(600))
+        self.assertEqual(o.run(self.three())["status"], "ok")
+        self.assertEqual(config.validate({"run_cost_limit": 2.5}), {"run_cost_limit": 2.5})
+        self.assertEqual(config.validate({"run_cost_limit": 0}), {"run_cost_limit": 0.0})
+        for bad in (-1, True, "5", 0.001, 10**6):
+            with self.assertRaises(BubsError):
+                config.validate({"run_cost_limit": bad})
