@@ -29,7 +29,7 @@ class Bubs:
         # interrupted now. Finished tasks keep their output; nothing is rerun until you ask for a retry.
         self.recovered = recovery.recover(self.db)
         self._seed_legacy_settings()
-        self.ledger = Ledger(self.db)
+        self.ledger = Ledger(self.db, self.cfg.get("prices"))
         self.catalog = Catalog()
         self.provider = provider or make_provider(self.cfg)
         self.tools = tools.builtin(tools.Registry(self.db, self.cfg.get("tool_mode", "restricted"), tool_approver),
@@ -100,6 +100,8 @@ class Bubs:
             self.orch.model_tiers = cfgmod.tiers_for(self.cfg, provider)
         if "run_token_limit" in clean:
             self.orch.run_token_limit = clean["run_token_limit"]
+        if "prices" in clean:
+            self.ledger.prices = clean["prices"]
         if "tool_mode" in clean:
             self.tools.mode = clean["tool_mode"]
         return {k: v for k, v in self.cfg.items() if k in cfgmod.DEFAULTS}

@@ -30,6 +30,7 @@ DEFAULTS = {
     "mcp_servers": {},            # MCP servers whose tools Bubs may use; set here only, never through the web API
     "model_tiers": {},            # model per role size {"small": .., "medium": .., "large": ..}, or "auto"; {} = one model
     "run_token_limit": 0,         # most tokens one run (or one retry) may use; 0 = no limit
+    "prices": {},                 # your own prices per model {"model": {"input": $, "output": $}} per million tokens
     "task_timeout": 180,
     "host": "127.0.0.1",
     "port": 8765,
@@ -116,6 +117,12 @@ def validate(changes):
                 errors.append("run_token_limit must be 0 (no limit) or a whole number from 1000 to 50000000")
             else:
                 out[k] = v
+        elif k == "prices":
+            from . import prices as pricing
+            clean, problems = pricing.validate(v)
+            errors.extend(problems)
+            if not problems:
+                out[k] = clean
         elif k == "model_tiers":
             if v in (None, "", {}):
                 out[k] = {}

@@ -434,6 +434,16 @@ def create_app(bubs=None, token=None):
             " FROM usage GROUP BY run_id, kind ORDER BY MAX(at) DESC LIMIT 60")]
         return s
 
+    @app.get("/api/prices")
+    def price_list():
+        from bubs_core import prices as pricing
+        mine = b.ledger.prices
+        rows = []
+        for m in sorted(set(pricing.BUILT_IN) | set(mine)):
+            p, src = pricing.lookup(m, mine)
+            rows.append({"model": m, **p, "source": src})
+        return {"prices": rows, "yours": mine, "as_of": pricing.PRICES_AS_OF}
+
     # ---------------------------------------------------------------- tools and audit
     @app.get("/api/tools")
     def tools():

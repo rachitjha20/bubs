@@ -1018,7 +1018,8 @@ def card(run, ledger=None):
         why = f" ({final['reason']})" if final.get("reason") else ""
         lines.append(f"Final answer (Captain): {final['status']}{why}")
     if ledger is not None:
-        s = ledger.summary(run["id"])["totals"]
+        summ = ledger.summary(run["id"])
+        s = summ["totals"]
         if s["actual"]["calls"]:
             lines.append(f"Tokens (actual, from the provider): {s['actual']['input_tokens']} in, {s['actual']['output_tokens']} out")
         if s["estimated"]["calls"]:
@@ -1026,4 +1027,7 @@ def card(run, ledger=None):
                          f"~{s['estimated']['output_tokens']} out")
         if s["unknown"]["calls"]:
             lines.append(f"Calls with unknown usage: {s['unknown']['calls']}")
+        from .prices import line as cost_line
+        if cost_line(summ.get("cost") or {"actual_usd": 0, "estimated_usd": 0}):
+            lines.append(cost_line(summ["cost"]))
     return "\n".join(lines)

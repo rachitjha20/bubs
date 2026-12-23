@@ -190,7 +190,8 @@ def main(argv=None, ask=input, say=print):
     m.add_argument("--scope")
     m.add_argument("--yes", action="store_true", help="skip the typed confirmation for wipe")
     sub.add_parser("workflows", help="the workflows a run can follow (run --workflow <id>)")
-    sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown")
+    sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown, and its cost")
+    sub.add_parser("prices", help="the price per model that cost figures use (built-in Claude list prices, yours)")
     sub.add_parser("mcp", help="the MCP servers in config.json: started or not, and the tools each one gives")
     s = sub.add_parser("serve", help="start the local web app (needs the optional FastAPI install)")
     s.add_argument("--port", type=int)
@@ -358,6 +359,18 @@ def main(argv=None, ask=input, say=print):
                         say(f"{name}: not started: {st['error']}")
             elif a.cmd == "usage":
                 say(json.dumps(b.ledger.summary(), indent=2))
+            elif a.cmd == "prices":
+                from . import prices as pricing
+                say(f"Dollars per million tokens. Built-in: Claude list prices on {pricing.PRICES_AS_OF}. "
+                    "Set your own with the prices setting (it wins).")
+                mine = b.ledger.prices
+                for m in sorted(set(pricing.BUILT_IN) | set(mine)):
+                    p, src = pricing.lookup(m, mine)
+                    extra = f", cache read {p['cache_read']:g}" if "cache_read" in p else ""
+                    say(f"  {m}: in {p['input']:g}, out {p['output']:g}{extra}  ({src})")
+                cur = b.cfg.get("model") or getattr(b.orch.provider, "model", None)
+                if cur and not pricing.lookup(cur, mine)[0]:
+                    say(f"Your model {cur} has no price, so its runs show tokens only.")
             elif a.cmd == "memory":
                 return _memory(b.store, a, say, ask)
         finally:

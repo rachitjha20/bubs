@@ -15,6 +15,9 @@
   and the Captain see the earlier goal and answer (untrusted, history priority, 6,000 characters at most);
   the link survives a retry, is named in the report and links back in the web app.
 - `export` with no run id picked the wrong run when two started in the same second; it now takes the latest.
+- **Cost in money**: the Usage page, each run, the run summary and `usage` show dollars (tokens x price).
+  Claude list prices are built in, dated; set your own for any model with the `prices` setting (Usage page)
+  and they win. New `prices` command and `GET /api/prices`. Estimates are marked, unknown calls aren't priced.
 
 ## 2.0.0a10 (2026-12-23): a model per role size, a token limit per run, documents for a run
 
