@@ -6,7 +6,7 @@ from the archive itself (extracted to a clean folder), not from the repository c
 | | |
 |---|---|
 | SHA-256 | `165936edf5bf40f753165649d7af00803e65f23695efcc731a7bb58d02e4b97d` |
-| Source commit | `f0e45f24298db18807958281c2e8544928471b72` (with uncommitted changes in bubs-app/ or bubs-v2/) |
+| Source commit | `e5f19e08f6c32dc6420ef6e69af69521d27a9438` |
 | Python / SQLite | 3.13.18 / 3.55.0 |
 | Platform | Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39 |
 | Compile | ok |
