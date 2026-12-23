@@ -117,7 +117,8 @@ def create_app(bubs=None, token=None):
     # ---------------------------------------------------------------- runs
     @app.post("/api/plan")
     def plan(body: dict = Body(...)):
-        return b.orch.plan(body.get("goal", ""), team=body.get("team") or None, size=body.get("size") or "auto")
+        return b.orch.plan(body.get("goal", ""), team=body.get("team") or None, size=body.get("size") or "auto",
+                           after=body.get("after") or None)
 
     @app.post("/api/runs")
     def start(body: dict = Body(...)):
@@ -132,7 +133,7 @@ def create_app(bubs=None, token=None):
         started = False
         try:
             p = body.get("plan") or b.orch.plan(body.get("goal", ""), team=body.get("team") or None,
-                                                size=body.get("size") or "auto")
+                                                size=body.get("size") or "auto", after=body.get("after") or None)
             from bubs_core.planning import validate
             validate(p, b.catalog.roles())
 

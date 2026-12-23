@@ -113,12 +113,12 @@ class Bubs:
                 self.store.set_setting(k, bool(self.cfg[k]))
         self.store.set_setting("seeded_from_config", True)
 
-    def run(self, goal, team=None, scope="global", size="auto"):
+    def run(self, goal, team=None, scope="global", size="auto", after=None):
         self.orch.scope = scope
         if self.store.setting("auto_extract") == "true" and self.store.enabled():
             # Only the user's own words are mined for memory, never model output (it could be poisoned).
             self.store.ingest(goal, scope=scope, source="user", source_ref="goal")
-        plan = self.orch.plan(goal, team=team, size=size)
+        plan = self.orch.plan(goal, team=team, size=size, after=after)
         return self.orch.run(plan)
 
     def close(self):
