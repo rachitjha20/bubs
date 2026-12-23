@@ -136,6 +136,8 @@ def main(argv=None, ask=input, say=print):
     r = sub.add_parser("run", help="plan and run a goal")
     r.add_argument("goal")
     r.add_argument("--team")
+    r.add_argument("--after", metavar="RUN_ID", help="follow up on an earlier run: every role sees its goal and "
+                                                     "final answer (`last` = the latest run)")
     r.add_argument("--scope", default="global")
     r.add_argument("--size", default="auto", choices=["auto", "solo", "duo", "squad", "full"],
                    help="how many roles: auto picks from the goal; full uses a whole preset")
@@ -225,8 +227,8 @@ def main(argv=None, ask=input, say=print):
                 say(json.dumps(doctor(b), indent=2))
             elif a.cmd == "export":
                 from . import report
-                rid = a.run_id or next(iter(r["id"] for r in b.db.q(
-                    "SELECT id FROM runs ORDER BY started_at DESC LIMIT 1")), None)
+                rid = a.run_id or next(iter(r["id"] for r in b.db.q(     # rowid: two runs in the same second
+                    "SELECT id FROM runs ORDER BY started_at DESC, rowid DESC LIMIT 1")), None)
                 if not rid:
                     raise BubsError("no runs yet")
                 text = report.run_markdown(b.db, rid, details=not a.brief)
@@ -234,7 +236,13 @@ def main(argv=None, ask=input, say=print):
             elif a.cmd == "run":
                 if a.out and os.path.exists(a.out):     # say so before spending any tokens
                     raise BubsError(f"{a.out} already exists. Nothing was run; pick another file name.")
-                result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size)
+                after = a.after
+                if after == "last":
+                    after = next(iter(r["id"] for r in b.db.q(
+                        "SELECT id FROM runs ORDER BY started_at DESC, rowid DESC LIMIT 1")), None)
+                    if not after:
+                        raise BubsError("no runs yet to follow up on")
+                result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size, after=after)
                 if result.get("plan_note"):
                     say(f"Note: {result['plan_note']}\n")
                 final = result.get("final") or {}
