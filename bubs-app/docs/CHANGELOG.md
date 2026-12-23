@@ -1,5 +1,12 @@
 # Changelog (Bubs app)
 
+## Unreleased
+
+- **Run a workflow**: `run --workflow <id>`, a workflow picker on New run and a Use button on the
+  Workflows page. The workflow's roles and order come from its contract, every task is checked against
+  its acceptance criteria, the contract rides in each task's cacheable prefix, and the Captain plans inside
+  it. New `workflows` command. See APPLICATION_MODE.md.
+
 ## 2.0.0a10 (2026-12-23): a model per role size, a token limit per run
 
 - **A model per role size** (`model_tiers`): role cards now say small, medium or large, and each task runs

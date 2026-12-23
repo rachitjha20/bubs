@@ -118,13 +118,17 @@ class Orchestrator:
         return self._windows[key]
 
     # ------------------------------------------------------------ planning
-    def plan(self, goal, team=None, size="auto"):
+    def plan(self, goal, team=None, size="auto", workflow=None):
         """Plan a goal. With a team preset the roles come from that preset; without one, from every role.
 
         A model that can plan (every real provider) is asked first, with the role cards' one-line summaries.
         A plan that isn't valid JSON or names unknown roles gets ONE repair request with the reason. If
         that fails too, or the provider can't plan (the offline mock), Bubs builds the plan itself from the
         goal's words, says so in plan['note'], and the run goes on."""
+        if workflow:
+            if team:
+                raise BubsError("pick a team preset or a workflow, not both: a workflow names its own roles")
+            return self._workflow_plan(goal, workflow)
         roles = self.catalog.roles()
         if size not in planning.SIZES and size != "auto":
             raise BubsError(f"size must be auto, {', '.join(planning.SIZES)}")
@@ -154,6 +158,35 @@ class Orchestrator:
             plan["warning"] = f"the Captain used {len(workers)} roles where {size} allows {cap}"
         return plan
 
+    def _workflow_plan(self, goal, wid):
+        """Plan with one of the skill's workflows: the Captain plans with the workflow's roles and its
+        contract as the playbook; without a model (or after two unusable plans), the contract's own order."""
+        wf = self.catalog.workflow(wid)
+        roles = self.catalog.roles()
+        caps = getattr(self.provider, "capabilities", {}) or {}
+        plan, note = None, None
+        if caps.get("plans") is not False and wf["roles"]:
+            allowed = {r: roles[r] for r in wf["roles"] + wf.get("optional_roles", [])}
+            extra = (f"\nFollow this workflow ({wf['title']}). Use only its roles, in its order, and its "
+                     "acceptance criteria as each task's check:\n" + wf["contract"])
+            try:
+                plan = self._captain_plan(goal, allowed, len([r for r in allowed if r != "critic"]) or 1, extra)
+            except ProviderError as e:
+                if e.kind in ("auth", "config"):
+                    raise
+                note = f"the Captain couldn't plan ({e})"
+            except BubsError as e:
+                note = f"the Captain's plan was unusable twice ({e})"
+        if plan is None:
+            plan = planning.workflow_plan(goal, wf, roles)
+            if note:
+                plan["note"] = f"Planned from the workflow's own steps: {note}"
+        plan.update(workflow=wid, size=plan.get("size") or "full")
+        for t in plan["tasks"]:
+            if not str(t.get("check") or "").strip():
+                t["check"] = wf["acceptance"]
+        return plan
+
     def _fallback_plan(self, goal, preset, size, why):
         roles = self.catalog.roles()
         plan = planning.team_plan(goal, preset, roles, size) if preset else planning.fallback_plan(goal, roles, size)
@@ -161,13 +194,13 @@ class Orchestrator:
             plan["note"] = f"Planned by Bubs from the goal's words: {why}"
         return plan
 
-    def _captain_plan(self, goal, allowed, cap):
+    def _captain_plan(self, goal, allowed, cap, extra=""):
         system = self.catalog.security_policy() + "\n\n" + self.catalog.captain()
         menu = "\n".join(f"- {rid}: {info.get('does', '')}" for rid, info in sorted(allowed.items()))
         rules = (planning.PLAN_RULES.replace("{roles}", ", ".join(sorted(allowed))).replace("{max_roles}", str(cap))
                  + "\nWhat each role does:\n" + menu
                  + "\nGive each task a concrete, role-specific instruction (not the goal repeated), and use deps "
-                   "when one role needs another's output.")
+                   "when one role needs another's output." + extra)
         w = self.window()
         msgs = [{"role": "user", "content": security.untrusted("REQUEST", goal)}]
         last = None
@@ -226,6 +259,10 @@ class Orchestrator:
                 body = "\n".join(f"- [{m['category']}#{m['id']}] {m['content']}" for m in mems)
                 secs.append(context.Section("Memory", security.untrusted("MEMORY", body), "memory",
                                             meta={"ids": [m["id"] for m in mems]}))
+        if plan.get("workflow"):
+            wid = plan["workflow"]
+            text = self.cache.get_or_build(f"workflow:{wid}", ["policy"], lambda: self.catalog.workflow(wid)["contract"])
+            secs.append(context.Section(f"Workflow: {wid}", text, "workflow", stable=True))
         for d in task["deps"]:
             out = results[d].get("output", "")
             if out:

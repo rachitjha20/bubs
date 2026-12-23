@@ -6,7 +6,7 @@
 |---|---|
 | `setup` | the install wizard |
 | `doctor` | provider reachability, where the key comes from, database integrity, encryption status |
-| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details] [--out file.md]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision); `--out` also saves the report (refused before the run if the file exists) |
+| `run "goal" [--team preset or --workflow id] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details] [--out file.md]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision); `--out` also saves the report (refused before the run if the file exists) |
 | `export [run id] [--out file.md] [--brief]` | a run as Markdown: final answer, team table, then each role's output (`--brief`: no role outputs). Default: the latest run, printed. Never writes over a file |
 | `runs` | recent runs and their status; says which runs were marked interrupted at this start |
 | `retry <run id> [--preview] [--yes]` | rerun what didn't finish in an interrupted, partial or cancelled run (shows the plan, then asks you to type RETRY; `--yes` skips that, never a side-effect approval) |
@@ -14,6 +14,7 @@
 | `memory list/search/add/delete/pin/confirm/export/import/stats/wipe/purge` | manage memory (`wipe` asks you to type DELETE unless `--yes`) |
 | `usage` | token usage labelled actual / estimated / unknown |
 | `roles` | the 31 roles |
+| `workflows` | the 10 workflows a run can follow, with their roles and what each is for |
 | `mcp` | MCP servers from config.json: connected or why not, their tools, level and decision ([MCP](MCP.md)) |
 | `serve [--port N]` | the web app on 127.0.0.1 (needs FastAPI) |
 
@@ -41,6 +42,21 @@ Run with `python3 -m bubs_core <command>`.
 Model output is shown as formatted text by a small renderer that escapes everything first and then turns
 only headings, lists, tables, code, bold, italics and http(s) links into markup, so a model can't put
 script or HTML into the page. The layout switches to a top bar under 760 px wide.
+
+## Following a workflow
+
+The skill's 10 workflows (idea check, build an MVP, launch plan, pitch deck, research report, code review,
+website audit, discovery, animated site, grow a company) can drive a run: `run "goal" --workflow
+code-review`, the workflow picker on New run, or **Use** on the Workflows page. `workflows` lists them.
+
+- The roles come from the workflow's contract, in its order. With a model, the Captain plans inside the
+  workflow (only its roles, its order, its acceptance criteria); a plan with other roles gets one repair
+  round, then the workflow's own steps are used and the plan says so. Without a model (the offline mock),
+  each role runs after the one before, and the critic, if the workflow has one, checks them all last.
+- Every task's CHECK is the workflow's acceptance criteria unless the Captain gave a sharper one.
+- The contract goes to every task as a stable section, so it sits in the provider's cacheable prefix.
+- A workflow and a team preset can't be combined: the workflow names its own roles. `grow-company` lets the
+  goal pick from the `company` preset after the company analyst.
 
 ## Streaming
 
