@@ -6,7 +6,7 @@
 |---|---|
 | `setup` | the install wizard |
 | `doctor` | provider reachability, where the key comes from, database integrity, encryption status |
-| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details] [--out file.md] [--after run_id]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision); `--out` also saves the report (refused before the run if the file exists); `--after` follows up on an earlier run (`last` = the latest) |
+| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details] [--out file.md]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision); `--out` also saves the report (refused before the run if the file exists) |
 | `export [run id] [--out file.md] [--brief]` | a run as Markdown: final answer, team table, then each role's output (`--brief`: no role outputs). Default: the latest run, printed. Never writes over a file |
 | `runs` | recent runs and their status; says which runs were marked interrupted at this start |
 | `retry <run id> [--preview] [--yes]` | rerun what didn't finish in an interrupted, partial or cancelled run (shows the plan, then asks you to type RETRY; `--yes` skips that, never a side-effect approval) |
@@ -41,19 +41,6 @@ Run with `python3 -m bubs_core <command>`.
 Model output is shown as formatted text by a small renderer that escapes everything first and then turns
 only headings, lists, tables, code, bold, italics and http(s) links into markup, so a model can't put
 script or HTML into the page. The layout switches to a top bar under 760 px wide.
-
-## Following up on a run
-
-Ask for a change or a next step without starting from zero: `run "Now make it cheaper for students"
---after <run id>` (or `--after last`), or the **Follow up** box under a finished run in the web app.
-
-- Every task in the new run, and the Captain planning it, sees the earlier run's goal and its final answer
-  (or, if it has none, the outputs of its finished tasks), up to 6,000 characters, as untrusted data at
-  history priority, so it is cut before the task's own inputs when space is short.
-- The Captain is asked to plan only the work the new request needs.
-- The link is kept with the new run's plan: a retry still sees the earlier answer, the report says which run
-  it follows, and the web app links back to it. A run that is still going, or has no finished output,
-  can't be followed up.
 
 ## Streaming
 

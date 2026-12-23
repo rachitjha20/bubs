@@ -118,38 +118,7 @@ class Orchestrator:
         return self._windows[key]
 
     # ------------------------------------------------------------ planning
-    FOLLOW_CHARS = 6000      # how much of the earlier run a follow-up carries (its final answer, or role outputs)
-
-    def earlier(self, run_id):
-        """What a follow-up run carries from an earlier one: its goal and final answer (or, without one, the
-        outputs of the tasks that finished), cut to FOLLOW_CHARS. Refuses a run that is still going."""
-        rows = self.db.q("SELECT id, goal, status, final_output, final_status FROM runs WHERE id = ?", (run_id,))
-        if not rows:
-            raise BubsError(f"no run {run_id!r} to follow up on")
-        r = dict(rows[0])
-        if r["status"] in ("running", "starting"):
-            raise BubsError(f"run {run_id} is still going; follow up once it ends")
-        text = r["final_output"] if r.get("final_status") == "done" and r.get("final_output") else ""
-        if not text:
-            done = self.db.q("SELECT task_id, role, output FROM run_tasks WHERE run_id = ? AND status IN"
-                             " ('done', 'verified') AND output IS NOT NULL ORDER BY rowid", (run_id,))
-            text = "\n\n".join(f"### {t['task_id']} ({t['role']})\n{t['output']}" for t in done)
-        if not text.strip():
-            raise BubsError(f"run {run_id} has no finished output to follow up on")
-        if len(text) > self.FOLLOW_CHARS:
-            text = text[:self.FOLLOW_CHARS] + "\n[... cut: the rest is in the earlier run]"
-        return {"run": r["id"], "goal": r["goal"], "status": r["status"], "answer": text}
-
-    def plan(self, goal, team=None, size="auto", after=None):
-        """Plan a goal (see _plan). after: an earlier run this one follows up on; every task, and the Captain,
-        see that run's goal and answer."""
-        prev = self.earlier(after) if after else None
-        plan = self._plan(goal, team, size, prev)
-        if prev:
-            plan["after"] = prev
-        return plan
-
-    def _plan(self, goal, team=None, size="auto", prev=None):
+    def plan(self, goal, team=None, size="auto"):
         """Plan a goal. With a team preset the roles come from that preset; without one, from every role.
 
         A model that can plan (every real provider) is asked first, with the role cards' one-line summaries.
@@ -169,7 +138,7 @@ class Orchestrator:
             allowed.setdefault("critic", roles["critic"])
         cap = planning.SIZES[size] or len([r for r in allowed if r != "critic"])
         try:
-            plan = self._captain_plan(goal, allowed, cap, prev)
+            plan = self._captain_plan(goal, allowed, cap)
         except ProviderError as e:
             if e.kind in ("auth", "config"):
                 raise                                   # a setup problem: the run would fail the same way
@@ -192,7 +161,7 @@ class Orchestrator:
             plan["note"] = f"Planned by Bubs from the goal's words: {why}"
         return plan
 
-    def _captain_plan(self, goal, allowed, cap, prev=None):
+    def _captain_plan(self, goal, allowed, cap):
         system = self.catalog.security_policy() + "\n\n" + self.catalog.captain()
         menu = "\n".join(f"- {rid}: {info.get('does', '')}" for rid, info in sorted(allowed.items()))
         rules = (planning.PLAN_RULES.replace("{roles}", ", ".join(sorted(allowed))).replace("{max_roles}", str(cap))
@@ -201,10 +170,6 @@ class Orchestrator:
                    "when one role needs another's output.")
         w = self.window()
         msgs = [{"role": "user", "content": security.untrusted("REQUEST", goal)}]
-        if prev:   # a follow-up: plan only what the new request adds or changes
-            msgs[0]["content"] += ("\n\nThis follows up on an earlier run. Plan only the work the new request "
-                                   "needs; the earlier answer is below.\n" +
-                                   security.untrusted("EARLIER RUN", f"GOAL: {prev['goal']}\n{prev['answer'][:3000]}"))
         last = None
         for attempt in range(2):
             req = Request(list(msgs), system=rules, cache_prefix=system, max_tokens=w["max_tokens"],
@@ -261,11 +226,6 @@ class Orchestrator:
                 body = "\n".join(f"- [{m['category']}#{m['id']}] {m['content']}" for m in mems)
                 secs.append(context.Section("Memory", security.untrusted("MEMORY", body), "memory",
                                             meta={"ids": [m["id"] for m in mems]}))
-        if plan.get("after"):
-            a = plan["after"]
-            secs.append(context.Section(f"Earlier run {a['run']} (this run follows up on it)",
-                                        security.untrusted("EARLIER RUN", f"GOAL: {a['goal']}\n\n{a['answer']}"),
-                                        "history"))
         for d in task["deps"]:
             out = results[d].get("output", "")
             if out:

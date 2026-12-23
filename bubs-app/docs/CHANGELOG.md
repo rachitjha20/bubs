@@ -1,12 +1,5 @@
 # Changelog (Bubs app)
 
-## Unreleased
-
-- **Follow-up runs**: `run --after <run id|last>` or the Follow up box under a finished run. Every task
-  and the Captain see the earlier goal and answer (untrusted, history priority, 6,000 characters at most);
-  the link survives a retry, is named in the report and links back in the web app.
-- `export` with no run id picked the wrong run when two started in the same second; it now takes the latest.
-
 ## 2.0.0a10 (2026-12-23): a model per role size, a token limit per run
 
 - **A model per role size** (`model_tiers`): role cards now say small, medium or large, and each task runs

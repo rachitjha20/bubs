@@ -26,9 +26,6 @@ def run_markdown(db, run_id, details=True):
     out = [f"# {run['goal']}", "",
            f"Run `{run_id}` · status **{run['status']}** · {run.get('provider') or ''} {run.get('model') or ''}".rstrip(),
            f"Started {run['started_at']}" + (f", ended {run['ended_at']}" if run.get("ended_at") else ""), ""]
-    after = plan.get("after") if isinstance(plan.get("after"), dict) else None
-    if after:
-        out += [f"Follows up on run `{after.get('run')}`: {after.get('goal', '')}", ""]
     if run.get("final_status") == "done" and run.get("final_output"):
         out += ["## Final answer", "", run["final_output"].strip(), ""]
     elif run.get("final_status"):
