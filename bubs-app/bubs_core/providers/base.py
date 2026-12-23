@@ -4,6 +4,7 @@ Messages: [{"role": "user"|"assistant"|"tool", "content": str, "tool_calls"?: [.
 Tools:    [{"name": str, "description": str, "parameters": <JSON schema>}]
 """
 import json
+import re
 import socket
 import time
 import urllib.error
@@ -222,6 +223,10 @@ def _http_error(name, e):
         pass
     kind = ("auth" if status in (401, 403) else "rate_limit" if status == 429 else
             "server" if status >= 500 or status == 529 else "bad_request")
+    # Gemini answers a wrong key with HTTP 400 "API key not valid" (seen live): that is a setup problem, so
+    # it must stop a run like a 401 does, not fall back to an offline plan as a bad request would.
+    if kind == "bad_request" and re.search(r"API key not valid|API_KEY_INVALID|invalid api key", body, re.I):
+        kind = "auth"
     from ..security import redact
     return ProviderError(f"{name}: HTTP {status} {redact(body)}", kind, status, retry_after)
 
