@@ -26,7 +26,8 @@ DEFAULTS = {
     "synthesize": True,           # the Captain writes one final answer from the team's outputs
     "revise": True,               # a critic's FIX sends each flagged task back once, then one more review
     "streaming": True,            # stream model output where the provider can (live text in the web app)
-    "captain_plans_teams": True,  # with a team preset, the Captain picks and briefs its roles (one model call)
+    "captain_plans_teams": True,
+    "mcp_servers": {},            # MCP servers whose tools Bubs may use; set here only, never through the web API  # with a team preset, the Captain picks and briefs its roles (one model call)
     "task_timeout": 180,
     "host": "127.0.0.1",
     "port": 8765,
@@ -49,7 +50,7 @@ def load():
 def save(cfg):
     clean = {k: v for k, v in cfg.items() if k in DEFAULTS}
     for k, v in clean.items():
-        if isinstance(v, str) and security.has_secret(v):
+        if isinstance(v, (str, dict, list)) and security.has_secret(v if isinstance(v, str) else json.dumps(v)):
             raise BubsError(f"refused to save {k}: it looks like a secret. Keys go in environment variables or the OS keyring")
     import tempfile
     fd, tmp = tempfile.mkstemp(prefix=".config.", suffix=".part", dir=os.path.dirname(path()))
@@ -94,6 +95,8 @@ def validate(changes):
                 errors.append(f"{k} must be true or false")
             else:
                 out[k] = v
+        elif k == "mcp_servers":
+            errors.append("mcp_servers can only be changed in config.json (so a web page can't add a program to run)")
         elif k == "num_ctx":
             if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 512 <= v <= 2_000_000):
                 errors.append("num_ctx must be a whole number from 512 to 2000000, or empty")
