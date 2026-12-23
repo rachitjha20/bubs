@@ -112,6 +112,20 @@ class FollowUpTest(Base):
         self.assertIn(f"Follows up on run `{r1['id']}`", report.run_markdown(self.db, r2["id"], True))
 
 
+class TogetherTest(Base):
+    def test_documents_workflow_and_follow_up_in_one_plan(self):
+        o = self.orch(lambda req: "Sourdough 180 rupees.")
+        r1 = self.first(o)
+        wid = next(iter(self.catalog.workflows()))
+        p = o.plan("Review it again", docs=[{"name": "notes.md", "text": "# Bread\nSourdough sells best on Sundays."}],
+                   workflow=wid, after=r1["id"])
+        self.assertEqual((p["workflow"], p["after"]["run"], p["documents"][0]["name"]), (wid, r1["id"], "notes.md"))
+        o.run(p)
+        sent = self.provider.calls[-1].messages[0]["content"]
+        self.assertIn("EARLIER RUN", sent)
+        self.assertIn("Workflow:", self.provider.calls[-1].cache_prefix or "")   # stable: in the cached prefix
+
+
 class CliTest(unittest.TestCase):
     def test_after_last(self):
         tmp = tempfile.mkdtemp(prefix="bubs-fucli-")
