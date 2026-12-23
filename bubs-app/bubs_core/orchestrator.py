@@ -41,7 +41,7 @@ class Orchestrator:
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=2048, task_timeout=180, task_retries=1, parallel=4,
                  max_tool_steps=6, scope="global", synthesize=False, revise=False, streaming=True, events=None,
-                 web_search=False):
+                 web_search=False, captain_plans_teams=False):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
         self.approver = approver or (lambda task: False)
@@ -54,6 +54,9 @@ class Orchestrator:
         # Live events (task started, text as it arrives, task ended) for the web app. In memory only.
         self.streaming = streaming
         self.events = events or EventBus()
+        # With a team preset, let the model pick and brief the preset's roles (the app turns this on); off,
+        # a preset plan is built from the goal's words with no model call, as before.
+        self.captain_plans_teams = captain_plans_teams
         self.web_search = web_search   # off unless the user turns it on: provider-side search costs money
         self.cache = context.ContextCache()
         self.cancelled = threading.Event()
@@ -108,30 +111,76 @@ class Orchestrator:
 
     # ------------------------------------------------------------ planning
     def plan(self, goal, team=None, size="auto"):
+        """Plan a goal. With a team preset the roles come from that preset; without one, from every role.
+
+        A model that can plan (every real provider) is asked first, with the role cards' one-line summaries.
+        A plan that isn't valid JSON or names unknown roles gets ONE repair request with the reason. If
+        that fails too, or the provider can't plan (the offline mock), Bubs builds the plan itself from the
+        goal's words, says so in plan['note'], and the run goes on."""
         roles = self.catalog.roles()
         if size not in planning.SIZES and size != "auto":
             raise BubsError(f"size must be auto, {', '.join(planning.SIZES)}")
         size = planning.triage(goal) if size == "auto" else size
-        if team:
-            return planning.team_plan(goal, self.catalog.team(team)["roles"], roles, size)
-        system = self.catalog.security_policy() + "\n\n" + self.catalog.captain()
-        cap = planning.SIZES[size] or len(roles)
-        rules = planning.PLAN_RULES.replace("{roles}", ", ".join(sorted(roles))).replace("{max_roles}", str(cap))
-        w = self.window()
-        req = Request([{"role": "user", "content": security.untrusted("REQUEST", goal)}], system=rules,
-                      cache_prefix=system, max_tokens=w["max_tokens"], timeout=self.task_timeout,
-                      context_window=w["window"])
-        res = self.provider.generate(req)
-        if self.ledger:
-            self.ledger.record(res, task_id="plan")
-        plan = planning.extract_json(res.text)
-        planning.validate(plan, roles)
-        plan.setdefault("goal", goal)
+        preset = [r for r in self.catalog.team(team)["roles"] if r in roles] if team else None
+        caps = getattr(self.provider, "capabilities", {}) or {}
+        if caps.get("plans") is False or (team and not self.captain_plans_teams):
+            return self._fallback_plan(goal, preset, size, None)
+        allowed = {r: roles[r] for r in preset} if preset else roles
+        if preset and "critic" in roles:
+            allowed.setdefault("critic", roles["critic"])
+        cap = planning.SIZES[size] or len([r for r in allowed if r != "critic"])
+        try:
+            plan = self._captain_plan(goal, allowed, cap)
+        except ProviderError as e:
+            if e.kind in ("auth", "config"):
+                raise                                   # a setup problem: the run would fail the same way
+            return self._fallback_plan(goal, preset, size, f"the Captain couldn't plan ({e})")
+        except BubsError as e:
+            return self._fallback_plan(goal, preset, size, f"the Captain's plan was unusable twice ({e})")
         plan["size"] = size
+        if team:
+            plan["team"] = team
+            plan["trimmed"] = [r for r in preset if r != "critic" and r not in {t["role"] for t in plan["tasks"]}]
         workers = [t for t in plan["tasks"] if t["role"] != "critic"]
         if len(workers) > cap:
             plan["warning"] = f"the Captain used {len(workers)} roles where {size} allows {cap}"
         return plan
+
+    def _fallback_plan(self, goal, preset, size, why):
+        roles = self.catalog.roles()
+        plan = planning.team_plan(goal, preset, roles, size) if preset else planning.fallback_plan(goal, roles, size)
+        if why:
+            plan["note"] = f"Planned by Bubs from the goal's words: {why}"
+        return plan
+
+    def _captain_plan(self, goal, allowed, cap):
+        system = self.catalog.security_policy() + "\n\n" + self.catalog.captain()
+        menu = "\n".join(f"- {rid}: {info.get('does', '')}" for rid, info in sorted(allowed.items()))
+        rules = (planning.PLAN_RULES.replace("{roles}", ", ".join(sorted(allowed))).replace("{max_roles}", str(cap))
+                 + "\nWhat each role does:\n" + menu
+                 + "\nGive each task a concrete, role-specific instruction (not the goal repeated), and use deps "
+                   "when one role needs another's output.")
+        w = self.window()
+        msgs = [{"role": "user", "content": security.untrusted("REQUEST", goal)}]
+        last = None
+        for attempt in range(2):
+            req = Request(list(msgs), system=rules, cache_prefix=system, max_tokens=w["max_tokens"],
+                          timeout=self.task_timeout, context_window=w["window"])
+            res = self.provider.generate(req)
+            if self.ledger:
+                self.ledger.record(res, task_id="plan" if attempt == 0 else "plan-repair")
+            try:
+                plan = planning.extract_json(res.text)
+                planning.validate(plan, allowed)
+                plan.setdefault("goal", goal)
+                if attempt:
+                    plan["note"] = f"The Captain's first plan was rejected ({last}) and repaired once."
+                return plan
+            except BubsError as e:
+                last = e
+                msgs += [{"role": "assistant", "content": (res.text or "")[:4000]},
+                         {"role": "user", "content": f"That plan was rejected: {e}. Return ONLY the corrected JSON object."}]
+        raise last
 
     # ------------------------------------------------------------ context for one task
     def sections(self, task, plan, results):
@@ -580,7 +629,8 @@ class Orchestrator:
                             final={k: (final or {}).get(k) for k in ("status", "output", "reason")} if final else None)
         out = {"id": run_id, "goal": security.redact(plan.get("goal", "")), "status": status,
                "tasks": {i: results[i] for i in tasks},
-               "size": plan.get("size"), "trimmed": plan.get("trimmed", []), "final": final}
+               "size": plan.get("size"), "trimmed": plan.get("trimmed", []), "final": final,
+               "plan_note": plan.get("note")}
         if self.store is not None:
             self.store.summarize_run(out, self.scope)
         return out

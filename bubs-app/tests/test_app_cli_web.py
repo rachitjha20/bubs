@@ -15,7 +15,7 @@ try:
     import fastapi  # noqa: F401
     from fastapi.testclient import TestClient
     HAVE_WEB = True
-except ImportError:
+except (ImportError, RuntimeError):   # RuntimeError: Starlette 1.x without its test client package (httpx2)
     HAVE_WEB = False
 
 
@@ -230,6 +230,30 @@ class CliTest(Home):
         rep = json.loads(self.run_cli("feedback", rid, "Too long, I prefer one page.", "--rating", "3")[1])
         self.assertEqual(len(rep["added"]), 1)
 
+    def test_offline_demo_runs_without_a_team_and_exports(self):
+        code, out = self.run_cli("run", "Write a launch plan for a Pune dog-walking app")
+        self.assertEqual(code, 0, out)                       # used to fail: "the plan is not JSON"
+        self.assertIn("marketer", out)
+        self.assertIn("ffline demo", out)
+        md = os.path.join(self.tmp, "run.md")
+        code, out = self.run_cli("export", "--out", md)
+        self.assertEqual(code, 0, out)
+        with open(md, encoding="utf-8") as f:
+            text = f.read()
+        self.assertTrue(text.startswith("# Write a launch plan"))
+        for part in ("## Final answer", "## Team", "| t1 | marketer |", "## t1 · marketer"):
+            self.assertIn(part, text)
+        code, out = self.run_cli("export", "--out", md)       # never over an existing file
+        self.assertEqual(code, 1)
+        self.assertIn("already exists", out)
+        brief = self.run_cli("export", "--brief")[1]
+        self.assertIn("## Team", brief)
+        self.assertNotIn("## t1 ·", brief)
+        code, out = self.run_cli("run", "anything", "--out", md)  # refused before any tokens are spent
+        self.assertEqual(code, 1)
+        self.assertIn("Nothing was run", out)
+        self.assertEqual(self.run_cli("export", "nope")[1], "bubs: no run nope")
+
     def test_doctor_and_errors(self):
         d = json.loads(self.run_cli("doctor")[1])
         self.assertEqual(d["provider"], "mock")
@@ -261,6 +285,27 @@ class WebTest(Home):
         r = self.c.request(method, "/api" + path, headers=self.h, json=body)
         self.assertEqual(r.status_code, status, r.text)
         return r.json()
+
+    def test_report_download_and_new_settings(self):
+        plan = {"goal": "Price it", "tasks": [{"id": "a", "role": "finance", "task": "price | it"}]}
+        rid = self.send("POST", "/runs", {"plan": plan})["id"]
+        for _ in range(100):
+            if self.get(f"/runs/{rid}")["status"] not in ("running", "starting"):
+                break
+            time.sleep(0.05)
+        r = self.c.get(f"/api/runs/{rid}/report.md", headers=self.h)
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.headers["content-type"].startswith("text/markdown"))
+        self.assertIn(f'bubs-run-{rid}.md', r.headers["content-disposition"])
+        self.assertIn("> price \\| it", r.text)               # table-breaking pipes are escaped
+        self.assertEqual(self.c.get(f"/api/runs/{rid}/report.md").status_code, 401)
+        self.assertEqual(self.c.get("/api/runs/zzz/report.md", headers=self.h).status_code, 404)
+        s = self.send("PUT", "/settings", {"captain_plans_teams": False, "num_ctx": None, "web_search": False})
+        self.assertIs(s["captain_plans_teams"], False)
+        self.send("PUT", "/settings", {"captain_plans_teams": "no"}, status=400)
+        page = self.c.get("/").text
+        for hook in ("function md(", "downloadReport", "\"captain_plans_teams\"", "@media (max-width:760px)"):
+            self.assertIn(hook, page)
 
     def test_guard_token_and_host(self):
         self.assertEqual(self.c.get("/api/status").status_code, 401)

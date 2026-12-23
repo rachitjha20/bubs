@@ -126,6 +126,11 @@ def main(argv=None, ask=input, say=print):
                    help="how many roles: auto picks from the goal; full uses a whole preset")
     r.add_argument("--yes", action="store_true", help="approve side-effect tasks without asking")
     r.add_argument("--details", action="store_true", help="also print every role's output (and pre-revision output)")
+    r.add_argument("--out", help="also save the answer and every role's output as a new Markdown file")
+    ex = sub.add_parser("export", help="save a run as a Markdown file: final answer first, then each role")
+    ex.add_argument("run_id", nargs="?", help="default: the latest run")
+    ex.add_argument("--out", help="new file to write (default: print it)")
+    ex.add_argument("--brief", action="store_true", help="only the final answer and the team table")
     rt = sub.add_parser("retry", help="rerun the failed or interrupted tasks of a run, reusing what finished")
     rt.add_argument("run_id")
     rt.add_argument("--preview", action="store_true", help="only show what would be rerun")
@@ -202,8 +207,20 @@ def main(argv=None, ask=input, say=print):
             if a.cmd == "doctor":
                 from .app import doctor
                 say(json.dumps(doctor(b), indent=2))
+            elif a.cmd == "export":
+                from . import report
+                rid = a.run_id or next(iter(r["id"] for r in b.db.q(
+                    "SELECT id FROM runs ORDER BY started_at DESC LIMIT 1")), None)
+                if not rid:
+                    raise BubsError("no runs yet")
+                text = report.run_markdown(b.db, rid, details=not a.brief)
+                say(f"Saved run {rid} to {report.write_new(a.out, text)}" if a.out else text)
             elif a.cmd == "run":
+                if a.out and os.path.exists(a.out):     # say so before spending any tokens
+                    raise BubsError(f"{a.out} already exists. Nothing was run; pick another file name.")
                 result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size)
+                if result.get("plan_note"):
+                    say(f"Note: {result['plan_note']}\n")
                 final = result.get("final") or {}
                 if final.get("output"):
                     say(f"=== Final answer (Captain) ===\n{final['output']}\n")
@@ -215,7 +232,10 @@ def main(argv=None, ask=input, say=print):
                         if t.get("output"):
                             say(f"\n--- {i} {t['role']} ---\n{t['output']}")
                 else:
-                    say("\nEach role's own output: add --details, or open the run in the web app.")
+                    say("\nEach role's own output: add --details, 'export', or open the run in the web app.")
+                if a.out:
+                    from . import report
+                    say(f"Saved to {report.write_new(a.out, report.run_markdown(b.db, result['id']))}")
             elif a.cmd == "runs":
                 for r in b.db.q("SELECT id, status, retries, started_at, goal FROM runs ORDER BY started_at DESC LIMIT 30"):
                     extra = f" (retried {r['retries']}x)" if r["retries"] else ""

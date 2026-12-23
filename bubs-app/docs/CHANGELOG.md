@@ -1,5 +1,33 @@
 # Changelog (Bubs app)
 
+## 2.0.0a8 (2026-12-23): the four upgrade PRs together, smarter planning, a readable web app
+
+This release combines the provider fixes, the Captain's final answer, crash recovery and streaming (the
+sections below, first written as separate changes) and adds:
+
+- **Planning picks the right roles.** Roles are ranked by the goal's words against each role's job and
+  "when to invoke" line (`planning.rank_roles`), so "launch plan and pricing" gets the marketer and
+  finance, not the first roles of a preset. With a team preset the Captain now plans *inside* the preset
+  (setting `captain_plans_teams`, on in the app) and writes a role-specific task for each role.
+- **Planning never kills a run.** An unusable plan (not JSON, an unknown role, a cycle) gets one repair
+  request with the reason; if that fails too, or the provider is down, Bubs plans from the goal's words
+  and says so (`plan.note`, shown in the CLI, the plan preview and the run). A missing key still stops.
+- **The offline demo works out of the box.** `run "goal"` without `--team` used to fail with "the plan is
+  not JSON" on the mock model. The mock now plans from the goal's words and writes readable placeholders.
+- **Export.** `export [run id] [--out file.md] [--brief]`, `run --out file.md`, and a
+  "Download report (.md)" button: the final answer first, a team table, then each role's output. Never
+  writes over an existing file; `run --out` refuses before spending any tokens.
+- **Web app.** Answers and role outputs are rendered as formatted text (headings, lists, tables, code;
+  escaped first, links only http(s)), with Copy, Download and Plain text. The run list updates when a run
+  ends (it used to say "running" forever). Relative times, example goals, Ctrl+Enter to run, buttons
+  that show "Planning…" and can't be double-clicked, a getting-started card on the demo model, every
+  setting switch in Settings, and a layout that works on a phone.
+- **Upgrades.** A real 2.0.0a7 database is now a test fixture: it upgrades to schema 5 with its data.
+- **CI.** Starlette 1.x needs `httpx2` for FastAPI's test client; CI installs it and fails (instead of
+  skipping) if the web tests can't load.
+- Provider tests run every orchestrator case twice: plain calls and streamed (`*StreamingTest`), so the
+  provider fixes are proven on the streaming path the app uses by default.
+
 ## Unreleased (on top of crash recovery): streaming
 
 - Runs stream model output where the adapter supports it. `bubs_core/events.py` holds a bounded in-memory

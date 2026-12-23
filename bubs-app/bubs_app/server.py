@@ -8,7 +8,7 @@ import time
 import uuid
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, StreamingResponse
 
 from bubs_core import BubsError, __version__, context, keys, providers, security
 from bubs_core import config as cfgmod
@@ -226,6 +226,15 @@ def create_app(bubs=None, token=None):
                     yield ": keepalive\n\n"
         return StreamingResponse(stream(), media_type="text/event-stream",
                                  headers={"cache-control": "no-store", "x-accel-buffering": "no"})
+
+    @app.get("/api/runs/{rid}/report.md")
+    def report_md(rid: str, brief: bool = False):
+        from bubs_core import report
+        if not b.db.q("SELECT 1 FROM runs WHERE id = ?", (rid,)):
+            raise HTTPException(404, "no such run")
+        return PlainTextResponse(report.run_markdown(b.db, rid, details=not brief),
+                                 media_type="text/markdown; charset=utf-8",
+                                 headers={"content-disposition": f'attachment; filename="bubs-run-{rid}.md"'})
 
     @app.get("/api/runs/{rid}/retry")
     def retry_preview(rid: str):

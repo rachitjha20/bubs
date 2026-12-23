@@ -6,7 +6,8 @@
 |---|---|
 | `setup` | the install wizard |
 | `doctor` | provider reachability, where the key comes from, database integrity, encryption status |
-| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision) |
+| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details] [--out file.md]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision); `--out` also saves the report (refused before the run if the file exists) |
+| `export [run id] [--out file.md] [--brief]` | a run as Markdown: final answer, team table, then each role's output (`--brief`: no role outputs). Default: the latest run, printed. Never writes over a file |
 | `runs` | recent runs and their status; says which runs were marked interrupted at this start |
 | `retry <run id> [--preview] [--yes]` | rerun what didn't finish in an interrupted, partial or cancelled run (shows the plan, then asks you to type RETRY; `--yes` skips that, never a side-effect approval) |
 | `feedback <run id> "text" [--rating 1-5]` | your feedback on a run, kept as memory you can review |
@@ -20,8 +21,8 @@ Run with `python3 -m bubs_core <command>`.
 ## Web app sections
 
 1. **Dashboard**: provider, key source, memory health, tool mode, token totals by label, waiting approvals.
-2. **New run**: goal, optional preset, plan preview, run.
-3. **Runs**: every run, the Captain's final answer at the top, then each task's status, tries, output, its
+2. **New run**: goal (with example goals; Ctrl+Enter runs it), optional preset, size, plan preview, run.
+3. **Runs**: every run, the Captain's final answer at the top (formatted, with Copy, Download report and Plain text), then each task's status, tries, output, its
    revision (critic feedback, output before and after, second-review verdict), the Bubs Card and the trace.
 4. **Approvals**: side-effect tasks and tool calls waiting for a yes; unanswered ones are denied after 10 minutes.
 5. **Team**: the 31 roles and the 11 presets.
@@ -32,7 +33,13 @@ Run with `python3 -m bubs_core <command>`.
 9. **Usage**: totals per label, per provider and model, cache reads only from provider evidence.
 10. **Tools**: permission mode, per-tool rules, and the audit trail.
 11. **Providers**: the six adapters, where each key would come from, what each API offers, a health check.
-12. **Settings**: provider, model, base URL, budget, output cap, parallelism, task timeout, workspace. No key fields, on purpose.
+12. **Settings**: provider, model, base URL, budget, output cap, parallelism, task timeout, workspace, Ollama
+    `num_ctx`, and the switches for the final answer, revision, streaming, Captain planning of presets and web
+    search. No key fields, on purpose.
+
+Model output is shown as formatted text by a small renderer that escapes everything first and then turns
+only headings, lists, tables, code, bold, italics and http(s) links into markup, so a model can't put
+script or HTML into the page. The layout switches to a top bar under 760 px wide.
 
 ## Streaming
 
@@ -57,7 +64,13 @@ Runs stream model output when the provider adapter says it can (`capabilities["s
 
 0. Team size: `auto` chooses solo, duo or squad from the request; a preset is trimmed to that size and the
    card lists the roles left out. Use `--size full` for the whole preset.
-1. The Captain plans (or a preset makes a plan). The plan is validated: known roles, unique ids, no cycles.
+1. The Captain plans. It gets each allowed role's one-line job (with a preset, only that preset's roles and
+   the critic) and writes a role-specific task for each. The plan is validated: known roles, unique ids, no
+   cycles. An unusable plan gets **one repair request** with the reason. If that fails too, or the provider
+   is unreachable, Bubs plans from the goal's words instead (roles ranked by their job and "when to invoke"
+   lines) and says so in the plan's note; a missing key or bad config still stops the run. The offline demo
+   model always plans this way. `captain_plans_teams: false` makes presets skip the model call and use the
+   words-based pick (it still prefers on-topic roles over the preset's first ones).
 2. Tasks are grouped into waves by dependency and run in parallel inside a wave (default 4 at once).
 3. A task marked `side_effect` waits for your yes. A no marks it `needs-approval` and skips what depends on it.
 4. Each task gets a context: security policy and role card (cacheable prefix), then the task, relevant

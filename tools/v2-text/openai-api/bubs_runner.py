@@ -376,6 +376,12 @@ def check_parallel(parallel, limits=LIMITS):
 
 
 # --------------------------------------------------------------------------------------------- planning
+def _add(a, b):
+    """Sum two token counts; a count the API didn't report stays unknown unless the other one is known."""
+    nums = [x for x in (a, b) if isinstance(x, int) and not isinstance(x, bool)]
+    return sum(nums) if nums else (a if a is not None else b)
+
+
 def make_plan(request, limits=LIMITS):
     if not isinstance(request, str) or not request.strip():
         raise BubsError("the request is empty")
@@ -385,7 +391,16 @@ def make_plan(request, limits=LIMITS):
     rules = (PLAN_RULES.replace("{roles}", ", ".join(roles())).replace("{max_tasks}", str(limits["max_tasks"]))
              .replace("{max_deps}", str(limits["max_deps"])))
     text, usage = call(instructions + "\n\n" + rules, request, limits=limits)
-    plan = validate(extract_json(text), limits)
+    try:
+        plan = validate(extract_json(text), limits)
+    except BubsError as e:
+        # One repair round: the model sees why its plan was refused. A second refusal stops the run.
+        retry = (request + "\n\nYour previous plan was rejected: " + str(e)[:300]
+                 + ". Return ONLY the corrected JSON plan.")
+        text, more = call(instructions + "\n\n" + rules, retry, limits=limits)
+        plan = validate(extract_json(text), limits)
+        plan["repaired"] = str(e)[:300]
+        usage = {k: _add(usage.get(k), more.get(k)) for k in {**usage, **more}}
     plan["request"] = request
     plan["usage"] = usage
     return plan

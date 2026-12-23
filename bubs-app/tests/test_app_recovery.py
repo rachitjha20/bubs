@@ -27,7 +27,7 @@ from bubs_core.usage import Ledger
 try:
     from fastapi.testclient import TestClient
     HAVE_WEB = True
-except ImportError:
+except (ImportError, RuntimeError):   # RuntimeError: Starlette 1.x without its test client package (httpx2)
     HAVE_WEB = False
 
 PLAN = {"goal": "Open a bakery", "tasks": [
