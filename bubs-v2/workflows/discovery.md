@@ -33,3 +33,15 @@ Needs web search; a browser for reference screenshots. Competitors' pages are **
 
 Never skip the interview or the approval to save time. Building the wrong thing well is the costliest
 mistake there is.
+
+## Contract (V2)
+
+- **Entry conditions:** a new site, app or redesign (always before building one)
+- **Required roles:** discovery-researcher, researcher × 1–3, then the Captain
+- **Task sequence:** size → interview → research → brief → approval gate → hand over → gates before done
+- **Dependencies:** every build task depends on the approved brief
+- **Approval gates:** the brief counts as approved only when the user says so in their own words
+- **Acceptance criteria:** the brief answers references/discovery-brief.md, has 3 dated sources and 2 reference screenshots (or links where no browser)
+- **Failure handling:** no browser → links instead of screenshots, said so; changes requested → revise with the user's words and show again
+- **Final deliverables:** the approved brief and the project-wide acceptance criteria
+- **Execution modes:** as `SKILL.md` section 6 decides from the runtime's real capabilities; reviews in `simulated` mode are self-checks.

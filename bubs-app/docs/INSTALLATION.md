@@ -8,7 +8,7 @@ Run `python3 -m bubs_core setup`, pick **Skill Mode**, then the place you use it
 |---|---|
 | ChatGPT | Skills → Create → Upload `bubs-v2-skill.zip`, or build a Custom GPT from `bubs-v2/chatgpt/` |
 | Claude.ai / desktop | Settings → Capabilities → Code execution on; Customize → Skills → Upload `bubs-v2-skill.zip` |
-| Gemini CLI (unverified) | `gemini extensions install` with the repository address. This installs the repository's V1 Gemini extension, not the V2 skill, and has not been tested in a clean Gemini CLI |
+| Gemini CLI (unverified) | Bubs copies the V2 skill to `~/.gemini/skills/bubs` on your yes (Gemini CLI reads Agent Skills from there and asks you to approve it on first use). Check with `/skills list`. Not tested in a clean Gemini CLI. The repository's separate V1 Gemini extension is not the V2 skill |
 | Claude Code | Copy `bubs-v2/` to `~/.claude/skills/bubs/` (the wizard can do this, after a yes) |
 | Codex | Copy `bubs-v2/` to `.agents/skills/bubs/` in your project (the wizard can do this, after a yes) |
 | Other agents | Copy `bubs-v2/` wherever the agent reads `SKILL.md` folders |

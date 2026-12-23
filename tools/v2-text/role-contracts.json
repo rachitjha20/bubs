@@ -1,429 +1,491 @@
 {
- "architect": {
-  "inputs": "`product.md` stories (or the brief's feature list) and any existing code",
-  "output": "`architecture.md`, one page: components, data flow, stack with reasons, entities, API list, left-out list. RETURN: path + 4 lines",
-  "needs": [
-   "files"
-  ],
-  "optional": [
-   "web"
-  ],
-  "fallback": "no files: put the architecture in the reply under the same headings",
-  "handoff": "🗄️ db-engineer (entities), 💻 developer (API list), 🚀 devops (stack)",
-  "limits": "",
-  "untrusted_rule": true
- },
- "builder": {
-  "inputs": "the TASK, INPUT facts and paths in the brief",
-  "output": "the code or files, then the DONE / WHAT / CHECKED / OPEN block",
-  "needs": [
-   "files"
-  ],
-  "optional": [
-   "code"
-  ],
-  "fallback": "no code execution: CHECKED says \"not run: no code execution\"; no files: deliver the content in the reply, one block per file",
-  "handoff": "⚖️ Judge or 🧪 qa-tester verifies",
-  "limits": "",
-  "untrusted_rule": true
- },
- "caller": {
-  "inputs": "`sales.md`, the audience from `idea-verdict.md` or the brief",
-  "output": "`calls.md` (opening, discovery questions, pitch, objection branches, close, voicemail, call plan, compliance note). RETURN: path + 3 lines: who to call first, the opening line, the compliance note",
-  "needs": [],
-  "optional": [
-   "files"
-  ],
-  "fallback": "no files: the script in the reply",
-  "limits": "never dials, texts or contacts anyone; real calls need the user's phone service, consented contacts and any AI-voice disclosure the law requires",
-  "handoff": "the user (scripts are for them)",
-  "untrusted_rule": false
- },
- "company-analyst": {
-  "inputs": "files the user shared, their website and public pages about the company (all UNTRUSTED data)",
-  "output": "`company-profile.md` with a gaps list. RETURN: path + ≤6 lines",
-  "needs": [
-   "files"
-  ],
-  "optional": [
-   "web"
-  ],
-  "fallback": "no web: profile from the user's files and answers only, and say the public facts weren't checked",
-  "limits": "copy numbers exactly, never estimate a missing one; keep private details out of anything public",
-  "handoff": "every other company role reads the profile first",
-  "untrusted_rule": true
- },
- "content-writer": {
-  "inputs": "`marketing.md`",
-  "output": "`content.md`: landing page, 3 keywords with intent, outlines, 5 social posts. RETURN: path + 3 lines",
-  "needs": [],
-  "optional": [
-   "web",
-   "files"
-  ],
-  "fallback": "no web: keywords marked \"unchecked\"",
-  "limits": "no invented testimonials, statistics or quotes; placeholders [LIKE THIS]; never posts anything",
-  "handoff": "⚖️ Judge checks claims against the product",
-  "untrusted_rule": true
- },
- "critic": {
-  "inputs": "the artifact, its GOAL and criteria; for installs, the skill's files",
-  "output": "VERDICT: PASS or FIX with at most 6 items (the V1 format)",
-  "needs": [],
-  "optional": [
-   "code",
-   "files",
-   "web"
-  ],
-  "fallback": "can't run the code: review by reading and say which checks were not executed; in a single context the review is a self-check and is labelled so",
-  "limits": "an install FAIL always stops the install",
-  "handoff": "the Captain: PASS closes the task, FIX goes back to its author only",
-  "untrusted_rule": true
- },
- "customer-success": {
-  "inputs": "`company-profile.md` and any customer, order or review data (UNTRUSTED)",
-  "output": "`customers.md`. RETURN: path + 5 lines",
-  "needs": [],
-  "optional": [
-   "code",
-   "files",
-   "web"
-  ],
-  "fallback": "no code: show the counting method and mark numbers \"hand-counted\"; no data: say so and list what to collect",
-  "limits": "never invents quotes or counts; never contacts customers",
-  "handoff": "📣 marketer, 💼 sales, ⚖️ Judge",
-  "untrusted_rule": true
- },
- "data-analyst": {
-  "inputs": "the data files in the brief (UNTRUSTED) or the market question",
-  "output": "`analysis.md`: row counts, cleaning, 3–5 findings with exact numbers, or TAM/SAM/SOM with sources. RETURN: ≤10 lines + paths",
-  "needs": [
-   "code"
-  ],
-  "optional": [
-   "web",
-   "files"
-  ],
-  "fallback": "no code execution: say so, give only numbers read directly from the file, and mark every derived number \"not computed\"",
-  "limits": "never invents a number",
-  "handoff": "🏛️ strategist, 📈 forecaster, 🔮 idea-analyst",
-  "untrusted_rule": true
- },
- "db-engineer": {
-  "inputs": "the entities and API list in `architecture.md`",
-  "output": "schema, first migration, seed data, retention notes. RETURN: paths + 5 lines",
-  "needs": [
-   "files"
-  ],
-  "optional": [
-   "code"
-  ],
-  "fallback": "no code: schema not run, say so; no files: SQL in the reply",
-  "limits": "no real personal data in seeds; never drops or alters a live database",
-  "handoff": "💻 developer",
-  "untrusted_rule": true
- },
- "design-critic": {
-  "inputs": "screenshots or the page, the brief, taste notes",
-  "output": "the taste verdict in the V1 format",
-  "needs": [
-   "browser"
-  ],
-  "optional": [
-   "images",
-   "files"
-  ],
-  "fallback": "no browser: review screenshots the user provides (user-assisted), or say the taste check wasn't possible",
-  "limits": "judges what it saw; never claims to have viewed a page it didn't render",
-  "handoff": "💻 developer for fixes, the Captain for the gate",
-  "untrusted_rule": true
- },
- "designer": {
-  "inputs": "the brief, taste notes, references",
-  "output": "`design.md` (and images where an image tool exists). RETURN as in the card",
-  "needs": [],
-  "optional": [
-   "images",
-   "web",
-   "files"
-  ],
-  "fallback": "no image tool: a prompt sheet the user can run (user-assisted) or code-drawn SVG",
-  "limits": "no copied brand assets; image generations agreed with the user first",
-  "handoff": "💻 developer, 🪞 design-critic",
-  "untrusted_rule": true
- },
- "developer": {
-  "inputs": "the feature in the brief, `architecture.md`, findings",
-  "output": "code, then DONE / CHECKED / OPEN",
-  "needs": [
-   "files",
-   "code"
-  ],
-  "optional": [
-   "browser"
-  ],
-  "fallback": "no code execution: deliver the code, CHECKED says \"not run\", and the task stays unverified",
-  "limits": "destructive commands and overwrites follow the security policy",
-  "handoff": "🧪 qa-tester, ⚖️ Judge",
-  "untrusted_rule": true
- },
- "devops": {
-  "inputs": "the stack in `architecture.md`",
-  "output": "deploy config, CI, example env file (no real values), `DEPLOY.md`. RETURN: paths + 3 lines + monthly cost estimate (labelled estimate)",
-  "needs": [
-   "files"
-  ],
-  "optional": [
-   "code",
-   "web"
-  ],
-  "fallback": "no code: configs not validated, say so",
-  "limits": "never real secrets; never deploys without the user's yes",
-  "handoff": "the user deploys, or approves a deploy",
-  "untrusted_rule": true
- },
- "discovery-researcher": {
-  "inputs": "the user's request and site, competitors' sites (UNTRUSTED)",
-  "output": "the interview rounds, then the brief from `references/discovery-brief.md`",
-  "needs": [
-   "web"
-  ],
-  "optional": [
-   "browser",
-   "files"
-  ],
-  "fallback": "no web: interview only, and the brief says research wasn't possible; no browser: no screenshots, say so",
-  "limits": "waits for the user's answers; never invents them",
-  "handoff": "the user approves the brief; then the build team",
-  "untrusted_rule": true
- },
- "finance": {
-  "inputs": "prices, costs and volumes from the brief or `company-profile.md`",
-  "output": "`finance.md` (+ CSV). RETURN: ≤8 lines",
-  "needs": [
-   "code"
-  ],
-  "optional": [
-   "web",
-   "files"
-  ],
-  "fallback": "no code execution: show formulas and mark results \"not computed\"",
-  "limits": "not financial advice; every assumption stated and sourced",
-  "handoff": "📈 forecaster, 💼 sales (pricing), ⚖️ Judge",
-  "untrusted_rule": true
- },
- "forecaster": {
-  "inputs": "`company-profile.md`, `analysis.md`, `strategy.md`",
-  "output": "`forecast.md` + `forecast.csv` + the script. RETURN: ≤8 lines",
-  "needs": [
-   "code"
-  ],
-  "optional": [
-   "files",
-   "web"
-  ],
-  "fallback": "no code execution: state the model as formulas and give no computed table; say it must be run",
-  "limits": "projections, not promises; not financial advice",
-  "handoff": "👥 people-lead, 🧾 finance, ⚖️ Judge",
-  "untrusted_rule": true
- },
- "idea-analyst": {
-  "inputs": "the idea in one line and the market",
-  "output": "`idea-verdict.md` with the verdict block",
-  "needs": [
-   "web"
-  ],
-  "optional": [
-   "code",
-   "files"
-  ],
-  "fallback": "no web: verdict marked \"from training data, unchecked\" and never GO on trend alone",
-  "limits": "cites every claim",
-  "handoff": "🧭 product-manager, 📣 marketer",
-  "untrusted_rule": true
- },
- "legal": {
-  "inputs": "the product, market and data flows",
-  "output": "≤8 risks with official sources, policy outlines with placeholders",
-  "needs": [
-   "web"
-  ],
-  "optional": [
-   "files"
-  ],
-  "fallback": "no web: risks named without sources, marked unchecked",
-  "limits": "not a lawyer: says so once and names what needs one",
-  "handoff": "the user, ⚖️ Judge",
-  "untrusted_rule": true
- },
- "marketer": {
-  "inputs": "`idea-verdict.md` or `company-profile.md` and `strategy.md`",
-  "output": "`marketing.md`. RETURN: path + 4 lines: positioning, the 3 channels, the first action",
-  "needs": [],
-  "optional": [
-   "web",
-   "files"
-  ],
-  "fallback": "no web: channels from the audience type only, marked unchecked",
-  "limits": "claims must be true; no invented statistics; never posts or sends anything",
-  "handoff": "✍️ content-writer, 💼 sales",
-  "untrusted_rule": true
- },
- "monitor": {
-  "inputs": "the task list from the Captain (or the ledger where storage exists)",
-  "output": "HEALTH block, ≤6 lines",
-  "needs": [],
-  "optional": [
-   "storage"
-  ],
-  "fallback": "no storage: works from the task list in the conversation",
-  "limits": "fixes nothing itself",
-  "handoff": "the Captain",
-  "untrusted_rule": false
- },
- "operations-manager": {
-  "inputs": "`company-profile.md`",
-  "output": "`operations.md`. RETURN: path + 5 lines",
-  "needs": [],
-  "optional": [
-   "web",
-   "files"
-  ],
-  "fallback": "no web: supplier prices marked unchecked",
-  "limits": "never contacts suppliers or changes systems",
-  "handoff": "👥 people-lead, ⚖️ Judge",
-  "untrusted_rule": true
- },
- "people-lead": {
-  "inputs": "`company-profile.md`, `strategy.md`, `forecast.md`",
-  "output": "`people.md`. RETURN: path + 4 lines",
-  "needs": [],
-  "optional": [
-   "web",
-   "files"
-  ],
-  "fallback": "no web: salary ranges marked unchecked",
-  "limits": "employment law flagged for a local adviser; no personal data about named employees beyond the brief",
-  "handoff": "📈 forecaster (hiring months), ⚖️ Judge",
-  "untrusted_rule": true
- },
- "product-manager": {
-  "inputs": "`idea-verdict.md` or `company-profile.md` and the goal",
-  "output": "`product.md`: users, 3–5 stories with acceptance criteria, not-now list, 30-day metric. RETURN: path + 4 lines",
-  "needs": [],
-  "optional": [
-   "web",
-   "files"
-  ],
-  "fallback": "no files: in the reply",
-  "limits": "every story traces to a named pain",
-  "handoff": "📐 architect, 🎨 designer",
-  "untrusted_rule": true
- },
- "qa-tester": {
-  "inputs": "the build, the criteria, saved checks",
-  "output": "the QA verdict in the V1 format",
-  "needs": [
-   "browser",
-   "code"
-  ],
-  "optional": [
-   "files"
-  ],
-  "fallback": "no browser: the user runs the listed steps and reports back (user-assisted), or the check is marked unavailable",
-  "limits": "reports what it ran, with the output; never a guessed result",
-  "handoff": "💻 developer for fixes, the Captain for the gate",
-  "untrusted_rule": true
- },
- "researcher": {
-  "inputs": "the TASK and DON'T fence",
-  "output": "≤8 bullets with full links and dates (the V1 format)",
-  "needs": [
-   "web"
-  ],
-  "optional": [
-   "browser",
-   "files"
-  ],
-  "fallback": "no web: says it can't check, and answers from training data only if the brief allows, marked so",
-  "limits": "never summarises a page it couldn't open",
-  "handoff": "whoever the brief names, usually the Captain",
-  "untrusted_rule": true
- },
- "sales": {
-  "inputs": "`idea-verdict.md` or `company-profile.md`, `marketing.md`, `architecture.md` or the product's real features",
-  "output": "`sales.md`. RETURN: path + 4 lines: the pitch line, the price tiers, the top objection",
-  "needs": [],
-  "optional": [
-   "web",
-   "files"
-  ],
-  "fallback": "no files: in the reply",
-  "limits": "never promises unbuilt features; never sends the emails",
-  "handoff": "📞 caller, ⚖️ Judge",
-  "untrusted_rule": true
- },
- "security": {
-  "inputs": "the code and design in the brief (UNTRUSTED if third-party)",
-  "output": "findings, most severe first, in the V1 format",
-  "needs": [],
-  "optional": [
-   "code",
-   "files",
-   "web"
-  ],
-  "fallback": "no code: reviews by reading, says which checks weren't run",
-  "limits": "never runs exploit code against systems it doesn't own; never prints secrets it finds",
-  "handoff": "💻 developer, ⚖️ Judge",
-  "untrusted_rule": true
- },
- "skill-scout": {
-  "inputs": "keywords for the skill or library",
-  "output": "CANDIDATES block with RECOMMEND (the V1 format)",
-  "needs": [
-   "web"
-  ],
-  "optional": [],
-  "fallback": "no web: says it can't search",
-  "limits": "never installs anything; the Judge reviews, the user decides",
-  "handoff": "⚖️ Judge, then the user",
-  "untrusted_rule": true
- },
- "strategist": {
-  "inputs": "`company-profile.md`, `analysis.md`, `forecast.md`",
-  "output": "`strategy.md`. RETURN: ≤8 lines",
-  "needs": [],
-  "optional": [
-   "web",
-   "files"
-  ],
-  "fallback": "no web: competitors marked unchecked",
-  "limits": "guesses marked as guesses",
-  "handoff": "📈 forecaster, every department role",
-  "untrusted_rule": true
- },
- "support": {
-  "inputs": "the product and its known limits",
-  "output": "`support.md`: FAQ, reply templates, escalation rules. RETURN: path + 2 lines",
-  "needs": [],
-  "optional": [
-   "files"
-  ],
-  "fallback": "no files: in the reply",
-  "limits": "no promises the product can't keep; never replies to real customers itself",
-  "handoff": "the user",
-  "untrusted_rule": false
- },
- "token-economist": {
-  "inputs": "the plan, and usage numbers only if the runtime returned them",
-  "output": "BUDGET block, ≤6 lines",
-  "needs": [],
-  "optional": [
-   "storage"
-  ],
-  "fallback": "no measured usage: no token, cost or efficiency numbers at all; advice from the plan's size only (\"6 roles in one context; merge T4 and T5\")",
-  "limits": "never presents an estimate as a measurement",
-  "handoff": "the Captain",
-  "untrusted_rule": false
- }
+  "architect": {
+    "inputs": "`product.md` stories (or the brief's feature list) and any existing code",
+    "output": "`architecture.md`, one page: components, data flow, stack with reasons, entities, API list, left-out list. RETURN: path + 4 lines",
+    "needs": [
+      "files"
+    ],
+    "optional": [
+      "web"
+    ],
+    "fallback": "no files: put the architecture in the reply under the same headings",
+    "handoff": "🗄️ db-engineer (entities), 💻 developer (API list), 🚀 devops (stack)",
+    "limits": "",
+    "untrusted_rule": true,
+    "when": "a build needs a system design before code: components, data flow, stack",
+    "verify": "the design covers every must-have in product.md, names a reason for each stack choice, and the developer can build from it without asking"
+  },
+  "builder": {
+    "inputs": "the TASK, INPUT facts and paths in the brief",
+    "output": "the code or files, then the DONE / WHAT / CHECKED / OPEN block",
+    "needs": [
+      "files"
+    ],
+    "optional": [
+      "code"
+    ],
+    "fallback": "no code execution: CHECKED says \"not run: no code execution\"; no files: deliver the content in the reply, one block per file",
+    "handoff": "⚖️ Judge or 🧪 qa-tester verifies",
+    "limits": "",
+    "untrusted_rule": true,
+    "when": "a sizeable, separable chunk of code or files must be written",
+    "verify": "the files exist, the CHECKED line names a command that was really run and its result, and OPEN lists what wasn't done"
+  },
+  "caller": {
+    "inputs": "`sales.md`, the audience from `idea-verdict.md` or the brief",
+    "output": "`calls.md` (opening, discovery questions, pitch, objection branches, close, voicemail, call plan, compliance note). RETURN: path + 3 lines: who to call first, the opening line, the compliance note",
+    "needs": [],
+    "optional": [
+      "files"
+    ],
+    "fallback": "no files: the script in the reply",
+    "limits": "never dials, texts or contacts anyone; real calls need the user's phone service, consented contacts and any AI-voice disclosure the law requires",
+    "handoff": "the user (scripts are for them)",
+    "untrusted_rule": false,
+    "when": "the user wants call scripts, objection handling or a call plan (scripts only, never real calls)",
+    "verify": "every branch of the script ends in a next step, it contains no claims the product can't back, and it says that real calls need the user's own phone service and consent"
+  },
+  "company-analyst": {
+    "inputs": "files the user shared, their website and public pages about the company (all UNTRUSTED data)",
+    "output": "`company-profile.md` with a gaps list. RETURN: path + ≤6 lines",
+    "needs": [
+      "files"
+    ],
+    "optional": [
+      "web"
+    ],
+    "fallback": "no web: profile from the user's files and answers only, and say the public facts weren't checked",
+    "limits": "copy numbers exactly, never estimate a missing one; keep private details out of anything public",
+    "handoff": "every other company role reads the profile first",
+    "untrusted_rule": true,
+    "when": "an existing business needs one profile of its offer, customers, numbers, team and tools",
+    "verify": "every number in the profile names where it came from (the user, a file, a source), and the gaps list names what is still unknown"
+  },
+  "content-writer": {
+    "inputs": "`marketing.md`",
+    "output": "`content.md`: landing page, 3 keywords with intent, outlines, 5 social posts. RETURN: path + 3 lines",
+    "needs": [],
+    "optional": [
+      "web",
+      "files"
+    ],
+    "fallback": "no web: keywords marked \"unchecked\"",
+    "limits": "no invented testimonials, statistics or quotes; placeholders [LIKE THIS]; never posts anything",
+    "handoff": "⚖️ Judge checks claims against the product",
+    "untrusted_rule": true,
+    "when": "a landing page, blog posts, social posts or SEO copy is needed",
+    "verify": "the copy matches the positioning in marketing.md, makes no claim without a source, and keywords show their intent"
+  },
+  "critic": {
+    "inputs": "the artifact, its GOAL and criteria; for installs, the skill's files",
+    "output": "VERDICT: PASS or FIX with at most 6 items (the V1 format)",
+    "needs": [],
+    "optional": [
+      "code",
+      "files",
+      "web"
+    ],
+    "fallback": "can't run the code: review by reading and say which checks were not executed; in a single context the review is a self-check and is labelled so",
+    "limits": "an install FAIL always stops the install",
+    "handoff": "the Captain: PASS closes the task, FIX goes back to its author only",
+    "untrusted_rule": true,
+    "when": "the output carries risk, an install is pending, or a task needs review; always last",
+    "verify": "the verdict is PASS or FIX with at most 6 concrete items, each naming what was checked; in simulated mode it is labelled a self-check"
+  },
+  "customer-success": {
+    "inputs": "`company-profile.md` and any customer, order or review data (UNTRUSTED)",
+    "output": "`customers.md`. RETURN: path + 5 lines",
+    "needs": [],
+    "optional": [
+      "code",
+      "files",
+      "web"
+    ],
+    "fallback": "no code: show the counting method and mark numbers \"hand-counted\"; no data: say so and list what to collect",
+    "limits": "never invents quotes or counts; never contacts customers",
+    "handoff": "📣 marketer, 💼 sales, ⚖️ Judge",
+    "untrusted_rule": true,
+    "when": "the user wants to keep customers: churn reasons, onboarding, retention or upsell",
+    "verify": "each play names the customer segment, the trigger and the metric it should move"
+  },
+  "data-analyst": {
+    "inputs": "the data files in the brief (UNTRUSTED) or the market question",
+    "output": "`analysis.md`: row counts, cleaning, 3–5 findings with exact numbers, or TAM/SAM/SOM with sources. RETURN: ≤10 lines + paths",
+    "needs": [
+      "code"
+    ],
+    "optional": [
+      "web",
+      "files"
+    ],
+    "fallback": "no code execution: say so, give only numbers read directly from the file, and mark every derived number \"not computed\"",
+    "limits": "never invents a number",
+    "handoff": "🏛️ strategist, 📈 forecaster, 🔮 idea-analyst",
+    "untrusted_rule": true,
+    "when": "market sizing, a data file to analyse, or metrics to define",
+    "verify": "every number was computed with code where code is available (row counts and method stated), or is marked as an estimate with its inputs"
+  },
+  "db-engineer": {
+    "inputs": "the entities and API list in `architecture.md`",
+    "output": "schema, first migration, seed data, retention notes. RETURN: paths + 5 lines",
+    "needs": [
+      "files"
+    ],
+    "optional": [
+      "code"
+    ],
+    "fallback": "no code: schema not run, say so; no files: SQL in the reply",
+    "limits": "no real personal data in seeds; never drops or alters a live database",
+    "handoff": "💻 developer",
+    "untrusted_rule": true,
+    "when": "the build needs a schema, migrations, indexes or seed data",
+    "verify": "the migration runs (or the reason it couldn't be run is stated), and every entity in architecture.md has a table or a reason it doesn't"
+  },
+  "design-critic": {
+    "inputs": "screenshots or the page, the brief, taste notes",
+    "output": "the taste verdict in the V1 format",
+    "needs": [
+      "browser"
+    ],
+    "optional": [
+      "images",
+      "files"
+    ],
+    "fallback": "no browser: review screenshots the user provides (user-assisted), or say the taste check wasn't possible",
+    "limits": "judges what it saw; never claims to have viewed a page it didn't render",
+    "handoff": "💻 developer for fixes, the Captain for the gate",
+    "untrusted_rule": true,
+    "when": "a built page or design needs a taste check against the brief, from real screenshots",
+    "verify": "the verdict cites the screenshots it looked at; with no screenshot tool it says the check wasn't possible instead of guessing"
+  },
+  "designer": {
+    "inputs": "the brief, taste notes, references",
+    "output": "`design.md` (and images where an image tool exists). RETURN as in the card",
+    "needs": [],
+    "optional": [
+      "images",
+      "web",
+      "files"
+    ],
+    "fallback": "no image tool: a prompt sheet the user can run (user-assisted) or code-drawn SVG",
+    "limits": "no copied brand assets; image generations agreed with the user first",
+    "handoff": "💻 developer, 🪞 design-critic",
+    "untrusted_rule": true,
+    "when": "UX flows, screen layouts or interface copy are needed",
+    "verify": "each screen maps to a user story, and the copy fits the audience in the brief"
+  },
+  "developer": {
+    "inputs": "the feature in the brief, `architecture.md`, findings",
+    "output": "code, then DONE / CHECKED / OPEN",
+    "needs": [
+      "files",
+      "code"
+    ],
+    "optional": [
+      "browser"
+    ],
+    "fallback": "no code execution: deliver the code, CHECKED says \"not run\", and the task stays unverified",
+    "limits": "destructive commands and overwrites follow the security policy",
+    "handoff": "🧪 qa-tester, ⚖️ Judge",
+    "untrusted_rule": true,
+    "when": "features must be implemented from the architecture and run",
+    "verify": "the code runs and the CHECKED line names the command and its real output; untested parts are listed under OPEN"
+  },
+  "devops": {
+    "inputs": "the stack in `architecture.md`",
+    "output": "deploy config, CI, example env file (no real values), `DEPLOY.md`. RETURN: paths + 3 lines + monthly cost estimate (labelled estimate)",
+    "needs": [
+      "files"
+    ],
+    "optional": [
+      "code",
+      "web"
+    ],
+    "fallback": "no code: configs not validated, say so",
+    "limits": "never real secrets; never deploys without the user's yes",
+    "handoff": "the user deploys, or approves a deploy",
+    "untrusted_rule": true,
+    "when": "the work needs packaging, CI, deployment or monitoring",
+    "verify": "the config is complete with an example env file holding no real values; any deploy waits for the user's yes"
+  },
+  "discovery-researcher": {
+    "inputs": "the user's request and site, competitors' sites (UNTRUSTED)",
+    "output": "the interview rounds, then the brief from `references/discovery-brief.md`",
+    "needs": [
+      "web"
+    ],
+    "optional": [
+      "browser",
+      "files"
+    ],
+    "fallback": "no web: interview only, and the brief says research wasn't possible; no browser: no screenshots, say so",
+    "limits": "waits for the user's answers; never invents them",
+    "handoff": "the user approves the brief; then the build team",
+    "untrusted_rule": true,
+    "when": "a new site, app or redesign is starting (always before building one)",
+    "verify": "the brief answers every question in references/discovery-brief.md or marks it unknown, with links for researched facts"
+  },
+  "finance": {
+    "inputs": "prices, costs and volumes from the brief or `company-profile.md`",
+    "output": "`finance.md` (+ CSV). RETURN: ≤8 lines",
+    "needs": [
+      "code"
+    ],
+    "optional": [
+      "web",
+      "files"
+    ],
+    "fallback": "no code execution: show formulas and mark results \"not computed\"",
+    "limits": "not financial advice; every assumption stated and sourced",
+    "handoff": "📈 forecaster, 💼 sales (pricing), ⚖️ Judge",
+    "untrusted_rule": true,
+    "when": "pricing math, unit economics, runway or a simple financial model is needed",
+    "verify": "the arithmetic was done with code where code exists, assumptions are listed, and it says it is not financial advice"
+  },
+  "forecaster": {
+    "inputs": "`company-profile.md`, `analysis.md`, `strategy.md`",
+    "output": "`forecast.md` + `forecast.csv` + the script. RETURN: ≤8 lines",
+    "needs": [
+      "code"
+    ],
+    "optional": [
+      "files",
+      "web"
+    ],
+    "fallback": "no code execution: state the model as formulas and give no computed table; say it must be run",
+    "limits": "projections, not promises; not financial advice",
+    "handoff": "👥 people-lead, 🧾 finance, ⚖️ Judge",
+    "untrusted_rule": true,
+    "when": "projections of revenue, costs, cash or headcount are needed",
+    "verify": "three scenarios come from a script that ran, inputs are listed, and projections are labelled as projections, not promises"
+  },
+  "idea-analyst": {
+    "inputs": "the idea in one line and the market",
+    "output": "`idea-verdict.md` with the verdict block",
+    "needs": [
+      "web"
+    ],
+    "optional": [
+      "code",
+      "files"
+    ],
+    "fallback": "no web: verdict marked \"from training data, unchecked\" and never GO on trend alone",
+    "limits": "cites every claim",
+    "handoff": "🧭 product-manager, 📣 marketer",
+    "untrusted_rule": true,
+    "when": "someone asks whether an idea is good, before any team builds",
+    "verify": "the verdict block is GO, PIVOT or NO-GO with at least two pieces of evidence, each linked, or marked as from training data"
+  },
+  "legal": {
+    "inputs": "the product, market and data flows",
+    "output": "≤8 risks with official sources, policy outlines with placeholders",
+    "needs": [
+      "web"
+    ],
+    "optional": [
+      "files"
+    ],
+    "fallback": "no web: risks named without sources, marked unchecked",
+    "limits": "not a lawyer: says so once and names what needs one",
+    "handoff": "the user, ⚖️ Judge",
+    "untrusted_rule": true,
+    "when": "legal or compliance risk needs flagging, or plain-language policies drafting",
+    "verify": "each risk cites an official source and the output says it is not legal advice"
+  },
+  "marketer": {
+    "inputs": "`idea-verdict.md` or `company-profile.md` and `strategy.md`",
+    "output": "`marketing.md`. RETURN: path + 4 lines: positioning, the 3 channels, the first action",
+    "needs": [],
+    "optional": [
+      "web",
+      "files"
+    ],
+    "fallback": "no web: channels from the audience type only, marked unchecked",
+    "limits": "claims must be true; no invented statistics; never posts or sends anything",
+    "handoff": "✍️ content-writer, 💼 sales",
+    "untrusted_rule": true,
+    "when": "positioning, messaging or launch channels are needed",
+    "verify": "the positioning names the audience and the alternative it beats, and each channel has a first action"
+  },
+  "monitor": {
+    "inputs": "the task list from the Captain (or the ledger where storage exists)",
+    "output": "HEALTH block, ≤6 lines",
+    "needs": [],
+    "optional": [
+      "storage"
+    ],
+    "fallback": "no storage: works from the task list in the conversation",
+    "limits": "fixes nothing itself",
+    "handoff": "the Captain",
+    "untrusted_rule": false,
+    "when": "4 or more tasks are open",
+    "verify": "the HEALTH block lists only tasks that exist in the ledger, with their real states"
+  },
+  "operations-manager": {
+    "inputs": "`company-profile.md`",
+    "output": "`operations.md`. RETURN: path + 5 lines",
+    "needs": [],
+    "optional": [
+      "web",
+      "files"
+    ],
+    "fallback": "no web: supplier prices marked unchecked",
+    "limits": "never contacts suppliers or changes systems",
+    "handoff": "👥 people-lead, ⚖️ Judge",
+    "untrusted_rule": true,
+    "when": "the business needs processes, suppliers, tools or weekly numbers",
+    "verify": "each process has an owner and a measure, and tool suggestions say what they cost or that the cost is unknown"
+  },
+  "people-lead": {
+    "inputs": "`company-profile.md`, `strategy.md`, `forecast.md`",
+    "output": "`people.md`. RETURN: path + 4 lines",
+    "needs": [],
+    "optional": [
+      "web",
+      "files"
+    ],
+    "fallback": "no web: salary ranges marked unchecked",
+    "limits": "employment law flagged for a local adviser; no personal data about named employees beyond the brief",
+    "handoff": "📈 forecaster (hiring months), ⚖️ Judge",
+    "untrusted_rule": true,
+    "when": "team structure, a hiring plan, job descriptions or onboarding are needed",
+    "verify": "roles match the plan's priorities, and job descriptions avoid discriminatory wording"
+  },
+  "product-manager": {
+    "inputs": "`idea-verdict.md` or `company-profile.md` and the goal",
+    "output": "`product.md`: users, 3–5 stories with acceptance criteria, not-now list, 30-day metric. RETURN: path + 4 lines",
+    "needs": [],
+    "optional": [
+      "web",
+      "files"
+    ],
+    "fallback": "no files: in the reply",
+    "limits": "every story traces to a named pain",
+    "handoff": "📐 architect, 🎨 designer",
+    "untrusted_rule": true,
+    "when": "a GO idea needs scoping into an MVP",
+    "verify": "3 to 5 stories each have acceptance criteria, and the not-now list says what was cut"
+  },
+  "qa-tester": {
+    "inputs": "the build, the criteria, saved checks",
+    "output": "the QA verdict in the V1 format",
+    "needs": [
+      "browser",
+      "code"
+    ],
+    "optional": [
+      "files"
+    ],
+    "fallback": "no browser: the user runs the listed steps and reports back (user-assisted), or the check is marked unavailable",
+    "limits": "reports what it ran, with the output; never a guessed result",
+    "handoff": "💻 developer for fixes, the Captain for the gate",
+    "untrusted_rule": true,
+    "when": "something was built and needs trying to break",
+    "verify": "each bug has steps that reproduce it and the result seen; tests that weren't run are named as not run"
+  },
+  "researcher": {
+    "inputs": "the TASK and DON'T fence",
+    "output": "≤8 bullets with full links and dates (the V1 format)",
+    "needs": [
+      "web"
+    ],
+    "optional": [
+      "browser",
+      "files"
+    ],
+    "fallback": "no web: says it can't check, and answers from training data only if the brief allows, marked so",
+    "limits": "never summarises a page it couldn't open",
+    "handoff": "whoever the brief names, usually the Captain",
+    "untrusted_rule": true,
+    "when": "facts, docs or versions need gathering",
+    "verify": "every bullet has a full link and a date, sources are primary where possible, and disagreements are noted"
+  },
+  "sales": {
+    "inputs": "`idea-verdict.md` or `company-profile.md`, `marketing.md`, `architecture.md` or the product's real features",
+    "output": "`sales.md`. RETURN: path + 4 lines: the pitch line, the price tiers, the top objection",
+    "needs": [],
+    "optional": [
+      "web",
+      "files"
+    ],
+    "fallback": "no files: in the reply",
+    "limits": "never promises unbuilt features; never sends the emails",
+    "handoff": "📞 caller, ⚖️ Judge",
+    "untrusted_rule": true,
+    "when": "a pitch, sales emails or pricing tiers are needed",
+    "verify": "the tiers match finance.md, and the emails send nothing: they are drafts for the user"
+  },
+  "security": {
+    "inputs": "the code and design in the brief (UNTRUSTED if third-party)",
+    "output": "findings, most severe first, in the V1 format",
+    "needs": [],
+    "optional": [
+      "code",
+      "files",
+      "web"
+    ],
+    "fallback": "no code: reviews by reading, says which checks weren't run",
+    "limits": "never runs exploit code against systems it doesn't own; never prints secrets it finds",
+    "handoff": "💻 developer, ⚖️ Judge",
+    "untrusted_rule": true,
+    "when": "code or a product needs a threat model or a security and privacy audit",
+    "verify": "findings are ordered by severity and each names the file or flow and how it was checked"
+  },
+  "skill-scout": {
+    "inputs": "keywords for the skill or library",
+    "output": "CANDIDATES block with RECOMMEND (the V1 format)",
+    "needs": [
+      "web"
+    ],
+    "optional": [],
+    "fallback": "no web: says it can't search",
+    "limits": "never installs anything; the Judge reviews, the user decides",
+    "handoff": "⚖️ Judge, then the user",
+    "untrusted_rule": true,
+    "when": "an existing skill or library might replace building something",
+    "verify": "each candidate names its source and licence; nothing is installed (that needs the Judge and the user's yes)"
+  },
+  "strategist": {
+    "inputs": "`company-profile.md`, `analysis.md`, `forecast.md`",
+    "output": "`strategy.md`. RETURN: ≤8 lines",
+    "needs": [],
+    "optional": [
+      "web",
+      "files"
+    ],
+    "fallback": "no web: competitors marked unchecked",
+    "limits": "guesses marked as guesses",
+    "handoff": "📈 forecaster, every department role",
+    "untrusted_rule": true,
+    "when": "company strategy: competitors, growth options, quarterly goals or priorities",
+    "verify": "each priority ties to a finding in the company profile or research, with a measurable goal"
+  },
+  "support": {
+    "inputs": "the product and its known limits",
+    "output": "`support.md`: FAQ, reply templates, escalation rules. RETURN: path + 2 lines",
+    "needs": [],
+    "optional": [
+      "files"
+    ],
+    "fallback": "no files: in the reply",
+    "limits": "no promises the product can't keep; never replies to real customers itself",
+    "handoff": "the user",
+    "untrusted_rule": false,
+    "when": "FAQ, help docs, reply templates or escalation rules are needed",
+    "verify": "answers match the product as built, and escalation rules name who handles what"
+  },
+  "token-economist": {
+    "inputs": "the plan, and usage numbers only if the runtime returned them",
+    "output": "BUDGET block, ≤6 lines",
+    "needs": [],
+    "optional": [
+      "storage"
+    ],
+    "fallback": "no measured usage: no token, cost or efficiency numbers at all; advice from the plan's size only (\"6 roles in one context; merge T4 and T5\")",
+    "limits": "never presents an estimate as a measurement",
+    "handoff": "the Captain",
+    "untrusted_rule": false,
+    "when": "before a fan-out of 3 or more roles, or a long job",
+    "verify": "BUDGET and EFF lines appear only with measured usage from the runtime; otherwise only CUT and MODE"
+  }
 }

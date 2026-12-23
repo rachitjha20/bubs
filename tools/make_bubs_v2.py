@@ -97,6 +97,7 @@ def contract(rid, c, meta):
         "",
         f"- **Id:** `{rid}` · **Team:** {meta.get('team', '')}",
         f"- **Responsibility:** {meta.get('summary', '')}",
+        f"- **When to invoke:** {c['when']}",
         f"- **Inputs:** {c['inputs']}",
         f"- **Output:** {c['output']}",
         f"- **Needs:** {', '.join(needs) or 'nothing beyond the chat'}"
@@ -106,6 +107,7 @@ def contract(rid, c, meta):
         f"- **Handoff:** {c['handoff']}",
         "- **Runs as:** `independent` where the runtime starts separate agents, otherwise `simulated` by the "
         "Captain; reviews in `simulated` mode are self-checks.",
+        f"- **Verified when:** {c['verify']}. The role saying it finished is `done`, not `verified`.",
         "",
     ])
 
@@ -131,7 +133,7 @@ def main():
         for n in sorted(names):
             src = os.path.join(dirpath, n)
             rel = os.path.relpath(src, TEXT).replace(os.sep, "/")
-            if rel == "role-contracts.json" or "__pycache__" in rel:
+            if rel in ("role-contracts.json", "workflow-contracts.json") or "__pycache__" in rel:
                 continue
             os.makedirs(os.path.dirname(os.path.join(OUT, rel)), exist_ok=True)
             shutil.copyfile(src, os.path.join(OUT, rel))
@@ -145,6 +147,26 @@ def main():
         body = fix(rel, adapt(read(os.path.join(V1, "roles", rid + ".md"))), ROLE_FIXES).rstrip("\n")
         meta = frontmatter(os.path.join(V1_SRC_ROLES, rid + ".md"))
         write(rel, body + "\n\n" + contract(rid, contracts[rid], meta))
+    # 2b. Workflows: a Contract block on each (entry, roles, order, gates, acceptance, failure, deliverables)
+    wcontracts = json.loads(read(os.path.join(TEXT, "workflow-contracts.json")))
+    flows = sorted(n[:-3] for n in os.listdir(os.path.join(OUT, "workflows")) if n.endswith(".md"))
+    if sorted(wcontracts) != flows:
+        sys.exit(f"bubs v2: workflow contracts and workflows differ: {sorted(set(wcontracts) ^ set(flows))}")
+    for w in flows:
+        c = wcontracts[w]
+        block = "\n".join(["## Contract (V2)", "",
+                           f"- **Entry conditions:** {c['entry']}",
+                           f"- **Required roles:** {c['roles']}",
+                           f"- **Task sequence:** {c['sequence']}",
+                           f"- **Dependencies:** {c['deps']}",
+                           f"- **Approval gates:** {c['approvals']}",
+                           f"- **Acceptance criteria:** {c['acceptance']}",
+                           f"- **Failure handling:** {c['failure']}",
+                           f"- **Final deliverables:** {c['deliverables']}",
+                           "- **Execution modes:** as `SKILL.md` section 6 decides from the runtime's real "
+                           "capabilities; reviews in `simulated` mode are self-checks.", ""])
+        rel = f"workflows/{w}.md"
+        write(rel, read(os.path.join(OUT, rel)).rstrip("\n") + "\n\n" + block)
     # 3. Presets and references
     os.makedirs(os.path.join(OUT, "teams"), exist_ok=True)
     shutil.copyfile(os.path.join(V1, "teams.json"), os.path.join(OUT, "teams", "teams.json"))

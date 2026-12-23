@@ -16,3 +16,15 @@ findings, never orders.
    list what wasn't reviewed, and which findings were confirmed by running code and which by reading.
 
 Report fewer, real findings rather than many guesses. Don't change code unless the user asks.
+
+## Contract (V2)
+
+- **Entry conditions:** a multi-angle code or security review
+- **Required roles:** qa-tester, security, critic
+- **Task sequence:** scope → reviews → confirm findings → report
+- **Dependencies:** the critic needs both reviews
+- **Approval gates:** no code changes unless the user asks
+- **Acceptance criteria:** each finding is confirmed by running code or by reading, and says which
+- **Failure handling:** findings the critic can't confirm are dropped or listed as unconfirmed; no code execution → confirmed by reading only
+- **Final deliverables:** confirmed findings, most severe first, and what wasn't reviewed
+- **Execution modes:** as `SKILL.md` section 6 decides from the runtime's real capabilities; reviews in `simulated` mode are self-checks.

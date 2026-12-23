@@ -38,10 +38,43 @@ python3 openai-api/bubs_runner.py run plan.json --parallel 3
 - **Honest report:** the runner writes `run.json` with each task's status, the model's text, and the
   `usage` numbers the API returned. The Bubs Card shows token figures only from those numbers, labelled
   "from API usage".
+- **Strict plans:** the runner checks every field's type, the task count, unique ids, known roles,
+  dependency counts, unknown, duplicate and self dependencies, and cycles (found without recursion) before
+  any call. A bad plan stops with a `bubs:` error, never a traceback. A reply holding two plans is refused
+  instead of guessed.
+- **Saved as it goes:** the run state is written after every task, atomically, so `--resume run.json`
+  picks up after a crash or Ctrl-C. Finished tasks are reused. A side-effect task that may have started is
+  marked `unresolved` and never rerun by itself; you decide what happened. Each task has a stable
+  idempotency key in the state, so a resumed run can tell its tasks apart.
+- **No overwriting:** `--out` refuses an existing file unless you pass `--force`.
+- **Errors:** timeouts, dropped connections, cut-off responses, 429 (honouring Retry-After) and 5xx are
+  retried at most twice with bounded backoff (30 s ceiling); other errors fail that task at once. Error
+  text is cut to 300 characters and secrets are redacted from errors and the saved state. Requests send
+  `store: false`.
 - Web search is enabled for a task when the plan marks it `needs_web` (the Captain sets it from the
   role's contract), using the Responses API web search tool. Set the model with `BUBS_MODEL` (no default is guessed: the runner refuses to start without it).
 
-**Status:** written and tested offline against a fake API by the Bubs repository's unit tests (test_bubs_v2.py). It has **not**
+### Limits
+
+| Limit | Default |
+|---|---|
+| Tasks per plan | 128 |
+| Dependencies per task | 32 |
+| Task id | 64 characters (letters, digits, `.`, `_`, `-`) |
+| Task description | 8,000 characters |
+| Parallel workers (`--parallel`) | 1 to 8 |
+| Each dependency's output passed on | 6,000 characters (60,000 per brief) |
+| API response body | 4 MB; one task's output kept: 100,000 characters |
+| Retries per call | 2, backoff at most 30 s |
+| Run time (`--max-minutes`) | none unless you set it; then no new task starts after it |
+
+They live in `LIMITS` at the top of the script; change them there.
+
+**Costs:** every task is one paid API call (plus web search calls where `needs_web` is set), and the
+plan is one more. The runner shows only the usage the API returned; it doesn't price it. Live calls
+happen only when you run it with your own key.
+
+**Status:** written and tested offline against a fake API by the Bubs repository's unit tests (test_bubs_v2.py, test_v2_hardening.py). It has **not**
 been run against the live OpenAI API from this repository.
 
 ## C. The Agents SDK (your own code)

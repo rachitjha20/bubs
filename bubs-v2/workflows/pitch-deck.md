@@ -14,3 +14,15 @@ Roles: 🔮 idea-analyst (if there's no verdict yet) → 📊 data-analyst (mark
 4. ⚖️ critic removes any claim without a source or a placeholder.
 5. If the runtime can make slide files (a slides or presentation skill or tool), offer to turn `deck.md`
    into real slides. Otherwise deliver `deck.md` and say slides weren't generated.
+
+## Contract (V2)
+
+- **Entry conditions:** an investor or customer deck
+- **Required roles:** idea-analyst (no verdict yet) → data-analyst → finance → sales → critic
+- **Task sequence:** steps 1–5
+- **Dependencies:** the deck needs the market size and unit economics; the critic needs the deck
+- **Approval gates:** the user decides investors or customers if unclear
+- **Acceptance criteria:** 10–12 slides; every claim sourced or a placeholder; numbers computed with code
+- **Failure handling:** no traction → [PLACEHOLDER]; no slides tool → deck.md only, saying slides weren't generated
+- **Final deliverables:** deck.md (and slide files only where a tool makes them)
+- **Execution modes:** as `SKILL.md` section 6 decides from the runtime's real capabilities; reviews in `simulated` mode are self-checks.

@@ -125,9 +125,18 @@ class WizardTest(Home):
         with open(os.path.join(dest, "SKILL.md")) as f:
             self.assertIn("unrelated-user-skill", f.read())
 
-    def test_gemini_cli_gets_the_command_not_a_copy(self):
-        _, out, _ = self.drive(["1", "5"])
-        self.assertIn("gemini extensions install", out)
+    def test_gemini_cli_gets_the_v2_skill_copy_offer_and_the_unverified_note(self):
+        # Was "gets the command, not a copy" (V1 extension). Gemini CLI now reads SKILL.md folders, so the
+        # route copies the V2 skill to ~/.gemini/skills/bubs, only on a yes.
+        _, out, asked = self.drive(["1", "5", "n"])
+        self.assertIn(os.path.join(".gemini", "skills", "bubs"), out)
+        self.assertIn("Copy the skill to", asked[-1])
+        self.assertIn("Unverified", out)
+        self.assertIn("Skipped. Nothing was copied.", out)
+        dest = os.path.join(self.tmp, "gem", ".gemini", "skills", "bubs")
+        done = install.copy_skill("gemini-cli", dest=dest)
+        self.assertTrue(os.path.isfile(os.path.join(done["path"], "SKILL.md")))
+        self.assertEqual(install.inspect(dest)[0], "bubs")
 
     def test_app_mode_reports_missing_key_without_asking_for_it(self):
         cfg, out, asked = self.drive(["2", "1", "", "", "", "2"])
