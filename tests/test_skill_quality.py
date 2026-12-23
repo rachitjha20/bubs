@@ -74,3 +74,30 @@ class BorrowedPractices(unittest.TestCase):
         dev = read("skills", "bubs", "roles", "developer.md")
         self.assertIn("find the cause before changing anything", dev)
         self.assertIn("two fixes have failed", dev)
+
+
+class RoleInputs(unittest.TestCase):
+    """A role that reads another role's file must still work when that file doesn't exist: in company mode
+    there is no idea-verdict.md or architecture.md, and a Captain may run a role on its own."""
+
+    HANDOFFS = ("idea-verdict.md", "architecture.md", "product.md", "marketing.md", "sales.md",
+                "company-profile.md", "analysis.md", "strategy.md", "forecast.md")
+    FALLBACK = re.compile(r"if there's no such file|if (it|they) exist|if the project has one|or (the|your) brief\b")
+
+    def test_every_handoff_file_has_a_fallback(self):
+        roles = os.path.join(SKILLS, "bubs", "roles")
+        for name in sorted(os.listdir(roles)):
+            body = read("skills", "bubs", "roles", name).split("\n---\n", 1)[1]
+            for sentence in re.split(r"(?<=[.:])\s", body):
+                reads = [h for h in self.HANDOFFS if f"`{h}`" in sentence
+                         and not re.search(rf"(write|return|build) `{re.escape(h)}`", sentence, re.I)]
+                if reads and not re.search(r"^(Never|Every)", sentence.strip()):
+                    with self.subTest(role=name, file=reads[0]):
+                        self.assertRegex(sentence, self.FALLBACK)
+
+    def test_role_cards_read_as_english(self):
+        for name in os.listdir(os.path.join(SKILLS, "bubs", "roles")):
+            self.assertNotIn("in an Bubs", read("skills", "bubs", "roles", name), name)
+
+    def test_critic_checks_acceptance_criteria(self):
+        self.assertIn("acceptance criterion", read("skills", "bubs", "roles", "critic.md"))
