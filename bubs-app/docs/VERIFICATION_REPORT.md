@@ -26,8 +26,9 @@ skipped and the count of skips says so.
 
 | Check | Result |
 |---|---|
-| Full repository suite, with FastAPI + httpx2 | 794 ran, OK, 8 skipped |
+| Full repository suite, with FastAPI + httpx2 | 830 ran, OK, 8 skipped |
 | New: model per role size, token limit per run, documents | `test_app_cost.py` (13), `test_app_documents.py` (9), mock provider |
+| Added since (Unreleased): your own roles, workflows, follow-up runs, cost in money | `test_app_custom_roles.py` (9), `test_app_workflows.py` (11), `test_app_follow_up.py` (9), `test_app_prices.py` (8) |
 | Live provider calls | **not run** (no keys) |
 
 ## 2.0.0a9 results at release time (2026-12-23, Linux, Python 3.13.18)
