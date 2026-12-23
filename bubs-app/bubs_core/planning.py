@@ -103,16 +103,117 @@ def waves(plan):
     return out
 
 
+# ---------------------------------------------------------------------------------------------- role choice
+# Words that say which role a request needs. Matched on word stems, so "competitors" finds "competitor".
+# This is the offline fallback and the tie-breaker for presets; a real model plans with the role cards.
+INTENTS = {
+    "idea-analyst": "idea viable viability validate worth could work feasible demand",
+    "discovery-researcher": "interview brief requirement discovery",
+    "researcher": "research fact source find docs version look up compare",
+    "data-analyst": "market size tam sam som data dataset metric kpi analyse analyze survey",
+    "strategist": "strategy strategic competitor competition growth goal priority quarter okr position",
+    "finance": "price pricing cost costs unit economics margin runway budget break even profit",
+    "forecaster": "forecast projection project revenue scenario cash flow headcount",
+    "marketer": "launch marketing market positioning message channel brand campaign audience go-to-market gtm",
+    "content-writer": "blog post copy seo landing page newsletter caption article write-up",
+    "sales": "sales sell pitch deck outreach lead prospect email tier",
+    "caller": "call script cold calling objection phone",
+    "product-manager": "mvp scope feature roadmap user story requirement must-have",
+    "designer": "ux ui design screen layout wireframe flow",
+    "design-critic": "look feel visual taste screenshot",
+    "architect": "architecture system design stack component api",
+    "developer": "build code implement feature app website",
+    "builder": "script file code chunk",
+    "db-engineer": "database schema migration index sql",
+    "devops": "deploy deployment ci pipeline hosting monitoring docker",
+    "qa-tester": "test testing bug break qa",
+    "security": "security threat vulnerability privacy audit secure",
+    "legal": "legal law compliance policy terms gdpr contract license",
+    "company-analyst": "company business profile existing my our",
+    "operations-manager": "operation process supplier vendor tool weekly inventory",
+    "people-lead": "hire hiring recruit team structure job description onboarding employee",
+    "customer-success": "churn retention retain onboarding upsell customer",
+    "support": "faq support help reply ticket escalation",
+}
+_STOP = set("a an the and or of for to in on at by with from is are be it this that my our your can could "
+            "would should will do does how what which who why when where i we you me us them as into than then "
+            "also plus app plan make write create help need want get give run check new next good best one two "
+            "first all any some about".split())
+_NOT_WORKERS = {"critic", "monitor", "token-economist", "skill-scout"}   # checkers and housekeeping, not doers
+
+
+def _stems(text):
+    out = set()
+    for w in re.findall(r"[a-z][a-z-]+", (text or "").lower()):
+        if w in _STOP:
+            continue
+        for suf in ("ing", "ers", "er", "es", "s"):
+            if len(w) > len(suf) + 3 and w.endswith(suf):
+                w = w[: -len(suf)]
+                break
+        if len(w) > 4 and w.endswith("e"):      # price / pricing, estimate / estimating meet at one stem
+            w = w[:-1]
+        out.add(w)
+    return out
+
+
+def rank_roles(goal, candidates, catalog_roles=None):
+    """Order candidate role ids by how well they fit the goal: words that name the role's kind of work
+    count most, then words shared with its role card's 'does' and 'when' lines. Ties keep the given order.
+    Returns [(role_id, score)]."""
+    g = _stems(goal)
+    scored = []
+    for n, rid in enumerate(candidates):
+        info = (catalog_roles or {}).get(rid) or {}
+        score = 3 * len(g & _stems(INTENTS.get(rid, "")))
+        score += len(g & _stems(" ".join((info.get("does", ""), info.get("when", ""), info.get("name", "")))))
+        scored.append((-score, n, rid))
+    return [(rid, -s) for s, _, rid in sorted(scored)]
+
+
+def pick_roles(goal, candidates, catalog_roles, cap):
+    """The cap roles that fit the goal best. A role with no match is only picked to fill a slot when
+    nothing matches at all, so the result is never empty."""
+    ranked = rank_roles(goal, candidates, catalog_roles)
+    top = ranked[0][1] if ranked else 0
+    # Strong matches first; a weak one-word match only fills a slot a strong match left open.
+    hits = [r for r, s in ranked if s > 0 and s * 3 >= top] + [r for r, s in ranked if 0 < s and s * 3 < top]
+    chosen = (hits or [r for r, _ in ranked])[:cap] if cap else [r for r, _ in ranked]
+    return [r for r in candidates if r in chosen]          # keep the preset's order (core roles first)
+
+
 def team_plan(goal, preset_roles, catalog_roles, size="full"):
-    """A plan from a team preset: the first N roles of the preset (its order puts the core roles first)
-    work on the goal and a critic checks them. Roles left out are listed in plan['trimmed']."""
+    """A plan from a team preset: the N preset roles that fit the goal best (by its words; the preset's
+    order breaks ties, so its core roles come first) work on the goal and a critic checks them.
+    Roles left out are listed in plan['trimmed']."""
     roles = [r for r in preset_roles if r in catalog_roles and r != "critic"]
     cap = SIZES.get(size)
-    trimmed = roles[cap:] if cap else []
-    roles = roles[:cap] if cap else roles
-    tasks = [{"id": f"t{n}", "role": r, "task": f"Your part of: {goal}", "deps": []}
+    picked = pick_roles(goal, roles, catalog_roles, cap) if cap else roles
+    trimmed = [r for r in roles if r not in picked]
+    roles = picked
+    tasks = [{"id": f"t{n}", "role": r, "task": _role_task(goal, catalog_roles.get(r)), "deps": []}
              for n, r in enumerate(roles, 1)]
     if "critic" in catalog_roles and size != "solo":
         tasks.append({"id": f"t{len(tasks) + 1}", "role": "critic", "task": "Check every result against the goal",
                       "deps": [t["id"] for t in tasks]})
     return {"goal": goal, "tasks": tasks, "size": size, "trimmed": trimmed}
+
+
+def _role_task(goal, info):
+    does = (info or {}).get("does", "")
+    return f"Your part of: {goal}" + (f" (your focus: {does[:1].lower() + does[1:]})" if does else "")
+
+
+def fallback_plan(goal, catalog_roles, size):
+    """A plan without a model: the roles whose cards fit the goal's words, plus a critic. Used when the
+    Captain's plan can't be used, so a run never fails only because planning did."""
+    workers = [r for r in catalog_roles if r not in _NOT_WORKERS]
+    cap = SIZES.get(size) or 4
+    roles = pick_roles(goal, workers, catalog_roles, cap)
+    if not any(s > 0 for _, s in rank_roles(goal, roles, catalog_roles)):
+        roles = ["researcher"] if "researcher" in catalog_roles else roles[:1]
+    plan = team_plan(goal, roles, catalog_roles, "full")
+    if size == "solo" and plan["tasks"][-1]["role"] == "critic":
+        plan["tasks"].pop()
+    plan["size"], plan["trimmed"] = size, []
+    return plan

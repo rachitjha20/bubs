@@ -23,7 +23,7 @@ workflows/                  10 workflows
 teams/teams.json            11 presets
 references/                 V1 references (company mode, discovery brief, taste, frames, images…)
 security/security-policy.md
-runtimes/                   chatgpt.md · openai-api.md · claude-codex.md
+runtimes/                   chatgpt.md · openai-api.md · claude-codex.md · gemini-cli.md
 compatibility/              capability-matrix.md · tool-mapping.md · limitations.md
 tests/                      compatibility-tests.md · regression-tests.md
 chatgpt/                    custom-gpt-instructions.md · knowledge/ (6 consolidated files)
@@ -40,6 +40,7 @@ MIGRATION.md · CHANGELOG.md
 | **OpenAI API** | upload the skill zip to the Skills endpoint, or run `openai-api/bubs_runner.py` | `runtimes/openai-api.md` |
 | **Claude Code** | the V1 plugin (full edition), or copy `bubs/` from the skill zip into a skills folder | `runtimes/claude-codex.md` |
 | **Codex** | copy `bubs/` from the skill zip into `.agents/skills/` | `runtimes/claude-codex.md` |
+| **Gemini CLI** (unverified) | copy `bubs/` into `~/.gemini/skills/` (or a project's `.gemini/skills/`) | `runtimes/gemini-cli.md` |
 
 `bubs-v2-skill.zip` holds this package as one `bubs/` folder (the Agent Skills layout). The runner and
 the ChatGPT files are in the package too; the skill ignores them.
@@ -48,8 +49,11 @@ the ChatGPT files are in the package too; the skill ignores them.
 
 The package checks (31 roles, 10 workflows, presets, links, security rules, no fake telemetry,
 reproducible zip) and the runner's mechanics against a fake API run in the repository's unit tests.
-**No OpenAI runtime has been exercised from this repository**, and the ten behaviour cases in
-`tests/compatibility-tests.md` are written, not yet run. See `compatibility/limitations.md`.
+The runner's hardening (strict validation, 10,000 malformed plans, JSON extraction, timeouts, rate
+limits, resets, cut-off responses, approvals, resume, redaction) is tested the same way.
+**No OpenAI runtime, ChatGPT product or Gemini CLI has been exercised from this repository**, and the
+behaviour cases in `tests/compatibility-tests.md` are written, not yet run. See
+`compatibility/limitations.md`.
 
 ## Sources for the platform claims (checked 2026-12-13)
 
@@ -61,5 +65,9 @@ reproducible zip) and the runner's mechanics against a fake API run in the repos
 - OpenAI API docs, Using tools: https://developers.openai.com/api/docs/guides/tools
 - OpenAI Agents SDK: https://openai.github.io/openai-agents-python
 - Claude Code docs, Subagents: https://code.claude.com/docs/en/sub-agents
+- OpenAI Help, Skills in ChatGPT (checked 2026-12-14): https://help.openai.com/en/articles/20001066-skills-in-chatgpt
+- Gemini CLI docs, Agent Skills and Subagents (checked 2026-12-14):
+  https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md and
+  https://github.com/google-gemini/gemini-cli/blob/main/docs/core/subagents.md
 
 MIT licence, as V1.

@@ -36,3 +36,16 @@ V1 ChatGPT skill (`dist/chatgpt/bubs.zip`) and Custom GPT files keep working as 
 - Claude Code: keep the V1 plugin; add the V2 skill only if you want the V2 Captain's runtime rules.
 
 Rolling back is the reverse: put the V1 files back. V2 writes no state that V1 reads.
+
+## 2.0 to 2.1
+
+Nothing to migrate in a chat runtime: replace the skill (or the GPT's instructions and knowledge files)
+with the new ones. For the runner:
+
+- Plans are now checked strictly. A plan with unknown fields, a non-boolean `side_effect` or
+  `needs_web`, more than 128 tasks or 32 dependencies, or a duplicate dependency is refused; fix the plan
+  (or raise the limit in `LIMITS`) and run again.
+- `--out` no longer overwrites an existing file. Pass `--force`, or choose a new name.
+- `run.json` has `"version": 2`, a `plan_hash` and per-task `key`, `approval` and `attempts` fields. A
+  2.0 `run.json` can't be resumed; start a new run.
+- `--parallel` must be 1 to 8.

@@ -1,5 +1,91 @@
 # Changelog (Bubs app)
 
+## 2.0.0a8 (2026-12-23): the four upgrade PRs together, smarter planning, a readable web app
+
+This release combines the provider fixes, the Captain's final answer, crash recovery and streaming (the
+sections below, first written as separate changes) and adds:
+
+- **Planning picks the right roles.** Roles are ranked by the goal's words against each role's job and
+  "when to invoke" line (`planning.rank_roles`), so "launch plan and pricing" gets the marketer and
+  finance, not the first roles of a preset. With a team preset the Captain now plans *inside* the preset
+  (setting `captain_plans_teams`, on in the app) and writes a role-specific task for each role.
+- **Planning never kills a run.** An unusable plan (not JSON, an unknown role, a cycle) gets one repair
+  request with the reason; if that fails too, or the provider is down, Bubs plans from the goal's words
+  and says so (`plan.note`, shown in the CLI, the plan preview and the run). A missing key still stops.
+- **The offline demo works out of the box.** `run "goal"` without `--team` used to fail with "the plan is
+  not JSON" on the mock model. The mock now plans from the goal's words and writes readable placeholders.
+- **Export.** `export [run id] [--out file.md] [--brief]`, `run --out file.md`, and a
+  "Download report (.md)" button: the final answer first, a team table, then each role's output. Never
+  writes over an existing file; `run --out` refuses before spending any tokens.
+- **Web app.** Answers and role outputs are rendered as formatted text (headings, lists, tables, code;
+  escaped first, links only http(s)), with Copy, Download and Plain text. The run list updates when a run
+  ends (it used to say "running" forever). Relative times, example goals, Ctrl+Enter to run, buttons
+  that show "Planning…" and can't be double-clicked, a getting-started card on the demo model, every
+  setting switch in Settings, and a layout that works on a phone.
+- **Upgrades.** A real 2.0.0a7 database is now a test fixture: it upgrades to schema 5 with its data.
+- **CI.** Starlette 1.x needs `httpx2` for FastAPI's test client; CI installs it and fails (instead of
+  skipping) if the web tests can't load.
+- Provider tests run every orchestrator case twice: plain calls and streamed (`*StreamingTest`), so the
+  provider fixes are proven on the streaming path the app uses by default.
+
+## Unreleased (on top of crash recovery): streaming
+
+- Runs stream model output where the adapter supports it. `bubs_core/events.py` holds a bounded in-memory
+  event bus per run (2000 events, 20 finished runs, `gap` events when a reader falls behind).
+- `GET /api/runs/{id}/events` serves Server-Sent Events (resume with `after` or `Last-Event-ID`,
+  keepalives). The Runs page shows each task's text live and falls back to polling.
+- Cancel is checked between chunks; a stopped stream records one call with unknown usage.
+  Falls back to a normal call when an adapter can't stream; `text_reset` when a stream fails midway.
+- Config `streaming` (default on). No schema change. Tested against fake streams only.
+- New tests: `tests/test_app_streaming.py`.
+
+## Unreleased (on top of the Captain's final answer): crash recovery and task persistence
+
+- Task rows are written when a run starts and updated the moment each task changes; a finished task is
+  saved by its worker thread right away. Revisions and the final answer are saved as they happen.
+- A heartbeat (`runs.heartbeat_at`, every 5 s). At start, runs still `running` with a heartbeat over 60 s old
+  are marked `interrupted`, with their unfinished tasks; finished work is kept; nothing reruns by itself.
+- Retry: `bubs retry <run id>` and a Retry button, previewed first, confirmed with the preview's token and a
+  compare-and-set, so one preview starts one retry. Reuses saved outputs, keeps earlier attempts in
+  `task_attempts`, asks again for side-effect approvals. `bubs runs` lists runs.
+- Migration `005_recovery.sql`. `retry --yes` skips only the typed RETRY, never a side-effect approval.
+- Fixed: on Python 3.12 and older a failed SQL statement (such as the FTS secure-delete probe on SQLite
+  older than 3.44) kept a stale read snapshot, so the connection missed other processes' writes and its
+  own writes failed with "database is locked". The database layer now releases it after any error.
+- New tests: `tests/test_app_recovery.py` (including real child-process crashes).
+
+## Unreleased (on top of 2.0.0a7): the Captain's final answer and one critic revision round
+
+- After the tasks, the Captain writes one final answer in six fixed sections from every task's output,
+  status, reason and verdict (failed and skipped work is listed, not dropped). Single-task runs reuse the
+  output with no extra call. Shown first in the CLI (`--details` for each role) and the Runs page.
+- A critic's `VERDICT: FIX` reruns each flagged task once with the feedback, then that critic reviews once
+  more. Per-task `PASS <id>:` / `FIX <id>:` lines target the right tasks. At most one revision per task,
+  no third review, no rerun of side-effect tasks, `FAIL` not revised.
+- Migration `004_synthesis.sql`: `runs.final_output/final_status/final_reason` and a `task_revisions`
+  table (feedback, output before and after, second-review verdict). Old runs keep their rows.
+- Config `synthesize` and `revise` (both on in the app; a bare `Orchestrator` keeps them off).
+  New tests: `tests/test_app_synthesis.py`.
+
+## Unreleased (on top of 2.0.0a7): provider correctness and privacy
+
+- Gemini: tool-calling turns are replayed with the model's original parts, so Gemini 3+ thought signatures
+  survive; all function responses for one step go in one content; ids are echoed only when Gemini gave them.
+- Gemini streams raise on an `error` payload and on a `SAFETY` finish, as `generate` does. Default model
+  `gemini-3.5-flash` when none is set.
+- Gemini web search: new `web_search` setting (off by default) adds the `google_search` tool; with Bubs's
+  tools it also sends `includeServerSideToolInvocations` + `VALIDATED` (a Gemini preview feature).
+  Server-side `toolCall`/`toolResponse` parts are replayed verbatim with their signatures. Queries and
+  source links are traced as `web_search`; Google's Search Suggestions widget is not rendered.
+- OpenAI: `store: false` on every Responses request; `include: ["reasoning.encrypted_content"]` with the
+  model's output items (reasoning, message, function calls) replayed verbatim on the next tool step. A
+  refused `include` is dropped once per model; a refused `store` stops with a config error.
+- Ollama: `options.num_ctx` on every request, sized from budget + output and capped by the model's
+  `/api/show` context length (or the new `num_ctx` setting). A smaller window lowers the input budget,
+  is reported in the Context view and traced as `context_window`. `doctor` has a `context` block.
+- `Result.provider_data` carries opaque replay data; the orchestrator keeps it in memory and never traces
+  or stores it. New tests: `tests/test_app_provider_correctness.py` (fake servers only, no live calls).
+
 ## 2.0.0a7 (2026-12-14): no-replace publish, after the 2.0.0a6 audit
 
 - New `bubs_core.fsutil.publish_new`: a hard link (atomic, fails if the name exists), or, only where the file

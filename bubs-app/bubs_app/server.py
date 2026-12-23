@@ -1,5 +1,6 @@
 """Local web app: JSON API + one static page. Binds to 127.0.0.1; every API call needs the per-launch token
 and a localhost Host header (blocks other sites in your browser and DNS-rebinding)."""
+import json
 import os
 import secrets as pysecrets
 import threading
@@ -7,7 +8,7 @@ import time
 import uuid
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, StreamingResponse
 
 from bubs_core import BubsError, __version__, context, keys, providers, security
 from bubs_core import config as cfgmod
@@ -15,6 +16,8 @@ from bubs_core.app import Bubs, doctor
 from bubs_core.memory import CATEGORIES, extract
 from bubs_core.orchestrator import card
 from bubs_core.tools import MODES
+
+STREAM_KEEPALIVE = 15.0     # seconds between keepalive comments on an idle event stream
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "testserver"}
@@ -166,11 +169,20 @@ def create_app(bubs=None, token=None):
                 return {"id": rid, "status": "error", "error": state["errors"][rid]}
             raise HTTPException(404, "no such run")
         out = dict(row[0])
+        out["live"] = b.orch.events.snapshot(rid)     # read this, then stream from live.last_id: no gaps, no repeats
+        out["attempt_history"] = [dict(t) for t in b.db.q("SELECT task_id, round, status, attempts, output, reason,"
+                                                          " archived_at FROM task_attempts WHERE run_id = ?"
+                                                          " ORDER BY id", (rid,))]
+        if rid in state["errors"] and rid != state["running"]:
+            out["error"] = state["errors"][rid]
         if rid == state["running"] and rid not in state["results"] and rid not in state["errors"]:
             # The run row is written before the worker thread stores the result (and its card); until it
             # has, the run is still running as far as a caller can tell.
             out["status"] = "running"
         out["tasks"] = [dict(t) for t in b.db.q("SELECT * FROM run_tasks WHERE run_id = ? ORDER BY rowid", (rid,))]
+        out["revisions"] = [dict(t) for t in b.db.q("SELECT task_id, critic_id, feedback, original_output, revised_output,"
+                                                    " status, reason, review_verdict, at FROM task_revisions"
+                                                    " WHERE run_id = ? ORDER BY id", (rid,))]
         out["trace"] = [dict(t) for t in b.db.q("SELECT at, event, detail FROM trace WHERE run_id = ? ORDER BY id", (rid,))]
         out["usage"] = b.ledger.summary(rid)
         if rid in state["results"]:
@@ -180,6 +192,88 @@ def create_app(bubs=None, token=None):
             out["size"] = state["results"][rid].get("size")
             out["trimmed"] = state["results"][rid].get("trimmed")
         return out
+
+    @app.get("/api/runs/{rid}/events")
+    def run_events(rid: str, request: Request, after: int = 0):
+        """Server-sent events for one run: task_start, text (as it arrives), task_end, approval_wanted,
+        cancel_requested, run_end (with the Captain's final answer). Each event has an id; reconnect with
+        ?after=<last id> or a Last-Event-ID header to carry on without repeats. Closing the connection never
+        cancels the run. Only this run's events are sent."""
+        if not b.db.q("SELECT 1 FROM runs WHERE id = ?", (rid,)) and rid != state["running"]:
+            raise HTTPException(404, "no such run")
+        try:
+            last = int(request.headers.get("last-event-id") or after or 0)
+        except ValueError:
+            last = 0
+        bus = b.orch.events
+
+        def stream():
+            nonlocal last
+            yield "retry: 2000\n\n"
+            while True:
+                evs, done = bus.wait(rid, after=last, timeout=STREAM_KEEPALIVE)
+                for e in evs:
+                    last = max(last, e["id"])
+                    yield f"id: {e['id']}\nevent: {e['type']}\ndata: {json.dumps(e, ensure_ascii=False)}\n\n"
+                if done:
+                    return
+                if not evs:
+                    # A run that isn't going any more and has nothing buffered (finished before the bus
+                    # existed, or the app restarted) ends the stream instead of waiting forever.
+                    if state["running"] != rid and bus.snapshot(rid)["done"] is not False:
+                        yield "event: idle\ndata: {}\n\n"
+                        return
+                    yield ": keepalive\n\n"
+        return StreamingResponse(stream(), media_type="text/event-stream",
+                                 headers={"cache-control": "no-store", "x-accel-buffering": "no"})
+
+    @app.get("/api/runs/{rid}/report.md")
+    def report_md(rid: str, brief: bool = False):
+        from bubs_core import report
+        if not b.db.q("SELECT 1 FROM runs WHERE id = ?", (rid,)):
+            raise HTTPException(404, "no such run")
+        return PlainTextResponse(report.run_markdown(b.db, rid, details=not brief),
+                                 media_type="text/markdown; charset=utf-8",
+                                 headers={"content-disposition": f'attachment; filename="bubs-run-{rid}.md"'})
+
+    @app.get("/api/runs/{rid}/retry")
+    def retry_preview(rid: str):
+        """What 'Retry failed tasks' would rerun and reuse. Nothing runs until the preview's token is posted."""
+        from bubs_core import recovery
+        try:
+            return recovery.retry_plan(b.db, rid)
+        except BubsError as e:
+            raise HTTPException(409, str(e))
+
+    @app.post("/api/runs/{rid}/retry")
+    def retry(rid: str, body: dict = Body(...)):
+        from bubs_core import recovery
+        token = body.get("token")
+        if not isinstance(token, str):
+            raise HTTPException(400, "token from the retry preview is required")
+        with run_lock:      # same slot as a new run: one run or retry at a time
+            if state["running"]:
+                raise HTTPException(409, "a run is already going; cancel it or wait")
+            try:
+                if recovery.retry_plan(b.db, rid)["token"] != token:
+                    raise HTTPException(409, "this run changed since the retry was previewed; preview it again")
+            except BubsError as e:
+                raise HTTPException(409, str(e))
+            state["running"] = rid
+            state["results"].pop(rid, None)
+            state["errors"].pop(rid, None)
+
+        def work():
+            try:
+                state["results"][rid] = b.orch.retry(rid, token)
+            except Exception as e:
+                state["errors"][rid] = security.redact(str(e))
+            finally:
+                with run_lock:
+                    if state["running"] == rid:
+                        state["running"] = None
+        threading.Thread(target=work, daemon=True).start()
+        return {"id": rid, "retrying": True}
 
     @app.post("/api/runs/{rid}/feedback")
     def feedback(rid: str, body: dict = Body(...)):

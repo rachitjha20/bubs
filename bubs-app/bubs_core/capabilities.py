@@ -16,9 +16,10 @@ HOSTS = {
                 "skills_install": "user", "tools": "toggle", "streaming": True, "memory": False},
     "claude-ai": {"files": "upload", "web": "toggle", "code": "toggle", "parallel_agents": False,
                   "skills_install": "user", "tools": "toggle", "streaming": True, "memory": False},
-    # Gemini CLI: installed as an extension by the user's own command; sub-agent support not verified here.
+    # Gemini CLI: reads the V2 skill from ~/.gemini/skills/ (Bubs can copy it there on your yes). It
+    # documents subagents with their own context; Bubs hasn't verified them, or parallel runs, here.
     "gemini-cli": {"files": True, "web": True, "code": True, "parallel_agents": "unverified",
-                   "skills_install": "user", "tools": True, "streaming": True, "memory": False},
+                   "skills_install": "host", "tools": True, "streaming": True, "memory": False},
     "bubs-app": {"files": True, "web": "provider", "code": False, "parallel_agents": True,
                  "skills_install": False, "tools": True, "streaming": "provider", "memory": True},
     "plain-chat": {"files": False, "web": False, "code": False, "parallel_agents": False,

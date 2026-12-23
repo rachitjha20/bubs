@@ -196,6 +196,7 @@ class Package(unittest.TestCase):
 class FakeAPI(http.server.BaseHTTPRequestHandler):
     calls = []
     plan = None
+    plans = []      # raw replies for the next planning calls, before the default plan
     fail_roles = set()
     critic_says = "VERDICT: PASS"
     lock = threading.Lock()
@@ -217,6 +218,8 @@ class FakeAPI(http.server.BaseHTTPRequestHandler):
             text, code = "boom", 500
         elif role:
             text, code = ((FakeAPI.critic_says if role.group(1) == "critic" else f"{role.group(1)} output"), 200)
+        elif FakeAPI.plans:
+            text, code = FakeAPI.plans.pop(0), 200
         else:
             text, code = "Here is the plan:\n" + json.dumps(FakeAPI.plan), 200
         with FakeAPI.lock:
@@ -260,6 +263,7 @@ class Runner(unittest.TestCase):
         FakeAPI.calls, FakeAPI.fail_roles, FakeAPI.max_active = [], set(), 0
         FakeAPI.critic_says = "VERDICT: PASS"
         FakeAPI.plan = json.loads(json.dumps(PLAN))
+        FakeAPI.plans = []
 
     def tearDown(self):
         for k, v in self.old.items():
@@ -287,6 +291,18 @@ class Runner(unittest.TestCase):
                                {"id": "T2", "role": "critic", "deps": ["T1"]}]}):
             with self.assertRaises(self.r.BubsError):
                 self.r.validate(bad)
+
+    def test_an_unusable_plan_gets_one_repair_round(self):
+        FakeAPI.plans = ["I think you should research it."]
+        plan = self.r.make_plan("is this a good idea?")
+        self.assertEqual(len(FakeAPI.calls), 2)
+        self.assertIn("previous plan was rejected", FakeAPI.calls[1]["body"]["input"])
+        self.assertIn("JSON", plan["repaired"])
+        self.assertEqual(plan["usage"]["input_tokens"], 20)
+        FakeAPI.calls, FakeAPI.plans = [], ["no", "still no"]
+        with self.assertRaises(self.r.BubsError):
+            self.r.make_plan("is this a good idea?")
+        self.assertEqual(len(FakeAPI.calls), 2)              # a second refusal stops: no third call
 
     def test_dependency_order_parallel_batches_and_honest_card(self):
         run = self.r.run_plan(json.loads(json.dumps(PLAN)), parallel=2)

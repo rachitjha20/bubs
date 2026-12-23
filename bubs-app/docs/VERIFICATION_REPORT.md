@@ -12,8 +12,8 @@ Both are produced by `python3 tools/verify_bubs_app.py` in the repository, and b
 ## Check it yourself
 
 ```bash
-sha256sum -c bubs-app-2.0.0a7.zip.sha256 bubs-v2-skill.zip.sha256
-unzip bubs-app-2.0.0a7.zip && python3 bubs-app/tools/verify_release.py
+sha256sum -c bubs-app-2.0.0a8.zip.sha256 bubs-v2-skill.zip.sha256
+unzip bubs-app-2.0.0a8.zip && python3 bubs-app/tools/verify_release.py
 ```
 
 `verify_release.py` compiles the code, runs `python -m unittest discover -s tests` (no network, no keys),
@@ -21,6 +21,17 @@ builds a wheel, and checks the shipped `dist/bubs-v2-skill.zip` (one top folder 
 with `name` and `description`, byte-identical to a fresh build from the vendored skill). It fails if the
 skill zip is missing or wrong. With FastAPI and httpx installed the web app tests run too; without them they are
 skipped and the count of skips says so.
+
+## 2.0.0a8 results at release time (2026-12-23, Linux, Python 3.13.18, SQLite 3.55.0)
+
+| Check | Result |
+|---|---|
+| Shipped tests run from the extracted zip | 325 ran, OK (without FastAPI, so the web tests were among the skips) |
+| Full repository suite, with FastAPI 0.168 + Starlette 1.11 + httpx2 | 745 ran, OK, 8 skipped |
+| Provider tests through the streaming path | every orchestrator case of the provider fixes also runs streamed (`*StreamingTest`) |
+| Upgrade from real 2.0.0a1, a2, a3 and **a7** databases | data kept, schema 5 (`UpgradeTest`) |
+| Web app in a real browser | Chromium (Playwright): dashboard, plan preview, run, live list update, report download, formatted output, phone width; no console errors. Markdown renderer checked against script, image and `javascript:` link injection |
+| Live provider calls | **not run** (no keys) |
 
 ## 2.0.0a7 results at release time (2026-12-14, Linux, Python 3.13.18, SQLite 3.53.1)
 

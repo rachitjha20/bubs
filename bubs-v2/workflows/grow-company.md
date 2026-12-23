@@ -56,3 +56,15 @@ RISKS: <top 2>
 Projections and plans are advice to weigh, not guarantees, and not financial or legal advice. Nothing
 here contacts customers, posts, spends money or changes the company's systems; the plan says what the
 user should do, and building waits until they ask.
+
+## Contract (V2)
+
+- **Entry conditions:** an existing business wants analysis, projections or department plans
+- **Required roles:** company-analyst first; then only the roles the goal needs from the `company` preset; critic last
+- **Task sequence:** gather → analyse → project → department plans → check → board report (steps 1–6)
+- **Dependencies:** analysis and strategy need the profile; the forecast needs the strategy; department plans need profile, strategy and forecast; the critic needs every file it checks
+- **Approval gates:** one round of questions to the user; anything that contacts customers, spends money or changes the company's systems needs the user's yes and is out of scope here
+- **Acceptance criteria:** every number traces to the profile, a script that ran or a source; hires match the forecast; plans fit the budget
+- **Failure handling:** missing numbers become marked assumptions after one question; no code execution → forecast as formulas, marked not computed; a critic FIX goes only to its owners
+- **Final deliverables:** company-profile.md, analysis.md, strategy.md, forecast.md + .csv, department files, the board report and 90-day plan
+- **Execution modes:** as `SKILL.md` section 6 decides from the runtime's real capabilities; reviews in `simulated` mode are self-checks.

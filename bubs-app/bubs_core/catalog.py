@@ -61,6 +61,7 @@ class Catalog:
                     "team": re.search(r"\*\*Team:\*\*\s*(\S+)", text).group(1) if "**Team:**" in text else "",
                     "does": fields.get("responsibility", ""),
                     "output": fields.get("output", ""),
+                    "when": fields.get("when to invoke", ""),
                     "text": text,
                 }
             self._roles = out

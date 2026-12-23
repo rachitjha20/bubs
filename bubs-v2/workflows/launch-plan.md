@@ -15,3 +15,15 @@ for pricing and 📜 legal and 🎧 support if the launch is public.
 
 Nothing is posted, sent or called: the calendar says what the user does. Calls are scripts and
 practice only; live dialling needs the user's own phone service and consent.
+
+## Contract (V2)
+
+- **Entry conditions:** go-to-market, pricing, "how do I get customers"
+- **Required roles:** marketer → content-writer + sales → caller (B2B only); finance, legal, support only before going live; critic
+- **Task sequence:** steps 1–5
+- **Dependencies:** content and sales need marketing.md; the critic needs every file
+- **Approval gates:** nothing is posted, sent or called; the calendar lists what the user does
+- **Acceptance criteria:** every claim matches what the product really does; each channel has a first action
+- **Failure handling:** unknown audience → one question; no web search → competitor and channel facts marked unchecked
+- **Final deliverables:** marketing.md, content.md, sales.md (and calls.md), a 2-week launch calendar
+- **Execution modes:** as `SKILL.md` section 6 decides from the runtime's real capabilities; reviews in `simulated` mode are self-checks.

@@ -23,7 +23,17 @@ textarea{min-height:80px}button{background:var(--acc);color:#fff;border:0;border
 .actual{color:var(--ok);border-color:var(--ok)}.estimated{color:var(--est);border-color:var(--est)}.unknown{color:var(--warn);border-color:var(--warn)}
 .s-verified,.s-ok{color:var(--ok)}.s-failed,.s-error{color:var(--bad)}.s-skipped,.s-cancelled,.s-needs-approval,.s-partial{color:var(--warn)}
 pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px;max-height:420px;overflow:auto;font-size:12.5px}
-.mute{color:var(--mute)}.err{color:var(--bad)}section{display:none}section.on{display:block}
+.mute{color:var(--mute)}.err{color:var(--bad)}.note{color:var(--warn)}section{display:none}section.on{display:block}
+.md{line-height:1.6;overflow-wrap:anywhere}.md>:first-child{margin-top:0}.md h3,.md h4,.md h5{margin:16px 0 6px}.md h3{font-size:16px}.md h4{font-size:14.5px}.md h5{font-size:13.5px}
+.md p{margin:6px 0}.md ul,.md ol{margin:6px 0;padding-left:22px}.md li{margin:2px 0}.md blockquote{margin:8px 0;padding:2px 12px;border-left:3px solid var(--line);color:var(--mute)}
+.md code{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12.5px}.md pre code{border:0;padding:0}
+.md table{margin:8px 0;display:block;overflow-x:auto}.md a{color:var(--acc)}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.bar button{padding:4px 10px;font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}.chips button{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:3px 11px;font-size:12.5px}
+button:disabled{opacity:.55;cursor:default}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+@media (max-width:760px){body{flex-direction:column}nav{width:auto;display:flex;flex-wrap:wrap;gap:4px;border-right:0;border-bottom:1px solid var(--line);padding:10px}
+nav h1{width:100%;margin:0 4px 6px;font-size:17px}nav a{padding:5px 10px;border:1px solid var(--line)}main{padding:14px;max-width:none}.row{flex-wrap:wrap}.row>*{flex:1 1 100%}.row>button{flex:1 1 auto}
+table{display:block;overflow-x:auto}.grid{grid-template-columns:1fr 1fr}.v{font-size:18px}pre{max-height:none}}
 </style>
 </head>
 <body>
@@ -34,9 +44,10 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <section id="dashboard"><h2>Dashboard</h2><div class="grid" id="dash"></div><h3>Recent runs</h3><div class="card"><table id="dashRuns"></table></div></section>
 
 <section id="new"><h2>New run</h2><div class="card">
-<label class="k">Goal</label><textarea id="goal" placeholder="For example: Check if a dog-walking app could work in Pune"></textarea>
-<div class="row" style="margin-top:8px"><select id="team"><option value="">Let the Captain plan it</option></select><select id="size" style="flex:0 0 190px"><option value="auto">Size: decide from the goal</option><option value="solo">Solo (1 role)</option><option value="duo">Duo (2 roles + critic)</option><option value="squad">Squad (4 roles + critic)</option><option value="full">Full preset</option></select><button class="ghost" onclick="makePlan()">Preview plan</button><button onclick="startRun()">Run</button></div>
-<div class="k">Tasks marked side-effect wait in Approvals for your yes. Memory sent with each task is shown in Context.</div></div>
+<label class="k" for="goal">Goal</label><textarea id="goal" placeholder="For example: Check if a dog-walking app could work in Pune"></textarea>
+<div class="chips" id="examples"></div>
+<div class="row" style="margin-top:8px"><select id="team"><option value="">Let the Captain plan it</option></select><select id="size" style="flex:0 0 190px"><option value="auto">Size: decide from the goal</option><option value="solo">Solo (1 role)</option><option value="duo">Duo (2 roles + critic)</option><option value="squad">Squad (4 roles + critic)</option><option value="full">Full preset</option></select><button class="ghost" id="planBtn" onclick="makePlan()">Preview plan</button><button id="runBtn" onclick="startRun()">Run</button></div>
+<div class="k">Ctrl+Enter runs it. Tasks marked side-effect wait in Approvals for your yes. Memory sent with each task is shown in Context.</div></div>
 <div id="planBox"></div></section>
 
 <section id="runs"><h2>Runs</h2><div class="card"><table id="runList"></table></div><div id="runDetail"></div></section>
@@ -74,26 +85,91 @@ const loaders={dashboard:loadDash,new:loadNew,runs:loadRuns,approvals:loadAppr,t
 function show(id){if(!(id in loaders))id="dashboard";document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.id===id));location.hash=id;loaders[id]()}
 $("nav").innerHTML+=SECTIONS.map(([id,l])=>`<a href="#${id}" data-id="${id}" onclick="show('${id}');return false">${l}<span class="n" id="n-${id}"></span></a>`).join("");
 const tag=k=>`<span class="tag ${k}">${k}</span>`;
+// Markdown for model output. Everything is escaped FIRST; only a few patterns become tags afterwards, and
+// links must be http(s), so model text can never inject markup or script.
+function inl(t){return esc(t).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g,"$1<i>$2</i>").replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')}
+function md(src){const L=String(src??"").replace(/\r/g,"").split("\n"),out=[];let i=0,para=[];const flush=()=>{if(para.length){out.push("<p>"+para.map(inl).join("<br>")+"</p>");para=[]}};
+const cells=l=>l.trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+while(i<L.length){const l=L[i];let m;
+if(/^\s*```/.test(l)){flush();const code=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))code.push(L[i++]);i++;out.push("<pre><code>"+esc(code.join("\n"))+"</code></pre>");continue}
+if((m=l.match(/^(#{1,6})\s+(.*)$/))){flush();const n=Math.min(5,m[1].length+2);out.push(`<h${n}>${inl(m[2])}</h${n}>`);i++;continue}
+if(/^\s*\|.*\|\s*$/.test(l)&&i+1<L.length&&/^\s*\|?\s*:?-{2,}/.test(L[i+1])){flush();const head=cells(l);i+=2;const rows=[];while(i<L.length&&/^\s*\|.*\|\s*$/.test(L[i]))rows.push(cells(L[i++]));out.push("<table><tr>"+head.map(c=>`<th>${inl(c)}</th>`).join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(c=>`<td>${inl(c)}</td>`).join("")+"</tr>").join("")+"</table>");continue}
+if((m=l.match(/^\s*([-*+]|\d+[.)])\s+(.*)$/))){flush();const ol=/\d/.test(m[1]),items=[];while(i<L.length&&(m=L[i].match(/^\s*([-*+]|\d+[.)])\s+(.*)$/))){items.push(m[2]);i++}out.push((ol?"<ol>":"<ul>")+items.map(x=>`<li>${inl(x)}</li>`).join("")+(ol?"</ol>":"</ul>"));continue}
+if((m=l.match(/^\s*>\s?(.*)$/))){flush();const q=[];while(i<L.length&&(m=L[i].match(/^\s*>\s?(.*)$/))){q.push(m[1]);i++}out.push("<blockquote>"+q.map(inl).join("<br>")+"</blockquote>");continue}
+if(/^\s*(-{3,}|\*{3,})\s*$/.test(l)){flush();out.push("<hr>");i++;continue}
+if(!l.trim()){flush();i++;continue}
+para.push(l);i++}
+flush();return `<div class="md">${out.join("")}</div>`}
+function ago(iso){if(!iso)return "";const t=Date.parse(iso);if(isNaN(t))return esc(iso);const s=(Date.now()-t)/1000;const txt=s<45?"just now":s<3600?Math.round(s/60)+" min ago":s<86400?Math.round(s/3600)+" h ago":new Date(t).toLocaleString([], {dateStyle:"medium",timeStyle:"short"});return `<span title="${esc(new Date(t).toLocaleString())}">${txt}</span>`}
+const KEEP={};
+async function copyText(key,btn){try{await navigator.clipboard.writeText(KEEP[key]||"");btn.textContent="Copied"}catch(_){btn.textContent="Copy failed"}setTimeout(()=>btn.textContent="Copy",1500)}
+async function downloadReport(id,brief){const r=await fetch(`/api/runs/${id}/report.md${brief?"?brief=true":""}`,{headers:{"x-bubs-token":TOKEN}});if(!r.ok){$("flash").textContent="Couldn't build the report ("+r.status+")";return}
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([await r.text()],{type:"text/markdown"}));a.download=`bubs-run-${id}.md`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function rawToggle(id){const el=$(id);if(!el)return;const raw=el.dataset.raw==="1";el.dataset.raw=raw?"0":"1";el.innerHTML=raw?md(KEEP[id]):`<pre>${esc(KEEP[id])}</pre>`}
 const st=s=>`<span class="s-${esc(s)}">${esc(s)}</span>`;
 let CAT=null;async function catalog(){return CAT||(CAT=await api("/catalog"))}
 
 async function loadDash(){const s=await api("/status"),u=await api("/usage"),runs=await api("/runs");
 $("dash").innerHTML=[["Provider",`${esc(s.provider)} · ${esc(s.model||"no model set")}`,s.provider_health.ok?"reachable":esc(s.provider_health.detail)],["Key",esc(s.key),""],["Memory",s.integrity.ok?"healthy":"check failed",esc(s.encryption)],["Tool mode",esc(s.tool_mode),""],["Runs",runs.length,s.running?"one running now":""],["Tokens (actual)",u.totals.actual.calls?`${u.totals.actual.input_tokens} in / ${u.totals.actual.output_tokens} out`:"none reported",tag("actual")],["Tokens (estimated)",u.totals.estimated.calls?`~${u.totals.estimated.input_tokens} in / ~${u.totals.estimated.output_tokens} out`:"none",tag("estimated")],["Waiting for you",s.pending_approvals,"approvals"]].map(([k,v,x])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="k">${x}</div></div>`).join("");
-$("dashRuns").innerHTML=runTable(runs.slice(0,6));$("n-approvals").textContent=s.pending_approvals||""}
-function runTable(runs){return "<tr><th>Goal</th><th>Status</th><th>Provider</th><th>Started</th></tr>"+runs.map(r=>`<tr><td><a href="#" onclick="openRun('${r.id}');return false">${esc(r.goal)}</a></td><td>${st(r.status)}</td><td>${esc(r.provider)} ${esc(r.model||"")}</td><td class="mute">${esc(r.started_at)}</td></tr>`).join("")}
+const gs=$("getStarted");if(gs)gs.remove();
+if(s.provider==="mock")$("dash").insertAdjacentHTML("beforebegin",`<div class="card" id="getStarted"><b>You're on the offline demo model.</b> Runs show how Bubs works but the answers are placeholders. Pick a real provider in <a href="#settings" onclick="show('settings');return false">Settings</a> (keys go in environment variables; see Providers), or a local model with Ollama or LM Studio.</div>`);
+$("dashRuns").innerHTML=runs.length?runTable(runs.slice(0,6)):`<tr><td class="mute">No runs yet. <a href="#new" onclick="show('new');return false">Start one</a>.</td></tr>`;$("n-approvals").textContent=s.pending_approvals||""}
+function runTable(runs){return "<tr><th>Goal</th><th>Status</th><th>Provider</th><th>Started</th></tr>"+runs.map(r=>`<tr><td><a href="#" onclick="openRun('${r.id}');return false">${esc(r.goal)}</a></td><td>${st(r.status)}</td><td>${esc(r.provider)} ${esc(r.model||"")}</td><td class="mute">${ago(r.started_at)}</td></tr>`).join("")}
 
-async function loadNew(){const c=await catalog();$("team").innerHTML='<option value="">Let the Captain plan it</option>'+Object.entries(c.teams).map(([k,v])=>`<option value="${esc(k)}">${esc(k)}: ${esc(v.summary||"")}</option>`).join("")}
-let PLAN=null;async function makePlan(){PLAN=await api("/plan",{method:"POST",body:{goal:$("goal").value,team:$("team").value,size:$("size").value}});$("planBox").innerHTML=`<div class="card"><h3 style="margin-top:0">Plan: ${esc(PLAN.goal)} <span class="tag">${esc(PLAN.size||"")}</span></h3>${PLAN.trimmed&&PLAN.trimmed.length?`<div class="k">Left out of the preset: ${esc(PLAN.trimmed.join(", "))}. Pick "Full preset" to include them.</div>`:""}${PLAN.warning?`<div class="err">${esc(PLAN.warning)}</div>`:""}<table><tr><th>Id</th><th>Role</th><th>Task</th><th>After</th><th></th></tr>${PLAN.tasks.map(t=>`<tr><td>${esc(t.id)}</td><td>${esc(t.role)}</td><td>${esc(t.task)}</td><td>${esc((t.deps||[]).join(", "))}</td><td>${t.side_effect?'<span class="tag unknown">needs approval</span>':""}</td></tr>`).join("")}</table></div>`}
-async function startRun(){const body=PLAN&&PLAN.goal===$("goal").value?{plan:PLAN}:{goal:$("goal").value,team:$("team").value,size:$("size").value};const r=await api("/runs",{method:"POST",body});PLAN=null;show("runs");openRun(r.id)}
+const EXAMPLES=["Check if a dog-walking app could work in Pune","Price my home bakery's cakes and work out break-even","Write a launch plan for a budgeting app for students","Plan my first two hires and how to onboard them"];
+async function loadNew(){$("examples").innerHTML=EXAMPLES.map((e,n)=>`<button type="button" onclick="$('goal').value=EXAMPLES[${n}];$('goal').focus()">${esc(e)}</button>`).join("");const c=await catalog();$("team").innerHTML='<option value="">Let the Captain plan it</option>'+Object.entries(c.teams).map(([k,v])=>`<option value="${esc(k)}">${esc(k)}: ${esc(v.summary||"")}</option>`).join("")}
+function needGoal(){if($("goal").value.trim())return true;$("flash").textContent="Write a goal first.";$("goal").focus();return false}
+async function busy(btn,label,fn){const old=btn.textContent;btn.disabled=true;btn.textContent=label;try{return await fn()}finally{btn.disabled=false;btn.textContent=old}}
+let PLAN=null;async function makePlan(){if(!needGoal())return;PLAN=await busy($("planBtn"),"Planning…",()=>api("/plan",{method:"POST",body:{goal:$("goal").value,team:$("team").value,size:$("size").value}}));$("planBox").innerHTML=`<div class="card"><h3 style="margin-top:0">Plan: ${esc(PLAN.goal)} <span class="tag">${esc(PLAN.size||"")}</span></h3>${PLAN.trimmed&&PLAN.trimmed.length?`<div class="k">Left out of the preset: ${esc(PLAN.trimmed.join(", "))}. Pick "Full preset" to include them.</div>`:""}${PLAN.warning?`<div class="err">${esc(PLAN.warning)}</div>`:""}${PLAN.note?`<div class="note">${esc(PLAN.note)}</div>`:""}<table><tr><th>Id</th><th>Role</th><th>Task</th><th>After</th><th></th></tr>${PLAN.tasks.map(t=>`<tr><td>${esc(t.id)}</td><td>${esc(t.role)}</td><td>${esc(t.task)}</td><td>${esc((t.deps||[]).join(", "))}</td><td>${t.side_effect?'<span class="tag unknown">needs approval</span>':""}</td></tr>`).join("")}</table></div>`}
+async function startRun(){if(!needGoal())return;const body=PLAN&&PLAN.goal===$("goal").value?{plan:PLAN}:{goal:$("goal").value,team:$("team").value,size:$("size").value};const r=await busy($("runBtn"),"Starting…",()=>api("/runs",{method:"POST",body}));PLAN=null;$("planBox").innerHTML="";show("runs");openRun(r.id)}
+$("goal").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();startRun()}});
 
-async function loadRuns(){$("runList").innerHTML=runTable(await api("/runs"))}
-let POLL=null;async function openRun(id){clearTimeout(POLL);const r=await api("/runs/"+id);
-$("runDetail").innerHTML=`<div class="card"><h3 style="margin-top:0">${esc(r.goal||id)} ${st(r.status)} ${["running","starting"].includes(r.status)?`<button class="bad" onclick="cancelRun('${id}')">Cancel</button>`:""}</h3>${r.error?`<p class="err">${esc(r.error)}</p>`:""}${CANCELLED[id]&&["running","starting"].includes(r.status)?`<p class="err">Cancel requested. ${esc(CANCELLED[id])}</p>`:""}
-<table><tr><th>Task</th><th>Role</th><th>Status</th><th>Tries</th><th>Output</th></tr>${(r.tasks||[]).map(t=>`<tr><td>${esc(t.task_id)}</td><td>${esc(t.role)}</td><td>${st(t.status)}${t.verified_by?` <span class="k">by ${esc(t.verified_by)}</span>`:""}<div class="k">${esc(t.reason||"")}</div></td><td>${t.attempts}</td><td><details><summary class="k">show</summary><pre>${esc(t.output||"")}</pre></details></td></tr>`).join("")}</table>
+async function loadRuns(){const runs=await api("/runs");$("runList").innerHTML=runs.length?runTable(runs):`<tr><td class="mute">No runs yet. <a href="#new" onclick="show('new');return false">Start one</a>.</td></tr>`}
+function finalBox(r){if(!r.final_status)return ["running","starting"].includes(r.status)?`<div class="card"><b>Final answer</b> <span class="k">the Captain writes it when the roles finish</span></div>`:"";
+if(r.final_status!=="done")return `<div class="card"><b>Final answer</b> ${st(r.final_status)} <span class="k">${esc(r.final_reason||"")}</span></div>`;
+const key="fa-"+r.id;KEEP[key]=r.final_output||"";
+return `<div class="card" aria-live="polite"><h3 style="margin-top:0">Final answer <span class="tag">Captain</span></h3><div class="bar"><button class="ghost" onclick="copyText('${key}',this)">Copy</button><button class="ghost" onclick="downloadReport('${r.id}',false)">Download report (.md)</button><button class="ghost" onclick="rawToggle('${key}')">Plain text</button></div>${r.final_reason?`<div class="k">${esc(r.final_reason)}</div>`:""}<div id="${key}">${md(KEEP[key])}</div></div>`}
+function revBox(r,tid){const v=(r.revisions||[]).filter(x=>x.task_id===tid);return v.map(x=>`<details><summary class="k">revision: ${esc(x.status)}${x.review_verdict?" · second review "+esc(x.review_verdict):""}</summary><div class="k">Feedback from ${esc(x.critic_id)}</div><pre>${esc(x.feedback||"")}</pre>${x.reason?`<div class="k">${esc(x.reason)}</div>`:""}<div class="k">Before</div><pre>${esc(x.original_output||"")}</pre><div class="k">After</div><pre>${esc(x.revised_output||"")}</pre></details>`).join("")}
+// Live streaming: one fetch-based event stream per open run (EventSource can't send the token header).
+// The database view above stays the record; this only adds the text as it arrives. If streaming fails,
+// the 1.5 s refresh carries on as before.
+let LIVE={},CURRENT=null;
+function seedLive(id,r){if(LIVE[id])return;LIVE[id]={last:(r.live&&r.live.last_id)||0,partial:Object.assign({},(r.live&&r.live.partial)||{}),active:{},ok:false,tries:0,done:false};for(const k in LIVE[id].partial)LIVE[id].active[k]={role:"",phase:"task"}}
+function stopLive(id){const L=LIVE[id];if(L){L.done=true;if(L.ctrl)L.ctrl.abort()}delete LIVE[id]}
+function liveBox(id){const L=LIVE[id];if(!L)return "";const ks=Object.keys(L.active);if(!ks.length&&!L.note)return "";
+return `<div class="card" aria-live="polite"><b>Working now</b> ${L.ok?'<span class="tag actual">live</span>':'<span class="tag">refreshing</span>'}${L.note?` <span class="err">${esc(L.note)}</span>`:""}${ks.map(k=>`<div style="margin-top:8px"><span class="tag">${esc(L.active[k].phase==="synthesis"?"Captain: final answer":(L.active[k].role||"")+" "+k)}</span>${L.active[k].phase&&L.active[k].phase!=="task"&&L.active[k].phase!=="synthesis"?`<span class="k">${esc(L.active[k].phase)}</span>`:""}<pre id="lt-${id}-${esc(k)}">${esc(L.partial[k]||"")}</pre></div>`).join("")}</div>`}
+function drawLive(id){const el=$("live-"+id);if(el)el.innerHTML=liveBox(id)}
+let REFRESH=null;function refreshSoon(id){clearTimeout(REFRESH);REFRESH=setTimeout(()=>{if(CURRENT===id)openRun(id)},300)}
+function onEvent(id,e){const L=LIVE[id];if(!L)return;if(e.id&&e.type!=="gap")L.last=Math.max(L.last,e.id);
+if(e.type==="text"){L.partial[e.task]=(L.partial[e.task]||"")+e.text;if(!L.active[e.task])L.active[e.task]={role:e.role,phase:"task"};const el=$("lt-"+id+"-"+e.task);if(el)el.textContent=L.partial[e.task];else drawLive(id)}
+else if(e.type==="task_start"){L.active[e.task]={role:e.role,phase:e.phase};L.partial[e.task]="";drawLive(id)}
+else if(e.type==="text_reset"){L.partial[e.task]="";drawLive(id)}
+else if(e.type==="task_end"){delete L.active[e.task];delete L.partial[e.task];drawLive(id);refreshSoon(id)}
+else if(e.type==="cancel_requested"){L.note="Cancel requested: nothing new starts; a step under way stops at its next chunk.";drawLive(id)}
+else if(e.type==="approval_wanted"){L.note=`${e.task} is waiting for your approval (see Approvals).`;drawLive(id)}
+else if(e.type==="gap"){refreshSoon(id)}
+else if(e.type==="run_end"){L.done=true;L.active={};L.note="";refreshSoon(id)}}
+async function streamRun(id){const L=LIVE[id];if(!L||L.ctrl||L.done)return;CURRENT=id;for(const k in LIVE)if(k!==id)stopLive(k);
+const ctrl=L.ctrl=new AbortController();
+try{const res=await fetch(`/api/runs/${id}/events?after=${L.last}`,{headers:{"x-bubs-token":TOKEN},signal:ctrl.signal});if(!res.ok||!res.body)throw new Error("no stream");
+L.ok=true;L.tries=0;drawLive(id);const rd=res.body.getReader(),dec=new TextDecoder();let buf="";
+for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+while((i=buf.indexOf("\n\n"))>=0){const block=buf.slice(0,i);buf=buf.slice(i+2);let data="";for(const ln of block.split("\n"))if(ln.startsWith("data:"))data+=ln.slice(5).trim();
+if(data&&data!=="{}"){try{onEvent(id,JSON.parse(data))}catch(_){}}}}}
+catch(err){if(ctrl.signal.aborted)return}
+L.ctrl=null;L.ok=false;if(L.done||!LIVE[id])return;if(++L.tries<=5)setTimeout(()=>streamRun(id),2000);else drawLive(id)}
+let POLL=null,SEEN={};async function openRun(id){clearTimeout(POLL);if(CURRENT&&CURRENT!==id)stopLive(CURRENT);CURRENT=id;const r=await api("/runs/"+id);
+if(SEEN[id]!==r.status){const first=!(id in SEEN);SEEN[id]=r.status;if(!first&&$("runs").classList.contains("on"))loadRuns()}
+let note="";try{note=JSON.parse(r.plan_json||"{}").note||""}catch(_){}
+$("runDetail").innerHTML=`<div class="card"><h3 style="margin-top:0">${esc(r.goal||id)} ${st(r.status)} ${["running","starting"].includes(r.status)?`<button class="bad" onclick="cancelRun('${id}')">Cancel</button>`:""}${["interrupted","partial","cancelled"].includes(r.status)?`<button class="ghost" onclick="previewRetry('${id}')">Retry failed tasks</button>`:""}</h3>${r.status==="interrupted"?`<p class="err">Bubs stopped before this run finished. Finished tasks are kept; unfinished ones are marked interrupted and may have partly run.</p>`:""}<div id="retry-${id}"></div>${note?`<p class="note">${esc(note)}</p>`:""}<div class="k">Started ${ago(r.started_at)}${r.ended_at?" · ended "+ago(r.ended_at):""}</div>${r.error?`<p class="err">${esc(r.error)}</p>`:""}${CANCELLED[id]&&["running","starting"].includes(r.status)?`<p class="err">Cancel requested. ${esc(CANCELLED[id])}</p>`:""}
+<div id="live-${id}">${liveBox(id)}</div>${finalBox(r)}<h3>Role outputs</h3>
+<table><tr><th>Task</th><th>Role</th><th>Status</th><th>Tries</th><th>Output</th></tr>${(r.tasks||[]).map(t=>`<tr><td>${esc(t.task_id)}</td><td>${esc(t.role)}</td><td>${st(t.status)}${t.verified_by?` <span class="k">by ${esc(t.verified_by)}</span>`:""}<div class="k">${esc(t.reason||"")}</div></td><td>${t.attempts}</td><td>${t.output?`<details><summary class="k">show</summary>${md(t.output)}</details>`:'<span class="k">none</span>'}${revBox(r,t.task_id)}</td></tr>`).join("")}</table>${r.final_status?"":(r.tasks||[]).some(t=>t.output)&&!["running","starting"].includes(r.status)?`<div class="bar" style="margin-top:8px"><button class="ghost" onclick="downloadReport('${id}',false)">Download report (.md)</button></div>`:""}
 ${r.card?`<h3>Bubs Card</h3><pre>${esc(r.card)}</pre>`:""}${["running","starting"].includes(r.status)?"":`<h3>Feedback</h3><div class="row"><input id="fb-${id}" placeholder="What worked or didn't? Kept as memory you can review"><select id="fbr-${id}" style="flex:0 0 90px"><option value="">rating</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join("")}</select><button onclick="sendFeedback('${id}')">Send</button></div>`}<h3>Trace</h3><pre>${(r.trace||[]).map(e=>esc(e.at+"  "+e.event+"  "+(e.detail||""))).join("\n")}</pre></div>`;
-if(["running","starting"].includes(r.status))POLL=setTimeout(()=>openRun(id),1500)}
+if(["running","starting"].includes(r.status)){seedLive(id,r);streamRun(id);POLL=setTimeout(()=>openRun(id),LIVE[id]&&LIVE[id].ok?5000:1500)}else stopLive(id)}
 
 let CANCELLED={};
+async function previewRetry(id){const p=await api("/runs/"+id+"/retry");$("retry-"+id).innerHTML=`<div class="card"><b>Retry ${p.round}</b> <span class="k">reuses as saved: ${esc(p.reuse.join(", ")||"none")}</span><table><tr><th>Task</th><th>Role</th><th>Was</th><th>Note</th></tr>${p.retry.map(t=>`<tr><td>${esc(t.id)}</td><td>${esc(t.role)}</td><td>${st(t.status)}</td><td class="k">${esc(t.note||"")}</td></tr>`).join("")}</table><div class="row"><span class="k">Nothing runs until you confirm.</span><button onclick="confirmRetry('${id}','${esc(p.token)}',this)">Rerun ${p.retry.length} task(s)</button></div></div>`}
+async function confirmRetry(id,token,btn){btn.disabled=true;await api("/runs/"+id+"/retry",{method:"POST",body:{token}});openRun(id)}
 async function cancelRun(id){const r=await api(`/runs/${id}/cancel`,{method:"POST"});CANCELLED[id]=r.note;$("flash").textContent="Cancel requested. "+r.note}
 async function sendFeedback(id){const v=$("fbr-"+id).value;const r=await api(`/runs/${id}/feedback`,{method:"POST",body:{text:$("fb-"+id).value,rating:v?+v:null}});$("fb-"+id).value=`Saved ${r.added.length} new, merged ${r.merged.length}. See Memory.`}
 async function loadAppr(){const a=await api("/approvals");$("n-approvals").textContent=a.length||"";$("apprList").innerHTML=a.length?a.map(p=>`<div class="card"><b>${esc(p.kind)}</b>: ${esc(p.summary)}<pre>${esc(JSON.stringify(p.detail,null,2))}</pre><div class="row"><span></span><button class="ghost" onclick="answer('${p.id}',false)">Deny</button><button onclick="answer('${p.id}',true)">Allow once</button></div></div>`).join(""):'<div class="card mute">Nothing is waiting for you.</div>'}
@@ -138,9 +214,10 @@ async function loadProv(){const p=await api("/providers");$("provList").innerHTM
 async function health(name,btn){btn.textContent="…";const h=await api("/providers/health",{method:"POST",body:{name}});btn.textContent=h.ok?"✓ "+h.detail:"✗ "+h.detail}
 
 async function loadSettings(){const s=await api("/settings"),p=await api("/providers");const f=[["provider","select",p.map(x=>x.name)],["model","text"],["base_url","text"],["budget_tokens","number"],["max_tokens","number"],["parallel","number"],["task_timeout","number"],["workspace","text"]];
-$("setForm").innerHTML=f.map(([k,t,o])=>`<div class="row"><label class="k" style="flex:0 0 140px">${k}</label>${t==="select"?`<select id="set-${k}">${o.map(v=>`<option ${v===s[k]?"selected":""}>${v}</option>`).join("")}</select>`:`<input id="set-${k}" type="${t}" value="${esc(s[k]??"")}">`}</div>`).join("")+`<div class="row"><span class="k">API keys are never entered here: set them as environment variables.</span><button onclick="saveSettings()">Save</button></div>`;
+const flags=[["synthesize","The Captain writes one final answer"],["revise","A critic's FIX sends work back once"],["streaming","Show text live as it's written"],["captain_plans_teams","With a team preset, the Captain picks and briefs its roles"],["web_search","Let the provider search the web (costs money; Gemini)"]];
+$("setForm").innerHTML=f.map(([k,t,o])=>`<div class="row"><label class="k" style="flex:0 0 140px">${k}</label>${t==="select"?`<select id="set-${k}">${o.map(v=>`<option ${v===s[k]?"selected":""}>${v}</option>`).join("")}</select>`:`<input id="set-${k}" type="${t}" value="${esc(s[k]??"")}">`}</div>`).join("")+`<div class="row"><label class="k" style="flex:0 0 140px">num_ctx</label><input id="set-num_ctx" type="number" placeholder="Ollama only: empty = read it from the model" value="${esc(s.num_ctx??"")}"></div>`+flags.map(([k,l])=>`<div class="row"><label style="flex:1"><input type="checkbox" id="set-${k}" style="width:auto" ${s[k]?"checked":""}> ${l} <span class="k">${k}</span></label></div>`).join("")+`<div class="row"><span class="k">API keys are never entered here: set them as environment variables.</span><button onclick="saveSettings()">Save</button></div>`;
 $("sysInfo").textContent=JSON.stringify(await api("/status"),null,2)}
-async function saveSettings(){const body={};["provider","model","base_url","workspace"].forEach(k=>body[k]=$("set-"+k).value||null);["budget_tokens","max_tokens","parallel","task_timeout"].forEach(k=>body[k]=+$("set-"+k).value);await api("/settings",{method:"PUT",body});CAT=null;loadSettings()}
+async function saveSettings(){const body={};["provider","model","base_url","workspace"].forEach(k=>body[k]=$("set-"+k).value||null);["budget_tokens","max_tokens","parallel","task_timeout"].forEach(k=>body[k]=+$("set-"+k).value);body.num_ctx=$("set-num_ctx").value?+$("set-num_ctx").value:null;["synthesize","revise","streaming","captain_plans_teams","web_search"].forEach(k=>body[k]=$("set-"+k).checked);await api("/settings",{method:"PUT",body});CAT=null;$("flash").textContent="";loadSettings()}
 
 show(location.hash.slice(1));
 window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(!document.getElementById(id)?.classList.contains("on"))show(id)});

@@ -5,7 +5,8 @@
 For each release: git archive that commit's bubs-app/ and bubs-v2/, then with that code and the offline
 mock provider add two memories, set memory switches, run a one-task plan, and (where the release has it)
 save a tool rule. The file is checkpointed into a single file (no -wal) and stored. Deterministic content,
-not deterministic bytes (timestamps), so only re-run this when adding a release.
+not deterministic bytes (timestamps), so only re-run this when adding a release, naming it:
+    python3 tools/make_upgrade_fixtures.py 2.0.0a7
 """
 import io
 import os
@@ -18,7 +19,7 @@ import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "bubs-app", "tests", "fixtures")
-RELEASES = [("2.0.0a1", "f841330"), ("2.0.0a2", "77fb1c1"), ("2.0.0a3", "b374749")]
+RELEASES = [("2.0.0a1", "f841330"), ("2.0.0a2", "77fb1c1"), ("2.0.0a3", "b374749"), ("2.0.0a7", "09ce98b")]
 
 SCRIPT = r'''
 import json, sys
@@ -40,7 +41,10 @@ b.close()
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    only = set(sys.argv[1:])          # e.g. 2.0.0a7: make just that one, leave the existing files as they are
     for version, commit in RELEASES:
+        if only and version not in only:
+            continue
         tmp = tempfile.mkdtemp(prefix=f"bubs-fixture-{version}-")
         try:
             data = subprocess.run(["git", "archive", "--format=tar", commit, "bubs-app", "bubs-v2"], cwd=REPO,

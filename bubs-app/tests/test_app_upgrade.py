@@ -15,7 +15,7 @@ from bubs_core.db import Database
 from bubs_core.memory import MemoryStore
 
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
-RELEASES = ("2.0.0a1", "2.0.0a2", "2.0.0a3")
+RELEASES = ("2.0.0a1", "2.0.0a2", "2.0.0a3", "2.0.0a7")
 
 
 def sha(path):
@@ -70,7 +70,7 @@ class UpgradeTest(Home):
                 self.check_upgraded(self.fixture(v), v)
 
     def test_fixtures_are_what_they_claim(self):
-        expected = {"2.0.0a1": 2, "2.0.0a2": 3, "2.0.0a3": 3}
+        expected = {"2.0.0a1": 2, "2.0.0a2": 3, "2.0.0a3": 3, "2.0.0a7": 3}
         for v in RELEASES:
             c = sqlite3.connect(os.path.join(FIXTURES, f"db-{v}.db"))
             try:

@@ -12,10 +12,27 @@ import time
 import uuid
 
 from . import BubsError, context, planning, security
+from .events import EventBus
 from .memory import now
 from .providers.base import ProviderError, Request
 
 VERDICT = re.compile(r"^\W*VERDICT:\s*(PASS|FIX|FAIL)\b", re.M)
+# Per-task lines from a critic that checked several tasks: "PASS t1: evidence", "FIX t2: what to change".
+TASK_VERDICT = re.compile(r"^\W*(PASS|FIX|FAIL)\s+([A-Za-z0-9_.-]+)\s*:", re.M)
+SYNTHESIS_ID = "synthesis"
+SYNTHESIS_RULES = """You are the Captain. Combine the team's work below into ONE answer for the user.
+Use only what the task outputs say. Do not add facts, numbers or sources they don't contain.
+Keep real disagreements between roles visible; don't smooth them over. Say which points were checked
+by the critic (verified) and which are suggestions. Never hide a failed, skipped or unchecked task.
+Write these sections, with these headings:
+## Executive summary
+## Consolidated findings
+## Role contributions
+## Recommendations or deliverables
+## Unresolved questions
+## Limitations and failures
+In Role contributions, name each role and its task id. In Limitations and failures, list every task that
+did not finish or was not verified, with its reason. Be brief."""
 FINISHED = ("done", "verified")
 BLOCKING = ("failed", "skipped", "needs-approval", "cancelled")
 
@@ -23,23 +40,37 @@ BLOCKING = ("failed", "skipped", "needs-approval", "cancelled")
 class Orchestrator:
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=2048, task_timeout=180, task_retries=1, parallel=4,
-                 max_tool_steps=6, scope="global"):
+                 max_tool_steps=6, scope="global", synthesize=False, revise=False, streaming=True, events=None,
+                 web_search=False, captain_plans_teams=False):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
         self.approver = approver or (lambda task: False)
         self.budget, self.max_tokens = budget_tokens, max_tokens
         self.task_timeout, self.task_retries, self.parallel = task_timeout, task_retries, parallel
         self.max_tool_steps, self.scope = max_tool_steps, scope
+        # The Captain's final answer and the one-round FIX revision. Off for a bare Orchestrator (so callers
+        # that count provider calls see what they did before); the app turns both on from config.
+        self.synthesize, self.revise = synthesize, revise
+        # Live events (task started, text as it arrives, task ended) for the web app. In memory only.
+        self.streaming = streaming
+        self.events = events or EventBus()
+        # With a team preset, let the model pick and brief the preset's roles (the app turns this on); off,
+        # a preset plan is built from the goal's words with no model call, as before.
+        self.captain_plans_teams = captain_plans_teams
+        self.web_search = web_search   # off unless the user turns it on: provider-side search costs money
         self.cache = context.ContextCache()
         self.cancelled = threading.Event()
         self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
         self.abandon_lock = threading.Lock()
+        self.save_lock = threading.Lock()     # a task's final state is decided (and saved) once, by whoever is first
+        self._call_no = {}      # (run, task) -> number of model calls started, so "unknown" is counted once per call
         # One run at a time per orchestrator: they share the cancel event, cache and provider.
         self.run_lock = threading.Lock()
         self.state_lock = threading.Lock()    # guards active_run / pending_cancel / the cancel event
         self.active_run = None
         self.pending_cancel = None            # a cancel for a run that has been reserved but not started yet
         self.last_context = {}
+        self._windows = {}                    # (provider, model, budget, max_tokens) -> plan_window result
         if store is not None:   # any memory change invalidates cached memory context, from any caller
             store.listeners.append(lambda action, mid: self.cache.bump("memory"))
 
@@ -59,47 +90,125 @@ class Orchestrator:
                 if self.active_run is None and run_id is None:
                     return False
                 self.cancelled.set()
+                self.events.publish(self.active_run, "cancel_requested",
+                                    note="nothing new starts; a step under way stops at its next chunk or finishes")
                 return True
             self.pending_cancel = run_id
             return True
 
+    # ------------------------------------------------------------ context window
+    def window(self):
+        """The provider's view of how budget + output fit its context (see Provider.plan_window). Asked once
+        per provider, model and setting; a provider without the hook keeps the configured numbers."""
+        p = self.provider
+        key = (id(p), getattr(p, "model", None), self.budget, self.max_tokens)
+        if key not in self._windows:
+            fn = getattr(p, "plan_window", None)
+            w = fn(self.budget, self.max_tokens) if fn else None
+            self._windows[key] = w or {"budget": self.budget, "max_tokens": self.max_tokens, "window": 0,
+                                       "limit": None, "source": "not checked for this provider", "notes": []}
+        return self._windows[key]
+
     # ------------------------------------------------------------ planning
     def plan(self, goal, team=None, size="auto"):
+        """Plan a goal. With a team preset the roles come from that preset; without one, from every role.
+
+        A model that can plan (every real provider) is asked first, with the role cards' one-line summaries.
+        A plan that isn't valid JSON or names unknown roles gets ONE repair request with the reason. If
+        that fails too, or the provider can't plan (the offline mock), Bubs builds the plan itself from the
+        goal's words, says so in plan['note'], and the run goes on."""
         roles = self.catalog.roles()
         if size not in planning.SIZES and size != "auto":
             raise BubsError(f"size must be auto, {', '.join(planning.SIZES)}")
         size = planning.triage(goal) if size == "auto" else size
-        if team:
-            return planning.team_plan(goal, self.catalog.team(team)["roles"], roles, size)
-        system = self.catalog.security_policy() + "\n\n" + self.catalog.captain()
-        cap = planning.SIZES[size] or len(roles)
-        rules = planning.PLAN_RULES.replace("{roles}", ", ".join(sorted(roles))).replace("{max_roles}", str(cap))
-        req = Request([{"role": "user", "content": security.untrusted("REQUEST", goal)}], system=rules,
-                      cache_prefix=system, max_tokens=self.max_tokens, timeout=self.task_timeout)
-        res = self.provider.generate(req)
-        if self.ledger:
-            self.ledger.record(res, task_id="plan")
-        plan = planning.extract_json(res.text)
-        planning.validate(plan, roles)
-        plan.setdefault("goal", goal)
+        preset = [r for r in self.catalog.team(team)["roles"] if r in roles] if team else None
+        caps = getattr(self.provider, "capabilities", {}) or {}
+        if caps.get("plans") is False or (team and not self.captain_plans_teams):
+            return self._fallback_plan(goal, preset, size, None)
+        allowed = {r: roles[r] for r in preset} if preset else roles
+        if preset and "critic" in roles:
+            allowed.setdefault("critic", roles["critic"])
+        cap = planning.SIZES[size] or len([r for r in allowed if r != "critic"])
+        try:
+            plan = self._captain_plan(goal, allowed, cap)
+        except ProviderError as e:
+            if e.kind in ("auth", "config"):
+                raise                                   # a setup problem: the run would fail the same way
+            return self._fallback_plan(goal, preset, size, f"the Captain couldn't plan ({e})")
+        except BubsError as e:
+            return self._fallback_plan(goal, preset, size, f"the Captain's plan was unusable twice ({e})")
         plan["size"] = size
+        if team:
+            plan["team"] = team
+            plan["trimmed"] = [r for r in preset if r != "critic" and r not in {t["role"] for t in plan["tasks"]}]
         workers = [t for t in plan["tasks"] if t["role"] != "critic"]
         if len(workers) > cap:
             plan["warning"] = f"the Captain used {len(workers)} roles where {size} allows {cap}"
         return plan
+
+    def _fallback_plan(self, goal, preset, size, why):
+        roles = self.catalog.roles()
+        plan = planning.team_plan(goal, preset, roles, size) if preset else planning.fallback_plan(goal, roles, size)
+        if why:
+            plan["note"] = f"Planned by Bubs from the goal's words: {why}"
+        return plan
+
+    def _captain_plan(self, goal, allowed, cap):
+        system = self.catalog.security_policy() + "\n\n" + self.catalog.captain()
+        menu = "\n".join(f"- {rid}: {info.get('does', '')}" for rid, info in sorted(allowed.items()))
+        rules = (planning.PLAN_RULES.replace("{roles}", ", ".join(sorted(allowed))).replace("{max_roles}", str(cap))
+                 + "\nWhat each role does:\n" + menu
+                 + "\nGive each task a concrete, role-specific instruction (not the goal repeated), and use deps "
+                   "when one role needs another's output.")
+        w = self.window()
+        msgs = [{"role": "user", "content": security.untrusted("REQUEST", goal)}]
+        last = None
+        for attempt in range(2):
+            req = Request(list(msgs), system=rules, cache_prefix=system, max_tokens=w["max_tokens"],
+                          timeout=self.task_timeout, context_window=w["window"])
+            res = self.provider.generate(req)
+            if self.ledger:
+                self.ledger.record(res, task_id="plan" if attempt == 0 else "plan-repair")
+            try:
+                plan = planning.extract_json(res.text)
+                planning.validate(plan, allowed)
+                plan.setdefault("goal", goal)
+                if attempt:
+                    plan["note"] = f"The Captain's first plan was rejected ({last}) and repaired once."
+                return plan
+            except BubsError as e:
+                last = e
+                msgs += [{"role": "assistant", "content": (res.text or "")[:4000]},
+                         {"role": "user", "content": f"That plan was rejected: {e}. Return ONLY the corrected JSON object."}]
+        raise last
 
     # ------------------------------------------------------------ context for one task
     def sections(self, task, plan, results):
         rid = task["role"]
         policy = self.cache.get_or_build("policy", ["policy"], self.catalog.security_policy)
         role_text = self.cache.get_or_build(f"role:{rid}", [f"role:{rid}"], lambda: self.catalog.role(rid)["text"])
+        do = task["task"]
+        if task.get("revision"):
+            do = ("REVISE your earlier output for this task. The critic's feedback and your earlier output are "
+                  f"below. Fix what the feedback names and return the full corrected result.\nORIGINAL TASK: {do}")
+        if rid == "critic" and len(task["deps"]) > 1:
+            do += ("\nYou are checking tasks " + ", ".join(task["deps"]) + ". Give one line per task first: "
+                   "`PASS <id>: <evidence>` or `FIX <id>: <what to change>`, then the VERDICT block.")
+        if task.get("second_review"):
+            do += "\nThis is the second and last review: the flagged tasks were revised once after your feedback."
         secs = [
             context.Section("Security policy", policy, "security", stable=True, required=True, compressible=False),
             context.Section(f"Role: {rid}", role_text, "role", stable=True, required=True),
             context.Section("Task", f"ROLE: {task['role']}  TASK: {task['id']}  MODE: independent\n"
-                            f"GOAL: {plan.get('goal', '')}\nDO: {task['task']}\nCHECK: {task.get('check', '')}\n"
+                            f"GOAL: {plan.get('goal', '')}\nDO: {do}\nCHECK: {task.get('check', '')}\n"
                             "RETURN: as your role card says; be brief.", "task", required=True, compressible=False),
         ]
+        if task.get("revision"):
+            rev = task["revision"]
+            secs.append(context.Section("Critic feedback", security.untrusted(f"FEEDBACK {rev['critic']}", rev["feedback"]),
+                                        "dependencies", required=True))
+            secs.append(context.Section("Your earlier output", security.untrusted(f"EARLIER {task['id']}", rev["original"]),
+                                        "dependencies"))
         if self.store is not None and self.store.enabled():
             query = task["task"] + " " + plan.get("goal", "")
             key = f"memory:{self.scope}:{hashlib.sha256(query.encode()).hexdigest()[:16]}"
@@ -120,6 +229,7 @@ class Orchestrator:
         """Call after editing role cards or the policy: cached copies are dropped."""
         self.catalog._roles = None
         self.cache.bump("policy")
+        self.cache.bump("captain")
         for rid in list(self.catalog.roles()):
             self.cache.bump(f"role:{rid}")
 
@@ -127,10 +237,16 @@ class Orchestrator:
         tools = self.tools.specs() if self.tools else []
         # The budget is an ESTIMATE of input content. Tool definitions are sent too, so they come off it first.
         tool_tokens = context.estimate_tokens(json.dumps(tools)) if tools else 0
+        w = self.window()      # a model with a smaller context window lowers the budget, never raises it
         secs = self.sections(task, plan, results)
-        kept, report = context.fit(secs, max(0, self.budget - tool_tokens))
+        kept, report = context.fit(secs, max(0, w["budget"] - tool_tokens))
         report["tool_schema_tokens_est"] = tool_tokens
-        report["budget_total"] = self.budget
+        report["budget_total"] = w["budget"]
+        report["budget_configured"] = self.budget
+        report["context_window"] = {k: w[k] for k in ("window", "limit", "source", "max_tokens", "notes")}
+        if run_id and w["budget"] < self.budget:
+            self.trace(run_id, "context_window", {"task": task["id"], "budget": w["budget"], "configured": self.budget,
+                                                  "limit": w["limit"], "max_tokens": w["max_tokens"]})
         prefix, suffix, prefix_hash = context.split_for_cache(kept)
         self.last_context[task["id"]] = {"sections": [{"name": s.name, "kind": s.kind, "stable": s.stable,
                                                        "tokens_est": s.tokens} for s in kept],
@@ -139,8 +255,13 @@ class Orchestrator:
         if not report["fits"] and run_id:
             self.trace(run_id, "over_budget", {"task": task["id"], "after_est": report["after"],
                                                "budget": self.budget, "tools_est": tool_tokens})
-        return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=self.max_tokens,
-                       tools=tools, timeout=self.task_timeout)
+        return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=w["max_tokens"],
+                       tools=tools, timeout=self.task_timeout, context_window=w["window"],
+                       web_search=self.web_search_on())
+
+    def web_search_on(self):
+        """Provider-side web search only when the user turned it on AND this provider offers it."""
+        return bool(self.web_search and (getattr(self.provider, "capabilities", {}) or {}).get("web_search"))
 
     # ------------------------------------------------------------ one task
     def stop_reason(self, run_id, task_id):
@@ -168,16 +289,23 @@ class Orchestrator:
         should_stop = lambda: self.stop_reason(run_id, task["id"]) is not None  # noqa: E731
         while True:
             self._guard(run_id, task, "before provider call")
-            res = self.provider.generate(req)
+            res = self._generate(run_id, task, req)
             if self.ledger:
                 self.ledger.record(res, run_id, task["id"])   # the tokens were spent either way
             self._guard(run_id, task, "after provider response")
+            found = (res.provider_data or {}).get("grounding")
+            if found and run_id:   # what was searched and which pages the answer rests on (no page content)
+                self.trace(run_id, "web_search", {"task": task["id"], "queries": found["queries"],
+                                                  "sources": found["sources"]})
             if not res.tool_calls or not self.tools:
                 return res
             steps += 1
             if steps > self.max_tool_steps:
                 raise BubsError(f"stopped after {self.max_tool_steps} tool steps")
-            req.messages.append({"role": "assistant", "content": res.text, "tool_calls": res.tool_calls})
+            turn = {"role": "assistant", "content": res.text, "tool_calls": res.tool_calls}
+            if res.provider_data:     # opaque replay data (signatures, reasoning): in memory only, never traced
+                turn["provider_data"] = res.provider_data
+            req.messages.append(turn)
             for c in res.tool_calls:
                 self._guard(run_id, task, f"before tool {c['name']}")
                 self.trace(run_id, "tool_call", {"task": task["id"], "tool": c["name"], "args": c["arguments"]})
@@ -185,6 +313,45 @@ class Orchestrator:
                                       should_stop=should_stop)
                 req.messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
                                      "content": security.untrusted(f"TOOL {c['name']}", json.dumps(out, ensure_ascii=False)[:8000])})
+
+    def _generate(self, run_id, task, req):
+        """One model call. Streams when the provider can, publishing each text chunk as a "text" event for
+        this run and task, and falls back to a plain call when it can't. Between chunks it checks for a
+        cancel or timeout and, if there is one, closes the stream (the provider stops sending) and stops."""
+        p = self.provider
+        caps = getattr(p, "capabilities", {}) or {}
+        with self.abandon_lock:
+            self._call_no[(run_id, task["id"])] = self._call_no.get((run_id, task["id"]), 0) + 1
+        if not (self.streaming and caps.get("streaming") is True and callable(getattr(p, "stream", None))):
+            return p.generate(req)
+        gen = p.stream(req)
+        final, sent = None, False
+        try:
+            for item in gen:
+                if isinstance(item, str):
+                    why = self.stop_reason(run_id, task["id"])
+                    if why:
+                        self._unknown(run_id, task["id"])   # tokens were spent; the usage report never came
+                        self.trace(run_id, "stopped", {"task": task["id"], "why": why, "at": "while streaming"})
+                        raise BubsError(why)
+                    if item:
+                        sent = True
+                        self.events.publish(run_id, "text", task=task["id"], role=task["role"], text=item)
+                else:
+                    final = item
+        except NotImplementedError:
+            if sent:
+                raise
+            return p.generate(req)           # this adapter has no streaming after all
+        except ProviderError:
+            if sent:                         # a retry will start the text again
+                self.events.publish(run_id, "text_reset", task=task["id"], role=task["role"])
+            raise
+        finally:
+            gen.close()
+        if final is None:
+            raise ProviderError(f"{p.name}: the stream ended without a final result", "server")
+        return final
 
     def _run_task(self, run_id, task, plan, results):
         r = results[task["id"]]
@@ -205,6 +372,30 @@ class Orchestrator:
         raise last
 
     # ------------------------------------------------------------ whole run
+    def _claim(self, run_id):
+        with self.state_lock:
+            self.active_run = run_id
+            self.cancelled.clear()
+            if self.pending_cancel == run_id:
+                self.cancelled.set()
+            self.pending_cancel = None
+
+    HEARTBEAT = 5          # seconds; recovery treats a run with no heartbeat for recovery.STALE_AFTER as stopped
+
+    def _heartbeat(self, run_id):
+        """Write runs.heartbeat_at every HEARTBEAT seconds until the returned event is set. Its own thread, so a
+        long approval wait or provider call can't make a live run look stopped."""
+        stop = threading.Event()
+
+        def beat():
+            while not stop.wait(self.HEARTBEAT):
+                try:
+                    self.db.x("UPDATE runs SET heartbeat_at = ? WHERE id = ?", (now(), run_id))
+                except Exception:   # a closed database at shutdown: nothing to keep alive
+                    return
+        threading.Thread(target=beat, daemon=True, name=f"bubs-heartbeat-{run_id}").start()
+        return stop
+
     def run(self, plan, run_id=None):
         """Run a plan. Refuses (BubsError) while another run is going on this orchestrator."""
         if not self.run_lock.acquire(blocking=False):
@@ -213,25 +404,138 @@ class Orchestrator:
             roles = self.catalog.roles()
             planning.validate(plan, roles)
             run_id = run_id or uuid.uuid4().hex[:12]
-            with self.state_lock:
-                self.active_run = run_id
-                self.cancelled.clear()
-                if self.pending_cancel == run_id:
-                    self.cancelled.set()
-                self.pending_cancel = None
+            self._claim(run_id)
             return self._run(plan, run_id, roles)
         finally:
             with self.state_lock:
                 self.active_run = None
             self.run_lock.release()
 
+    def retry(self, run_id, token):
+        """Rerun what didn't finish in an interrupted, partial or cancelled run, reusing what did. token is
+        from recovery.retry_plan: if the run changed since that preview (another retry started, it was
+        recovered again), this refuses instead of running a plan the user didn't see."""
+        from . import recovery
+        if not self.run_lock.acquire(blocking=False):
+            raise BubsError("a run is already going; cancel it or wait")
+        try:
+            preview = recovery.retry_plan(self.db, run_id)
+            if token != preview["token"]:
+                raise BubsError("this run changed since the retry was previewed; preview it again")
+            plan = recovery.load_plan(self.db.q("SELECT * FROM runs WHERE id = ?", (run_id,))[0])
+            planning.validate(plan, self.catalog.roles())
+            round_no = preview["round"]
+            todo = {t["id"] for t in preview["retry"]}
+            with self.db.tx():
+                # compare-and-set on the status the preview saw: a second confirmation of the same preview loses
+                if not self.db.changed("UPDATE runs SET status = 'running', ended_at = NULL, heartbeat_at = ?,"
+                                       " retries = ? WHERE id = ? AND status = ? AND retries = ?",
+                                       (now(), round_no, run_id, preview["run_status"], round_no - 1)):
+                    raise BubsError("this run is already being retried")
+                for r in self.db.q("SELECT * FROM run_tasks WHERE run_id = ?", (run_id,)):
+                    if r["task_id"] in todo:
+                        self.db.x("INSERT INTO task_attempts(run_id, task_id, round, role, status, attempts, output,"
+                                  " reason, verified_by, started_at, ended_at, archived_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                                  (run_id, r["task_id"], round_no - 1, r["role"], r["status"], r["attempts"],
+                                   r["output"], r["reason"], r["verified_by"], r["started_at"], r["ended_at"], now()))
+            saved = {r["task_id"]: dict(r) for r in self.db.q("SELECT * FROM run_tasks WHERE run_id = ?", (run_id,))}
+            results = {}
+            for t in plan["tasks"]:
+                r = saved.get(t["id"]) or {}
+                if t["id"] in todo:
+                    results[t["id"]] = {"role": t["role"], "status": "queued", "attempts": r.get("attempts") or 0}
+                else:
+                    results[t["id"]] = {"role": t["role"], "status": r["status"], "attempts": r["attempts"],
+                                        "output": r["output"], "verified_by": r["verified_by"],
+                                        "started_at": r["started_at"], "ended_at": r["ended_at"], "reused": True}
+            self._claim(run_id)
+            self.trace(run_id, "retry_start", {"round": round_no, "retry": sorted(todo)})
+            return self._execute(plan, run_id, results, todo)
+        finally:
+            with self.state_lock:
+                self.active_run = None
+            self.run_lock.release()
+
+    def _work(self, run_id, task, plan, results):
+        """One task on a worker thread. Its result is saved the moment it ends, here, not when the main loop
+        next looks, so a crash a moment later still keeps it. Never raises."""
+        i = task["id"]
+        try:
+            res = self._run_task(run_id, task, plan, results)
+            change = {"status": "done", "output": res.text, "usage": res.usage.as_dict()}
+        except BubsError as e:
+            change = {"status": "cancelled" if str(e) == "cancelled" else "failed", "reason": str(e)}
+        except Exception as e:     # a bug must not leave a task "running" forever
+            change = {"status": "failed", "reason": f"{type(e).__name__}: {e}"}
+        with self.save_lock:
+            with self.abandon_lock:
+                abandoned = (run_id, i) in self.abandoned
+            if results[i]["status"] == "running" and not abandoned:
+                results[i].update(change, ended_at=now())
+                self._save(run_id, i, results[i])
+                self.events.publish(run_id, "task_end", task=i, role=task["role"], status=results[i]["status"],
+                                    reason=results[i].get("reason"), output=results[i].get("output"))
+
+    def _unknown(self, run_id, task_id):
+        """Record one call with unknown usage for a task that was stopped mid-call, once, whoever notices
+        first (the waiting loop or the stream itself)."""
+        with self.abandon_lock:
+            key = ("unknown", run_id, task_id, self._call_no.get((run_id, task_id), 0))
+            if key in self.abandoned:
+                return
+            self.abandoned.add(key)
+        if self.ledger:
+            self.ledger.record_unknown(self.provider.name, getattr(self.provider, "model", ""), run_id, task_id)
+
+    def _end(self, run_id, i, r):
+        """Save a task that ended without running (skipped, cancelled, not approved) and say so live."""
+        self._save(run_id, i, r)
+        self.events.publish(run_id, "task_end", task=i, role=r["role"], status=r["status"], reason=r.get("reason"))
+
+    def _save(self, run_id, i, r):
+        """Write one task's current state now (not at the end of the run), so a crash keeps it."""
+        self.db.x("INSERT INTO run_tasks(run_id, task_id, role, status, attempts, output, reason, verified_by,"
+                  " started_at, ended_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(run_id, task_id) DO UPDATE SET"
+                  " role = excluded.role, status = excluded.status, attempts = excluded.attempts,"
+                  " output = excluded.output, reason = excluded.reason, verified_by = excluded.verified_by,"
+                  " started_at = excluded.started_at, ended_at = excluded.ended_at",
+                  (run_id, i, r["role"], r["status"], r["attempts"], security.redact(r.get("output")),
+                   r.get("reason"), r.get("verified_by"), r.get("started_at"), r.get("ended_at")))
+
+    def _save_revision(self, run_id, i, rev):
+        self.db.x("INSERT INTO task_revisions(run_id, task_id, critic_id, feedback, original_output,"
+                  " revised_output, status, reason, review_verdict, at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                  (run_id, i, rev["critic"], security.redact(rev["feedback"]),
+                   security.redact(rev.get("original_output")), security.redact(rev.get("revised_output")),
+                   rev["status"], rev.get("reason"), rev.get("review_verdict"), now()))
+        rev["saved_id"] = self.db.q("SELECT last_insert_rowid()")[0][0]
+
     def _run(self, plan, run_id, roles):
+        results = {t["id"]: {"role": t["role"], "status": "queued", "attempts": 0} for t in plan["tasks"]}
+        with self.db.tx():   # the run and every task row exist from the start, so a crash leaves a full record
+            self.db.x("INSERT INTO runs(id, goal, provider, model, status, started_at, plan_json, heartbeat_at)"
+                      " VALUES (?,?,?,?,?,?,?,?)",
+                      (run_id, security.redact(plan.get("goal", "")), self.provider.name,
+                       getattr(self.provider, "model", ""), "running", now(),
+                       json.dumps(security.redact(plan), ensure_ascii=False), now()))
+            for i, r in results.items():
+                self._save(run_id, i, r)
+        self.trace(run_id, "run_start", {"tasks": len(results)})
+        return self._execute(plan, run_id, results, set(results))
+
+    def _execute(self, plan, run_id, results, todo):
+        """Run the tasks in todo (all of them for a new run; the unfinished ones for a retry). Tasks outside
+        todo keep their saved results and only feed their outputs to the others."""
         tasks = {t["id"]: t for t in plan["tasks"]}
-        results = {i: {"role": t["role"], "status": "queued", "attempts": 0} for i, t in tasks.items()}
-        self.db.x("INSERT INTO runs(id, goal, provider, model, status, started_at, plan_json) VALUES (?,?,?,?,?,?,?)",
-                  (run_id, security.redact(plan.get("goal", "")), self.provider.name, getattr(self.provider, "model", ""), "running",
-                   now(), json.dumps(security.redact(plan), ensure_ascii=False)))
-        self.trace(run_id, "run_start", {"tasks": len(tasks)})
+        self.events.publish(run_id, "run_start", goal=security.redact(plan.get("goal", "")),
+                            tasks=[{"id": t["id"], "role": t["role"], "rerun": t["id"] in todo} for t in plan["tasks"]])
+        beat = self._heartbeat(run_id)
+        try:
+            return self._execute_inner(plan, run_id, tasks, results, todo)
+        finally:
+            beat.set()
+
+    def _execute_inner(self, plan, run_id, tasks, results, todo):
         pool = concurrent.futures.ThreadPoolExecutor(max_workers=max(1, self.parallel))
         try:
             for wave in planning.waves(plan):
@@ -239,55 +543,63 @@ class Orchestrator:
                     break
                 batch = []
                 for i in wave:
+                    if i not in todo:
+                        continue
                     t = tasks[i]
                     if any(results[d]["status"] in BLOCKING for d in t["deps"]):
                         results[i].update(status="skipped", reason="a dependency did not finish")
+                        self._end(run_id, i, results[i])
                         continue
                     if self.cancelled.is_set():
                         results[i].update(status="cancelled")
+                        self._end(run_id, i, results[i])
                         continue
                     if t.get("side_effect"):
+                        self.events.publish(run_id, "approval_wanted", task=i, role=t["role"], what=t["task"])
                         ok = self.approver(t) is True
                         if self.cancelled.is_set():       # cancelled while waiting for the yes
                             results[i].update(status="cancelled", reason="cancelled while waiting for approval")
+                            self._end(run_id, i, results[i])
                             continue
                         if self.tools:
                             self.tools.audit("user", "approve-task", f"{run_id}:{i}", "allow" if ok else "deny", t["task"])
                         if not ok:
                             results[i].update(status="needs-approval", reason="the user did not approve this side effect")
+                            self._end(run_id, i, results[i])
                             continue
                         results[i]["approved"] = True
                     results[i]["status"] = "running"
                     results[i]["started_at"] = now()
+                    results[i].pop("reason", None)
+                    self._save(run_id, i, results[i])
+                    self.events.publish(run_id, "task_start", task=i, role=t["role"], phase="task")
                     batch.append(i)
-                futures = {pool.submit(self._run_task, run_id, tasks[i], plan, results): i for i in batch}
+                futures = {pool.submit(self._work, run_id, tasks[i], plan, results): i for i in batch}
                 deadline = time.monotonic() + self.task_timeout * (self.task_retries + 1) + min(5, self.task_timeout)
                 pending = set(futures)
                 while pending:
                     done, pending = concurrent.futures.wait(pending, timeout=0.2)
                     for f in done:
                         i = futures[f]
-                        try:
-                            res = f.result()
-                            results[i].update(status="done", output=res.text, usage=res.usage.as_dict())
-                        except BubsError as e:
-                            status = "cancelled" if str(e) == "cancelled" else "failed"
-                            results[i].update(status=status, reason=str(e))
-                        results[i]["ended_at"] = now()
                         self.trace(run_id, "task_end", {"task": i, "status": results[i]["status"]})
                     stop = "cancelled" if self.cancelled.is_set() else (
                         "timed out" if time.monotonic() >= deadline else None)
                     if stop and pending:
                         # Stop waiting. The threads may still be inside a provider call; marking them abandoned
-                        # means anything they return can't start a tool or an approval.
+                        # means anything they return can't start a tool or an approval, or change the result.
                         for f in pending:
                             i = futures[f]
-                            with self.abandon_lock:
-                                self.abandoned.add((run_id, i))
-                            results[i].update(status="cancelled" if stop == "cancelled" else "failed", reason=stop,
-                                              ended_at=now())
-                            if self.ledger:
-                                self.ledger.record_unknown(self.provider.name, getattr(self.provider, "model", ""), run_id, i)
+                            with self.save_lock:
+                                with self.abandon_lock:
+                                    self.abandoned.add((run_id, i))
+                                if results[i]["status"] != "running":
+                                    continue     # it finished just now and was saved: keep that
+                                results[i].update(status="cancelled" if stop == "cancelled" else "failed",
+                                                  reason=stop, ended_at=now())
+                                self._save(run_id, i, results[i])
+                                self.events.publish(run_id, "task_end", task=i, role=tasks[i]["role"],
+                                                    status=results[i]["status"], reason=stop)
+                            self._unknown(run_id, i)
                             self.trace(run_id, "task_end", {"task": i, "status": results[i]["status"], "why": stop})
                         pending = set()
         finally:
@@ -295,21 +607,230 @@ class Orchestrator:
         for i in tasks:
             if results[i]["status"] == "queued":
                 results[i].update(status="cancelled" if self.cancelled.is_set() else "skipped")
+                self._end(run_id, i, results[i])
         self._verify(tasks, results)
+        for i in tasks:
+            if results[i]["status"] == "verified":
+                self._save(run_id, i, results[i])
+        if self.revise and not self.cancelled.is_set():
+            self._revision_round(run_id, tasks, plan, results, todo)
         status = "cancelled" if self.cancelled.is_set() else (
             "ok" if all(r["status"] in FINISHED for r in results.values()) else "partial")
-        for i, r in results.items():
-            self.db.x("INSERT INTO run_tasks(run_id, task_id, role, status, attempts, output, reason, verified_by,"
-                      " started_at, ended_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                      (run_id, i, r["role"], r["status"], r["attempts"], security.redact(r.get("output")),
-                       r.get("reason"), r.get("verified_by"), r.get("started_at"), r.get("ended_at")))
-        self.db.x("UPDATE runs SET status = ?, ended_at = ? WHERE id = ?", (status, now(), run_id))
+        final = self._synthesis(run_id, tasks, plan, results) if self.synthesize else None
+        with self.db.tx():
+            for i, r in results.items():
+                self._save(run_id, i, r)
+        if final is not None:
+            self.db.x("UPDATE runs SET final_output = ?, final_status = ?, final_reason = ? WHERE id = ?",
+                      (security.redact(final.get("output")), final["status"], final.get("reason"), run_id))
+        self.db.x("UPDATE runs SET status = ?, ended_at = ?, heartbeat_at = ? WHERE id = ?", (status, now(), now(), run_id))
         self.trace(run_id, "run_end", {"status": status})
-        out = {"id": run_id, "goal": security.redact(plan.get("goal", "")), "status": status, "tasks": results,
-               "size": plan.get("size"), "trimmed": plan.get("trimmed", [])}
+        self.events.publish(run_id, "run_end", status=status,
+                            final={k: (final or {}).get(k) for k in ("status", "output", "reason")} if final else None)
+        out = {"id": run_id, "goal": security.redact(plan.get("goal", "")), "status": status,
+               "tasks": {i: results[i] for i in tasks},
+               "size": plan.get("size"), "trimmed": plan.get("trimmed", []), "final": final,
+               "plan_note": plan.get("note")}
         if self.store is not None:
             self.store.summarize_run(out, self.scope)
         return out
+
+    # ------------------------------------------------------------ one bounded call outside the waves
+    def _await(self, run_id, key, fn):
+        """Run fn() on a worker thread and wait for it, stopping on cancel or the task deadline like a wave
+        does. Returns ("ok", value) or ("stopped", why) or ("error", message)."""
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        try:
+            f = pool.submit(fn)
+            deadline = time.monotonic() + self.task_timeout * (self.task_retries + 1) + min(5, self.task_timeout)
+            while True:
+                try:
+                    return "ok", f.result(timeout=0.2)
+                except concurrent.futures.TimeoutError:
+                    pass
+                except BubsError as e:
+                    return ("stopped", str(e)) if str(e) in ("cancelled", "timed out") else ("error", str(e))
+                why = "cancelled" if self.cancelled.is_set() else ("timed out" if time.monotonic() >= deadline else None)
+                if why:
+                    with self.abandon_lock:
+                        self.abandoned.add((run_id, key))
+                    self._unknown(run_id, key)
+                    return "stopped", why
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+    # ------------------------------------------------------------ critic revision (one round, bounded)
+    @staticmethod
+    def flagged(critic_task, output, results):
+        """Which of a critic's dependencies its FIX points at. Per-task lines name them; with no per-task
+        line, a critic that checked one task flags that task, and one that checked several flags all of
+        them that finished (the feedback can't be split). FAIL overall revises nothing."""
+        m = VERDICT.search(output or "")
+        if not m or m.group(1) != "FIX":
+            return []
+        deps = [d for d in critic_task["deps"] if results[d]["status"] == "done"]
+        per = {tid: v for v, tid in TASK_VERDICT.findall(output) if tid in critic_task["deps"]}
+        if per:
+            return [d for d in deps if per.get(d) in ("FIX", "FAIL")]
+        return deps
+
+    def _revision_round(self, run_id, tasks, plan, results, todo=None):
+        """For each critic that said FIX: rerun each flagged task once with the feedback, then let that
+        critic review once more. Never more than one revision per task, never a third review, never a
+        task with side effects (that would repeat them)."""
+        revised_once = set()
+        for cid, ct in tasks.items():
+            cr = results[cid]
+            if ct["role"] != "critic" or cr["status"] != "done" or cr.get("verdict") != "FIX":
+                continue
+            if todo is not None and cid not in todo:
+                continue       # a reused critic from before a retry: its round already happened
+            feedback = cr.get("output", "")
+            targets = []
+            for d in self.flagged(ct, feedback, results):
+                if d in revised_once:
+                    continue
+                if tasks[d].get("side_effect"):
+                    results[d]["revision"] = {"critic": cid, "feedback": feedback, "status": "not-revised",
+                                              "reason": "has side effects; rerunning it could repeat them"}
+                    self._save_revision(run_id, d, results[d]["revision"])
+                    continue
+                targets.append(d)
+            for d in targets:
+                if self.cancelled.is_set():
+                    break
+                revised_once.add(d)
+                r = results[d]
+                rev = {"critic": cid, "feedback": feedback, "original_output": r.get("output", ""), "status": "running"}
+                r["revision"] = rev
+                task = dict(tasks[d], revision={"critic": cid, "feedback": feedback, "original": r.get("output", "")})
+                self.trace(run_id, "revision_start", {"task": d, "critic": cid})
+                self.events.publish(run_id, "task_start", task=d, role=tasks[d]["role"], phase="revision", critic=cid)
+                before, r["attempts"] = r["attempts"], 0      # _run_task counts this round's tries from 0
+                kind, value = self._await(run_id, d, lambda t=task: self._run_task(run_id, t, plan, results))
+                rev["attempts"] = r["attempts"]
+                r["attempts"] = before + rev["attempts"]
+                if kind == "ok":
+                    rev.update(status="revised", revised_output=value.text)
+                    r.update(output=value.text, revised=True)
+                else:
+                    rev.update(status="failed", reason=value)      # the original output stays the task's output
+                self._save(run_id, d, r)
+                self._save_revision(run_id, d, rev)
+                self.trace(run_id, "revision_end", {"task": d, "status": rev["status"]})
+                self.events.publish(run_id, "task_end", task=d, role=tasks[d]["role"], phase="revision",
+                                    status=rev["status"], reason=rev.get("reason"), output=r.get("output"))
+            if not any(results[d].get("revision", {}).get("status") == "revised" for d in targets):
+                continue
+            if self.cancelled.is_set():
+                break
+            # The critic's second (and last) review, of the revised outputs.
+            cr["first_verdict"], cr["first_output"] = cr.get("verdict"), feedback
+            review = dict(ct, second_review=True)
+            self.trace(run_id, "review_start", {"critic": cid})
+            self.events.publish(run_id, "task_start", task=cid, role="critic", phase="review")
+            before, cr["attempts"] = cr["attempts"], 0
+            kind, value = self._await(run_id, cid, lambda t=review: self._run_task(run_id, t, plan, results))
+            cr["attempts"] = before + cr["attempts"]
+            if kind != "ok":
+                cr["second_review"] = {"status": "failed", "reason": value}
+                for d in targets:
+                    results[d]["revision"]["review_verdict"] = None
+                self.trace(run_id, "review_end", {"critic": cid, "status": "failed"})
+                self.events.publish(run_id, "task_end", task=cid, role="critic", phase="review", status="failed",
+                                    reason=value)
+                continue
+            out = value.text
+            m = VERDICT.search(out)
+            cr.update(output=out, verdict=m.group(1) if m else None, second_review={"status": "done"})
+            per = {tid: v for v, tid in TASK_VERDICT.findall(out) if tid in ct["deps"]}
+            for d in targets:
+                rv = results[d]["revision"]
+                if rv["status"] != "revised":
+                    continue
+                verdict = per.get(d) or cr["verdict"]
+                rv["review_verdict"] = verdict
+                if verdict == "PASS" and results[d]["status"] == "done":
+                    results[d].update(status="verified", verified_by=cid)
+                self._save(run_id, d, results[d])
+                if rv.get("saved_id"):
+                    self.db.x("UPDATE task_revisions SET review_verdict = ? WHERE id = ?", (verdict, rv["saved_id"]))
+            self._save(run_id, cid, cr)
+            self.trace(run_id, "review_end", {"critic": cid, "verdict": cr["verdict"]})
+            self.events.publish(run_id, "task_end", task=cid, role="critic", phase="review", status="done",
+                                verdict=cr["verdict"], output=out)
+
+    # ------------------------------------------------------------ the Captain's final answer
+    def _synthesis_sections(self, tasks, plan, results):
+        policy = self.cache.get_or_build("policy", ["policy"], self.catalog.security_policy)
+        captain = self.cache.get_or_build("captain", ["captain"], self.catalog.captain)
+        secs = [context.Section("Security policy", policy, "security", stable=True, required=True, compressible=False),
+                context.Section("Captain", captain, "role", stable=True, required=True),
+                context.Section("Task", f"ROLE: captain  TASK: {SYNTHESIS_ID}\nGOAL: {plan.get('goal', '')}\n"
+                                + SYNTHESIS_RULES, "task", required=True, compressible=False)]
+        status_lines = []
+        for i, t in tasks.items():
+            r = results[i]
+            line = f"- {i} ({t['role']}): {r['status']}"
+            if r.get("verified_by"):
+                line += f", verified by {r['verified_by']}"
+            if r.get("reason"):
+                line += f"; reason: {r['reason']}"
+            rev = r.get("revision")
+            if rev:
+                line += f"; revision after critic feedback: {rev['status']}"
+                if rev.get("review_verdict"):
+                    line += f", second review {rev['review_verdict']}"
+            if t["role"] == "critic" and r.get("verdict"):
+                line += f"; verdict {r['verdict']}"
+            status_lines.append(line)
+        secs.append(context.Section("Task status", "\n".join(status_lines), "task", required=True, compressible=False))
+        for i, t in tasks.items():
+            out = results[i].get("output")
+            if out:
+                secs.append(context.Section(f"Output of {i} ({t['role']})", security.untrusted(f"OUTPUT {i}", out),
+                                            "dependencies"))
+        return secs
+
+    def _synthesis(self, run_id, tasks, plan, results):
+        """One final answer for the user. Returns {status, output?, reason?, roles}. A run with nothing to
+        combine, or a single role's work with no critic, needs no extra model call."""
+        workers = [i for i, t in tasks.items() if t["role"] != "critic"]
+        with_output = [i for i in tasks if results[i].get("output")]
+        roles = sorted({tasks[i]["role"] for i in with_output})
+        if self.cancelled.is_set():
+            return {"status": "skipped", "reason": "the run was cancelled", "roles": roles}
+        if not with_output:
+            return {"status": "skipped", "reason": "no task produced any output to combine", "roles": []}
+        if len(tasks) == 1 and workers:
+            i = workers[0]
+            return {"status": "done", "output": results[i]["output"], "roles": roles,
+                    "reason": "single task: its output is the answer (no synthesis call)"}
+        secs = self._synthesis_sections(tasks, plan, results)
+        kept, report = context.fit(secs, self.budget)
+        prefix, suffix, _ = context.split_for_cache(kept)
+        req = Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=self.max_tokens,
+                      timeout=self.task_timeout)
+        self.trace(run_id, "synthesis_start", {"tasks": len(with_output), "fits": report["fits"]})
+
+        captain = {"id": SYNTHESIS_ID, "role": "captain"}
+        self.events.publish(run_id, "task_start", task=SYNTHESIS_ID, role="captain", phase="synthesis")
+
+        def call():
+            self._guard(run_id, captain, "before synthesis")
+            res = self._generate(run_id, captain, req)
+            if self.ledger:
+                self.ledger.record(res, run_id, SYNTHESIS_ID)
+            return res
+        kind, value = self._await(run_id, SYNTHESIS_ID, call)
+        if kind == "ok":
+            final = {"status": "done", "output": value.text, "roles": roles}
+        else:
+            final = {"status": "failed", "reason": value, "roles": roles}
+        self.trace(run_id, "synthesis_end", {"status": final["status"]})
+        self.events.publish(run_id, "task_end", task=SYNTHESIS_ID, role="captain", phase="synthesis",
+                            status=final["status"], reason=final.get("reason"), output=final.get("output"))
+        return final
 
     @staticmethod
     def _verify(tasks, results):
@@ -320,10 +841,11 @@ class Orchestrator:
                 continue
             m = VERDICT.search(r.get("output", ""))
             r["verdict"] = m.group(1) if m else None
-            if r["verdict"] == "PASS":
-                for d in t["deps"]:
-                    if results[d]["status"] == "done":
-                        results[d].update(status="verified", verified_by=i)
+            per = {tid: v for v, tid in TASK_VERDICT.findall(r.get("output", "")) if tid in t["deps"]}
+            for d in t["deps"]:
+                passed = per.get(d) == "PASS" or (r["verdict"] == "PASS" and per.get(d) in (None, "PASS"))
+                if passed and results[d]["status"] == "done":
+                    results[d].update(status="verified", verified_by=i)
 
 
 def card(run, ledger=None):
@@ -337,6 +859,15 @@ def card(run, ledger=None):
     for i, r in run["tasks"].items():
         extra = f" ({r['reason']})" if r.get("reason") else ""
         lines.append(f"  {i} {r['role']}: {icon.get(r['status'], r['status'])}{extra}")
+        rev = r.get("revision")
+        if rev:
+            after = f", second review: {rev['review_verdict']}" if rev.get("review_verdict") else ""
+            why = f" ({rev['reason']})" if rev.get("reason") else ""
+            lines.append(f"     revision after {rev['critic']}'s feedback: {rev['status']}{why}{after}")
+    final = run.get("final")
+    if final:
+        why = f" ({final['reason']})" if final.get("reason") else ""
+        lines.append(f"Final answer (Captain): {final['status']}{why}")
     if ledger is not None:
         s = ledger.summary(run["id"])["totals"]
         if s["actual"]["calls"]:

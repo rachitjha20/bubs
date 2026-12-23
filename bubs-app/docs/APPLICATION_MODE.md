@@ -6,7 +6,10 @@
 |---|---|
 | `setup` | the install wizard |
 | `doctor` | provider reachability, where the key comes from, database integrity, encryption status |
-| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes]` | plan with the Captain (or a preset), run, print the Bubs Card and outputs |
+| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details] [--out file.md]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision); `--out` also saves the report (refused before the run if the file exists) |
+| `export [run id] [--out file.md] [--brief]` | a run as Markdown: final answer, team table, then each role's output (`--brief`: no role outputs). Default: the latest run, printed. Never writes over a file |
+| `runs` | recent runs and their status; says which runs were marked interrupted at this start |
+| `retry <run id> [--preview] [--yes]` | rerun what didn't finish in an interrupted, partial or cancelled run (shows the plan, then asks you to type RETRY; `--yes` skips that, never a side-effect approval) |
 | `feedback <run id> "text" [--rating 1-5]` | your feedback on a run, kept as memory you can review |
 | `memory list/search/add/delete/pin/confirm/export/import/stats/wipe/purge` | manage memory (`wipe` asks you to type DELETE unless `--yes`) |
 | `usage` | token usage labelled actual / estimated / unknown |
@@ -18,8 +21,9 @@ Run with `python3 -m bubs_core <command>`.
 ## Web app sections
 
 1. **Dashboard**: provider, key source, memory health, tool mode, token totals by label, waiting approvals.
-2. **New run**: goal, optional preset, plan preview, run.
-3. **Runs**: every run, each task's status, tries, output, the Bubs Card and the trace.
+2. **New run**: goal (with example goals; Ctrl+Enter runs it), optional preset, size, plan preview, run.
+3. **Runs**: every run, the Captain's final answer at the top (formatted, with Copy, Download report and Plain text), then each task's status, tries, output, its
+   revision (critic feedback, output before and after, second-review verdict), the Bubs Card and the trace.
 4. **Approvals**: side-effect tasks and tool calls waiting for a yes; unanswered ones are denied after 10 minutes.
 5. **Team**: the 31 roles and the 11 presets.
 6. **Workflows**: the 10 workflows.
@@ -29,26 +33,70 @@ Run with `python3 -m bubs_core <command>`.
 9. **Usage**: totals per label, per provider and model, cache reads only from provider evidence.
 10. **Tools**: permission mode, per-tool rules, and the audit trail.
 11. **Providers**: the six adapters, where each key would come from, what each API offers, a health check.
-12. **Settings**: provider, model, base URL, budget, output cap, parallelism, task timeout, workspace. No key fields, on purpose.
+12. **Settings**: provider, model, base URL, budget, output cap, parallelism, task timeout, workspace, Ollama
+    `num_ctx`, and the switches for the final answer, revision, streaming, Captain planning of presets and web
+    search. No key fields, on purpose.
+
+Model output is shown as formatted text by a small renderer that escapes everything first and then turns
+only headings, lists, tables, code, bold, italics and http(s) links into markup, so a model can't put
+script or HTML into the page. The layout switches to a top bar under 760 px wide.
 
 ## Streaming
 
-Every adapter can stream (`provider.stream()`), but runs don't stream yet: tasks run in the background and
-the Runs page refreshes every 1.5 seconds. Live token-by-token output in the app is not built.
+Runs stream model output when the provider adapter says it can (`capabilities["streaming"]`) and the
+`streaming` setting is on (default). Each run publishes events to an in-memory bus: `run_start`,
+`task_start`, `text` (chunks as they arrive), `text_reset`, `task_end`, `approval_wanted`,
+`cancel_requested`, revision and review start/end, the Captain's final answer, and `run_end`.
+
+- The web app reads them from `GET /api/runs/{id}/events` (Server-Sent Events, token header required,
+  `after=` or `Last-Event-ID` to resume, keepalive every 15 s). The Runs page shows "Working now" with
+  each task's text as it arrives, reconnects up to 5 times, and falls back to polling.
+- Events live in memory only: at most 2000 per run and 20 finished runs. If a reader falls behind it gets
+  a `gap` event and reloads the saved run. The database stays the record; events are a view.
+- Cancel is checked between chunks, so a stream stops within one chunk. Usage for a stopped stream is
+  recorded as one call with unknown tokens, never as an estimate.
+- An adapter that can't stream (raises `NotImplementedError` before any text) falls back to a normal call.
+  If a stream fails after some text, a `text_reset` event clears it and the usual retry rules apply.
+- Turn it off with `streaming: false` in the config file (or `PUT /api/settings`); runs then behave as before.
+- Streaming is tested against local fake streams only. No live provider stream has been run.
 
 ## A run, step by step
 
 0. Team size: `auto` chooses solo, duo or squad from the request; a preset is trimmed to that size and the
    card lists the roles left out. Use `--size full` for the whole preset.
-1. The Captain plans (or a preset makes a plan). The plan is validated: known roles, unique ids, no cycles.
+1. The Captain plans. It gets each allowed role's one-line job (with a preset, only that preset's roles and
+   the critic) and writes a role-specific task for each. The plan is validated: known roles, unique ids, no
+   cycles. An unusable plan gets **one repair request** with the reason. If that fails too, or the provider
+   is unreachable, Bubs plans from the goal's words instead (roles ranked by their job and "when to invoke"
+   lines) and says so in the plan's note; a missing key or bad config still stops the run. The offline demo
+   model always plans this way. `captain_plans_teams: false` makes presets skip the model call and use the
+   words-based pick (it still prefers on-topic roles over the preset's first ones).
 2. Tasks are grouped into waves by dependency and run in parallel inside a wave (default 4 at once).
 3. A task marked `side_effect` waits for your yes. A no marks it `needs-approval` and skips what depends on it.
 4. Each task gets a context: security policy and role card (cacheable prefix), then the task, relevant
    memories and dependency outputs (both wrapped as untrusted data), fitted to the token budget.
 5. The model may call tools; each call passes the permission check and is audited. At most 6 tool steps.
 6. Retryable errors (rate limit, overload, timeout) are retried; auth and bad-request errors are not.
-7. A critic task returning `VERDICT: PASS` marks the tasks it depended on `verified`. Everything else
-   that finished is `done`, which the card says was not independently checked.
+7. A critic task returning `VERDICT: PASS` marks the tasks it depended on `verified`. A critic that checks
+   several tasks is asked for one line per task (`PASS <id>: ...` / `FIX <id>: ...`), and those lines
+   count per task. Everything else that finished is `done`, which the card says was not independently checked.
+8. **Revision (one round)**: if a critic says `VERDICT: FIX`, each task it flags is rerun once with the
+   feedback and its earlier output (both as untrusted data). Flagged means named in a `FIX <id>` or
+   `FAIL <id>` line; with no per-task lines, a critic of one task flags it, and a critic of several flags
+   every one of them that finished. Then that critic reviews once more. A PASS verifies the revised task; a
+   second FIX is reported, never looped. No task is revised twice, a third review never happens, an
+   overall `FAIL` is not revised, and a task with side effects is never rerun (it would repeat them). Only
+   flagged tasks rerun: tasks that already used the original output are not rerun either, and the
+   Captain's answer notes revisions. Both outputs are kept in `task_revisions`. Turn it off with `revise: false`.
+9. **The Captain's final answer**: after the tasks (and any revision), the Captain combines their outputs
+   into one answer with fixed sections: executive summary, consolidated findings, role contributions,
+   recommendations or deliverables, unresolved questions, and limitations and failures. It gets every
+   task's status, reason and verdict, so failed and skipped work is listed, not dropped, and it is told not
+   to add facts the outputs don't contain (the model can still get this wrong; the role outputs stay one
+   click away to check). A run with a single task uses that output with no extra call; a cancelled run,
+   or one where nothing produced output, gets no answer and says why. Stored in `runs.final_output`. Turn
+   it off with `synthesize: false`. Both switches cost extra model calls: one for the answer, and two per
+   revised critic (the revision and the review).
 
 ## Runs and cancelling
 
@@ -61,6 +109,36 @@ call or approval, but it cannot interrupt one that is already under way. A provi
 still finish (and be billed), and a tool that has started, such as a file write, completes and is not rolled
 back. The UI says so when you press Cancel. The built-in tools are short file operations; a future
 long-running tool will need its own deadline to be interruptible.
+
+## Crashes, recovery and retries
+
+- **Saved as it happens.** A run's row and a row for every task are written when the run starts. Each task's
+  row is updated the moment it changes: running, then done/failed with its output (written by the worker
+  thread itself, not when the run ends), skipped, cancelled or needs-approval. Verification, each revision,
+  the second review and the Captain's answer are saved as they happen too. Each write is one SQLite
+  statement or transaction, so a crash leaves the last complete state, never half a row.
+- **Heartbeat.** While a run is going, a background thread writes `runs.heartbeat_at` every 5 seconds.
+- **Recovery at start.** When the CLI or web app starts, a run still marked `running` whose heartbeat is
+  more than 60 seconds old (or missing, as for runs from older releases) belonged to a process that
+  stopped. It becomes `interrupted`. Its unfinished tasks become `interrupted`, with a reason saying they may
+  have partly run. Finished and failed tasks keep their outputs and reasons. Nothing is rerun automatically.
+  A run another Bubs process is still working on keeps a fresh heartbeat and is left alone. A computer
+  that slept for over a minute mid-run can be marked interrupted by another process; when it wakes, the
+  run carries on and writes its real end state.
+- **Retry failed tasks** (CLI `retry`, or the button on an interrupted, partial or cancelled run): first a
+  preview lists the tasks to rerun (failed, interrupted, cancelled, skipped, needs-approval, or with no
+  saved record) and the ones whose saved output is reused (done or verified). The preview's token must
+  come back with the confirmation, and the run's status is changed with a compare-and-set. So two clicks,
+  two windows or two processes start one retry, and a run that changed since the preview asks you to
+  preview again. Earlier attempts are copied to `task_attempts` first. Reused outputs feed the rerun tasks
+  as dependency outputs. Then verification, revision (only for critics that reran) and the Captain's answer
+  run again.
+- **No exactly-once promise.** Bubs can't tell whether an interrupted step had already acted: a model call
+  may have been billed, or a file write may have finished. A retry runs such a task again. Side-effect tasks
+  always ask for your approval again, and the preview warns when one may already have happened. Check
+  before you approve.
+- **Damaged records.** A run whose saved plan can't be read is still marked interrupted, but it can't be
+  retried; Bubs says so. Saved rows for task ids the plan doesn't have are ignored, and the preview lists them.
 
 ## Backup, restore and upgrades
 
