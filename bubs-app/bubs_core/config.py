@@ -26,8 +26,10 @@ DEFAULTS = {
     "synthesize": True,           # the Captain writes one final answer from the team's outputs
     "revise": True,               # a critic's FIX sends each flagged task back once, then one more review
     "streaming": True,            # stream model output where the provider can (live text in the web app)
-    "captain_plans_teams": True,
-    "mcp_servers": {},            # MCP servers whose tools Bubs may use; set here only, never through the web API  # with a team preset, the Captain picks and briefs its roles (one model call)
+    "captain_plans_teams": True,  # with a team preset, the Captain picks and briefs its roles (one model call)
+    "mcp_servers": {},            # MCP servers whose tools Bubs may use; set here only, never through the web API
+    "model_tiers": {},            # model per role size {"small": .., "medium": .., "large": ..}, or "auto"; {} = one model
+    "run_token_limit": 0,         # most tokens one run (or one retry) may use; 0 = no limit
     "task_timeout": 180,
     "host": "127.0.0.1",
     "port": 8765,
@@ -69,6 +71,18 @@ def save(cfg):
     return path()
 
 
+SIZES = ("small", "medium", "large")
+
+
+def tiers_for(cfg, provider):
+    """The model per role size this config asks for: "auto" takes the provider's suggestions (none for most
+    providers), a dict is used as written. A size with no model uses the main model."""
+    v = cfg.get("model_tiers") or {}
+    if v == "auto":
+        v = dict(getattr(provider, "tier_models", {}) or {})
+    return {k: m for k, m in v.items() if k in SIZES and m} if isinstance(v, dict) else {}
+
+
 _INT_RANGES = {"budget_tokens": (500, 2_000_000), "max_tokens": (16, 200_000), "parallel": (1, 32),
                "task_timeout": (5, 7200), "port": (1024, 65535)}
 
@@ -97,6 +111,22 @@ def validate(changes):
                 out[k] = v
         elif k == "mcp_servers":
             errors.append("mcp_servers can only be changed in config.json (so a web page can't add a program to run)")
+        elif k == "run_token_limit":
+            if isinstance(v, bool) or not isinstance(v, int) or not (v == 0 or 1000 <= v <= 50_000_000):
+                errors.append("run_token_limit must be 0 (no limit) or a whole number from 1000 to 50000000")
+            else:
+                out[k] = v
+        elif k == "model_tiers":
+            if v in (None, "", {}):
+                out[k] = {}
+            elif v == "auto":
+                out[k] = "auto"
+            elif (not isinstance(v, dict) or not set(v) <= set(SIZES)
+                  or not all(x is None or (isinstance(x, str) and len(x) <= 200) for x in v.values())):
+                errors.append('model_tiers must be "auto", empty, or an object with small, medium and/or large '
+                              "set to model names")
+            else:
+                out[k] = {s: x.strip() for s, x in v.items() if x and x.strip()}
         elif k == "num_ctx":
             if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 512 <= v <= 2_000_000):
                 errors.append("num_ctx must be a whole number from 512 to 2000000, or empty")

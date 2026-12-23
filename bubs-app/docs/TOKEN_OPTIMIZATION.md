@@ -34,6 +34,37 @@ trace records `over_budget` before the call is made.
 8. **Team size**: `auto` picks solo (1 role), duo (2 + critic) or squad (4 + critic) from the request; a
    preset's full roster runs only with size `full`. Fewer roles is the biggest saving of all.
 
+## A model per role size
+
+Every role card says which size of model does its job well: **small** (researcher, QA, support, monitor,
+caller, skill-scout, token-economist), **medium** (most builders and writers) or **large** (critic,
+architect, security, legal, strategist, design-critic, discovery-researcher). With `model_tiers` set, each
+task runs on the model for its role's size:
+
+```json
+"model_tiers": {"small": "claude-haiku-5-5", "medium": "claude-sonnet-5-6"}
+```
+
+- A size with no model uses the main `model`. `"auto"` takes the provider's suggestions: Anthropic offers
+  Haiku 5.5 for small and Sonnet 5.6 for medium roles; the other providers offer none yet, so `auto` changes
+  nothing there (`doctor` says so). `{}` (the default) runs everything on the main model.
+- The Captain's plan, the critic's review and the final answer always use the main model: a check must not
+  be weaker than the work it checks.
+- The usage ledger records the model of every call, so `usage` shows what each model cost.
+- Rough effect, from list prices and not measured: with Opus 5.5 as the main model and `auto`, a run of
+  plan, researcher, developer, marketer, critic and final answer, with similar tokens per call, costs about
+  a third less than running all six on Opus. A smaller model can do worse work; turn it off for a role size
+  by leaving that size out.
+
+## A token limit per run
+
+`run_token_limit` (default 0, no limit) caps what one run, or one retry of it, may spend: input plus output,
+actual where the provider reports it, estimated otherwise. It is checked before each task starts, so tasks
+already running finish and tasks in the same wave start together. Past the limit, the remaining tasks are
+**skipped** with the reason "run token limit reached (N of M tokens)", the critic's revision round doesn't
+start, and the run ends `partial`. The final answer is still written, so you see what was done. A retry gets
+a fresh allowance and runs only the skipped tasks.
+
 ## Ranking documents
 
 `context.rank()` scores chunks by query-word coverage, hit density, and optional recency or boost metadata.

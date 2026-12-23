@@ -1,5 +1,14 @@
 # Changelog (Bubs app)
 
+## 2.0.0a10 (2026-12-23): a model per role size, a token limit per run
+
+- **A model per role size** (`model_tiers`): role cards now say small, medium or large, and each task runs
+  on the model for its size. `"auto"` on Anthropic puts small roles on Haiku 5.5 and medium ones on Sonnet
+  5.6. Planning, the critic and the final answer stay on the main model. Off by default. In the web app's
+  settings and in `doctor`. See TOKEN_OPTIMIZATION.md.
+- **A token limit per run** (`run_token_limit`): once a run has spent it, no new task starts; the rest are
+  skipped with the reason and can be retried with a fresh allowance. Off by default.
+
 ## 2.0.0a9 (2026-12-23): web search on every cloud provider, exact Claude replay
 
 - **MCP servers**: the tools of MCP servers (stdio or Streamable HTTP, revision 2025-11-25) become Bubs
