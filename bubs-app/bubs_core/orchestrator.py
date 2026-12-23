@@ -41,7 +41,7 @@ class Orchestrator:
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=2048, task_timeout=180, task_retries=1, parallel=4,
                  max_tool_steps=6, scope="global", synthesize=False, revise=False, streaming=True, events=None,
-                 web_search=False, captain_plans_teams=False):
+                 web_search=False, captain_plans_teams=False, model_tiers=None, run_token_limit=0):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
         self.approver = approver or (lambda task: False)
@@ -58,6 +58,14 @@ class Orchestrator:
         # a preset plan is built from the goal's words with no model call, as before.
         self.captain_plans_teams = captain_plans_teams
         self.web_search = web_search   # off unless the user turns it on: provider-side search costs money
+        # Model per role size: {"small": model, "medium": model, "large": model}. A role card says which size
+        # does its job; a size with no model here uses the main model. Planning, review and the final answer
+        # always use the main model.
+        self.model_tiers = {k: v for k, v in (model_tiers or {}).items() if v}
+        # Most tokens (input + output, actual or estimated) one run, or one retry of it, may spend. 0 = no limit.
+        # Checked before each task starts: running tasks finish, the rest are skipped and can be retried.
+        self.run_token_limit = int(run_token_limit or 0)
+        self._spent_base = {}         # run_id -> tokens the run had spent when this round started
         self.cache = context.ContextCache()
         self.cancelled = threading.Event()
         self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
@@ -248,6 +256,32 @@ class Orchestrator:
         for rid in list(self.catalog.roles()):
             self.cache.bump(f"role:{rid}")
 
+    def model_for(self, role_id):
+        """The model for a role, from its card's model size, or "" for the main model."""
+        if not self.model_tiers:
+            return ""
+        try:
+            size = self.catalog.role(role_id).get("size", "")
+        except BubsError:
+            return ""
+        return self.model_tiers.get(size, "")
+
+    def spent(self, run_id):
+        """Tokens this run has used so far (actual plus estimated; calls with unknown usage count 0)."""
+        if not self.ledger or not run_id:
+            return 0
+        t = self.ledger.summary(run_id)["totals"]
+        return sum((t[k]["input_tokens"] or 0) + (t[k]["output_tokens"] or 0) for k in ("actual", "estimated"))
+
+    def over_limit(self, run_id):
+        """None, or why no new task may start in this round."""
+        if not self.run_token_limit:
+            return None
+        used = self.spent(run_id) - self._spent_base.get(run_id, 0)
+        if used < self.run_token_limit:
+            return None
+        return f"run token limit reached ({used:,} of {self.run_token_limit:,} tokens)"
+
     def request_for(self, task, plan, results, run_id=None):
         tools = self.tools.specs() if self.tools else []
         # The budget is an ESTIMATE of input content. Tool definitions are sent too, so they come off it first.
@@ -270,9 +304,11 @@ class Orchestrator:
         if not report["fits"] and run_id:
             self.trace(run_id, "over_budget", {"task": task["id"], "after_est": report["after"],
                                                "budget": self.budget, "tools_est": tool_tokens})
+        # A critic reviews with the main model whatever its card says: a check must not be weaker than the work.
+        model = "" if task["role"] == "critic" else self.model_for(task["role"])
         return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=w["max_tokens"],
                        tools=tools, timeout=self.task_timeout, context_window=w["window"],
-                       web_search=self.web_search_on())
+                       web_search=self.web_search_on(), model=model)
 
     def web_search_on(self):
         """Provider-side web search only when the user turned it on AND this provider offers it."""
@@ -556,13 +592,16 @@ class Orchestrator:
         self.events.publish(run_id, "run_start", goal=security.redact(plan.get("goal", "")),
                             tasks=[{"id": t["id"], "role": t["role"], "rerun": t["id"] in todo} for t in plan["tasks"]])
         beat = self._heartbeat(run_id)
+        self._spent_base[run_id] = self.spent(run_id)
         try:
             return self._execute_inner(plan, run_id, tasks, results, todo)
         finally:
             beat.set()
+            self._spent_base.pop(run_id, None)
 
     def _execute_inner(self, plan, run_id, tasks, results, todo):
         pool = concurrent.futures.ThreadPoolExecutor(max_workers=max(1, self.parallel))
+        limit_traced = False
         try:
             for wave in planning.waves(plan):
                 if self.cancelled.is_set():
@@ -578,6 +617,14 @@ class Orchestrator:
                         continue
                     if self.cancelled.is_set():
                         results[i].update(status="cancelled")
+                        self._end(run_id, i, results[i])
+                        continue
+                    limit = self.over_limit(run_id)
+                    if limit:
+                        if not limit_traced:
+                            self.trace(run_id, "token_limit", {"task": i, "why": limit})
+                            limit_traced = True
+                        results[i].update(status="skipped", reason=limit)
                         self._end(run_id, i, results[i])
                         continue
                     if t.get("side_effect"):
@@ -639,7 +686,11 @@ class Orchestrator:
             if results[i]["status"] == "verified":
                 self._save(run_id, i, results[i])
         if self.revise and not self.cancelled.is_set():
-            self._revision_round(run_id, tasks, plan, results, todo)
+            limit = self.over_limit(run_id)
+            if limit:
+                self.trace(run_id, "token_limit", {"task": "revision", "why": limit})
+            else:
+                self._revision_round(run_id, tasks, plan, results, todo)
         status = "cancelled" if self.cancelled.is_set() else (
             "ok" if all(r["status"] in FINISHED for r in results.values()) else "partial")
         final = self._synthesis(run_id, tasks, plan, results) if self.synthesize else None

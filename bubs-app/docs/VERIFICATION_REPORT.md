@@ -12,8 +12,8 @@ Both are produced by `python3 tools/verify_bubs_app.py` in the repository, and b
 ## Check it yourself
 
 ```bash
-sha256sum -c bubs-app-2.0.0a9.zip.sha256 bubs-v2-skill.zip.sha256
-unzip bubs-app-2.0.0a9.zip && python3 bubs-app/tools/verify_release.py
+sha256sum -c bubs-app-2.0.0a10.zip.sha256 bubs-v2-skill.zip.sha256
+unzip bubs-app-2.0.0a10.zip && python3 bubs-app/tools/verify_release.py
 ```
 
 `verify_release.py` compiles the code, runs `python -m unittest discover -s tests` (no network, no keys),
@@ -21,6 +21,14 @@ builds a wheel, and checks the shipped `dist/bubs-v2-skill.zip` (one top folder 
 with `name` and `description`, byte-identical to a fresh build from the vendored skill). It fails if the
 skill zip is missing or wrong. With FastAPI and httpx installed the web app tests run too; without them they are
 skipped and the count of skips says so.
+
+## 2.0.0a10 results at release time (2026-12-23, Linux, Python 3.13.18)
+
+| Check | Result |
+|---|---|
+| Full repository suite, with FastAPI + httpx2 | 794 ran, OK, 8 skipped |
+| New: model per role size, token limit per run, documents | `test_app_cost.py` (13), `test_app_documents.py` (9), mock provider |
+| Live provider calls | **not run** (no keys) |
 
 ## 2.0.0a9 results at release time (2026-12-23, Linux, Python 3.13.18)
 

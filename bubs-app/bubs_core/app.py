@@ -50,7 +50,9 @@ class Bubs:
                                  revise=bool(self.cfg.get("revise", True)),
                                  streaming=bool(self.cfg.get("streaming", True)),
                                  web_search=self.cfg.get("web_search") is True,
-                                 captain_plans_teams=bool(self.cfg.get("captain_plans_teams", True)))
+                                 captain_plans_teams=bool(self.cfg.get("captain_plans_teams", True)),
+                                 model_tiers=cfgmod.tiers_for(self.cfg, self.provider),
+                                 run_token_limit=int(self.cfg.get("run_token_limit") or 0))
 
     def set_tool_settings(self, mode=None, rules=None):
         """Validate the whole change first, then apply and save it. rules: {tool: allow|ask|deny|None}."""
@@ -94,6 +96,10 @@ class Bubs:
                         ("captain_plans_teams", "captain_plans_teams")):
             if k in clean:
                 setattr(self.orch, attr, clean[k])
+        if {"model_tiers", "provider"} & set(clean):
+            self.orch.model_tiers = cfgmod.tiers_for(self.cfg, provider)
+        if "run_token_limit" in clean:
+            self.orch.run_token_limit = clean["run_token_limit"]
         if "tool_mode" in clean:
             self.tools.mode = clean["tool_mode"]
         return {k: v for k, v in self.cfg.items() if k in cfgmod.DEFAULTS}
@@ -142,8 +148,23 @@ def doctor(b):
         "interrupted_runs": [r[0] for r in b.db.q("SELECT id FROM runs WHERE status = 'interrupted' ORDER BY started_at DESC LIMIT 20")],
         "context": context_check(b),
         "mcp": b.mcp_status,
+        "models_by_role_size": models_by_size(b),
+        "run_token_limit": b.orch.run_token_limit or "none",
         "memory": {k: b.store.setting(k) for k in ("memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs")},
     }
+
+
+def models_by_size(b):
+    """Which model each role size runs on, and how many roles have that size."""
+    sizes = {}
+    for r in b.catalog.roles().values():
+        sizes[r.get("size") or "medium"] = sizes.get(r.get("size") or "medium", 0) + 1
+    out = {z: {"model": b.orch.model_tiers.get(z) or f"{b.provider.model} (main)", "roles": sizes.get(z, 0)}
+           for z in cfgmod.SIZES}
+    if b.cfg.get("model_tiers") == "auto" and not b.orch.model_tiers:
+        out["note"] = f"model_tiers is auto, but {b.provider.name} has no suggestions: every role uses the main model"
+    out["critic"] = "always the main model (a check must not be weaker than the work)"
+    return out
 
 
 def context_check(b):

@@ -1,7 +1,13 @@
 # Changelog (Bubs app)
 
-## Unreleased
+## 2.0.0a10 (2026-12-23): a model per role size, a token limit per run, documents for a run
 
+- **A model per role size** (`model_tiers`): role cards now say small, medium or large, and each task runs
+  on the model for its size. `"auto"` on Anthropic puts small roles on Haiku 5.5 and medium ones on Sonnet
+  5.6. Planning, the critic and the final answer stay on the main model. Off by default. In the web app's
+  settings and in `doctor`. See TOKEN_OPTIMIZATION.md.
+- **A token limit per run** (`run_token_limit`): once a run has spent it, no new task starts; the rest are
+  skipped with the reason and can be retried with a fresh allowance. Off by default.
 - **Attach documents to a run**: `run --file notes.md` (repeatable) or the file picker on New run. Each
   task gets the passages that match its own task, as untrusted data and the first thing cut when the
   budget is short; the Captain sees names and sizes only. Kept for a retry, named in the report. Text files

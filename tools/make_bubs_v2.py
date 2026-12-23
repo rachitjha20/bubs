@@ -87,6 +87,9 @@ def frontmatter(path):
     return {k.strip(): v.strip().strip('"') for k, v in (l.split(": ", 1) for l in head.splitlines() if ": " in l)}
 
 
+SIZES = {"haiku": "small", "sonnet": "medium", "opus": "large"}   # V1 agent model -> a size any provider has
+
+
 def contract(rid, c, meta):
     caps = sorted({CAPS[t.strip()] for t in meta.get("tools", "").split(",") if t.strip() in CAPS})
     needs = c.get("needs") or []
@@ -105,6 +108,8 @@ def contract(rid, c, meta):
         f"- **If a capability is missing:** {c['fallback']}",
         f"- **Security:** follows `security/security-policy.md`; {limits}.",
         f"- **Handoff:** {c['handoff']}",
+        f"- **Model size:** {SIZES.get(meta.get('model', ''), 'medium')} (the smallest model that does this job well; "
+        "a runtime with one model ignores it)",
         "- **Runs as:** `independent` where the runtime starts separate agents, otherwise `simulated` by the "
         "Captain; reviews in `simulated` mode are self-checks.",
         f"- **Verified when:** {c['verify']}. The role saying it finished is `done`, not `verified`.",

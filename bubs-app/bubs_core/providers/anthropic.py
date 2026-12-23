@@ -21,6 +21,8 @@ API_VERSION = "2026-10-21"
 class Anthropic(Provider):
     name = "anthropic"
     default_base = "https://api.anthropic.com/v1"
+    # model_tiers "auto": small and medium roles on cheaper models; large roles use the main model.
+    tier_models = {"small": "claude-haiku-5-5", "medium": "claude-sonnet-5-6"}
     capabilities = {"streaming": True, "tools": True, "prompt_cache": "explicit (cache_control on the stable prefix)",
                     "usage": True, "web_search": "server tool web_search (opt-in: the web_search setting; billed "
                                                  "per search by Anthropic)"}
