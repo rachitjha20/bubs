@@ -1,5 +1,12 @@
 # Changelog (Bubs app)
 
+## Unreleased
+
+- **Attach documents to a run**: `run --file notes.md` (repeatable) or the file picker on New run. Each
+  task gets the passages that match its own task, as untrusted data and the first thing cut when the
+  budget is short; the Captain sees names and sizes only. Kept for a retry, named in the report. Text files
+  only, with limits checked before any tokens are spent. See APPLICATION_MODE.md.
+
 ## 2.0.0a9 (2026-12-23): web search on every cloud provider, exact Claude replay
 
 - **MCP servers**: the tools of MCP servers (stdio or Streamable HTTP, revision 2025-11-25) become Bubs

@@ -6,7 +6,7 @@
 |---|---|
 | `setup` | the install wizard |
 | `doctor` | provider reachability, where the key comes from, database integrity, encryption status |
-| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details] [--out file.md]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision); `--out` also saves the report (refused before the run if the file exists) |
+| `run "goal" [--team preset] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details] [--out file.md] [--file notes.md ...]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision); `--out` also saves the report (refused before the run if the file exists); `--file` attaches text files (see below) |
 | `export [run id] [--out file.md] [--brief]` | a run as Markdown: final answer, team table, then each role's output (`--brief`: no role outputs). Default: the latest run, printed. Never writes over a file |
 | `runs` | recent runs and their status; says which runs were marked interrupted at this start |
 | `retry <run id> [--preview] [--yes]` | rerun what didn't finish in an interrupted, partial or cancelled run (shows the plan, then asks you to type RETRY; `--yes` skips that, never a side-effect approval) |
@@ -41,6 +41,20 @@ Run with `python3 -m bubs_core <command>`.
 Model output is shown as formatted text by a small renderer that escapes everything first and then turns
 only headings, lists, tables, code, bold, italics and http(s) links into markup, so a model can't put
 script or HTML into the page. The layout switches to a top bar under 760 px wide.
+
+## Attaching documents
+
+Give the team files to work from: `run "Grow the bakery" --file sales.csv --file notes.md`, or the "Attach
+text files" picker on New run. Text only (Markdown, text, CSV, JSON, HTML, YAML, code): save a PDF or a
+spreadsheet as text or CSV first. Up to 10 files, 1 million characters each, 3 million together; anything
+else is refused before planning, so no tokens are spent.
+
+- The Captain sees the files' names and sizes, not their content.
+- Each task gets the passages that best match its own task and the goal (a heading starts a new passage;
+  ranking by shared words, no embeddings), up to 8, as untrusted data. They are the first thing cut when
+  the context budget is short. The Context view shows what each task got.
+- The files are kept with the run's plan (secrets redacted), so a retry sees them; the report names them.
+  They are not added to memory.
 
 ## Streaming
 
