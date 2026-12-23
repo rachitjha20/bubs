@@ -55,7 +55,7 @@ table{display:block;overflow-x:auto}.grid{grid-template-columns:1fr 1fr}.v{font-
 
 <section id="approvals"><h2>Approvals</h2><div id="apprList"></div></section>
 
-<section id="team"><h2>Team</h2><div class="card"><table id="roleList"></table></div><h3>Team presets</h3><div class="card"><table id="presetList"></table></div></section>
+<section id="team"><h2>Team</h2><div class="card"><table id="roleList"></table><div class="row" style="margin-top:8px"><span class="k" id="customInfo" style="flex:1"></span><button class="ghost" onclick="reloadRoles()">Reload roles</button></div></div><h3>Team presets</h3><div class="card"><table id="presetList"></table></div></section>
 
 <section id="workflows"><h2>Workflows</h2><div class="card"><table id="wfList"></table></div></section>
 
@@ -177,7 +177,9 @@ async function sendFeedback(id){const v=$("fbr-"+id).value;const r=await api(`/r
 async function loadAppr(){const a=await api("/approvals");$("n-approvals").textContent=a.length||"";$("apprList").innerHTML=a.length?a.map(p=>`<div class="card"><b>${esc(p.kind)}</b>: ${esc(p.summary)}<pre>${esc(JSON.stringify(p.detail,null,2))}</pre><div class="row"><span></span><button class="ghost" onclick="answer('${p.id}',false)">Deny</button><button onclick="answer('${p.id}',true)">Allow once</button></div></div>`).join(""):'<div class="card mute">Nothing is waiting for you.</div>'}
 async function answer(id,allow){await api("/approvals/"+id,{method:"POST",body:{allow}});loadAppr()}
 
-async function loadTeam(){const c=await catalog();$("roleList").innerHTML="<tr><th></th><th>Role</th><th>Team</th><th>Does</th></tr>"+c.roles.map(r=>`<tr><td>${esc(r.emoji)}</td><td><b>${esc(r.name)}</b> <span class="k">${esc(r.id)}</span></td><td>${esc(r.team)}</td><td>${esc(r.does)}</td></tr>`).join("");
+function showCustom(c){if(!c)return;const sk=Object.entries(c.skipped||{});$("customInfo").innerHTML=`Your own roles: put a role card (.md) in <code>${esc(c.folder)}</code>, then Reload. ${c.loaded.length?"Loaded: "+esc(c.loaded.join(", "))+".":""}`+sk.map(([n,e])=>`<div class="err">Skipped ${esc(n)}: ${esc(e)}</div>`).join("")}
+async function reloadRoles(){await api("/roles/reload",{method:"POST"});CAT=null;loadTeam()}
+async function loadTeam(){const c=await catalog();$("roleList").innerHTML="<tr><th></th><th>Role</th><th>Team</th><th>Does</th></tr>"+c.roles.map(r=>`<tr><td>${esc(r.emoji)}</td><td><b>${esc(r.name)}</b> <span class="k">${esc(r.id)}</span></td><td>${esc(r.team)}${r.custom?' <span class="tag">yours</span>':""}</td><td>${esc(r.does)}</td></tr>`).join("");showCustom(c.custom);
 $("presetList").innerHTML="<tr><th>Preset</th><th>Roles</th></tr>"+Object.entries(c.teams).map(([k,v])=>`<tr><td><b>${esc(k)}</b><div class="k">${esc(v.summary||"")}</div></td><td>${esc((v.roles||[]).join(", "))}</td></tr>`).join("")}
 async function loadWf(){const c=await catalog();$("wfList").innerHTML=c.workflows.map(w=>`<tr><td><b>${esc(w.title)}</b></td><td class="k">${esc(w.id)}</td></tr>`).join("")}
 

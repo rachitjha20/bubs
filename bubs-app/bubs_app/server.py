@@ -108,7 +108,15 @@ def create_app(bubs=None, token=None):
     def catalog():
         roles = [{k: v for k, v in r.items() if k != "text"} for r in b.catalog.roles().values()]
         wfs = [{"id": w["id"], "title": w["title"]} for w in b.catalog.workflows().values()]
-        return {"roles": roles, "teams": b.catalog.teams(), "workflows": wfs}
+        from bubs_core.app import custom_roles
+        return {"roles": roles, "teams": b.catalog.teams(), "workflows": wfs, "custom": custom_roles(b)}
+
+    @app.post("/api/roles/reload")
+    def reload_roles():
+        """Read the role cards again (after you add or edit one of your own)."""
+        b.orch.reload_catalog()
+        from bubs_core.app import custom_roles
+        return custom_roles(b)
 
     @app.get("/api/roles/{rid}")
     def role(rid: str):

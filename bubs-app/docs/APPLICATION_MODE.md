@@ -13,7 +13,7 @@
 | `feedback <run id> "text" [--rating 1-5]` | your feedback on a run, kept as memory you can review |
 | `memory list/search/add/delete/pin/confirm/export/import/stats/wipe/purge` | manage memory (`wipe` asks you to type DELETE unless `--yes`) |
 | `usage` | token usage labelled actual / estimated / unknown |
-| `roles` | the 31 roles |
+| `roles [new <id>]` | the 31 roles and your own; `new` writes a starter card for your own role ([CUSTOM_ROLES](CUSTOM_ROLES.md)) |
 | `mcp` | MCP servers from config.json: connected or why not, their tools, level and decision ([MCP](MCP.md)) |
 | `serve [--port N]` | the web app on 127.0.0.1 (needs FastAPI) |
 

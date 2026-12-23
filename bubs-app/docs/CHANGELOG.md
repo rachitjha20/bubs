@@ -1,5 +1,13 @@
 # Changelog (Bubs app)
 
+## Unreleased
+
+- **Your own roles**: a Markdown card in `~/.bubs/roles/` joins the catalog; the Captain and the offline
+  planner can pick it, and its tasks run with your card (and its model size). `roles new <id>` writes a
+  starter without overwriting; bad cards (built-in id, no Does line, too long, a secret, unfilled starter)
+  are skipped and reported by `roles`, `doctor` and the Team page, which has a Reload roles button.
+  See CUSTOM_ROLES.md.
+
 ## 2.0.0a10 (2026-12-23): a model per role size, a token limit per run, documents for a run
 
 - **A model per role size** (`model_tiers`): role cards now say small, medium or large, and each task runs
