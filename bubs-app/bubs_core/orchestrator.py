@@ -71,6 +71,7 @@ class Orchestrator:
         self.run_cost_limit = float(run_cost_limit or 0)
         self._spent_base = {}         # run_id -> tokens the run had spent when this round started
         self._cost_base = {}          # run_id -> dollars the run had spent when this round started
+        self._planning = threading.local()   # usage rows of the planning calls in progress, per thread
         self.cache = context.ContextCache()
         self.cancelled = threading.Event()
         self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
@@ -145,13 +146,36 @@ class Orchestrator:
             text = text[:self.FOLLOW_CHARS] + "\n[... cut: the rest is in the earlier run]"
         return {"run": r["id"], "goal": r["goal"], "status": r["status"], "answer": text}
 
+    def check_extras(self, plan):
+        """A plan can come back from a client (the web app sends its previewed plan): refuse a bad workflow,
+        follow-up or document list up front, instead of letting every task fail on it later."""
+        wid = plan.get("workflow")
+        if wid is not None:
+            if not isinstance(wid, str):
+                raise BubsError("the plan's workflow must be a workflow id")
+            self.catalog.workflow(wid)                 # raises with the list of workflows
+        a = plan.get("after")
+        if a is not None:
+            if not (isinstance(a, dict) and all(isinstance(a.get(k), str) for k in ("run", "goal", "answer"))):
+                raise BubsError("the plan's follow-up (after) must name the earlier run, its goal and answer")
+            if len(a["answer"]) > self.FOLLOW_CHARS + 100:
+                a["answer"] = a["answer"][:self.FOLLOW_CHARS] + "\n[... cut: the rest is in the earlier run]"
+        if plan.get("documents") is not None:
+            plan["documents"] = documents.check(plan["documents"])
+
     def plan(self, goal, team=None, size="auto", docs=None, workflow=None, after=None):
         """Plan a goal (see _plan). docs: attached documents, kept on the plan for every task. after: an
         earlier run this one follows up on; every task, and the Captain, see that run's goal and answer."""
         self.check_cost_limit()                       # before the Captain's call costs anything
         docs = documents.check(docs)
         prev = self.earlier(after) if after else None
-        plan = self._plan(goal, team, size, docs, workflow, prev)
+        self._planning.ids = []
+        try:
+            plan = self._plan(goal, team, size, docs, workflow, prev)
+        finally:
+            ids, self._planning.ids = self._planning.ids, []
+        if ids:   # the planning calls' usage rows: the run that uses this plan takes them over
+            plan["usage_ids"] = ids
         if docs:
             plan["documents"] = docs
         if prev:
@@ -256,7 +280,8 @@ class Orchestrator:
                           timeout=self.task_timeout, context_window=w["window"])
             res = self.provider.generate(req)
             if self.ledger:
-                self.ledger.record(res, task_id="plan" if attempt == 0 else "plan-repair")
+                rid = self.ledger.record(res, task_id="plan" if attempt == 0 else "plan-repair")
+                getattr(self._planning, "ids", []).append(rid)   # so the run that uses this plan counts it
             try:
                 plan = planning.extract_json(res.text)
                 planning.validate(plan, allowed)
@@ -327,7 +352,11 @@ class Orchestrator:
         return secs
 
     def reload_catalog(self):
-        """Call after editing role cards or the policy: cached copies are dropped."""
+        """Call after editing role cards or the policy: cached copies are dropped. Refused while a run is
+        going: its tasks look their roles up as they start, and a card removed under them would fail them."""
+        with self.state_lock:
+            if self.active_run is not None:
+                raise BubsError("a run is going; reload the roles once it ends")
         self.catalog._roles = None
         self.cache.bump("policy")
         self.cache.bump("captain")
@@ -572,6 +601,7 @@ class Orchestrator:
             self.check_cost_limit()
             roles = self.catalog.roles()
             planning.validate(plan, roles)
+            self.check_extras(plan)
             run_id = run_id or uuid.uuid4().hex[:12]
             self._claim(run_id)
             return self._run(plan, run_id, roles)
@@ -682,6 +712,7 @@ class Orchestrator:
 
     def _run(self, plan, run_id, roles):
         results = {t["id"]: {"role": t["role"], "status": "queued", "attempts": 0} for t in plan["tasks"]}
+        ids = plan.pop("usage_ids", None) or []
         with self.db.tx():   # the run and every task row exist from the start, so a crash leaves a full record
             self.db.x("INSERT INTO runs(id, goal, provider, model, status, started_at, plan_json, heartbeat_at)"
                       " VALUES (?,?,?,?,?,?,?,?)",
@@ -690,18 +721,23 @@ class Orchestrator:
                        json.dumps(security.redact(plan), ensure_ascii=False), now()))
             for i, r in results.items():
                 self._save(run_id, i, r)
+            ids = [int(i) for i in ids if isinstance(i, int) and not isinstance(i, bool)][:10]
+            if ids:   # the Captain's planning calls belong to this run: its cost, its limits
+                self.db.x(f"UPDATE usage SET run_id = ? WHERE run_id IS NULL AND task_id IN ('plan', 'plan-repair')"
+                          f" AND id IN ({','.join('?' * len(ids))})", (run_id, *ids))
         self.trace(run_id, "run_start", {"tasks": len(results)})
-        return self._execute(plan, run_id, results, set(results))
+        return self._execute(plan, run_id, results, set(results), fresh=True)
 
-    def _execute(self, plan, run_id, results, todo):
+    def _execute(self, plan, run_id, results, todo, fresh=False):
         """Run the tasks in todo (all of them for a new run; the unfinished ones for a retry). Tasks outside
         todo keep their saved results and only feed their outputs to the others."""
         tasks = {t["id"]: t for t in plan["tasks"]}
         self.events.publish(run_id, "run_start", goal=security.redact(plan.get("goal", "")),
                             tasks=[{"id": t["id"], "role": t["role"], "rerun": t["id"] in todo} for t in plan["tasks"]])
         beat = self._heartbeat(run_id)
-        self._spent_base[run_id] = self.spent(run_id)
-        self._cost_base[run_id] = self.spent_usd(run_id)
+        # A new run's limits count from zero, so its planning calls count; a retry gets a fresh allowance.
+        self._spent_base[run_id] = 0 if fresh else self.spent(run_id)
+        self._cost_base[run_id] = 0.0 if fresh else self.spent_usd(run_id)
         try:
             return self._execute_inner(plan, run_id, tasks, results, todo)
         finally:
