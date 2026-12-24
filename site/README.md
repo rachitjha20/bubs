@@ -6,13 +6,18 @@ hosting directory.
 
 - `index.html`: the page, with its title, description, social cards and structured data (JSON-LD:
   SoftwareApplication, WebSite, FAQPage; the FAQ answers match the visible FAQ word for word).
-- `style.css`, `script.js`: styles and a small deferred script (mobile menu, FAQ accordion, copy
-  buttons). The page is complete with JavaScript off. The only animation numbers the steps of the
-  hero drawing, and it is off under `prefers-reduced-motion`.
-- The look ("the Dispatch"): warm paper `#F2EEE5`, ink `#191815`, one accent, signal vermilion
-  `#B83A1B`, fine rules, and three typefaces: Instrument Serif (display), IBM Plex Sans (text) and
-  IBM Plex Mono (commands and labels). The hero and company-mode drawings are inline SVG and HTML.
-- **Adding an install route:** in the Install section, copy one `<article class="inst">` block (the
+- `style.css`, `script.js`: styles and a deferred script (menu, scroll reveals, the hero's
+  orchestration sequence with Pause and Replay, the team tabs, the company-mode run, expanding jobs and
+  install sections, FAQ, copy buttons). The page is complete with JavaScript off, and every animation
+  shows its finished state under `prefers-reduced-motion`. `index.html` links both files with
+  `?v=<first 8 hex of sha256(style.css + script.js)>`: update it when either file changes.
+- The look: warm ivory `#F5F0E6` and deep navy `#172B4D`, coral `#FF7043` for the Captain and what
+  matters most, and one colour per agent group (Core, Strategy gold `#E7B94C`, Product rose
+  `#D9A9B7`, Engineering teal `#287C78`, Growth, Operations), used for the groups only. Instrument
+  Serif (display), DM Sans (text), IBM Plex Mono (commands and labels).
+- The Evaluation section shows the 24 December 2026 skill evaluation. Take every figure from
+  `evals/README.md` and keep its limits next to its results.
+- **Adding an install route:** in the Install section, copy one `<details class="inst">` block (the
   comment above the blocks explains the parts), give it a new `id` and add a link to it in the
   platform index. Copy buttons are wired up automatically.
 - `404.html`: self-contained not-found page (inline CSS, system fonts).
@@ -27,7 +32,12 @@ The site address appears in `index.html` (canonical, Open Graph, Twitter, JSON-L
 (the "Back to Bubs" link), `robots.txt`, `sitemap.xml` and `llms.txt`. Update all of them together,
 and the `lastmod` date in `sitemap.xml` when the page changes.
 
-## Deploy on Hostinger (bubs.getarq.in)
+## Deploy
+
+The live site is Cloudflare Pages, connected to this repository: every push to `main` publishes
+`site/`. The steps below are only for static hosting such as Hostinger.
+
+## Deploy on Hostinger
 
 1. In hPanel, open **Domains → Subdomains** and check which folder `bubs.getarq.in` points to
    (for example `public_html/bubs`, or the subdomain's own root).

@@ -1,12 +1,25 @@
-/* Bubs site: mobile menu, FAQ accordion, copy buttons. The page is complete without this file. */
+/* Bubs site: navigation, reveals, the orchestration diagram, team groups, the company-mode run,
+   expandable sections, FAQ and copy buttons. Vanilla JS, no dependencies.
+   The page is complete and readable without this file: every animated state starts "finished". */
 (function () {
   "use strict";
   var root = document.documentElement;
   root.classList.remove("no-js");
   root.classList.add("js");
 
-  /* ---- mobile menu ---- */
-  var toggle = document.querySelector(".nav-toggle");
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
+  var $ = function (sel, ctx) { return (ctx || document).querySelector(sel); };
+  var $$ = function (sel, ctx) { return (ctx || document).querySelectorAll(sel); };
+  var hasIO = "IntersectionObserver" in window;
+
+  /* ---------------------------------------------------------------- navigation */
+  var nav = $(".nav");
+  var onScroll = function () { if (nav) nav.classList.toggle("scrolled", window.scrollY > 12); };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  var toggle = $(".nav-toggle");
   var menu = document.getElementById("nav-menu");
   if (toggle && menu) {
     var setOpen = function (open) {
@@ -14,44 +27,271 @@
       toggle.textContent = open ? "Close" : "Menu";
       menu.classList.toggle("open", open);
     };
-    toggle.addEventListener("click", function () {
-      setOpen(toggle.getAttribute("aria-expanded") !== "true");
-    });
-    menu.addEventListener("click", function (e) {
-      if (e.target.closest("a")) setOpen(false);
-    });
+    toggle.addEventListener("click", function () { setOpen(toggle.getAttribute("aria-expanded") !== "true"); });
+    menu.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
-        setOpen(false);
-        toggle.focus();
-      }
+      if (e.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") { setOpen(false); toggle.focus(); }
     });
-    window.matchMedia("(min-width: 900px)").addEventListener("change", function (m) {
-      if (m.matches) setOpen(false);
-    });
+    window.matchMedia("(min-width: 900px)").addEventListener("change", function (m) { if (m.matches) setOpen(false); });
   }
 
-  /* ---- FAQ: open in the HTML (readable without JS); collapsed here, first one open ---- */
-  var qs = document.querySelectorAll(".q");
-  Array.prototype.forEach.call(qs, function (btn, i) {
+  /* ---------------------------------------------------------------- scroll reveals, staggered among siblings */
+  var reveals = $$(".reveal");
+  each(reveals, function (el) {
+    var sibs = Array.prototype.filter.call(el.parentNode.children, function (c) { return c.classList.contains("reveal"); });
+    var i = sibs.indexOf(el);
+    if (i > 0) el.style.setProperty("--rd", Math.min(i, 6) * 80 + "ms");
+  });
+  if (hasIO && !reduce.matches) {
+    var rio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("in"); rio.unobserve(en.target); }
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    each(reveals, function (el) { rio.observe(el); });
+  } else {
+    each(reveals, function (el) { el.classList.add("in"); });
+  }
+
+  /* ---------------------------------------------------------------- Fig. 1: one request, start to verified */
+  (function () {
+    var fig = document.getElementById("flow");
+    if (!fig) return;
+    var items = $$("[data-on]", fig);
+    var acts = $$("[data-act]", fig);
+    var rets = $$(".f-ret", fig);
+    var caps = $$(".run li", fig);
+    var pauseBtn = $('[data-flow="pause"]', fig);
+    var replayBtn = $('[data-flow="replay"]', fig);
+    var LAST = 10;
+    /* how long each step holds, in ms; step n shows everything with data-on <= n */
+    var hold = [500, 1100, 1500, 1300, 1150, 1150, 1150, 1150, 1700, 1500, 4200];
+    /* which caption line each step belongs to */
+    var capOf = [0, 1, 2, 3, 4, 4, 4, 4, 5, 6, 7];
+    var step = 0, timer = null, paused = false, visible = false;
+
+    var render = function (n) {
+      step = n;
+      fig.setAttribute("data-step", String(n));
+      each(items, function (el) { el.classList.toggle("on", Number(el.getAttribute("data-on")) <= n); });
+      each(acts, function (el) {
+        var list = el.getAttribute("data-act").split(" ").map(Number);
+        el.classList.toggle("act", list.indexOf(n) !== -1);
+      });
+      each(rets, function (el) { el.classList.toggle("flowing", n === 8); });
+      var c = capOf[n];
+      each(caps, function (li) {
+        var k = Number(li.getAttribute("data-k"));
+        li.classList.toggle("cur", k === c);
+        li.classList.toggle("past", k < c);
+        if (k === c) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+      });
+    };
+    var schedule = function () {
+      window.clearTimeout(timer);
+      if (paused || !visible) return;
+      timer = window.setTimeout(function () {
+        render(step >= LAST ? 0 : step + 1);
+        schedule();
+      }, hold[step]);
+    };
+    var finished = function () {
+      fig.classList.remove("anim");
+      fig.classList.add("no-anim");
+      render(LAST);
+      each(caps, function (li) { li.classList.remove("cur"); li.classList.add("past"); li.removeAttribute("aria-current"); });
+    };
+
+    if (reduce.matches || !hasIO) { finished(); return; }
+
+    fig.classList.add("anim");
+    render(0);
+    new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      if (visible) schedule(); else window.clearTimeout(timer);
+    }, { threshold: 0.25 }).observe(fig);
+
+    pauseBtn.addEventListener("click", function () {
+      paused = !paused;
+      pauseBtn.setAttribute("aria-pressed", paused ? "true" : "false");
+      pauseBtn.textContent = paused ? "Play" : "Pause";
+      schedule();
+    });
+    replayBtn.addEventListener("click", function () {
+      paused = false;
+      pauseBtn.setAttribute("aria-pressed", "false");
+      pauseBtn.textContent = "Pause";
+      render(0);
+      schedule();
+    });
+    /* if the person turns reduced motion on mid-visit, stop and show the finished drawing */
+    reduce.addEventListener("change", function (m) { if (m.matches) { window.clearTimeout(timer); finished(); } });
+  })();
+
+  /* ---------------------------------------------------------------- the team: Captain + six groups as tabs */
+  (function () {
+    var tabs = Array.prototype.slice.call($$('#team [role="tab"]'));
+    if (!tabs.length) return;
+    each($$("#team .panel"), function (p) {
+      each($$(".roles li", p), function (li, i) { li.style.setProperty("--i", i); });
+    });
+    var select = function (tab, focus) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        var panel = document.getElementById(t.getAttribute("aria-controls"));
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.tabIndex = on ? 0 : -1;
+        if (!panel) return;
+        panel.hidden = !on;
+        panel.classList.remove("show");
+        if (on && !reduce.matches) { void panel.offsetWidth; panel.classList.add("show"); }
+      });
+      if (focus) tab.focus();
+    };
+    tabs.forEach(function (t, i) {
+      t.addEventListener("click", function () { select(t, false); });
+      t.addEventListener("keydown", function (e) {
+        var n = null;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") n = (i + 1) % tabs.length;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") n = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") n = 0;
+        else if (e.key === "End") n = tabs.length - 1;
+        if (n !== null) { e.preventDefault(); select(tabs[n], true); }
+      });
+    });
+    var start = tabs.filter(function (t) { return t.getAttribute("aria-selected") === "true"; })[0] || tabs[0];
+    select(start, false);
+    $("#team .panel.show") && $("#team .panel.show").classList.remove("show");
+  })();
+
+  /* ---------------------------------------------------------------- Company mode: the real run, stage by stage */
+  (function () {
+    var fig = document.getElementById("company-run");
+    if (!fig) return;
+    var stages = $$(".stage", fig);
+    var rows = $$(".ledger tbody tr", fig);
+    var fill = $(".rl-fill", fig);
+    var replay = $('[data-run="replay"]', fig);
+    var cur = 0, timer = null;
+
+    var show = function (n) {
+      cur = n;
+      each(stages, function (b) {
+        var s = Number(b.getAttribute("data-stage"));
+        b.classList.toggle("reached", s <= n);
+        b.classList.toggle("cur", s === n);
+        b.setAttribute("aria-pressed", s === n ? "true" : "false");
+      });
+      each(rows, function (r) {
+        var s = Number(r.getAttribute("data-stage"));
+        r.classList.toggle("reached", s <= n);
+        r.classList.toggle("cur", s === n);
+      });
+      if (fill) fill.style.setProperty("--p", String(n / 4));
+      fig.classList.toggle("complete", n >= 4);
+    };
+    var play = function (from) {
+      window.clearTimeout(timer);
+      var n = from;
+      var tick = function () {
+        show(n);
+        if (n < 4) { n += 1; timer = window.setTimeout(tick, 1700); }
+      };
+      tick();
+    };
+
+    each(stages, function (b) {
+      b.addEventListener("click", function () { window.clearTimeout(timer); show(Number(b.getAttribute("data-stage"))); });
+    });
+
+    if (reduce.matches || !hasIO) { show(4); if (replay) replay.hidden = true; return; }
+
+    fig.classList.add("anim-run");
+    show(0);
+    var io = new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) { io.disconnect(); window.setTimeout(function () { play(1); }, 400); }
+    }, { threshold: 0.35 });
+    io.observe(fig);
+    if (replay) replay.addEventListener("click", function () { show(0); window.setTimeout(function () { play(1); }, 250); });
+  })();
+
+  /* ---------------------------------------------------------------- expandable sections: jobs + install */
+  var animDetails = function (d) {
+    var sum = d.querySelector("summary");
+    if (!sum) return;
+    d.classList.add("is-anim");
+    sum.addEventListener("click", function (e) {
+      if (reduce.matches || !d.animate) return; /* native toggle */
+      e.preventDefault();
+      var body = Array.prototype.filter.call(d.children, function (c) { return c !== sum; });
+      if (d._busy) return;
+      d._busy = true;
+      var closing = d.open;
+      var start = d.offsetHeight;
+      if (!closing) d.open = true;
+      var end = closing ? sum.offsetHeight : d.scrollHeight;
+      d.style.overflow = "hidden";
+      var a = d.animate([{ height: start + "px" }, { height: end + "px" }], { duration: 380, easing: "cubic-bezier(.2,.7,.2,1)" });
+      if (!closing) body.forEach(function (b) { b.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 60, fill: "backwards" }); });
+      a.onfinish = function () {
+        if (closing) d.open = false;
+        d.style.overflow = "";
+        d._busy = false;
+      };
+    });
+  };
+  each($$(".job details, details.inst"), animDetails);
+
+  /* install index: open a platform when its link is used, and mark the one in view */
+  var idx = $$(".inst-index a");
+  each(idx, function (a) {
+    a.addEventListener("click", function () {
+      var d = document.getElementById(a.getAttribute("href").slice(1));
+      if (d && d.tagName === "DETAILS") d.open = true;
+    });
+  });
+  if (location.hash) {
+    var target = document.getElementById(location.hash.slice(1));
+    if (target && target.tagName === "DETAILS") target.open = true;
+  }
+  if (hasIO && idx.length) {
+    var byId = {};
+    each(idx, function (a) { byId[a.getAttribute("href").slice(1)] = a.parentNode; });
+    var iio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        each(idx, function (a) { a.parentNode.classList.remove("cur"); });
+        if (byId[en.target.id]) byId[en.target.id].classList.add("cur");
+      });
+    }, { rootMargin: "-15% 0px -80% 0px" });
+    each($$("details.inst"), function (d) { iio.observe(d); });
+  }
+
+  /* ---------------------------------------------------------------- FAQ: open in the HTML; first open here */
+  each($$(".q"), function (btn, i) {
     var panel = document.getElementById(btn.getAttribute("aria-controls"));
     if (!panel) return;
     var set = function (open) {
       btn.setAttribute("aria-expanded", open ? "true" : "false");
-      panel.hidden = !open;
+      panel.classList.toggle("closed", !open);
     };
     set(i === 0);
-    btn.addEventListener("click", function () {
-      set(btn.getAttribute("aria-expanded") !== "true");
-    });
+    btn.addEventListener("click", function () { set(btn.getAttribute("aria-expanded") !== "true"); });
   });
 
-  /* ---- copy buttons: any <button class="copy" data-copy="…"> ---- */
+  /* ---------------------------------------------------------------- copy buttons: any <button class="copy" data-copy="…"> */
   var status = document.getElementById("copy-status");
+  var toastTimer = null;
   var announce = function (msg) {
     if (!status) return;
     status.textContent = "";
-    window.setTimeout(function () { status.textContent = msg; }, 30);
+    status.classList.remove("show");
+    window.setTimeout(function () {
+      status.textContent = msg;
+      status.classList.add("show");
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(function () { status.classList.remove("show"); }, 2200);
+    }, 30);
   };
   var fallbackCopy = function (text) {
     var ta = document.createElement("textarea");
@@ -75,10 +315,7 @@
       btn.classList.toggle("done", ok);
       announce(ok ? "Copied: " + text : "Copy failed. Select the command and copy it by hand.");
       window.clearTimeout(btn._t);
-      btn._t = window.setTimeout(function () {
-        btn.textContent = "Copy";
-        btn.classList.remove("done");
-      }, 1800);
+      btn._t = window.setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1800);
     };
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
