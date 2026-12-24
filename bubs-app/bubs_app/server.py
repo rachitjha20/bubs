@@ -60,6 +60,17 @@ class Approvals:
             return True
 
 
+
+class _Latest(dict):
+    """A dict that keeps only the latest KEEP keys (in the order they were set)."""
+    KEEP = 20
+
+    def __setitem__(self, key, value):
+        super().pop(key, None)
+        super().__setitem__(key, value)
+        while len(self) > self.KEEP:
+            del self[next(iter(self))]
+
 def create_app(bubs=None, token=None):
     approvals = Approvals()
     b = bubs or Bubs()
@@ -68,7 +79,9 @@ def create_app(bubs=None, token=None):
     b.tools.approver = lambda tool, args, should_stop: approvals.ask("tool", f"{tool.name} ({tool.level})", args,
                                                                      should_stop=should_stop)
     token = token or pysecrets.token_urlsafe(24)
-    state = {"running": None, "results": {}, "errors": {}}
+    # The latest runs' results and errors, for their Bubs Card. Bounded: a web app left running for weeks
+    # would otherwise keep every run's whole output in memory (the database has it all anyway).
+    state = {"running": None, "results": _Latest(), "errors": _Latest()}
     run_lock = threading.Lock()
     app = FastAPI(title="Bubs", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.bubs, app.state.token, app.state.approvals = b, token, approvals

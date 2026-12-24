@@ -259,7 +259,10 @@ class Orchestrator:
         return plan
 
     def _captain_plan(self, goal, allowed, cap, docs=None, extra="", prev=None):
-        system = self.catalog.security_policy() + "\n\n" + self.catalog.captain()
+        # Written like the tasks' and the synthesis's prefix, so its first part (the policy) is the same bytes
+        # and a provider with explicit cache points can share one cached copy between them.
+        head = f"## Security policy\n{self.catalog.security_policy()}\n\n"
+        system = head + f"## Captain\n{self.catalog.captain()}"
         menu = "\n".join(f"- {rid}: {info.get('does', '')}" for rid, info in sorted(allowed.items()))
         rules = (planning.PLAN_RULES.replace("{roles}", ", ".join(sorted(allowed))).replace("{max_roles}", str(cap))
                  + "\nWhat each role does:\n" + menu
@@ -277,7 +280,8 @@ class Orchestrator:
         last = None
         for attempt in range(2):
             req = Request(list(msgs), system=rules, cache_prefix=system, max_tokens=w["max_tokens"],
-                          timeout=self.task_timeout, context_window=w["window"])
+                          timeout=self.task_timeout, context_window=w["window"], cache_shared=len(head),
+                          cache_rest=False)     # repairs are rare: a 1.25x write would usually be wasted
             res = self.provider.generate(req)
             if self.ledger:
                 rid = self.ledger.record(res, task_id="plan" if attempt == 0 else "plan-repair")
@@ -441,9 +445,13 @@ class Orchestrator:
                                                "budget": self.budget, "tools_est": tool_tokens})
         # A critic reviews with the main model whatever its card says: a check must not be weaker than the work.
         model = "" if task["role"] == "critic" else self.model_for(task["role"])
+        # The role card is worth caching only if this role is asked again in the run (a second task, a
+        # revision round): a cache write costs more than plain input and is wasted if never read.
+        again = sum(1 for t in plan.get("tasks", []) if t.get("role") == task["role"]) > 1 or bool(task.get("revision"))
         return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=w["max_tokens"],
                        tools=tools, timeout=self.task_timeout, context_window=w["window"],
-                       web_search=self.web_search_on(), model=model)
+                       web_search=self.web_search_on(), model=model,
+                       cache_shared=context.shared_len(kept), cache_rest=again)
 
     def web_search_on(self):
         """Provider-side web search only when the user turned it on AND this provider offers it."""
@@ -738,6 +746,13 @@ class Orchestrator:
         # A new run's limits count from zero, so its planning calls count; a retry gets a fresh allowance.
         self._spent_base[run_id] = 0 if fresh else self.spent(run_id)
         self._cost_base[run_id] = 0.0 if fresh else self.spent_usd(run_id)
+        with self.abandon_lock:
+            # Call counts matter only while a run (or a call it abandoned) can still finish. Drop the other
+            # runs' counts, so a web app that stays up for weeks doesn't keep one entry per task forever.
+            late = {k[0] for k in self.abandoned if isinstance(k, tuple) and len(k) == 2} | \
+                   {k[1] for k in self.abandoned if isinstance(k, tuple) and len(k) == 4}
+            for k in [k for k in self._call_no if k[0] != run_id and k[0] not in late]:
+                del self._call_no[k]
         try:
             return self._execute_inner(plan, run_id, tasks, results, todo)
         finally:
@@ -1033,7 +1048,7 @@ class Orchestrator:
         kept, report = context.fit(secs, self.budget)
         prefix, suffix, _ = context.split_for_cache(kept)
         req = Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=self.max_tokens,
-                      timeout=self.task_timeout)
+                      timeout=self.task_timeout, cache_shared=context.shared_len(kept), cache_rest=False)
         self.trace(run_id, "synthesis_start", {"tasks": len(with_output), "fits": report["fits"]})
 
         captain = {"id": SYNTHESIS_ID, "role": "captain"}

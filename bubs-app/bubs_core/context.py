@@ -210,6 +210,15 @@ def split_for_cache(sections):
     return prefix, suffix, hashlib.sha256(prefix.encode()).hexdigest()[:16]
 
 
+def shared_len(sections):
+    """Characters at the start of split_for_cache's prefix that every call shares: the security policy
+    section and the separator after it. 0 if the prefix doesn't start with it."""
+    stable = sorted((s for s in sections if s.stable), key=lambda s: s.priority)
+    if len(stable) < 2 or stable[0].kind != "security":
+        return 0
+    return len(_render(stable[0])) + 2
+
+
 def _render(s):
     return f"## {s.name}\n{s.text}"
 

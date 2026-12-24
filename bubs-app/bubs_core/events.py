@@ -17,6 +17,7 @@ import time
 MAX_EVENTS = 2000      # per run
 MAX_RUNS = 20          # finished runs' buffers are dropped oldest first
 TERMINAL = "run_end"
+KEEP_WHOLE = 3       # finished runs whose text events are kept
 
 
 class EventBus:
@@ -31,6 +32,17 @@ class EventBus:
         if r is None:
             r = self.runs[run_id] = {"events": collections.deque(maxlen=self.max_events), "partial": {},
                                      "done": False, "dropped_upto": 0}
+            # Older finished runs keep their status events but drop the many small "text" events (one per
+            # streamed chunk): that text is in the database. A listener that still wanted them gets a gap
+            # and reloads the run. The newest finished runs stay whole, so a page that reconnects soon
+            # after a run ends still replays it.
+            done = [v for v in self.runs.values() if v["done"]]
+            for v in done[:-KEEP_WHOLE]:
+                if any(e["type"] == "text" for e in v["events"]):
+                    texts = [e["id"] for e in v["events"] if e["type"] == "text"]
+                    v["events"] = collections.deque((e for e in v["events"] if e["type"] != "text"),
+                                                    maxlen=self.max_events)
+                    v["dropped_upto"] = max(v["dropped_upto"], texts[-1])
             while len(self.runs) > self.max_runs:
                 old = next((k for k, v in self.runs.items() if v["done"]), None)
                 if old is None:

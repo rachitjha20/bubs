@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Less memory, cheaper Claude runs.** Measured with 300 demo runs of the full startup team in one
+  process: peak memory grew from 34 MB to 179 MB; now 32 MB to 37 MB. The demo model kept every request
+  (now the latest 50), per-task call counters were never dropped, the web app kept every run's result in
+  memory (now the latest 20; the database has them all), and finished runs kept every streamed text chunk
+  (now only the 3 newest finished runs keep theirs).
+  On Claude, every call of a run now marks the shared security policy as its own cache point, so each role
+  reads one cached copy (0.1x) instead of writing its own (1.25x), and a role card is cached only when the
+  role is asked again. Bubs's model of the billed input for one full startup-team run: about 43,000
+  token-equivalents before (more than the 35,000 sent), about 19,500 now. The planner writes its prompt in
+  the same form so it shares that copy too. OpenAI and Gemini cache prefixes on their own and are unchanged.
 - **Attach PDF, Word, Excel and PowerPoint files** to a run (`run --file plan.pdf`, or the New run picker),
   not just text files. Standard library only: Office files are read from their XML, PDFs through their
   font text maps (object streams and form XObjects included). Tested on files written by LibreOffice,
