@@ -1,0 +1,173 @@
+# Bubs Desktop
+
+Bubs Desktop shows your Bubs squad in a small window that floats above your other apps. It doesn't need a
+browser tab or an extension. Collapsed, it's a mascot about 72 px across. Click it and it opens into the
+squad panel, where you can see every agent, what each one is doing, its tokens, and the run's efficiency.
+Click an agent to see its tasks, its activity and, from the Bubs app, its output as it's written.
+
+It is a native app built with [Tauri 2](https://tauri.app) and Rust. Linux comes first. The code is
+written so Windows and macOS builds can follow, but those haven't been built or tested yet.
+
+It doesn't replace anything. The plugin's corner widget (`bubs.py serve`) and the Bubs app's web dashboard
+(`bubs-app serve`) keep working as before, and Bubs Desktop reads from either of them.
+
+## What it connects to
+
+| Backend | Start it with | What Bubs Desktop reads |
+|---|---|---|
+| The plugin's widget server | `python3 skills/bubs/scripts/bubs.py serve` in a project | `GET /status.json` once a second (no token needed) |
+| The Bubs app, 2.0.0b4 or later | `bubs-app serve` (or the background service) | `GET /api/squad` once a second with the API token, plus the running run's live events (`/api/runs/<id>/events`) |
+
+Both listen on `http://127.0.0.1:8765` by default, so leave **Type** on *Find out* and Bubs Desktop works
+out which one is there. If you run both, give one of them another port and set the address in Settings.
+
+The app's API token is read from `$BUBS_HOME/api-token` (by default `~/.bubs/api-token`) by the Rust side
+of Bubs Desktop and sent only in the `X-Bubs-Token` header, only to this computer. Bubs Desktop accepts
+only `localhost`, `127.0.0.1` or `::1` addresses, so the token never goes anywhere else. The page never sees
+the token: it can't make network requests at all (see `src-tauri/capabilities/main.json` and the CSP in
+`src-tauri/tauri.conf.json`).
+
+There is no demo mode. If nothing is answering, the panel says so and keeps trying again, waiting 1, 2, 4 and
+then up to 15 seconds between tries. Data from a backend that has stopped answering is greyed out and
+marked as not live.
+
+## Install (Linux)
+
+Download the AppImage or the `.deb` from the build artifacts of the **desktop** workflow on GitHub (or
+build them yourself, below).
+
+```bash
+# AppImage: no install needed
+chmod +x Bubs_0.1.0_amd64.AppImage
+./Bubs_0.1.0_amd64.AppImage
+
+# or the Debian/Ubuntu package
+sudo apt install ./Bubs_0.1.0_amd64.deb
+bubs-desktop
+```
+
+It needs WebKitGTK 4.1 and GTK 3 (Ubuntu 22.04 or later, Debian 12 or later, Fedora 37 or later). The
+`.deb` pulls them in. The tray icon uses AppIndicator: on GNOME, install the *AppIndicator and KStatusNotifierItem
+Support* extension, or use the shortcut and the commands below instead.
+
+## Using it
+
+- **Click** the mascot to open the squad. **Drag** the mascot or the panel's top bar to move it. Drop it
+  near a screen edge and it snaps to the edge. It remembers where it was, and on which monitor.
+- The panel opens away from the nearest screen edges, so a mascot in the bottom-right corner opens up and to
+  the left. Drag the small grip in the free corner to resize the panel. The size is kept.
+- **Ctrl+Alt+B** (you can change it) opens and collapses Bubs from any app.
+- **Esc** goes back to the squad from an agent or Settings, then collapses.
+- The **×** button collapses to the mascot. The **–** button hides Bubs. Bring it back from the tray or
+  the shortcut, or by running `bubs-desktop` again.
+- The ring around the mascot turns while agents are working. A coral badge counts what needs you: approvals
+  waiting in the Bubs app, blocked tasks, and agents that hit an error.
+
+From a terminal, or a desktop shortcut you make yourself:
+
+```bash
+bubs-desktop            # start, or bring the running one forward and open it
+bubs-desktop --toggle   # open or collapse
+bubs-desktop --collapse
+bubs-desktop --quit
+```
+
+### Settings
+
+Backend address and type, the token file, launch at login, always on top, a click-through mascot, the
+default corner, size (compact 64 px / 340×500, regular 72 px / 370×580, large 80 px / 400×650), theme
+(system, light, dark), animation (full, reduced, off), the shortcut, and the display backend. They're kept in
+`~/.config/dev.bubs.desktop/settings.json`, along with the window's mode, spot and size, so Bubs comes back
+the way you left it.
+
+**Click-through** lets clicks pass through the collapsed mascot to whatever is under it. It is off unless
+you turn it on, and it switches itself off when you open the panel, from the tray, with the shortcut,
+when you run `bubs-desktop` again, and every time Bubs restarts. So there is always a way back.
+
+## X11 and Wayland
+
+Bubs Desktop checks the desktop session when it starts and lists what works under **Settings → This
+desktop**, with a reason for anything that doesn't.
+
+| | X11 | Wayland, through XWayland (the default) | Native Wayland |
+|---|---|---|---|
+| Transparent window | with a compositor (all mainstream desktops) | yes | yes |
+| Always on top | yes | yes on GNOME and KDE | no, the compositor decides |
+| Saved position | yes | yes | no, the compositor places it |
+| No taskbar entry | yes | yes | depends on the compositor |
+| Global shortcut | yes | yes while any X11 or XWayland app has focus, so bind `bubs-desktop --toggle` as a desktop shortcut too | no, bind `bubs-desktop --toggle` |
+
+On a Wayland session Bubs Desktop runs itself through XWayland (`GDK_BACKEND=x11`), because native Wayland
+doesn't let a window place itself or stay on top. If `GDK_BACKEND` is already set, Bubs uses that. To try
+native Wayland anyway, set **Display backend** to *Native Wayland* and restart Bubs.
+
+Without a compositor (a bare X11 window manager), the window can't be see-through. Bubs then draws a solid
+panel and a square behind the mascot, and says so in Settings.
+
+If the window is blank or flickers on an NVIDIA card, start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1
+bubs-desktop`. That is a known WebKitGTK issue, not a Bubs one.
+
+## Develop
+
+```bash
+# Ubuntu/Debian build dependencies (Tauri 2)
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
+  libayatana-appindicator3-dev librsvg2-dev
+# Rust (rustup) and Node 18+, then:
+cd desktop
+npm install
+npm run dev        # runs the app with the page reloading as you edit src/
+npm test           # the page's squad model (node --test), against fixtures from both real backends
+(cd src-tauri && cargo test)   # settings, placement, the backend address and SSE parsing
+npm run build      # release build plus AppImage and .deb in src-tauri/target/release/bundle/
+```
+
+To try it against real data without an AI key, start the plugin's server in any folder:
+
+```bash
+python3 ../skills/bubs/scripts/bubs.py init "Try Bubs Desktop"
+python3 ../skills/bubs/scripts/bubs.py set researcher working "Scan competitor pricing" --tokens 1200
+python3 ../skills/bubs/scripts/bubs.py serve
+```
+
+Or run the Bubs app with its built-in `mock` provider (`bubs-app setup`, choose mock), start `bubs-app serve`,
+and start a run from its web page.
+
+### How it's built
+
+```
+desktop/
+  src/                  the page: plain HTML, CSS and JavaScript modules, no build step
+    index.html          mascot, squad panel, agent detail, settings
+    app.js              draws what Rust sends; asks Rust for every change
+    squad.js            one squad model from either backend (tested with node --test)
+    avatars.js          the Bubs bots, the same drawing as the plugin widget's
+    fonts/              DM Sans, IBM Plex Mono, Instrument Serif (SIL OFL), as on the website
+  src-tauri/
+    src/lib.rs          app setup, commands, settings changes, single instance, shortcut
+    src/window.rs       collapsed and expanded placement, edges, snapping, monitors, saving the spot
+    src/backend.rs      connection, detection, polling, live events, reconnection, token handling
+    src/tray.rs         tray icon and menu
+    src/display.rs      X11 / Wayland detection, the XWayland choice, the features report
+    src/settings.rs     the settings file (atomic writes, safe defaults)
+    capabilities/       what the page may call: listening to Rust's events, nothing else
+  icons-src/            the icon and tray icon as SVG (npm run icons regenerates the PNGs)
+```
+
+The page receives these events from Rust: `bubs://squad` (the backend's data), `bubs://connection`,
+`bubs://activity` (live run events from the Bubs app), `bubs://mode`, `bubs://settings`,
+`bubs://display`, `bubs://moved` and `bubs://open`. It calls `snapshot`, `set_mode`, `update_settings`,
+`restart_connection`, `start_drag`, `start_resize` and `quit_app`.
+
+## What has been tested, and what hasn't
+
+Tested on Ubuntu 24.04 in a virtual X display (Xvfb) with the Openbox window manager and the picom
+compositor, against the real plugin server and the real Bubs app (with its mock provider):
+transparency around the mascot, always on top and no taskbar entry (checked with `xprop`), drag and
+edge snapping, click to open and collapse, the shortcut, the saved spot and mode after a restart, opening
+away from the edges, the installed `.deb`, the live events of a running app run, and reconnecting after
+the backend stopped and started again.
+
+Not tested yet: a real GNOME or KDE session, native Wayland and XWayland, a real tray, launch at login,
+two or more real monitors (the virtual X servers here show GTK only one, so the rules for several
+monitors are covered by unit tests only), mixed-DPI monitors, and Windows and macOS builds. Please report what you see on your own desktop.

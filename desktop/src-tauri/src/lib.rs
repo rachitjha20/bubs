@@ -1,0 +1,310 @@
+//! Bubs Desktop: the Bubs squad as a floating, always-on-top desktop companion.
+//!
+//! Rust owns everything native (window placement, tray, global shortcut, launch at login, settings)
+//! and the connection to the Bubs backend (`backend.rs`). The page in `../src` only draws what it is
+//! sent and asks for changes through the commands below. It never sees the API token.
+
+pub mod backend;
+pub mod display;
+pub mod settings;
+pub mod tray;
+pub mod window;
+
+use serde_json::{json, Value};
+use std::sync::{Arc, Mutex};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt as _};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+
+use settings::Settings;
+
+pub struct AppState {
+    pub settings: Mutex<Settings>,
+    pub win: window::WinState,
+    pub backend: Arc<backend::Shared>,
+    pub display: Mutex<display::DisplayInfo>,
+    pub backend_choice: String,
+    pub shortcut: Mutex<Result<String, String>>,
+    pub tray: Mutex<Option<tray::TrayItems>>,
+}
+
+pub fn persist(app: &AppHandle) {
+    let s = app.state::<AppState>().settings.lock().unwrap().clone();
+    if let Err(e) = settings::save(&s) {
+        eprintln!("bubs-desktop: couldn't save settings: {e}");
+    }
+}
+
+/// Show Bubs the way an explicit request should: visible, clickable, opened.
+pub fn show(app: &AppHandle) {
+    {
+        let st = app.state::<AppState>();
+        st.settings.lock().unwrap().click_through = false;
+    }
+    window::set_mode(app, "expanded");
+    tray::sync(app);
+}
+
+pub fn toggle(app: &AppHandle) {
+    let mode = app.state::<AppState>().settings.lock().unwrap().mode.clone();
+    let visible = app.get_webview_window("main").and_then(|w| w.is_visible().ok()).unwrap_or(false);
+    if mode == "expanded" && visible {
+        window::set_mode(app, "collapsed");
+    } else {
+        show(app);
+    }
+}
+
+pub fn quit(app: &AppHandle) {
+    persist(app);
+    app.exit(0);
+}
+
+fn register_shortcut(app: &AppHandle, accel: &str) -> Result<String, String> {
+    let gs = app.global_shortcut();
+    let sc: Shortcut = accel.parse().map_err(|_| format!("\"{accel}\" isn't a shortcut Bubs understands (try Ctrl+Alt+B)."))?;
+    gs.register(sc).map_err(|e| {
+        let _ = e;
+        format!("Couldn't register {accel}: another app may already use it, or this desktop doesn't allow global shortcuts.")
+    })?;
+    Ok(accel.to_string())
+}
+
+fn refresh_display(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let composited = composited(app);
+    let sc = st.shortcut.lock().unwrap().clone();
+    let tray_ok = st.tray.lock().unwrap().is_some();
+    let info = display::describe(&st.backend_choice, composited, &sc, tray_ok);
+    *st.display.lock().unwrap() = info.clone();
+    let _ = app.emit("bubs://display", info);
+}
+
+#[cfg(target_os = "linux")]
+fn composited(app: &AppHandle) -> Option<bool> {
+    use gtk::prelude::WidgetExt;
+    let w = app.get_webview_window("main")?;
+    let g = w.gtk_window().ok()?;
+    g.screen().map(|s| s.is_composited())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn composited(_app: &AppHandle) -> Option<bool> {
+    Some(true)
+}
+
+/// Change settings from the page, the tray or a second launch. Applies what changed, saves, tells the page.
+pub fn apply_patch(app: &AppHandle, patch: Value) -> Result<Settings, String> {
+    let st = app.state::<AppState>();
+    let old = st.settings.lock().unwrap().clone();
+    let mut merged = serde_json::to_value(&old).map_err(|e| e.to_string())?;
+    let Value::Object(p) = patch else { return Err("settings must be an object".into()) };
+    for (k, v) in p {
+        if merged.get(&k).is_none() || matches!(k.as_str(), "position" | "mode") {
+            continue; // unknown keys and window state aren't the page's to set
+        }
+        merged[k] = v;
+    }
+    let new: Settings = serde_json::from_value::<Settings>(merged).map_err(|_| "a setting has the wrong type".to_string())?.sanitized();
+    if new.backend_url != old.backend_url {
+        backend::base_url(&new.backend_url)?;
+    }
+    if new.shortcut != old.shortcut {
+        let r = register_shortcut(app, &new.shortcut);
+        if let Err(e) = r {
+            return Err(e);
+        }
+        if let Ok(oldsc) = old.shortcut.parse::<Shortcut>() {
+            let _ = app.global_shortcut().unregister(oldsc);
+        }
+        *st.shortcut.lock().unwrap() = Ok(new.shortcut.clone());
+    }
+    if new.launch_on_startup != old.launch_on_startup {
+        let al = app.autolaunch();
+        let r = if new.launch_on_startup { al.enable() } else { al.disable() };
+        r.map_err(|_| "Couldn't change launch at login on this system.".to_string())?;
+    }
+    *st.settings.lock().unwrap() = new.clone();
+    let win = app.get_webview_window("main");
+    if new.always_on_top != old.always_on_top {
+        if let Some(w) = &win {
+            let _ = w.set_always_on_top(new.always_on_top);
+        }
+    }
+    if new.click_through != old.click_through && new.mode == "collapsed" {
+        if let Some(w) = &win {
+            let _ = w.set_ignore_cursor_events(new.click_through);
+        }
+    }
+    if new.widget_size != old.widget_size {
+        // the expanded size follows the new preset; a size the user dragged to is kept otherwise
+        st.settings.lock().unwrap().expanded_w = None;
+        st.settings.lock().unwrap().expanded_h = None;
+        let mode = new.mode.clone();
+        window::set_mode(app, &mode);
+    }
+    if new.backend_url != old.backend_url || new.backend_kind != old.backend_kind
+        || new.token_file != old.token_file || new.poll_ms != old.poll_ms {
+        st.backend.restart_now();
+    }
+    if new.shortcut != old.shortcut {
+        refresh_display(app);
+    }
+    persist(app);
+    tray::sync(app);
+    let current = st.settings.lock().unwrap().clone();
+    let _ = app.emit("bubs://settings", current.clone());
+    Ok(current)
+}
+
+// ------------------------------------------------------------------ commands for the page
+#[tauri::command]
+fn snapshot(app: AppHandle) -> Value {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    let anchor = *st.win.anchor.lock().unwrap();
+    let conn = st.backend.status.lock().unwrap().clone();
+    let last = st.backend.last.lock().unwrap().clone();
+    let display = st.display.lock().unwrap().clone();
+    json!({
+        "settings": s, "mode": s.mode, "anchor": anchor, "connection": conn, "squad": last, "display": display,
+        "version": env!("CARGO_PKG_VERSION"),
+        "token_file_default": backend::token_path("").display().to_string(),
+        "settings_file": settings::path().display().to_string(),
+    })
+}
+
+#[tauri::command]
+fn set_mode(app: AppHandle, mode: String) {
+    window::set_mode(&app, &mode);
+}
+
+#[tauri::command]
+fn update_settings(app: AppHandle, patch: Value) -> Result<Settings, String> {
+    apply_patch(&app, patch)
+}
+
+#[tauri::command]
+fn restart_connection(app: AppHandle) {
+    app.state::<AppState>().backend.restart_now();
+}
+
+#[tauri::command]
+fn start_drag(window: tauri::WebviewWindow) {
+    let _ = window.start_dragging();
+}
+
+#[tauri::command]
+fn start_resize(window: tauri::WebviewWindow, corner: String) {
+    use tauri_runtime::ResizeDirection as D;
+    let d = match corner.as_str() {
+        "nw" => D::NorthWest,
+        "ne" => D::NorthEast,
+        "sw" => D::SouthWest,
+        _ => D::SouthEast,
+    };
+    let _ = window.as_ref().window().start_resize_dragging(d);
+}
+
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    quit(&app);
+}
+
+fn handle_args(app: &AppHandle, args: &[String]) {
+    if args.iter().any(|a| a == "--toggle") {
+        toggle(app);
+    } else if args.iter().any(|a| a == "--collapse") {
+        window::set_mode(app, "collapsed");
+    } else if args.iter().any(|a| a == "--quit") {
+        quit(app);
+    } else {
+        show(app);
+    }
+}
+
+pub fn run() {
+    let mut s = settings::load();
+    s.click_through = false;
+    let backend_choice = display::choose_backend(&s.display_backend);
+    let autostarted = std::env::args().any(|a| a == "--autostart");
+
+    let state = AppState {
+        settings: Mutex::new(s),
+        win: window::WinState::default(),
+        backend: Arc::new(backend::Shared::default()),
+        display: Mutex::new(display::DisplayInfo::default()),
+        backend_choice,
+        shortcut: Mutex::new(Err("Not registered yet.".into())),
+        tray: Mutex::new(None),
+    };
+
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| handle_args(app, &args)))
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _sc, ev| {
+                    if ev.state() == ShortcutState::Pressed {
+                        toggle(app);
+                    }
+                })
+                .build(),
+        )
+        .manage(state)
+        .invoke_handler(tauri::generate_handler![
+            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, quit_app
+        ])
+        .setup(move |app| {
+            let h = app.handle().clone();
+            let st = h.state::<AppState>();
+            let s = st.settings.lock().unwrap().clone();
+            if let Some(w) = h.get_webview_window("main") {
+                let _ = w.set_always_on_top(s.always_on_top);
+                let _ = w.set_skip_taskbar(true);
+                let _ = w.set_shadow(false);
+                let _ = w.set_visible_on_all_workspaces(true);
+            }
+            *st.shortcut.lock().unwrap() = register_shortcut(&h, &s.shortcut);
+            match tray::build(&h) {
+                Ok(items) => *st.tray.lock().unwrap() = Some(items),
+                Err(e) => eprintln!("bubs-desktop: no tray icon: {e}"),
+            }
+            // Keep launch-at-login matching the setting (the entry may have been removed by hand).
+            let al = h.autolaunch();
+            if s.launch_on_startup && !al.is_enabled().unwrap_or(false) {
+                let _ = al.enable();
+            }
+            refresh_display(&h);
+            backend::spawn(h.clone(), st.backend.clone());
+            let start = match s.mode.as_str() {
+                "hidden" if autostarted => "hidden",
+                "expanded" => "expanded",
+                _ => "collapsed",
+            };
+            window::set_mode(&h, start);
+            Ok(())
+        })
+        .on_window_event(|w, ev| match ev {
+            WindowEvent::Moved(_) => window::on_moved(w.app_handle()),
+            WindowEvent::Resized(_) => window::on_resized(w.app_handle()),
+            WindowEvent::CloseRequested { api, .. } => {
+                // Alt+F4 and the like hide the companion; Quit is in the tray and the panel menu.
+                api.prevent_close();
+                window::set_mode(w.app_handle(), "hidden");
+            }
+            WindowEvent::ScaleFactorChanged { .. } => {
+                let mode = w.app_handle().state::<AppState>().settings.lock().unwrap().mode.clone();
+                window::set_mode(w.app_handle(), &mode);
+            }
+            _ => {}
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building Bubs Desktop");
+
+    app.run(|h, ev| {
+        if let RunEvent::ExitRequested { .. } = ev {
+            persist(h);
+        }
+    });
+}

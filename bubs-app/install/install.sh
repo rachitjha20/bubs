@@ -3,7 +3,7 @@
 # adds a `bubs-app` command. Your data (~/.bubs) is never touched; uninstalling leaves it too.
 #
 #   curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
-#   sh install.sh [--version 2.0.0b3] [--from bubs-app-2.0.0b3.zip] [--no-web] [--keyring] [--uninstall]
+#   sh install.sh [--version 2.0.0b4] [--from bubs-app-2.0.0b4.zip] [--no-web] [--keyring] [--uninstall]
 #
 # Every download is checked against its published SHA-256 before anything is installed.
 set -eu

@@ -69,7 +69,8 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 | **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 11 skills, 25 real subagents, hooks, status line, widget |
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
 | **Bubs V2 (runtime-aware)** | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip): ChatGPT Skills or Custom GPT, the Gemini app's skills, Gemini CLI or Antigravity CLI, the OpenAI API (with a small runner), Claude Code, Codex and any other assistant that takes a skill or instructions plus files; see [`bubs-v2/README.md`](bubs-v2/README.md) | the V2 skill |
-| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0b3.zip`](dist/bubs-app-2.0.0b3.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
+| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0b4.zip`](dist/bubs-app-2.0.0b4.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
+| **Bubs Desktop (Linux, preview)** | [`desktop/`](desktop/): an AppImage or `.deb` from the *desktop* workflow's build files, or `npm run build`; see [`desktop/README.md`](desktop/README.md) | the squad as a floating, always-on-top mascot that opens into the squad panel, live from the plugin's widget server or the Bubs app |
 | **ChatGPT** | Skills → Create → Upload [`dist/chatgpt/bubs.zip`](dist/chatgpt/bubs.zip) (one skill with every role and workflow), or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](dist/chatgpt/bubs-knowledge.md) as its knowledge file | the skill, or a GPT |
 | **Gemini app** (skills, unverified) | unzip [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip), then on the web Customize → Skills → Upload and select the `bubs` folder; see [`bubs-v2/runtimes/gemini-app.md`](bubs-v2/runtimes/gemini-app.md) | the V2 skill |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` (Antigravity CLI users: copy the V2 `bubs/` folder to `~/.gemini/skills/`) | skills + a context file |
@@ -93,15 +94,15 @@ follow each platform's published format; see the
 ## 💻 The Bubs app: the team on any model
 
 The [Bubs app](bubs-app/) runs the same 31 roles on your own computer, with the AI service you choose.
-It is a **public beta** (2.0.0b3). Install it with one command, which checks the download first:
+It is a **public beta** (2.0.0b4). Install it with one command, which checks the download first:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh     # Linux, macOS
 irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex           # Windows PowerShell
 ```
 
-Or download [`dist/bubs-app-2.0.0b3.zip`](dist/bubs-app-2.0.0b3.zip) and its
-[checksum](dist/bubs-app-2.0.0b3.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md),
+Or download [`dist/bubs-app-2.0.0b4.zip`](dist/bubs-app-2.0.0b4.zip) and its
+[checksum](dist/bubs-app-2.0.0b4.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md),
 which also cover upgrades and running it as a background service with an [API](bubs-app/docs/API.md).
 What the beta has and hasn't been tested on is in the [release notes](RELEASE_NOTES.md).
 The core is plain Python (standard library only, 3.10+). The optional web app adds FastAPI.

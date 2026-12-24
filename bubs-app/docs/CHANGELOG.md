@@ -1,5 +1,14 @@
 # Changelog (Bubs app)
 
+## 2.0.0b4 (2026-12-24): the squad view, for Bubs Desktop
+
+- **`GET /api/squad`** (`bubs_core/squad.py`): the run going now, else the latest run, as a squad: every role
+  with its state, current task and tokens (from the usage rows, with their kind: actual, estimated, mixed or
+  unknown), the run's totals and efficiency (finished tasks per 10,000 tokens, the plugin's formula), its
+  tasks, its recent trace and how many approvals are waiting. Read only, and it needs the API token like every
+  other `/api/` call. It answers in the same shape as the plugin widget's `status.json`, so one squad view can
+  show either. Bubs Desktop (`desktop/` in the repository) uses it.
+
 ## 2.0.0b3 (2026-12-24): Docker and `open`
 
 - **Docker**: `Dockerfile` (a normal user, data in the `/data` volume, a health check, built from the

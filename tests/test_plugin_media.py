@@ -14,6 +14,9 @@ ALLOWED = {".claude-plugin/icon.png", "directory-edition/.claude-plugin/icon.png
            "media/bubs-team.svg",
            "evals/round2/fixtures/site/hero.svg"}   # README's animated team; an eval fixture page's picture. Never in directory-edition
 SITE = "site/img/"   # the website's own pictures (Cloudflare Pages); never part of either plugin edition
+# Bubs Desktop's build inputs: its app and tray icons and the page's fonts. A separate program, built into
+# an AppImage or .deb; never part of either plugin edition.
+DESKTOP = ("desktop/src-tauri/icons/", "desktop/icons-src/", "desktop/src/fonts/")
 
 
 class PluginMedia(unittest.TestCase):
@@ -23,7 +26,8 @@ class PluginMedia(unittest.TestCase):
                                    check=True).stdout.split()
         except (OSError, subprocess.CalledProcessError):
             self.skipTest("not a git checkout")
-        media = {f for f in files if f.lower().endswith(MEDIA) and not f.startswith(SITE)}
+        media = {f for f in files if f.lower().endswith(MEDIA) and not f.startswith(SITE)
+                 and not f.startswith(DESKTOP)}
         self.assertEqual(media - ALLOWED, set(), "new image/font/video files: put them on the media branch")
         self.assertEqual({f for f in media if f.startswith("directory-edition/")},
                          {"directory-edition/.claude-plugin/icon.png"}, "the directory edition ships only its icon")
