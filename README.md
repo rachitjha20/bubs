@@ -22,6 +22,12 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 
 <br>
 
+<img src="media/bubs-team.svg" width="720" alt="The Bubs team at work, animated: the Captain plans, a researcher searches the web, a developer types, the critic checks, a writer drafts and the finance bot finishes">
+
+<sub>Each bot acts out what its role is doing, here and in the Bubs app's live team view.</sub>
+
+<br><br>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="preview-dark.png">
   <img src="preview-light.png" width="720" alt="The Bubs corner widget: cute bots showing who's doing what">
@@ -63,7 +69,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 | **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 11 skills, 25 real subagents, hooks, status line, widget |
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
 | **Bubs V2 (runtime-aware)** | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip): ChatGPT Skills or Custom GPT, the Gemini app's skills, Gemini CLI or Antigravity CLI, the OpenAI API (with a small runner), Claude Code, Codex and any other assistant that takes a skill or instructions plus files; see [`bubs-v2/README.md`](bubs-v2/README.md) | the V2 skill |
-| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0b1.zip`](dist/bubs-app-2.0.0b1.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
+| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0b2.zip`](dist/bubs-app-2.0.0b2.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
 | **ChatGPT** | Skills → Create → Upload [`dist/chatgpt/bubs.zip`](dist/chatgpt/bubs.zip) (one skill with every role and workflow), or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](dist/chatgpt/bubs-knowledge.md) as its knowledge file | the skill, or a GPT |
 | **Gemini app** (skills, unverified) | unzip [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip), then on the web Customize → Skills → Upload and select the `bubs` folder; see [`bubs-v2/runtimes/gemini-app.md`](bubs-v2/runtimes/gemini-app.md) | the V2 skill |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` (Antigravity CLI users: copy the V2 `bubs/` folder to `~/.gemini/skills/`) | skills + a context file |
@@ -87,8 +93,16 @@ follow each platform's published format; see the
 ## 💻 The Bubs app: the team on any model
 
 The [Bubs app](bubs-app/) runs the same 31 roles on your own computer, with the AI service you choose.
-It is a **public beta** (2.0.0b1): download [`dist/bubs-app-2.0.0b1.zip`](dist/bubs-app-2.0.0b1.zip) and its
-[checksum](dist/bubs-app-2.0.0b1.zip.sha256), then follow the [install steps](bubs-app/docs/INSTALLATION.md).
+It is a **public beta** (2.0.0b2). Install it with one command, which checks the download first:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh     # Linux, macOS
+irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex           # Windows PowerShell
+```
+
+Or download [`dist/bubs-app-2.0.0b2.zip`](dist/bubs-app-2.0.0b2.zip) and its
+[checksum](dist/bubs-app-2.0.0b2.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md),
+which also cover upgrades and running it as a background service with an [API](bubs-app/docs/API.md).
 What the beta has and hasn't been tested on is in the [release notes](RELEASE_NOTES.md).
 The core is plain Python (standard library only, 3.10+). The optional web app adds FastAPI.
 
@@ -112,6 +126,9 @@ python3 -m bubs_core serve        # optional web app on http://127.0.0.1:8765/
 | **Tools, with permission** | workspace files, memory search, the provider's own web search (opt in), and MCP servers; by default writes ask first, and anything outward always asks |
 | **Keeps working** | each task is saved as it ends; an interrupted run can be retried; follow-up runs build on an earlier answer; reports export to Markdown |
 | **Your own roles** | add role cards of your own next to the 31 built-in ones |
+| **An animated team** | in the web app each role's bot acts out what it is doing: thinking, typing, using a tool, checking, asking for your OK |
+| **Backup models and your profile** | a failed or refused call moves to a backup model you list; a profile sets the name, language and tone answers use |
+| **Service, API and updates** | `bubs-app service install` keeps it running at login with an API for scripts; it tells you when a newer version is out and `bubs-app upgrade` installs it |
 
 **What has been tried for real, and what hasn't.** The app's test suite runs every provider adapter
 against a local stand-in that speaks the provider's documented format, and the web app in a real (headless) browser.

@@ -12,8 +12,10 @@ product, design, engineering, QA and security. You can use it in two ways.
 
 ## Quick start
 
-This is the 2.0.0b1 public beta. New to it? The [install guide](docs/INSTALLATION.md) has each step for
-macOS, Linux and Windows, how to check the download and how to upgrade.
+This is the 2.0.0b2 public beta. Install it with one command (Linux and macOS:
+`curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh`;
+Windows: see the [install guide](docs/INSTALLATION.md), which also covers upgrades, running it as a
+background service and installing by hand). Scripts and other programs can use it through its [API](docs/API.md).
 
 ```bash
 cd bubs-app
@@ -48,6 +50,14 @@ The core uses only the Python standard library. The web app is the only part wit
   and MCP servers. Writes ask first by default; deleting and anything outward always ask.
 - **Survives interruptions.** Each task is saved as it ends; `retry` reruns only what didn't finish;
   `export` writes a Markdown report.
+- **Falls back.** If the main model fails or refuses, the task moves to a backup model you list in
+  `fallbacks` (a local model, say), and the run says so.
+- **Writes for you.** `profile set --name ... --language ... --tone ...` (or Settings, About you) shapes every
+  answer. Learning from your requests stays off unless you turn it on.
+- **Shows the team at work.** In the web app each role is an animated bot that acts out what it is doing:
+  thinking, typing, using a tool, checking, asking for your OK, done or failed.
+- **Runs as a service, tells you about updates.** `service install` keeps it running at login with a
+  stable API token; `doctor` and the web app say when a newer version is out; `upgrade` installs it.
 - **Tells you what's wrong.** `doctor` checks the key and the model name without using tokens and ends
   with the next step; a wrong key or model name stops a run at once with the fix.
 
@@ -55,7 +65,7 @@ The core uses only the Python standard library. The web app is the only part wit
 
 [Installation](docs/INSTALLATION.md) · [Skill Mode](docs/SKILL_MODE.md) · [Application Mode](docs/APPLICATION_MODE.md) ·
 [Memory](docs/MEMORY_ARCHITECTURE.md) · [Token optimisation](docs/TOKEN_OPTIMIZATION.md) ·
-[Providers](docs/PROVIDER_SETUP.md) · [Security](docs/SECURITY.md) · [Tool permissions](docs/TOOL_PERMISSIONS.md) · [MCP servers](docs/MCP.md) · [Your own roles](docs/CUSTOM_ROLES.md) ·
+[Providers](docs/PROVIDER_SETUP.md) · [API](docs/API.md) · [Security](docs/SECURITY.md) · [Tool permissions](docs/TOOL_PERMISSIONS.md) · [MCP servers](docs/MCP.md) · [Your own roles](docs/CUSTOM_ROLES.md) ·
 [Troubleshooting](docs/TROUBLESHOOTING.md) · [Contributing](docs/CONTRIBUTING.md) · [Changelog](docs/CHANGELOG.md) ·
 [Architecture](docs/ARCHITECTURE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Verification report](docs/VERIFICATION_REPORT.md)
 

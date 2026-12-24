@@ -1,5 +1,7 @@
-"""Local web app: JSON API + one static page. Binds to 127.0.0.1; every API call needs the per-launch token
-and a localhost Host header (blocks other sites in your browser and DNS-rebinding)."""
+"""Local web app: JSON API + one static page. Binds to 127.0.0.1; every API call needs the API token (the
+X-Bubs-Token header) and a localhost Host header (blocks other sites in your browser and DNS-rebinding).
+`serve` uses the persistent token in BUBS_HOME/api-token, so scripts can call the API across restarts; see
+docs/API.md. GET /health answers without a token and holds nothing private."""
 import json
 import os
 import secrets as pysecrets
@@ -83,7 +85,8 @@ def create_app(bubs=None, token=None):
     # would otherwise keep every run's whole output in memory (the database has it all anyway).
     state = {"running": None, "results": _Latest(), "errors": _Latest()}
     run_lock = threading.Lock()
-    app = FastAPI(title="Bubs", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+    # The OpenAPI schema is under /api/, so it needs the token like every other API call.
+    app = FastAPI(title="Bubs", version=__version__, docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
     app.state.bubs, app.state.token, app.state.approvals = b, token, approvals
 
     @app.middleware("http")
@@ -108,7 +111,28 @@ def create_app(bubs=None, token=None):
         with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
             return f.read().replace("__BUBS_TOKEN__", token)
 
+    @app.get("/health")
+    def health():
+        """For a service manager or a monitor: is it up, which version. No token, nothing private."""
+        return {"ok": True, "version": __version__, "running": bool(state["running"])}
+
     # ---------------------------------------------------------------- status, catalog
+    @app.get("/api/version")
+    def version(check: bool = False):
+        """This version, the latest one on GitHub (checked at most once a day; ?check=true checks now)."""
+        from bubs_core import updates
+        return updates.status(b.cfg, force=check)
+
+    @app.get("/api/profile")
+    def get_profile():
+        from bubs_core import profile
+        return {"profile": profile.get(b.store), "fields": profile.FIELDS}
+
+    @app.put("/api/profile")
+    def put_profile(body: dict = Body(...)):
+        from bubs_core import profile
+        return {"profile": profile.update(b.store, body), "fields": profile.FIELDS}
+
     @app.get("/api/status")
     def status():
         d = doctor(b)
@@ -562,13 +586,27 @@ def _last_run(b):
     return row[0]["id"] if row else None
 
 
-def serve(port=None, host=None):
+def serve(port=None, host=None, service=False):
     import uvicorn
+    from bubs_core import service as svc
+    from bubs_core import updates
+    loaded = svc.load_env_file()        # keys for a service, from the file you wrote (names only are printed)
     cfg = cfgmod.load()
     host = host or cfg.get("host") or "127.0.0.1"
     if host not in ("127.0.0.1", "localhost"):
         raise BubsError("Bubs serves on 127.0.0.1 only")
-    app = create_app()
+    app = create_app(token=svc.api_token())
     port = port or int(cfg.get("port") or 8765)
-    print(f"Bubs is running at http://127.0.0.1:{port}/  (Ctrl+C to stop)")
+    print(f"Bubs {__version__} is running at http://127.0.0.1:{port}/  (Ctrl+C to stop)")
+    print(f"API: send the token in {svc.token_path()} as the X-Bubs-Token header (see docs/API.md)")
+    if loaded:
+        print(f"Read {', '.join(loaded)} from {svc.env_file()}")
+    if not service:
+        threading.Thread(target=lambda: _say_update(updates, cfg), daemon=True).start()
     uvicorn.run(app, host=host, port=port, log_level="warning")
+
+
+def _say_update(updates, cfg):
+    line = updates.notice(cfg)
+    if line:
+        print(line)

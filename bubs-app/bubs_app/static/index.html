@@ -34,12 +34,59 @@ button:disabled{opacity:.55;cursor:default}a:focus-visible,button:focus-visible,
 @media (max-width:760px){body{flex-direction:column}nav{width:auto;display:flex;flex-wrap:wrap;gap:4px;border-right:0;border-bottom:1px solid var(--line);padding:10px}
 nav h1{width:100%;margin:0 4px 6px;font-size:17px}nav a{padding:5px 10px;border:1px solid var(--line)}main{padding:14px;max-width:none}.row{flex-wrap:wrap}.row>*{flex:1 1 100%}.row>button{flex:1 1 auto}
 table{display:block;overflow-x:auto}.grid{grid-template-columns:1fr 1fr}.v{font-size:18px}pre{max-height:none}}
+/* The team stage: one bot per role, acting out what it is doing (see STAGE in the script). */
+.stage{display:flex;flex-wrap:wrap;gap:14px 10px;align-items:flex-start;padding:22px 6px 4px;min-height:110px}
+.actor{width:88px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+.actor .who{font-size:11.5px;font-weight:600;line-height:1.2;margin-top:2px;max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actor .doing{font-size:10.5px;color:var(--mute);line-height:1.2;max-width:88px;min-height:13px}
+.bot{width:64px;height:74px;position:relative}
+.bot svg{width:64px;height:74px;overflow:visible;display:block}
+.bot .body{transform-box:fill-box;transform-origin:50% 100%}
+.bot .arm{transform-box:fill-box}
+.bot .armL{transform-origin:100% 15%}.bot .armR{transform-origin:0 15%}
+.bot .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+.bot .prop,.bot .badge,.bot .fx{opacity:0;transition:opacity .25s}
+.bot .bubble{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1px 6px;font-size:12px;line-height:18px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.08);display:none}
+.bot .bubble i{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--mute);margin:0 1px;vertical-align:middle;animation:dot 1.2s infinite}
+.bot .bubble i:nth-child(2){animation-delay:.15s}.bot .bubble i:nth-child(3){animation-delay:.3s}
+.bot .zz{position:absolute;top:-6px;right:-2px;font-size:11px;color:var(--mute);display:none;animation:zz 2.4s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes dot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes zz{0%{opacity:0;transform:translate(0,4px)}50%{opacity:1}100%{opacity:0;transform:translate(5px,-8px)}}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes tapL{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg)}}
+@keyframes tapR{0%,100%{transform:rotate(12deg)}50%{transform:rotate(-10deg)}}
+@keyframes wave{0%,100%{transform:rotate(-150deg)}50%{transform:rotate(-115deg)}}
+@keyframes scan{0%,100%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+@keyframes scribble{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(2px,-1px) rotate(6deg)}75%{transform:translate(-2px,1px) rotate(-6deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-9px)}60%{transform:translateY(-9px)}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
+@keyframes rise{0%{opacity:0;transform:translateY(4px)}30%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.bot.waiting{opacity:.55}
+.bot.thinking .body{animation:sway 1.8s ease-in-out infinite}.bot.thinking .bubble{display:block}
+.bot.typing .body{animation:bob .5s ease-in-out infinite}.bot.typing .armL{animation:tapL .32s ease-in-out infinite}.bot.typing .armR{animation:tapR .32s ease-in-out infinite .16s}.bot.typing .p-laptop{opacity:1}
+.bot.tool .body{animation:bob 1s ease-in-out infinite}.bot.tool .p-tool{opacity:1}.bot.tool .p-tool text{transform-box:fill-box;transform-origin:center;animation:spin 1.6s linear infinite}
+.bot.tool .bubble{display:block}
+.bot.reviewing .p-lens{opacity:1;animation:scan 1.4s ease-in-out infinite}.bot.reviewing .armR{transform:rotate(-60deg)}
+.bot.writing .p-pencil,.bot.fixing .p-pencil{opacity:1;animation:scribble .45s linear infinite}.bot.writing .armR,.bot.fixing .armR{animation:tapR .45s ease-in-out infinite}
+.bot.fixing .bubble{display:block}
+.bot.asking .armR{animation:wave 1s ease-in-out infinite}.bot.asking .bubble{display:block;animation:pop 1.2s ease-in-out infinite}
+.bot.switching .bubble{display:block}.bot.switching .body{animation:sway .6s ease-in-out 2}
+.bot.done .body{animation:pop .5s ease-out 1}.bot.done .b-ok{opacity:1}
+.bot.failed .body{animation:shake .45s linear 2}.bot.failed .b-bad{opacity:1}
+.bot.sleeping{opacity:.5}.bot.sleeping .zz{display:block}
+.bot.celebrate .body{animation:hop .7s ease-in-out 3}.bot.celebrate .b-ok{opacity:1}.bot.celebrate .fx{opacity:1}.bot.celebrate .fx circle{animation:rise 1.4s ease-out 3}
+.team-av{width:30px;height:34px;display:inline-block;vertical-align:middle}.team-av .bot{width:30px;height:34px}.team-av svg{width:30px;height:34px}
+@media (prefers-reduced-motion:reduce){.bot *,.bot{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <nav id="nav"><h1>🫧 Bubs</h1></nav>
 <main>
-<div id="flash" class="err"></div>
+<div id="updBanner" class="card" style="display:none;border-color:var(--acc)"></div><div id="flash" class="err"></div>
 
 <section id="dashboard"><h2>Dashboard</h2><div class="grid" id="dash"></div><h3>Recent runs</h3><div class="card"><table id="dashRuns"></table></div></section>
 
@@ -51,7 +98,7 @@ table{display:block;overflow-x:auto}.grid{grid-template-columns:1fr 1fr}.v{font-
 <div class="k">Ctrl+Enter runs it. Tasks marked side-effect wait in Approvals for your yes. Memory sent with each task is shown in Context.</div></div>
 <div id="planBox"></div></section>
 
-<section id="runs"><h2>Runs</h2><div class="card"><table id="runList"></table></div><div id="runDetail"></div></section>
+<section id="runs"><h2>Runs</h2><div class="card"><table id="runList"></table></div><div id="stageHost"></div><div id="runDetail"></div></section>
 
 <section id="approvals"><h2>Approvals</h2><div id="apprList"></div></section>
 
@@ -75,7 +122,7 @@ table{display:block;overflow-x:auto}.grid{grid-template-columns:1fr 1fr}.v{font-
 
 <section id="providers"><h2>Providers</h2><div class="card"><table id="provList"></table></div><div class="k">Keys are read from environment variables (or the OS keyring if installed). Bubs never stores them. Set the variable in the terminal, then restart <code>serve</code>. "Check" lists models without using tokens.</div></section>
 
-<section id="settings"><h2>Settings</h2><div class="card" id="setForm"></div><div class="card"><h3 style="margin-top:0">System</h3><pre id="sysInfo"></pre></div></section>
+<section id="settings"><h2>Settings</h2><div class="card"><h3 style="margin-top:0">About you</h3><div class="k">Every role and the final answer write for you as this says. Kept only in your local database; leave out anything private.</div><div id="profForm"></div><div class="row"><span class="k" id="profMsg" style="flex:1"></span><button onclick="saveProfile()">Save profile</button></div></div><div class="card" id="setForm"></div><div class="card"><h3 style="margin-top:0">System</h3><pre id="sysInfo"></pre></div></section>
 </main>
 <script>
 const TOKEN="__BUBS_TOKEN__";
@@ -151,11 +198,68 @@ function revBox(r,tid){const v=(r.revisions||[]).filter(x=>x.task_id===tid);retu
 let LIVE={},CURRENT=null;
 function seedLive(id,r){if(LIVE[id])return;LIVE[id]={last:(r.live&&r.live.last_id)||0,partial:Object.assign({},(r.live&&r.live.partial)||{}),active:{},ok:false,tries:0,done:false};for(const k in LIVE[id].partial)LIVE[id].active[k]={role:"",phase:"task"}}
 function stopLive(id){const L=LIVE[id];if(L){L.done=true;if(L.ctrl)L.ctrl.abort()}delete LIVE[id]}
+// ---- Team stage: a bot per role that acts out what it is doing, driven by the run's live events.
+const BOT_COLORS={captain:"#7c5cff","idea-analyst":"#a46bff",researcher:"#1fb6ff",critic:"#ff5c8a",architect:"#4b7bec","db-engineer":"#20bf6b",developer:"#26de81",marketer:"#fd9644",sales:"#eb3b5a",caller:"#fc5c65"};
+const PALETTE=["#7c5cff","#1fb6ff","#ff5c8a","#26de81","#fd9644","#4b7bec","#20bf6b","#eb3b5a","#a46bff","#f7b731","#0fb9b1","#e056fd"];
+function botColor(role){if(BOT_COLORS[role])return BOT_COLORS[role];let h=0;for(const c of role||"")h=(h*31+c.charCodeAt(0))>>>0;return PALETTE[h%PALETTE.length]}
+const DOING={waiting:"waiting",planning:"planning the team",thinking:"thinking",typing:"writing",tool:"using a tool",reviewing:"checking the work",fixing:"fixing after review",writing:"final answer",asking:"needs your OK",switching:"backup model",done:"done",failed:"failed",sleeping:"skipped",celebrate:"done!"};
+function toolIcon(name){name=(name||"").toLowerCase();return /web|search|browse|fetch/.test(name)?"🌐":/memory|recall/.test(name)?"🧠":/file|read|write|list|dir/.test(name)?"📄":"🔧"}
+function botSVG(color,state){const happy=state==="done"||state==="celebrate",sad=state==="failed",asleep=state==="sleeping"||state==="waiting";
+const eyes=happy?`<path d="M18 27 q3.5 -4 7 0 M29 27 q3.5 -4 7 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
+:sad?`<path d="M18 23 l6 6 M24 23 l-6 6 M30 23 l6 6 M36 23 l-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`
+:asleep?`<path d="M18 27 h7 M29 27 h7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`
+:`<ellipse class="eye" cx="21.5" cy="${state==="thinking"||state==="planning"?23.5:26}" rx="3" ry="3.7" fill="#fff"/><ellipse class="eye" cx="32.5" cy="${state==="thinking"||state==="planning"?23.5:26}" rx="3" ry="3.7" fill="#fff"/>`;
+const mouth=sad?`<path d="M22.5 37 q4.5 -3.5 9 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>`
+:(state==="typing"||state==="writing"||state==="asking"||state==="fixing")?`<ellipse cx="27" cy="35" rx="2.6" ry="2" fill="#fff" opacity=".9"/>`
+:`<path d="M23 34 q4 3.5 8 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+return `<svg viewBox="0 0 54 62" aria-hidden="true"><g class="body">
+<line x1="27" y1="12" x2="27" y2="6" stroke="${color}" stroke-width="2.4"/><circle cx="27" cy="5" r="3.2" fill="${color}"/>
+<rect class="arm armL" x="3.5" y="27" width="7" height="14" rx="3.5" fill="${color}"/><rect class="arm armR" x="43.5" y="27" width="7" height="14" rx="3.5" fill="${color}"/>
+<rect x="9" y="12" width="36" height="32" rx="14" fill="${color}"/><rect x="9" y="12" width="36" height="16" rx="8" fill="#fff" opacity=".18"/>
+${eyes}${mouth}<circle cx="15.5" cy="33" r="2.3" fill="#fff" opacity=".25"/><circle cx="38.5" cy="33" r="2.3" fill="#fff" opacity=".25"/>
+<ellipse cx="20" cy="47" rx="5" ry="2.6" fill="${color}"/><ellipse cx="34" cy="47" rx="5" ry="2.6" fill="${color}"/>
+<g class="prop p-laptop"><path d="M11 50 h32 l3 5 h-38 z" fill="#8a8a93"/><rect x="15" y="40" width="24" height="11" rx="1.5" fill="#3b3b44"/><rect x="17" y="42" width="20" height="7" fill="#7fd1ff" opacity=".8"/></g>
+<g class="prop p-lens"><circle cx="40" cy="25" r="6" fill="#fff" fill-opacity=".35" stroke="#333" stroke-width="2"/><line x1="44.5" y1="29.5" x2="50" y2="35" stroke="#333" stroke-width="3" stroke-linecap="round"/></g>
+<g class="prop p-pencil"><rect x="44" y="34" width="4" height="15" rx="1" fill="#f7b731" transform="rotate(30 46 41)"/><path d="M42 47 l3 4 l1 -4 z" fill="#333" transform="rotate(30 46 41)"/></g>
+<g class="prop p-tool"><circle cx="46" cy="44" r="7" fill="var(--panel)" stroke="var(--line)"/><text x="46" y="48" font-size="9" text-anchor="middle" class="ti">🔧</text></g>
+<g class="badge b-ok"><circle cx="45" cy="13" r="6" fill="#1a7f4b"/><path d="M42 13 l2.2 2.2 l4 -4.4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+<g class="badge b-bad"><circle cx="45" cy="13" r="6" fill="#b42318"/><path d="M42.5 10.5 l5 5 M47.5 10.5 l-5 5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>
+</g><g class="fx"><circle cx="8" cy="10" r="2" fill="#f7b731"/><circle cx="48" cy="6" r="2" fill="#ff5c8a"/><circle cx="3" cy="30" r="1.6" fill="#1fb6ff"/><circle cx="52" cy="26" r="1.6" fill="#26de81"/></g>
+<ellipse cx="27" cy="58" rx="13" ry="2.2" fill="#000" opacity=".1"/></svg>`}
+const STAGE={};   // run id -> {bots: {role: {state, tool}}}
+function bubbleFor(b){return b.state==="thinking"||b.state==="planning"?"<i></i><i></i><i></i>":b.state==="tool"?esc(toolIcon(b.tool)+" "+(b.tool||"tool")):b.state==="asking"?"?":b.state==="fixing"?"✏️ fixing":b.state==="switching"?"🔁 backup":""}
+function roleName(role){if(role==="captain")return "🧠 Captain";const r=CAT&&CAT.roles.find(x=>x.id===role);return r?`${r.emoji} ${r.name}`:role}
+function actorHTML(id,role,b){const doing=b.state==="tool"?"using "+(b.tool||"a tool"):DOING[b.state]||b.state;
+return `<div class="actor" id="act-${esc(id)}-${esc(role)}" title="${esc(roleName(role)+": "+doing)}"><div class="bot ${esc(b.state)}" data-face="${esc(b.state)}">${botSVG(botColor(role),b.state)}<div class="bubble">${bubbleFor(b)}</div><div class="zz">z z</div></div><div class="who">${esc(roleName(role))}</div><div class="doing">${esc(doing)}</div></div>`}
+function stageHTML(id){const S=STAGE[id];if(!S)return "";const roles=Object.keys(S.bots);if(!roles.length)return "";
+return `<div class="card"><b>The team</b> <span class="k">each bot acts out what its role is doing</span><div class="stage" id="stage-${esc(id)}">${roles.map(r=>actorHTML(id,r,S.bots[r])).join("")}</div></div>`}
+function drawStage(id){const host=$("stageHost");if(host&&CURRENT===id)host.innerHTML=stageHTML(id)}
+function setBot(id,role,state,extra){if(!role)return;const S=STAGE[id]||(STAGE[id]={bots:{}});const old=S.bots[role];
+if(old&&old.state===state&&(!extra||old.tool===extra.tool))return;S.bots[role]=Object.assign({},old||{},{state},extra||{});
+const el=$(`act-${id}-${role}`);if(!el||CURRENT!==id){drawStage(id);return}
+const tmp=document.createElement("div");tmp.innerHTML=actorHTML(id,role,S.bots[role]);el.replaceWith(tmp.firstChild);
+const ti=$(`act-${id}-${role}`)?.querySelector(".ti");if(ti)ti.textContent=toolIcon(S.bots[role].tool)}
+function seedStage(id,r){const S=STAGE[id]||(STAGE[id]={bots:{}});const live=["running","starting"].includes(r.status);
+if(!S.bots.captain)S.bots.captain={state:live?((r.tasks||[]).length?"waiting":"planning"):(r.final_status==="done"?"done":r.status==="failed"?"failed":"waiting")};
+for(const t of r.tasks||[]){const cur=S.bots[t.role];if(cur&&!["waiting"].includes(cur.state)&&live)continue;
+const s=t.status==="done"?"done":t.status==="failed"?"failed":["skipped","needs-approval","cancelled"].includes(t.status)?"sleeping":t.status==="running"?"thinking":"waiting";
+if(!cur||cur.state!==s)S.bots[t.role]={state:s}}
+drawStage(id)}
+function stageEvent(id,e){const role=e.phase==="synthesis"?"captain":e.role;
+if(e.type==="run_start")setBot(id,"captain","planning");
+else if(e.type==="task_start"){if(STAGE[id]&&STAGE[id].bots.captain&&STAGE[id].bots.captain.state==="planning")setBot(id,"captain","waiting");
+setBot(id,role,e.phase==="review"||role==="critic"?"reviewing":e.phase==="revision"?"fixing":e.phase==="synthesis"?"writing":"thinking")}
+else if(e.type==="text"){const b=STAGE[id]&&STAGE[id].bots[role];if(b&&(b.state==="thinking"||b.state==="tool"||b.state==="switching"))setBot(id,role,"typing")}
+else if(e.type==="tool"){setBot(id,role,"tool",{tool:e.tool});clearTimeout((STAGE[id]||{})["t_"+role]);STAGE[id]["t_"+role]=setTimeout(()=>{const b=STAGE[id].bots[role];if(b&&b.state==="tool")setBot(id,role,"thinking")},3500)}
+else if(e.type==="fallback"){setBot(id,role,"switching");setTimeout(()=>{const b=STAGE[id].bots[role];if(b&&b.state==="switching")setBot(id,role,"typing")},2500)}
+else if(e.type==="approval_wanted")setBot(id,role,"asking");
+else if(e.type==="task_end")setBot(id,role,e.status==="done"?"done":e.status==="failed"?"failed":"sleeping");
+else if(e.type==="run_end"){const S=STAGE[id];if(!S)return;const ok=e.status==="ok"||e.status==="done";for(const r of Object.keys(S.bots)){const b=S.bots[r];if(ok&&(b.state==="done"||r==="captain"))setBot(id,r,"celebrate");else if(["thinking","typing","tool","waiting","planning","asking"].includes(b.state))setBot(id,r,"sleeping")}}}
 function liveBox(id){const L=LIVE[id];if(!L)return "";const ks=Object.keys(L.active);if(!ks.length&&!L.note)return "";
 return `<div class="card" aria-live="polite"><b>Working now</b> ${L.ok?'<span class="tag actual">live</span>':'<span class="tag">refreshing</span>'}${L.note?` <span class="err">${esc(L.note)}</span>`:""}${ks.map(k=>`<div style="margin-top:8px"><span class="tag">${esc(L.active[k].phase==="synthesis"?"Captain: final answer":(L.active[k].role||"")+" "+k)}</span>${L.active[k].phase&&L.active[k].phase!=="task"&&L.active[k].phase!=="synthesis"?`<span class="k">${esc(L.active[k].phase)}</span>`:""}<pre id="lt-${id}-${esc(k)}">${esc(L.partial[k]||"")}</pre></div>`).join("")}</div>`}
 function drawLive(id){const el=$("live-"+id);if(el)el.innerHTML=liveBox(id)}
 let REFRESH=null;function refreshSoon(id){clearTimeout(REFRESH);REFRESH=setTimeout(()=>{if(CURRENT===id)openRun(id)},300)}
-function onEvent(id,e){const L=LIVE[id];if(!L)return;if(e.id&&e.type!=="gap")L.last=Math.max(L.last,e.id);
+function onEvent(id,e){try{stageEvent(id,e)}catch(_){}const L=LIVE[id];if(!L)return;if(e.id&&e.type!=="gap")L.last=Math.max(L.last,e.id);
 if(e.type==="text"){L.partial[e.task]=(L.partial[e.task]||"")+e.text;if(!L.active[e.task])L.active[e.task]={role:e.role,phase:"task"};const el=$("lt-"+id+"-"+e.task);if(el)el.textContent=L.partial[e.task];else drawLive(id)}
 else if(e.type==="task_start"){L.active[e.task]={role:e.role,phase:e.phase};L.partial[e.task]="";drawLive(id)}
 else if(e.type==="text_reset"){L.partial[e.task]="";drawLive(id)}
@@ -180,6 +284,7 @@ $("runDetail").innerHTML=`<div class="card"><h3 style="margin-top:0">${esc(r.goa
 <div id="live-${id}">${liveBox(id)}</div>${finalBox(r)}<h3>Role outputs</h3>
 <table><tr><th>Task</th><th>Role</th><th>Status</th><th>Tries</th><th>Output</th></tr>${(r.tasks||[]).map(t=>`<tr><td>${esc(t.task_id)}</td><td>${esc(t.role)}</td><td>${st(t.status)}${t.verified_by?` <span class="k">by ${esc(t.verified_by)}</span>`:""}<div class="k">${esc(t.reason||"")}</div></td><td>${t.attempts}</td><td>${t.output?`<details><summary class="k">show</summary>${md(t.output)}</details>`:'<span class="k">none</span>'}${revBox(r,t.task_id)}</td></tr>`).join("")}</table>${r.final_status?"":(r.tasks||[]).some(t=>t.output)&&!["running","starting"].includes(r.status)?`<div class="bar" style="margin-top:8px"><button class="ghost" onclick="downloadReport('${id}',false)">Download report (.md)</button></div>`:""}
 ${r.card?`<h3>Bubs Card</h3><pre>${esc(r.card)}</pre>`:""}${["running","starting"].includes(r.status)||!(r.final_output||(r.tasks||[]).some(t=>t.output))?"":`<h3>Follow up</h3><div class="row"><input id="fu-${id}" placeholder="Ask for a change or a next step; every role sees this run's answer"><button onclick="followUp('${id}',this)">Run follow-up</button></div>`}${["running","starting"].includes(r.status)?"":`<h3>Feedback</h3><div class="row"><input id="fb-${id}" placeholder="What worked or didn't? Kept as memory you can review"><select id="fbr-${id}" style="flex:0 0 90px"><option value="">rating</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join("")}</select><button onclick="sendFeedback('${id}')">Send</button></div>`}<h3>Trace</h3><pre>${(r.trace||[]).map(e=>esc(e.at+"  "+e.event+"  "+(e.detail||""))).join("\n")}</pre></div>`;
+seedStage(id,r);if(!CAT)catalog().then(()=>drawStage(id)).catch(()=>{});
 if(["running","starting"].includes(r.status)){seedLive(id,r);streamRun(id);POLL=setTimeout(()=>openRun(id),LIVE[id]&&LIVE[id].ok?5000:1500)}else stopLive(id)}
 
 async function followUp(id,btn){const goal=$("fu-"+id).value.trim();if(!goal){$("fu-"+id).focus();return}const r=await busy(btn,"Starting…",()=>api("/runs",{method:"POST",body:{goal,after:id}}));openRun(r.id)}
@@ -193,7 +298,7 @@ async function answer(id,allow){await api("/approvals/"+id,{method:"POST",body:{
 
 function showCustom(c){if(!c)return;const sk=Object.entries(c.skipped||{});$("customInfo").innerHTML=`Your own roles: put a role card (.md) in <code>${esc(c.folder)}</code>, then Reload. ${c.loaded.length?"Loaded: "+esc(c.loaded.join(", "))+".":""}`+sk.map(([n,e])=>`<div class="err">Skipped ${esc(n)}: ${esc(e)}</div>`).join("")}
 async function reloadRoles(){await api("/roles/reload",{method:"POST"});CAT=null;loadTeam()}
-async function loadTeam(){const c=await catalog();$("roleList").innerHTML="<tr><th></th><th>Role</th><th>Team</th><th>Does</th></tr>"+c.roles.map(r=>`<tr><td>${esc(r.emoji)}</td><td><b>${esc(r.name)}</b> <span class="k">${esc(r.id)}</span></td><td>${esc(r.team)}${r.custom?' <span class="tag">yours</span>':""}</td><td>${esc(r.does)}</td></tr>`).join("");showCustom(c.custom);
+async function loadTeam(){const c=await catalog();$("roleList").innerHTML="<tr><th></th><th>Role</th><th>Team</th><th>Does</th></tr>"+c.roles.map(r=>`<tr><td style="white-space:nowrap"><span class="team-av"><span class="bot">${botSVG(botColor(r.id),"idle")}</span></span> ${esc(r.emoji)}</td><td><b>${esc(r.name)}</b> <span class="k">${esc(r.id)}</span></td><td>${esc(r.team)}${r.custom?' <span class="tag">yours</span>':""}</td><td>${esc(r.does)}</td></tr>`).join("");showCustom(c.custom);
 $("presetList").innerHTML="<tr><th>Preset</th><th>Roles</th></tr>"+Object.entries(c.teams).map(([k,v])=>`<tr><td><b>${esc(k)}</b><div class="k">${esc(v.summary||"")}</div></td><td>${esc((v.roles||[]).join(", "))}</td></tr>`).join("")}
 async function loadWf(){const c=await catalog();$("wfList").innerHTML="<tr><th>Workflow</th><th>Use it for</th><th>Roles</th><th></th></tr>"+c.workflows.map(w=>`<tr><td><b>${esc(w.title)}</b> <span class="k">${esc(w.id)}</span></td><td>${esc(w.entry)}</td><td class="k">${esc((w.roles||[]).join(", "))}</td><td><button class="ghost" onclick="useWf('${esc(w.id)}')">Use</button></td></tr>`).join("")}
 
@@ -246,12 +351,15 @@ function provPicked(){const x=PROVS.find(v=>v.name===$("set-provider").value)||{
 async function settingsCheck(){const el=$("setCheck");el.textContent="Checking the provider (no tokens)…";const h=await api("/providers/health",{method:"POST",body:{}});const mc=h.model_check||{};
 el.innerHTML=!h.ok?`✗ ${esc(h.detail)}`:mc.listed===false?`⚠ Reachable, but ${esc(h.model||"no model")} is ${esc(mc.detail)}.${(mc.close||[]).length?" Close matches: "+mc.close.map(esc).join(", "):""}`:`✓ Reachable${mc.listed?`, and ${esc(h.model)} is available to this key`:""}.`}
 async function loadSettings(){const s=await api("/settings"),p=await api("/providers");PROVS=p;const f=[["provider","select",p.map(x=>x.name)],["model","text"],["base_url","text"],["budget_tokens","number"],["max_tokens","number"],["parallel","number"],["task_timeout","number"],["run_token_limit","number"],["run_cost_limit","number"],["workspace","text"]];TIERS_AUTO=s.model_tiers==="auto";const mt=(s.model_tiers&&typeof s.model_tiers==="object")?s.model_tiers:{};
-const flags=[["synthesize","The Captain writes one final answer"],["revise","A critic's FIX sends work back once"],["streaming","Show text live as it's written"],["captain_plans_teams","With a team preset, the Captain picks and briefs its roles"],["web_search","Let the provider search the web (Gemini, OpenAI, Anthropic; billed by them)"]];
-$("setForm").innerHTML=f.map(([k,t,o])=>`<div class="row"><label class="k" style="flex:0 0 140px">${k}</label>${t==="select"?`<select id="set-${k}" ${k==="provider"?'onchange="provPicked()"':""}>${o.map(v=>`<option ${v===s[k]?"selected":""}>${v}</option>`).join("")}</select>`:`<input id="set-${k}" type="${t}" value="${esc(s[k]??"")}">`}</div>`).join("")+`<div class="row"><label class="k" style="flex:0 0 140px">num_ctx</label><input id="set-num_ctx" type="number" placeholder="Ollama only: empty = read it from the model" value="${esc(s.num_ctx??"")}"></div>`+["small","medium","large"].map(z=>`<div class="row"><label class="k" style="flex:0 0 140px">model: ${z} roles</label><input id="tier-${z}" type="text" placeholder="${TIERS_AUTO?"auto (provider's suggestion)":"the main model"}" value="${esc(mt[z]??"")}"></div>`).join("")+flags.map(([k,l])=>`<div class="row"><label style="flex:1"><input type="checkbox" id="set-${k}" style="width:auto" ${s[k]?"checked":""}> ${l} <span class="k">${k}</span></label></div>`).join("")+`<div class="row"><span class="k">API keys are never entered here: set them as environment variables.</span><button onclick="saveSettings()">Save</button></div><div class="k" id="provKey"></div><div class="k" id="setCheck"></div>`;
-$("sysInfo").textContent=JSON.stringify(await api("/status"),null,2)}
-async function saveSettings(){const body={};["provider","model","base_url","workspace"].forEach(k=>body[k]=$("set-"+k).value||null);["budget_tokens","max_tokens","parallel","task_timeout","run_token_limit","run_cost_limit"].forEach(k=>body[k]=+$("set-"+k).value);const tiers={};["small","medium","large"].forEach(z=>{const v=$("tier-"+z).value.trim();if(v)tiers[z]=v});body.model_tiers=Object.keys(tiers).length?tiers:(TIERS_AUTO?"auto":{});body.num_ctx=$("set-num_ctx").value?+$("set-num_ctx").value:null;["synthesize","revise","streaming","captain_plans_teams","web_search"].forEach(k=>body[k]=$("set-"+k).checked);await api("/settings",{method:"PUT",body});CAT=null;$("flash").textContent="";await loadSettings();settingsCheck()}
+const flags=[["synthesize","The Captain writes one final answer"],["revise","A critic's FIX sends work back once"],["streaming","Show text live as it's written"],["captain_plans_teams","With a team preset, the Captain picks and briefs its roles"],["web_search","Let the provider search the web (Gemini, OpenAI, Anthropic; billed by them)"],["update_check","Tell me when a newer Bubs app is out (one small request to GitHub a day)"]];
+$("setForm").innerHTML=f.map(([k,t,o])=>`<div class="row"><label class="k" style="flex:0 0 140px">${k}</label>${t==="select"?`<select id="set-${k}" ${k==="provider"?'onchange="provPicked()"':""}>${o.map(v=>`<option ${v===s[k]?"selected":""}>${v}</option>`).join("")}</select>`:`<input id="set-${k}" type="${t}" value="${esc(s[k]??"")}">`}</div>`).join("")+`<div class="row"><label class="k" style="flex:0 0 140px">num_ctx</label><input id="set-num_ctx" type="number" placeholder="Ollama only: empty = read it from the model" value="${esc(s.num_ctx??"")}"></div>`+["small","medium","large"].map(z=>`<div class="row"><label class="k" style="flex:0 0 140px">model: ${z} roles</label><input id="tier-${z}" type="text" placeholder="${TIERS_AUTO?"auto (provider's suggestion)":"the main model"}" value="${esc(mt[z]??"")}"></div>`).join("")+`<div class="row"><label class="k" style="flex:0 0 140px">fallbacks</label><input id="set-fallbacks" type="text" placeholder="backup models if the main one fails: ollama:llama4, openai:gpt-6-luna" value="${esc((s.fallbacks||[]).map(x=>x.provider+(x.model?":"+x.model:"")).join(", "))}"></div><div class="row"><label style="flex:1"><input type="checkbox" id="set-fb-refusal" style="width:auto" ${(s.fallback_on||[]).includes("refusal")?"checked":""}> Also try a backup model when the main one refuses a task <span class="k">fallback_on</span></label></div>`+flags.map(([k,l])=>`<div class="row"><label style="flex:1"><input type="checkbox" id="set-${k}" style="width:auto" ${s[k]?"checked":""}> ${l} <span class="k">${k}</span></label></div>`).join("")+`<div class="row"><span class="k">API keys are never entered here: set them as environment variables.</span><button onclick="saveSettings()">Save</button></div><div class="k" id="provKey"></div><div class="k" id="setCheck"></div>`;
+$("sysInfo").textContent=JSON.stringify(await api("/status"),null,2);loadProfile()}
+async function loadProfile(){const p=await api("/profile");$("profForm").innerHTML=Object.entries(p.fields).map(([k,hint])=>`<div class="row"><label class="k" style="flex:0 0 140px">${esc(k)}</label><input id="prof-${esc(k)}" maxlength="400" placeholder="${esc(hint)}" value="${esc(p.profile[k]||"")}"></div>`).join("")}
+async function saveProfile(){const p=await api("/profile"),body={};for(const k of Object.keys(p.fields))body[k]=$("prof-"+k).value;await api("/profile",{method:"PUT",body});$("profMsg").textContent="Saved. The next run uses it.";loadProfile()}
+async function checkVersion(){try{const v=await api("/version");if(v.update_available){$("updBanner").innerHTML=`A newer Bubs app is out: <b>${esc(v.latest)}</b> (you have ${esc(v.current)}). ${esc(v.how||"")} <a href="${esc(v.download)}" target="_blank" rel="noopener">Download</a>`;$("updBanner").style.display="block"}}catch(_){}}
+async function saveSettings(){const body={};["provider","model","base_url","workspace"].forEach(k=>body[k]=$("set-"+k).value||null);["budget_tokens","max_tokens","parallel","task_timeout","run_token_limit","run_cost_limit"].forEach(k=>body[k]=+$("set-"+k).value);const tiers={};["small","medium","large"].forEach(z=>{const v=$("tier-"+z).value.trim();if(v)tiers[z]=v});body.model_tiers=Object.keys(tiers).length?tiers:(TIERS_AUTO?"auto":{});body.num_ctx=$("set-num_ctx").value?+$("set-num_ctx").value:null;["synthesize","revise","streaming","captain_plans_teams","web_search","update_check"].forEach(k=>body[k]=$("set-"+k).checked);body.fallbacks=$("set-fallbacks").value.split(",").map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf(":");return i<0?{provider:x}:{provider:x.slice(0,i).trim(),model:x.slice(i+1).trim()}});body.fallback_on=["rate_limit","server","timeout","network"].concat($("set-fb-refusal").checked?["refusal"]:[]);await api("/settings",{method:"PUT",body});CAT=null;$("flash").textContent="";await loadSettings();settingsCheck()}
 
-show(location.hash.slice(1));
+show(location.hash.slice(1));checkVersion();
 window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(!document.getElementById(id)?.classList.contains("on"))show(id)});
 setInterval(()=>api("/approvals").then(a=>$("n-approvals").textContent=a.length||"").catch(()=>{}),4000);
 </script>

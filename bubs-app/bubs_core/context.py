@@ -21,6 +21,7 @@ PRIORITY = {
     "task": 1,
     "role": 2,
     "captain": 3,
+    "profile": 3.5,
     "memory": 4,
     "dependencies": 5,
     "workflow": 6,

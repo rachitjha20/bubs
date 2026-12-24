@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bubs-app"
-version = "2.0.0b1"
+version = "2.0.0b2"
 description = "Bubs Application Mode: a local multi-role agent team with adaptive memory, context optimisation and any model provider"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -17,7 +17,7 @@ keyring = ["keyring>=24"]
 test = ["httpx>=0.27"]
 
 [project.scripts]
-bubs-app = "bubs_core.cli:main"
+bubs-app = "bubs_core.cli:console"
 
 [tool.setuptools]
 packages = ["bubs_core", "bubs_core.providers", "bubs_app"]

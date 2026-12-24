@@ -31,6 +31,28 @@ jobs:
           python -m unittest discover -s tests
       - name: Build the release zip and verify it from the zip
         run: python tools/verify_bubs_app.py
+      - name: Install from the release zip with the installer, then run it
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          export BUBS_APP_DIR="$RUNNER_TEMP/bubs-app" BUBS_BIN_DIR="$RUNNER_TEMP/bin" BUBS_HOME="$RUNNER_TEMP/home"
+          sh bubs-app/install/install.sh --from "$(ls dist/bubs-app-*.zip)" --no-web
+          "$BUBS_BIN_DIR/bubs-app" --version
+          "$BUBS_BIN_DIR/bubs-app" doctor
+          echo n | "$BUBS_BIN_DIR/bubs-app" run "Write a tagline for a chai shop"
+          sh bubs-app/install/install.sh --uninstall
+          test ! -e "$BUBS_BIN_DIR/bubs-app"
+      - name: Install from the release zip with the installer, then run it (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:BUBS_APP_DIR = "$env:RUNNER_TEMP\bubs-app"; $env:BUBS_HOME = "$env:RUNNER_TEMP\home"
+          $zip = (Get-ChildItem dist\bubs-app-*.zip).FullName
+          ./bubs-app/install/install.ps1 -From $zip -NoWeb
+          & "$env:BUBS_APP_DIR\bin\bubs-app.cmd" --version
+          & "$env:BUBS_APP_DIR\bin\bubs-app.cmd" doctor
+          ./bubs-app/install/install.ps1 -Uninstall
+          if (Test-Path $env:BUBS_APP_DIR) { throw "uninstall left $env:BUBS_APP_DIR" }
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
         with:

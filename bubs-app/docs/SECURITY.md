@@ -41,4 +41,15 @@
   - Neither reaches copies outside the database: backups you made, exports, filesystem or cloud
     snapshots, or blocks an SSD keeps internally. This is deletion from Bubs's files, not forensic erasure.
 - **Approvals**: side-effect tasks and destructive, external or financial tool calls always need a yes.
+- **API token**: `serve` keeps its token in `BUBS_HOME/api-token` (mode 600) so scripts work across restarts.
+  Anyone who can read your files can read it, as they could your database. `token --rotate` replaces it.
+  `GET /health` is the only call without a token, and returns only whether it's up and its version.
+- **Service keys**: a background service reads keys from the OS keyring, or from `BUBS_HOME/service.env`, a
+  file you write. Bubs reads only key variable names from it, never writes it, and refuses it on macOS and
+  Linux if other users can read it.
+- **Update check**: at most once a day Bubs fetches one small file from GitHub (the version number on the
+  main branch). It sends no data about you or your runs. Off with `update_check: false` or
+  `BUBS_NO_UPDATE_CHECK=1`. `upgrade` installs a new version only if its SHA-256 matches the published one.
+- **Fallbacks** send the same request to your backup model, so a backup at another company sees what the
+  main model would have. List only services you're happy to send your work to.
 - **Reporting**: see the repository's `SECURITY.md`.

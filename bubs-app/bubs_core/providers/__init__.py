@@ -23,7 +23,7 @@ def make(name, model=None, base_url=None, env=None, **kw):
         raise ProviderError(f"unknown provider {name!r}; known: {', '.join(REGISTRY)}", "config")
     cls = REGISTRY[name]
     if cls is Mock:
-        return Mock(**kw)
+        return Mock(**({"model": model} if model else {}), **kw)
     base = base_url or env.get(f"BUBS_{name.upper().replace('-', '_')}_BASE_URL") or None
     return cls(key=keys.get(name, env), base_url=base, model=model or DEFAULT_MODELS.get(name), **kw)
 

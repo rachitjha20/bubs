@@ -1,5 +1,28 @@
 # Changelog (Bubs app)
 
+## 2.0.0b2 (2026-12-24): install with one command, run as a service, an animated team
+
+- **One-command install** on Linux, macOS (`install/install.sh`) and Windows (`install/install.ps1`): its
+  own virtual environment, the download checked against its SHA-256 before anything is installed, a
+  `bubs-app` command on your PATH, no administrator rights; `--uninstall` leaves your data. Tested on Linux
+  from a fresh zip; CI installs it on Linux, macOS and Windows.
+- **Upgrade notifier and `upgrade`**: at most one small check a day, shown by `doctor`, `serve` and a banner
+  in the web app (off with `update_check`). `upgrade` backs up the database, downloads the new zip, checks
+  it and installs it into the installer's environment; other copies get the steps.
+- **Background service**: `service install|status|uninstall` (systemd user unit, launchd agent, Task
+  Scheduler). A persistent API token (`token`, `token --rotate`), `GET /health`, the OpenAPI schema at
+  `/api/openapi.json`, and docs/API.md with the live event types. Keys for a service come from the OS
+  keyring (`key set`) or a private `service.env` you write.
+- **Backup models** (`fallbacks`, `fallback_on`): a failed or refused call moves to the next model; the
+  trace, the live view and doctor show it; cost counts the model that answered.
+- **Your profile** (`profile`, Settings, About you): name, language, tone, format and what to avoid, sent to
+  every role and the final answer as style, below the security policy.
+- **An animated team**: on the Runs page each role's bot acts out its live events (thinking, typing, a tool,
+  checking, fixing, asking for your OK, a backup taking over, done, failed, skipped, celebrating), and the
+  Team page shows a bot per role. New live event `tool`. The README's picture is an animated SVG.
+- The `bubs-app` command switches the console to UTF-8 too (it used to only in `python -m bubs_core`).
+- `make("mock", model=...)` keeps the model name it's given.
+
 ## 2.0.0b1 (2026-12-24): the first public beta
 
 Everything since 2.0.0a10 under one version number. Until now, merged changes went into downloads

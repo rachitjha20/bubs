@@ -33,6 +33,9 @@ DEFAULTS = {
     "run_cost_limit": 0,          # most US dollars one run (or one retry) may spend at your prices; 0 = no limit
     "prices": {},                 # your own prices per model {"model": {"input": $, "output": $}} per million tokens
     "task_timeout": 180,
+    "fallbacks": [],              # backup models, tried in order when the main one fails: [{"provider", "model"}], at most 3
+    "fallback_on": ["rate_limit", "server", "timeout", "network", "refusal"],   # which failures move on
+    "update_check": True,         # look for a newer Bubs app at most once a day (one small request to GitHub)
     "host": "127.0.0.1",
     "port": 8765,
 }
@@ -145,6 +148,23 @@ def validate(changes):
                 errors.append("num_ctx must be a whole number from 512 to 2000000, or empty")
             else:
                 out[k] = v or None
+        elif k in ("fallbacks", "fallback_on"):
+            from .providers import fallback
+            entries = v if k == "fallbacks" else changes.get("fallbacks", [])
+            on = v if k == "fallback_on" else changes.get("fallback_on")
+            problem = fallback.validate(entries if entries is not None else [], on, providers.REGISTRY)
+            if problem:
+                errors.append(problem)
+            elif k == "fallbacks":
+                out[k] = [{x: e[x].strip() if isinstance(e.get(x), str) else e.get(x) for x in e if e.get(x)}
+                          for e in (v or [])]
+            else:
+                out[k] = list(v) if v else list(fallback.KINDS)
+        elif k == "update_check":
+            if not isinstance(v, bool):
+                errors.append("update_check must be true or false")
+            else:
+                out[k] = v
         elif k == "provider":
             if v not in providers.REGISTRY:
                 errors.append(f"provider must be one of {', '.join(providers.REGISTRY)}")
@@ -181,7 +201,7 @@ def validate(changes):
             else:
                 out[k] = v or None
     for k, v in out.items():
-        if isinstance(v, str) and security.has_secret(v):
+        if isinstance(v, (str, list)) and security.has_secret(v if isinstance(v, str) else json.dumps(v)):
             errors.append(f"{k} looks like a secret; keys go in environment variables or the OS keyring")
     if errors:
         raise BubsError("; ".join(errors))
