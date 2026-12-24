@@ -1,6 +1,6 @@
 # Changelog
 
-## ChatGPT edition from Bubs V2 (after 1.5.3; the plugin and app don't change)
+## Unreleased: the ChatGPT edition is now Bubs V2 (the plugin and app don't change)
 
 - `dist/chatgpt/bubs.zip`, `dist/chatgpt/bubs-knowledge.md` and `chatgpt/custom-gpt-instructions.md` are
   now built from Bubs V2 instead of a separate port of the older Captain. ChatGPT gets V2's security
