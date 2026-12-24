@@ -13,7 +13,7 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
-[![Tests: 992](https://img.shields.io/badge/tests-998_deterministic-ff5c8a)](tests/)
+[![Tests: 998](https://img.shields.io/badge/tests-998_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
 [Demo](#-watch-the-demo) · [Install](#-install) · [Bubs app](#-the-bubs-app-the-team-on-any-model) · [What happens](#-what-actually-happens) · [The team](#-the-team-31-roles) ·
