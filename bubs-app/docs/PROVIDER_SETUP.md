@@ -10,14 +10,24 @@ installed). Bubs never writes a key to its config, database, logs or prompts.
 | Google Gemini | `gemini` | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | `https://generativelanguage.googleapis.com/v1beta` | `models/{model}:generateContent` |
 | Ollama | `ollama` | none | `http://localhost:11434` | `POST /api/chat` |
 | LM Studio | `lmstudio` | none | `http://localhost:1234/v1` | OpenAI-compatible `POST /chat/completions` |
+| Mistral | `mistral` | `MISTRAL_API_KEY` | `https://api.mistral.ai/v1` | OpenAI-compatible `POST /chat/completions` |
+| DeepSeek | `deepseek` | `DEEPSEEK_API_KEY` | `https://api.deepseek.com/v1` | OpenAI-compatible `POST /chat/completions` |
+| xAI (Grok) | `xai` | `XAI_API_KEY` | `https://api.x.ai/v1` | OpenAI-compatible `POST /chat/completions` |
+| Groq | `groq` | `GROQ_API_KEY` | `https://api.groq.com/openai/v1` | OpenAI-compatible `POST /chat/completions` |
+| OpenRouter (many providers' models) | `openrouter` | `OPENROUTER_API_KEY` | `https://openrouter.ai/api/v1` | OpenAI-compatible `POST /chat/completions` |
+| Together | `together` | `TOGETHER_API_KEY` | `https://api.together.xyz/v1` | OpenAI-compatible `POST /chat/completions` |
 | Other compatible servers | `openai-compatible` | `BUBS_COMPAT_API_KEY` if needed | set `base_url` | `POST /chat/completions` |
 | Offline demo | `mock` | none | none | no model; usage is labelled estimated |
 
 Override a base URL with `BUBS_<PROVIDER>_BASE_URL` (for example `BUBS_OLLAMA_BASE_URL`) or the
 `base_url` setting.
 
-Models: Anthropic defaults to `claude-opus-5-5`. For the others, pick a model name your account or local
-server has; `doctor` or the Providers page lists them (it calls the provider's model-list endpoint, which
+Models: with no `model` set, Anthropic uses `claude-opus-5-5`, OpenAI `gpt-6.2-sol` and Gemini
+`gemini-3.8-flash` (checked against their models pages on 2026-12-24). `model_tiers: "auto"` puts small
+roles on `claude-haiku-5-5`, `gpt-6-luna` or `gemini-3.5-flash-lite` (and medium ones on `claude-sonnet-5-6`
+or `gpt-6.1-terra`). For Mistral, DeepSeek, xAI, Groq, OpenRouter, Together and local servers, pick a
+model name your account or server has: model names there change too often to build in. All of these have
+built-in list prices except the OpenAI-compatible services, so set `prices` for those if you want costs; `doctor` or the Providers page lists them (it calls the provider's model-list endpoint, which
 uses no tokens).
 
 ## Provider notes
@@ -30,8 +40,9 @@ uses no tokens).
   them. Bubs replays the model's original parts unchanged and sends all tool results for one step in one
   message. Models that return no signatures work as before. Errors and `SAFETY` finishes that arrive inside
   a stream raise a provider error, as they do for a normal call. With no model set, Bubs uses
-  `gemini-3.5-flash` (listed as stable by Google on 2026-12-14; model names change, so check Google's
-  models page and set `model` yourself if it has moved on).
+  `gemini-3.8-flash` (no shutdown date on Google's deprecations page on 2026-12-24; `gemini-3.5-flash`,
+  the earlier default, now routes to 3.6). Bubs calls `generateContent`, which Google's docs now file
+  under "legacy" next to the newer Interactions API; it is still documented, with no shutdown date.
 - **Gemini web search** (off by default): set `web_search: true` and Gemini may ground answers with Google
   Search (`google_search` tool). Google bills it per search query on Gemini 3 and newer (a monthly free
   allowance, then paid), so it is opt-in. With Bubs's own tools in the same request Bubs also sends
@@ -74,6 +85,11 @@ network errors, honouring `retry-after`.
 The core is standard-library only and must speak to six providers the same way, so each adapter is a
 small mapping over `urllib`. If you prefer an official SDK for one provider, the adapter interface is
 four methods (`build`, `parse`, `stream_events`, `headers`).
+
+- **Mistral, DeepSeek, xAI, Groq, OpenRouter, Together**: Bubs knows each one's address and key name, and
+  talks to them through the same Chat Completions adapter as `openai-compatible`: tools, streaming and usage
+  as each service supports them. Tested against a local stand-in server only. `live-check --provider xai
+  --model xai=<model>` tries one for real.
 
 ## Live tests
 

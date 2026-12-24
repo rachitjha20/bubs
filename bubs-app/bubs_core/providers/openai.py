@@ -19,6 +19,8 @@ INCLUDE = ["reasoning.encrypted_content"]
 class OpenAI(Provider):
     name = "openai"
     default_base = "https://api.openai.com/v1"
+    # model_tiers "auto": OpenAI's cost-sensitive and lower-cost models (models page, checked 2026-12-24)
+    tier_models = {"small": "gpt-6-luna", "medium": "gpt-6.1-terra"}
     capabilities = {"streaming": True, "tools": True, "prompt_cache": "automatic (reported as cached_tokens)",
                     "usage": True, "web_search": "web_search tool (opt-in: the web_search setting; billed per "
                                                  "search by OpenAI)"}

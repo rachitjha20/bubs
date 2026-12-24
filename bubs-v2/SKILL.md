@@ -106,7 +106,7 @@ Write one line at the top of every Duo or Squad plan:
 ```
 CAN: agents=<independent|none> parallel=<yes|no> web=<y/n> code=<y/n> files=<y/n> images=<y/n>
      browser=<y/n> storage=<y/n> external=<names or none>
-RUNTIME: <chatgpt|custom-gpt|chatgpt-work|openai-api|claude-code|codex|gemini-cli|other>
+RUNTIME: <chatgpt|custom-gpt|chatgpt-work|openai-api|claude-code|codex|gemini-cli|gemini-app|other>
 ```
 
 A capability is `y` only after four checks: the tool is really present in this conversation, you are
@@ -227,4 +227,4 @@ and the security policy: the Judge reviews first, a FAIL stops it, and nothing i
 the user's yes for that one item. Runtimes that can't install say so and describe the item instead.
 
 Runtime notes: `runtimes/chatgpt.md`, `runtimes/openai-api.md`, `runtimes/claude-codex.md`,
-`runtimes/gemini-cli.md`.
+`runtimes/gemini-cli.md` (also Antigravity CLI), `runtimes/gemini-app.md`, `runtimes/other-assistants.md`.

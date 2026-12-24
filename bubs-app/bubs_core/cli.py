@@ -194,9 +194,10 @@ def main(argv=None, ask=input, say=print):
     m.add_argument("--yes", action="store_true", help="skip the typed confirmation for wipe")
     sub.add_parser("workflows", help="the workflows a run can follow (run --workflow <id>)")
     sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown, and its cost")
-    sub.add_parser("prices", help="the price per model that cost figures use (built-in Claude list prices, yours)")
+    sub.add_parser("prices", help="the price per model that cost figures use (built-in Claude, OpenAI and Gemini list prices, yours)")
     lc = sub.add_parser("live-check", help="a short, capped test against the real AI services you have keys for")
-    lc.add_argument("--provider", action="append", choices=["anthropic", "openai", "gemini", "ollama", "lmstudio",
+    lc.add_argument("--provider", action="append", choices=["anthropic", "openai", "gemini", "mistral", "deepseek", "xai", "groq",
+                                                            "openrouter", "together", "ollama", "lmstudio",
                                                             "openai-compatible"],
                     help="which to check (repeatable); default: every cloud provider you have a key for")
     lc.add_argument("--model", action="append", default=[], metavar="PROVIDER=MODEL",
@@ -376,7 +377,7 @@ def main(argv=None, ask=input, say=print):
                 say(json.dumps(b.ledger.summary(), indent=2))
             elif a.cmd == "prices":
                 from . import prices as pricing
-                say(f"Dollars per million tokens. Built-in: Claude list prices on {pricing.PRICES_AS_OF}. "
+                say(f"Dollars per million tokens. Built-in: Claude, OpenAI and Gemini list prices on {pricing.PRICES_AS_OF}. "
                     "Set your own with the prices setting (it wins).")
                 mine = b.ledger.prices
                 for m in sorted(set(pricing.BUILT_IN) | set(mine)):
@@ -411,7 +412,7 @@ def _live_check(a, say, ask=input):
     chosen = a.provider or livecheck.available()
     cfg = cfgmod.load()
     if not chosen and not a.mcp:
-        say("No API key found for Anthropic, OpenAI or Gemini in the environment or the OS keyring, so there is "
+        say("No API key found for Anthropic, OpenAI, Gemini or another hosted service in the environment or the OS keyring, so there is "
             "nothing to check. Set one (see PROVIDER_SETUP.md) or name a local one with --provider ollama.")
         return 1
     plan = []

@@ -83,3 +83,50 @@ class OpenAICompatible(Provider):
 class LMStudio(OpenAICompatible):
     name = "lmstudio"
     default_base = "http://localhost:1234/v1"
+
+
+class _Hosted(OpenAICompatible):
+    """A hosted service with an OpenAI-compatible Chat Completions API: its address and key name are
+    built in, so `provider` alone is enough. Model names change often, so you pick the model."""
+    needs_key = True
+    stream_usage = True
+    capabilities = {"streaming": True, "tools": True, "prompt_cache": False, "usage": True, "web_search": False}
+
+
+# Base URLs from each service's own API docs (checked 2026-12-24). Override any of them with
+# BUBS_<NAME>_BASE_URL or the base_url setting.
+class Mistral(_Hosted):
+    name = "mistral"
+    default_base = "https://api.mistral.ai/v1"
+
+
+class DeepSeek(_Hosted):
+    name = "deepseek"
+    default_base = "https://api.deepseek.com/v1"
+
+
+class XAI(_Hosted):
+    name = "xai"
+    default_base = "https://api.x.ai/v1"
+
+
+class Groq(_Hosted):
+    name = "groq"
+    default_base = "https://api.groq.com/openai/v1"
+
+
+class OpenRouter(_Hosted):
+    name = "openrouter"
+    default_base = "https://openrouter.ai/api/v1"
+    # Many models from many makers: whether tools work depends on the model you pick.
+    capabilities = dict(_Hosted.capabilities, tools="depends on the model")
+
+
+class Together(_Hosted):
+    name = "together"
+    default_base = "https://api.together.xyz/v1"
+    # Many models from many makers: whether tools work depends on the model you pick.
+    capabilities = dict(_Hosted.capabilities, tools="depends on the model")
+
+
+HOSTED = (Mistral, DeepSeek, XAI, Groq, OpenRouter, Together)

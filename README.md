@@ -56,16 +56,17 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV summarizer with tests"*.
 
 <details>
-<summary><b>Every other platform</b>: Claude.ai, ChatGPT, Gemini CLI, Cursor, Copilot, Codex, Windsurf, Cline…</summary>
+<summary><b>Every other platform</b>: Claude.ai, ChatGPT, the Gemini app, Gemini CLI, Antigravity CLI, Cursor, Copilot, Codex, Windsurf, Cline…</summary>
 
 | Where | How | What you get |
 |---|---|---|
 | **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 11 skills, 25 real subagents, hooks, status line, widget |
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
-| **Bubs V2 (runtime-aware)** | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip): ChatGPT Skills or Custom GPT, the OpenAI API (with a small runner), Claude Code and Codex; see [`bubs-v2/README.md`](bubs-v2/README.md) | the V2 skill |
-| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0a10.zip`](dist/bubs-app-2.0.0a10.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
+| **Bubs V2 (runtime-aware)** | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip): ChatGPT Skills or Custom GPT, the Gemini app's skills, Gemini CLI or Antigravity CLI, the OpenAI API (with a small runner), Claude Code, Codex and any other assistant that takes a skill or instructions plus files; see [`bubs-v2/README.md`](bubs-v2/README.md) | the V2 skill |
+| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0a10.zip`](dist/bubs-app-2.0.0a10.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
 | **ChatGPT** | Skills → Create → Upload [`dist/chatgpt/bubs.zip`](dist/chatgpt/bubs.zip) (one skill with every role and workflow), or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](dist/chatgpt/bubs-knowledge.md) as its knowledge file | the skill, or a GPT |
-| **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` | skills + a context file |
+| **Gemini app** (skills, unverified) | unzip [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip), then on the web Customize → Skills → Upload and select the `bubs` folder; see [`bubs-v2/runtimes/gemini-app.md`](bubs-v2/runtimes/gemini-app.md) | the V2 skill |
+| **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` (Antigravity CLI users: copy the V2 `bubs/` folder to `~/.gemini/skills/`) | skills + a context file |
 | **Cursor, Copilot, Codex, Windsurf, Cline, OpenCode, Amp…** | `npx skills add rachitjha20/bubs` (open [Agent Skills](https://agentskills.io) format; `-a cursor`, `-g` for global) | the skills |
 | **Plain files** | `./install.sh` (`--project`, `--install-mode=ask\|trusted\|direct`) | skills, agents and hooks in `~/.claude` |
 | **Anything else** | load `skills/bubs/SKILL.md` as the manager prompt and `skills/bubs/roles/*.md` as subagent prompts | the protocol |
@@ -452,7 +453,7 @@ skills/bubs-*/               quick-start skills and setup
 claude-agents/               generated Claude Code subagents (tools/build.sh)
 directory-edition/           generated Markdown-only plugin for the Claude plugin directory
 dist/                        reproducible upload zips (tools/build.sh)
-chatgpt/                     Custom GPT / Gem instructions
+chatgpt/                     Custom GPT instructions (also usable as any assistant's custom instructions)
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
 tests/                       561 deterministic tests, offline (a fake `claude` stands in)
 evals/  examples/            LLM-graded eval cases · a full company-mode run

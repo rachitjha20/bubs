@@ -12,7 +12,7 @@ from .db import home
 
 DEFAULTS = {
     "mode": None,                 # skill | app | both
-    "runtime": None,              # for Skill Mode: chatgpt | claude-ai | claude-code | codex | gemini-cli | other
+    "runtime": None,              # for Skill Mode: chatgpt | claude-ai | claude-code | codex | gemini-cli | gemini-app | other
     "provider": "mock",
     "model": None,
     "base_url": None,
