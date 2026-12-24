@@ -33,6 +33,7 @@ curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/status
 | `GET /api/runs/{id}` | status, tasks, the final answer, cost |
 | `GET /api/runs/{id}/events?after=0` | the live events as Server-Sent Events (see below) |
 | `GET /api/runs/{id}/report.md` | the run as Markdown |
+| `GET /api/squad` | the squad of the run going now (else the latest): each role's state, task and tokens, the totals, efficiency and recent trace, in the plugin widget's `status.json` shape (2.0.0b4) |
 | `POST /api/runs/{id}/cancel` | stop new steps of that run |
 | `GET /api/approvals`, `POST /api/approvals/{id}` `{"allow": true}` | side effects waiting for a yes |
 | `GET /api/memory?q=...`, `POST /api/memory` `{"content", "category"}` | search and add memories |

@@ -141,6 +141,13 @@ def create_app(bubs=None, token=None):
         d["pending_approvals"] = len(approvals.list())
         return d
 
+    @app.get("/api/squad")
+    def squad_view():
+        """The squad of the run going now (else the latest run): roles, states, tasks, tokens per role,
+        efficiency and recent trace, in the plugin widget's status.json shape. Read only."""
+        from bubs_core import squad
+        return squad.snapshot(b, running_id=state["running"], pending_approvals=len(approvals.list()))
+
     @app.get("/api/suggest")
     def suggest_for(goal: str = ""):
         """Workflows that fit a goal, best first (offline word matching, no tokens). The page asks the
