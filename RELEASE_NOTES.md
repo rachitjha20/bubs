@@ -1,10 +1,10 @@
-# Bubs public beta: plugin 1.5.0 and app 2.0.0b2
+# Bubs public beta: plugin 1.5.1 and app 2.0.0b2
 
 This is the first public beta of Bubs: a Captain that plans and checks the work, and a team of 31 AI
 roles (research, strategy, finance, marketing, sales, operations, hiring, product, design, engineering,
 QA and security). It comes in two parts:
 
-- **The plugin and skills (1.5.0)**, for Claude Code, Claude.ai, ChatGPT, the Gemini app, Gemini CLI and
+- **The plugin and skills (1.5.1)**, for Claude Code, Claude.ai, ChatGPT, the Gemini app, Gemini CLI and
   other assistants that read skills. Nothing to install beyond the skill, and no API key.
 - **The Bubs app (2.0.0b2, beta)**, a local program that runs the same roles on the AI service you
   choose, with memory on your computer, a cost dashboard, tool permissions and an optional web app.
