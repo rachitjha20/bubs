@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **A smoother first run.** Found by walking a new person's path from the release zip:
+  - `setup` offered only 7 of the 13 providers; it now lists them all. When a key is missing it names the
+    variable, where to get a key, and how to set it on macOS, Linux and Windows. A service with no built-in
+    model says so, and a typed model name that the key's model list doesn't have is flagged at once.
+  - A wrong model name used to plan offline and then fail every role ("partial"). It now stops the run at
+    once (HTTP 404, or the service's "model not found"), and says to run `doctor`. A refused key names
+    its variable too.
+  - `doctor` prints a short report ending with what to do (`--json` for every detail). It also checks
+    the model name against the list the key can use, with close matches, without using tokens.
+  - Web app: picking a provider in Settings fills in its default model and says which key variable is
+    missing; Save then checks the provider and the model name. Providers shows where each key goes.
 - **More providers, current models.** New built-in providers `mistral`, `deepseek`, `xai` (Grok), `groq`,
   `openrouter` and `together`: set the key (`MISTRAL_API_KEY`, ...) and a model, with no base URL needed.
   OpenAI now defaults to `gpt-6.2-sol` (it had no default) and Gemini to `gemini-3.8-flash` (the old

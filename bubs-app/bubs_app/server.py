@@ -467,14 +467,21 @@ def create_app(bubs=None, token=None):
     # ---------------------------------------------------------------- providers and settings
     @app.get("/api/providers")
     def provider_list():
+        from bubs_core.providers.base import KEY_PAGES
         return [{"name": n, "capabilities": c.capabilities, "needs_key": c.needs_key,
-                 "key": keys.where(n), "active": n == b.provider.name} for n, c in providers.REGISTRY.items()]
+                 "key": keys.where(n), "key_env": keys.ENV_NAMES.get(n), "key_page": KEY_PAGES.get(n),
+                 "default_model": providers.DEFAULT_MODELS.get(n),
+                 "active": n == b.provider.name} for n, c in providers.REGISTRY.items()]
 
     @app.post("/api/providers/health")
     def provider_health(body: dict = Body(default={})):
         name = body.get("name") or b.provider.name
         p = b.provider if name == b.provider.name else providers.make(name, base_url=body.get("base_url"))
-        return {"name": name, **p.health()}
+        h = p.health()
+        if p is b.provider:       # is the chosen model one the key can use? (from the list, no tokens)
+            from bubs_core.app import model_check
+            h["model"], h["model_check"] = p.model, model_check(p.model, h)
+        return {"name": name, **h}
 
     @app.get("/api/settings")
     def settings():

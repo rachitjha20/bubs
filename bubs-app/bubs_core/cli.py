@@ -12,9 +12,11 @@ from . import config as cfgmod
 from . import install, keys, providers
 from .orchestrator import card
 
-PROVIDERS = [("anthropic", "Anthropic (Claude)"), ("openai", "OpenAI"), ("gemini", "Google Gemini"),
+PROVIDERS = [("anthropic", "Anthropic (Claude)"), ("openai", "OpenAI (ChatGPT's models)"), ("gemini", "Google Gemini"),
+             ("mistral", "Mistral"), ("deepseek", "DeepSeek"), ("xai", "xAI (Grok)"), ("groq", "Groq"),
+             ("openrouter", "OpenRouter (many makers' models with one key)"), ("together", "Together AI"),
              ("ollama", "Ollama (local, no key)"), ("lmstudio", "LM Studio (local, no key)"),
-             ("openai-compatible", "Any OpenAI-compatible server"), ("mock", "Offline demo (no model)")]
+             ("openai-compatible", "Any other OpenAI-compatible server"), ("mock", "Offline demo (no model, canned answers)")]
 
 
 def choose(ask, say, question, options, default=1):
@@ -77,9 +79,9 @@ def wizard(ask=input, say=print, project_dir=None):
         cfg["provider"] = p
         where = keys.where(p)
         if where == "missing":
-            name = keys.ENV_NAMES.get(p)
-            say(f"  No key found for {p}. Set the environment variable {name} before running Bubs.")
-            say("  Bubs never writes keys to its config or database.")
+            from .providers.base import key_hint
+            say(f"  No key found for {p}. {key_hint(p)}")
+            say("  Don't paste the key here: Bubs never asks for it, and never writes keys to its config or database.")
         else:
             say(f"  Key: {where}")
         if p in ("openai-compatible",):
@@ -101,8 +103,19 @@ def wizard(ask=input, say=print, project_dir=None):
             else:
                 say(f"  Couldn't reach {p} yet: {h.get('detail')}. You can finish setup and run 'doctor' later.")
         if p != "mock":
+            if not default_model:
+                say("  This service has no built-in default model, because its model list changes often. Type a model "
+                    "name from its website" + (", or leave it empty and run doctor once the key is set: it lists the "
+                    "models your key can use." if where == "missing" else "."))
             m = ask(f"  Model name{f' [{default_model}]' if default_model else ''}: ").strip() or default_model
             cfg["model"] = m or None
+            if m and where != "missing" and h.get("ok") and h.get("models"):
+                from .app import model_check
+                mc = model_check(m, h)
+                if mc["listed"] is False:
+                    say(f"  Note: {m} is not in the list this key can use."
+                        + (f" Close matches: {', '.join(mc['close'])}." if mc.get("close") else "")
+                        + " Kept as typed; run setup again to change it.")
         mem_on = yes(ask, "Keep a local memory of facts and decisions (stored only on this computer)?", True)
         learn = mem_on and yes(ask, "Learn from your requests automatically? (otherwise only what you add by hand)", False)
         from .memory import MemoryStore
@@ -117,7 +130,8 @@ def wizard(ask=input, say=print, project_dir=None):
     saved = cfgmod.save(cfg)
     say(f"Saved your choices to {saved} (no secrets in it).")
     if mode in ("app", "both"):
-        say("Next: 'python -m bubs_core doctor', then 'python -m bubs_core run \"your goal\"' or 'python -m bubs_core serve'.")
+        say("Next: 'python3 -m bubs_core doctor' (checks the key and model, no tokens used), then "
+            "'python3 -m bubs_core run \"your goal\"' or 'python3 -m bubs_core serve'.")
     return cfg
 
 
@@ -155,7 +169,8 @@ def main(argv=None, ask=input, say=print):
     ap.add_argument("--version", action="version", version=__version__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("setup", help="install wizard")
-    sub.add_parser("doctor", help="check provider, key location, database")
+    dr = sub.add_parser("doctor", help="check provider, key, model name and database (no tokens used)")
+    dr.add_argument("--json", action="store_true", help="every detail, as JSON")
     r = sub.add_parser("run", help="plan and run a goal")
     r.add_argument("goal")
     r.add_argument("--team")
@@ -286,8 +301,9 @@ def main(argv=None, ask=input, say=print):
         b = _bubs(a, approver)
         try:
             if a.cmd == "doctor":
-                from .app import doctor
-                say(json.dumps(doctor(b), indent=2))
+                from .app import doctor, doctor_text
+                d = doctor(b)
+                say(json.dumps(d, indent=2) if a.json else doctor_text(d))
             elif a.cmd == "export":
                 from . import report
                 rid = a.run_id or next(iter(r["id"] for r in b.db.q(     # rowid: two runs in the same second
