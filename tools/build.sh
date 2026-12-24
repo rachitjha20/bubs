@@ -24,6 +24,8 @@ python3 tools/make_bubs_v2.py
 # 6. Bubs app (Application Mode): dist/bubs-app-<version>.zip with the bubs-v2 skill vendored inside,
 #    then verified from the zip itself (checksum + verification report next to it)
 python3 tools/verify_bubs_app.py > /dev/null
-# 7. Check
+# 7. The animated team picture for the README and the website (media/bubs-team.svg)
+python3 tools/make_team_svg.py > /dev/null
+# 8. Check
 command -v claude >/dev/null && claude plugin validate . | tail -1 || true
 ls -la dist

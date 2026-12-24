@@ -1,4 +1,4 @@
-# Bubs public beta: plugin 1.5.0 and app 2.0.0b1
+# Bubs public beta: plugin 1.5.0 and app 2.0.0b2
 
 This is the first public beta of Bubs: a Captain that plans and checks the work, and a team of 31 AI
 roles (research, strategy, finance, marketing, sales, operations, hiring, product, design, engineering,
@@ -6,7 +6,7 @@ QA and security). It comes in two parts:
 
 - **The plugin and skills (1.5.0)**, for Claude Code, Claude.ai, ChatGPT, the Gemini app, Gemini CLI and
   other assistants that read skills. Nothing to install beyond the skill, and no API key.
-- **The Bubs app (2.0.0b1, beta)**, a local program that runs the same roles on the AI service you
+- **The Bubs app (2.0.0b2, beta)**, a local program that runs the same roles on the AI service you
   choose, with memory on your computer, a cost dashboard, tool permissions and an optional web app.
 
 "Beta" means it works and is tested offline, but hasn't yet been run end to end against the real AI
@@ -20,10 +20,10 @@ services by people other than the maintainer. Please tell us what breaks.
 | Claude.ai or the Claude desktop app | `dist/bubs.zip` (and any quick-start zips in `dist/`) | [Install](README.md#-install) |
 | ChatGPT | `dist/chatgpt/bubs.zip`, or a Custom GPT from `chatgpt/` | [Install](README.md#-install) |
 | The Gemini app, Gemini CLI, Codex, other assistants | `dist/bubs-v2-skill.zip` | [Bubs V2](bubs-v2/README.md) |
-| Your own computer, any AI service | `dist/bubs-app-2.0.0b1.zip` and `dist/bubs-app-2.0.0b1.zip.sha256` | [App install](bubs-app/docs/INSTALLATION.md) |
+| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `dist/bubs-app-2.0.0b2.zip` and its `.sha256` | [App install](bubs-app/docs/INSTALLATION.md) |
 
 The app needs Python 3.10 or newer and works on macOS, Linux and Windows. Check the zip with its
-`.sha256` file before you unzip it; `dist/bubs-app-2.0.0b1.verification.md` records the tests that were
+`.sha256` file before you unzip it; `dist/bubs-app-2.0.0b2.verification.md` records the tests that were
 run from that exact zip.
 
 ## What's new since 1.4.0 and the app alphas
@@ -39,6 +39,15 @@ run from that exact zip.
 - **A smoother first run**: `setup` lists every service and says where the key goes; `doctor` checks
   the key and the model name without spending tokens and ends with what to do; a wrong key or model
   stops a run at once with the fix; Ctrl-C at a question stops cleanly.
+- **Install with one command** on Linux, macOS and Windows, with the download checked first; `bubs-app
+  upgrade` moves to a newer version, and Bubs tells you (at most once a day) when one is out.
+- **Runs on its own**: `bubs-app service install` keeps the web app and its API running at login, with a
+  stable API token for scripts and other programs ([API](bubs-app/docs/API.md)). It works with a cloud key
+  or a local model.
+- **Backup models**: when the main model fails or refuses, the task moves to a model you listed.
+- **Writes for you**: a profile with your name, language, tone and format; learning stays off unless you
+  turn it on.
+- **An animated team**: in the web app each role's bot acts out what it is doing, live.
 - **Smarter memory**: briefs get only the memories that match, and memories that may disagree are flagged.
 
 Full lists: [plugin changelog](CHANGELOG.md) · [app changelog](bubs-app/docs/CHANGELOG.md).
@@ -54,6 +63,9 @@ Tested:
   streamed and not. Wrong-key handling against the real Claude and Gemini services.
 - The web app in a real headless Chromium browser.
 - The Claude Code plugin, installed and used end to end.
+- The app installer on Linux from a freshly built zip (and a refused bad checksum); CI runs it on Linux,
+  macOS and Windows. The background service is tested with its commands faked: it hasn't been started by
+  a real systemd, launchd or Task Scheduler yet.
 
 Not yet tested:
 

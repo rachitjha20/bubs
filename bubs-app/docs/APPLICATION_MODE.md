@@ -120,6 +120,44 @@ Runs stream model output when the provider adapter says it can (`capabilities["s
 - Turn it off with `streaming: false` in the config file (or `PUT /api/settings`); runs then behave as before.
 - Streaming is tested against local fake streams only. No live provider stream has been run.
 
+## Backup models (fallbacks)
+
+List up to three backup models in Settings (`fallbacks`), for example a local Ollama model behind a cloud
+one. When the main model fails with a rate limit, a server error, a timeout or a network error, or refuses
+the task, that call goes to the next model in the list; the run's trace, its live view and the team stage
+say which model failed and which answered, and the cost is counted for the model that answered. After a
+failure the main model is skipped for a minute, then tried first again.
+
+```json
+"fallbacks": [{"provider": "ollama", "model": "llama4"}, {"provider": "openai", "model": "gpt-6-luna"}],
+"fallback_on": ["rate_limit", "server", "timeout", "network", "refusal"]
+```
+
+Leave `refusal` out of `fallback_on` if a refusal should stop the task instead. A wrong key, a wrong model
+name or a bad request never moves on: those are mistakes to fix, and `doctor` names them. Each backup needs
+its own key (doctor lists them). With a dollar limit set, every backup model needs a price too.
+
+## Your profile, and learning
+
+`profile set --name Asha --language Hindi --tone "short and friendly" --format "bullets first"` (or
+Settings, About you in the web app) tells every role and the Captain's final answer who they're writing for.
+The fields are name, about, language, tone, format and avoid, up to 400 characters each. It is kept in the
+local database only, refuses anything that looks like a key, and sets style only: it can't change the
+security policy or what Bubs may do. `profile` shows it and `profile clear` removes it.
+
+Learning is yours to switch on. Memory of facts and decisions you add is on by default; learning from your
+requests automatically (`auto_extract`) is off until you turn it on in setup or on the Memory page.
+`feedback <run> "what worked"` keeps your feedback as a memory you can review.
+
+## The team stage
+
+While a run goes, the Runs page shows each role as a bot that acts out its live events: the Captain plans,
+a role thinks, then types as its text streams in; it holds a tool while it uses one, a critic checks with
+a magnifier, a role fixing work after review scribbles, one waiting for your OK raises its hand, and a
+backup model taking over shows a swap. Done roles jump, failed ones shake, skipped ones doze; when the run
+ends well the whole team celebrates. With "reduce motion" set in your system the bots keep their poses
+without moving.
+
 ## A run, step by step
 
 0. Team size: `auto` chooses solo, duo or squad from the request; a preset is trimmed to that size and the

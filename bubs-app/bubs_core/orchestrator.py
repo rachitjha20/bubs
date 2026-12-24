@@ -300,6 +300,14 @@ class Orchestrator:
         raise last
 
     # ------------------------------------------------------------ context for one task
+    def profile_section(self):
+        """The user's profile (profile.py), the same for every call of a run, so it sits in the cached prefix."""
+        if self.store is None:
+            return None
+        from . import profile
+        text = profile.render(profile.get(self.store))
+        return context.Section("User profile", text, "profile", stable=True) if text else None
+
     def sections(self, task, plan, results):
         rid = task["role"]
         policy = self.cache.get_or_build("policy", ["policy"], self.catalog.security_policy)
@@ -320,6 +328,9 @@ class Orchestrator:
                             f"GOAL: {plan.get('goal', '')}\nDO: {do}\nCHECK: {task.get('check', '')}\n"
                             "RETURN: as your role card says; be brief.", "task", required=True, compressible=False),
         ]
+        prof = self.profile_section()
+        if prof:
+            secs.append(prof)
         if task.get("revision"):
             rev = task["revision"]
             secs.append(context.Section("Critic feedback", security.untrusted(f"FEEDBACK {rev['critic']}", rev["feedback"]),
@@ -395,7 +406,8 @@ class Orchestrator:
         """Models this orchestrator can call that have no price (only matters with a cost limit)."""
         from . import prices
         custom = getattr(self.ledger, "prices", None) or {}
-        models = [getattr(self.provider, "model", "") or ""] + list(self.model_tiers.values())
+        models = ([getattr(self.provider, "model", "") or ""] + list(self.model_tiers.values())
+                  + [getattr(f, "model", "") or "" for f in getattr(self.provider, "fallbacks", [])])
         return sorted({m for m in models if not prices.lookup(m, custom)[0]})
 
     def check_cost_limit(self):
@@ -486,6 +498,7 @@ class Orchestrator:
             res = self._generate(run_id, task, req)
             if self.ledger:
                 self.ledger.record(res, run_id, task["id"])   # the tokens were spent either way
+            self._fell_back(run_id, task, res)
             self._guard(run_id, task, "after provider response")
             found = (res.provider_data or {}).get("grounding")
             if found and run_id:   # what was searched and which pages the answer rests on (no page content)
@@ -514,10 +527,19 @@ class Orchestrator:
             for c in res.tool_calls:
                 self._guard(run_id, task, f"before tool {c['name']}")
                 self.trace(run_id, "tool_call", {"task": task["id"], "tool": c["name"], "args": c["arguments"]})
+                self.events.publish(run_id, "tool", task=task["id"], role=task["role"], tool=c["name"])
                 out = self.tools.call(c["name"], c["arguments"], actor=f"{task['role']}:{task['id']}",
                                       should_stop=should_stop)
                 req.messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
                                      "content": security.untrusted(f"TOOL {c['name']}", json.dumps(out, ensure_ascii=False)[:8000])})
+
+    def _fell_back(self, run_id, task, res):
+        """A backup model answered (see providers/fallback.py): say which one failed and which answered."""
+        fb = (res.provider_data or {}).pop("fallback", None)
+        if fb and run_id:
+            self.trace(run_id, "fallback", {"task": task["id"], **fb})
+            self.events.publish(run_id, "fallback", task=task["id"], role=task["role"],
+                                answered_by=fb["answered_by"], failed=[f"{f['provider']} ({f['kind']})" for f in fb["failed"]])
 
     def _generate(self, run_id, task, req):
         """One model call. Streams when the provider can, publishing each text chunk as a "text" event for
@@ -1023,6 +1045,9 @@ class Orchestrator:
                 line += f"; verdict {r['verdict']}"
             status_lines.append(line)
         secs.append(context.Section("Task status", "\n".join(status_lines), "task", required=True, compressible=False))
+        prof = self.profile_section()
+        if prof:
+            secs.append(prof)
         for i, t in tasks.items():
             out = results[i].get("output")
             if out:
@@ -1059,6 +1084,7 @@ class Orchestrator:
             res = self._generate(run_id, captain, req)
             if self.ledger:
                 self.ledger.record(res, run_id, SYNTHESIS_ID)
+            self._fell_back(run_id, captain, res)
             return res
         kind, value = self._await(run_id, SYNTHESIS_ID, call)
         if kind == "ok":

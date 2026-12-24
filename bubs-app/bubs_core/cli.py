@@ -9,7 +9,7 @@ import time
 
 from . import BubsError, __version__
 from . import config as cfgmod
-from . import install, keys, providers
+from . import install, keys, profile, providers
 from .orchestrator import card
 
 PROVIDERS = [("anthropic", "Anthropic (Claude)"), ("openai", "OpenAI (ChatGPT's models)"), ("gemini", "Google Gemini"),
@@ -177,6 +177,15 @@ def new_role(a, say):
     return 0
 
 
+def console():
+    """The `bubs-app` command and `python -m bubs_core`. Role names carry emoji; a Windows console or pipe may
+    default to a legacy code page that can't print them, so both streams are switched to UTF-8 first."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and (stream.encoding or "").lower().replace("-", "") != "utf8":
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    return main()
+
+
 def main(argv=None, ask=input, say=print):
     ap = argparse.ArgumentParser(prog="bubs", description="Bubs Application Mode")
     ap.add_argument("--version", action="version", version=__version__)
@@ -240,8 +249,24 @@ def main(argv=None, ask=input, say=print):
     lc.add_argument("--out", help="where to write the report (default: live-check-<time>.md in this folder)")
     lc.add_argument("--yes", action="store_true", help="don't ask before spending")
     sub.add_parser("mcp", help="the MCP servers in config.json: started or not, and the tools each one gives")
-    s = sub.add_parser("serve", help="start the local web app (needs the optional FastAPI install)")
+    s = sub.add_parser("serve", help="start the local web app and API (needs the optional FastAPI install)")
     s.add_argument("--port", type=int)
+    s.add_argument("--service", action="store_true", help=argparse.SUPPRESS)   # started by `service install`
+    sv = sub.add_parser("service", help="run the web app and API in the background, started at login")
+    sv.add_argument("action", choices=["install", "uninstall", "status"])
+    sv.add_argument("--port", type=int)
+    tk = sub.add_parser("token", help="the API token scripts and other programs use (X-Bubs-Token header)")
+    tk.add_argument("--rotate", action="store_true", help="make a new token (restart the web app or service)")
+    up = sub.add_parser("upgrade", help="is there a newer Bubs app? With the installer, upgrade to it")
+    up.add_argument("--check", action="store_true", help="only check, change nothing")
+    up.add_argument("--yes", action="store_true", help="don't ask before upgrading")
+    pf = sub.add_parser("profile", help="what to call you and how answers should be written, for every run")
+    pf.add_argument("action", nargs="?", choices=["show", "set", "clear"], default="show")
+    for fld, what in profile.FIELDS.items():
+        pf.add_argument(f"--{fld}", help=what)
+    ky = sub.add_parser("key", help="save a provider's API key in the OS keyring (for a service; needs keyring)")
+    ky.add_argument("action", choices=["set", "where"])
+    ky.add_argument("provider", choices=sorted(n for n, v in keys.ENV_NAMES.items() if v))
     ro = sub.add_parser("roles", help="list the roles: the 31 built-in ones and your own")
     ro.add_argument("action", nargs="?", choices=["list", "new"], default="list")
     ro.add_argument("id", nargs="?", help="for new: the role id, e.g. pastry-chef (also the file name)")
@@ -322,8 +347,22 @@ def main(argv=None, ask=input, say=print):
             except ImportError:
                 say("The web app needs the optional install: pip install 'fastapi>=0.110' 'uvicorn>=0.29'")
                 return 2
-            serve(port=a.port)
+            serve(port=a.port, service=a.service)
             return 0
+        if a.cmd == "service":
+            return _service(a, say)
+        if a.cmd == "token":
+            from . import service as svc
+            say(svc.api_token(rotate=a.rotate))
+            if a.rotate:
+                say("New token saved. Restart the web app or the service so it uses it.")
+            return 0
+        if a.cmd == "upgrade":
+            return _upgrade(a, say, ask)
+        if a.cmd == "profile":
+            return _profile(a, say)
+        if a.cmd == "key":
+            return _key(a, say)
         # Only `run --yes` pre-approves side effects. `retry --yes` skips the typed RETRY, never an approval.
         approver = (lambda t: True) if a.cmd == "run" and getattr(a, "yes", False) else (
             lambda t: yes(ask, f"{t['id']} [{t['role']}] wants a side effect: {t['task']}\nAllow it?"))
@@ -448,6 +487,101 @@ def main(argv=None, ask=input, say=print):
         # A run that was going shows as interrupted next time Bubs starts; finished tasks are kept.
         say("\nbubs: stopped." + (" Finished tasks are kept: 'runs' lists the run and 'retry <run id>' carries on." if a.cmd in ("run", "retry") else ""))
         return 130
+
+
+def _service(a, say):
+    from . import service as svc
+    if a.action == "status":
+        st = svc.status()
+        say(f"Service on {st['platform']}: {'installed' if st['installed'] else 'not installed'}, {st['state']}")
+        say(f"API token: {svc.token_path()}   Keys for the service: OS keyring (`key set`) or {svc.env_file()}")
+        return 0
+    lines = svc.install(port=a.port) if a.action == "install" else svc.uninstall()
+    for line in lines:
+        say(line)
+    if a.action == "install":
+        port = a.port or cfgmod.load().get("port") or 8765
+        say(f"Open http://127.0.0.1:{port}/ ; the API token is in {svc.token_path()} (see docs/API.md).")
+        say("A service doesn't see keys set in your terminal: save the key with `key set <provider>`, or put "
+            f"NAME=value lines in {svc.env_file()} (chmod 600 on macOS and Linux).")
+    return 0
+
+
+def _profile(a, say):
+    from .memory import MemoryStore
+    store = MemoryStore()
+    try:
+        if a.action == "clear":
+            profile.clear(store)
+            say("Profile cleared.")
+            return 0
+        if a.action == "set":
+            changes = {f: getattr(a, f) for f in profile.FIELDS if getattr(a, f) is not None}
+            if not changes:
+                say("Give at least one field, for example: profile set --name Asha --tone \"short and friendly\"")
+                return 1
+            data = profile.update(store, changes)
+        else:
+            data = profile.get(store)
+        if not data:
+            say("No profile yet. Fill it in with: profile set --name ... --language ... --tone ... --format ...")
+            return 0
+        for f in profile.FIELDS:
+            if data.get(f):
+                say(f"{f:9} {data[f]}")
+        say("\nEvery role and the final answer see this. Change it with `profile set`, remove it with `profile clear`.")
+        return 0
+    finally:
+        store.db.close()
+
+
+def _key(a, say):
+    if a.action == "where":
+        say(f"{a.provider}: {keys.where(a.provider)}")
+        return 0
+    import getpass
+    value = getpass.getpass(f"{a.provider} API key (not shown, not saved anywhere but the OS keyring): ").strip()
+    if not value:
+        say("Nothing saved.")
+        return 1
+    try:
+        ok = keys.store(a.provider, value)
+    except Exception as e:     # a keyring with no backend (a headless Linux box) raises here
+        say(f"The OS keyring refused it ({type(e).__name__}). Use the env file for a service instead (see `service status`).")
+        return 1
+    if not ok:
+        say("No OS keyring here: pip install 'keyring>=24', or use the env file (see `service status`).")
+        return 1
+    say(f"Saved in the OS keyring as {keys.SERVICE}/{a.provider}. Bubs reads it when no environment variable is set.")
+    return 0
+
+
+def _upgrade(a, say, ask):
+    from . import updates
+    st = updates.status(cfgmod.load(), force=True)
+    if not st["latest"]:
+        say(f"You have {st['current']}. Couldn't reach GitHub to check for a newer version.")
+        return 1
+    if not st["update_available"]:
+        say(f"You have the latest Bubs app ({st['current']}).")
+        return 0
+    say(f"A newer Bubs app is out: {st['latest']} (you have {st['current']}).")
+    if a.check:
+        say(st["how"])
+        return 0
+    if not updates.installed_by_installer():
+        say("This copy wasn't installed by the Bubs installer, so upgrade it by hand:\n"
+            f"  1. python3 -m bubs_core backup\n  2. download {st['download']} and its .sha256\n"
+            "  3. unzip it in a new folder and run doctor from there (your data in ~/.bubs stays)\n"
+            "Or reinstall with the installer, which can upgrade itself next time (INSTALLATION.md).")
+        return 0
+    if not a.yes and not yes(ask, f"Upgrade to {st['latest']} now? (a backup of your database is made first)"):
+        say("Not upgraded.")
+        return 0
+    from . import upgrade as upg
+    for line in upg.run(st["latest"]):
+        say(line)
+    return 0
 
 
 def _live_check(a, say, ask=input):

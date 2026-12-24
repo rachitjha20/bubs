@@ -1,0 +1,86 @@
+# The Bubs API
+
+The web app is a JSON API with one page on top of it. Anything the page does, a script or another program
+can do: start runs, follow them live, answer approvals, read and add memories, change settings.
+
+## Start it
+
+```bash
+bubs-app serve                 # or: python3 -m bubs_core serve   (needs the web extra)
+bubs-app service install       # or keep it running in the background, started at login
+```
+
+It listens on `http://127.0.0.1:8765/` only (the `port` setting changes the port). It answers only when the
+request's Host is `127.0.0.1` or `localhost`, which stops other websites and DNS rebinding.
+
+## The token
+
+Every `/api/` call needs the token in the `X-Bubs-Token` header. It's kept in `~/.bubs/api-token`
+(readable by you alone), so it survives restarts:
+
+```bash
+TOKEN=$(bubs-app token)        # bubs-app token --rotate makes a new one; restart the app after
+curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/status
+```
+
+`GET /health` needs no token and returns only `{"ok", "version", "running"}`, for a service monitor.
+
+## Common calls
+
+| Call | What it does |
+|---|---|
+| `POST /api/runs` `{"goal": "...", "team"?: "startup", "workflow"?: "...", "size"?: "auto", "after"?: "<run id>"}` | starts a run, returns `{"id"}` |
+| `GET /api/runs/{id}` | status, tasks, the final answer, cost |
+| `GET /api/runs/{id}/events?after=0` | the live events as Server-Sent Events (see below) |
+| `GET /api/runs/{id}/report.md` | the run as Markdown |
+| `POST /api/runs/{id}/cancel` | stop new steps of that run |
+| `GET /api/approvals`, `POST /api/approvals/{id}` `{"allow": true}` | side effects waiting for a yes |
+| `GET /api/memory?q=...`, `POST /api/memory` `{"content", "category"}` | search and add memories |
+| `GET /api/profile`, `PUT /api/profile` `{"name", "language", "tone", ...}` | your profile |
+| `GET /api/settings`, `PUT /api/settings` | settings (the same checks as the CLI; keys are never accepted) |
+| `GET /api/version?check=true` | this version and the latest one |
+| `GET /api/openapi.json` | the full, machine-readable list of calls |
+
+For example, start a run and wait for it:
+
+```bash
+ID=$(curl -s -H "X-Bubs-Token: $TOKEN" -H "content-type: application/json" \
+  -d '{"goal": "Check if a dog-walking app could work in Pune", "team": "startup"}' \
+  http://127.0.0.1:8765/api/runs | python3 -c "import sys, json; print(json.load(sys.stdin)['id'])")
+curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/runs/$ID
+```
+
+In Python, with the standard library only:
+
+```python
+import json, os, urllib.request
+
+TOKEN = open(os.path.expanduser("~/.bubs/api-token")).read().strip()
+
+def bubs(path, body=None):
+    req = urllib.request.Request("http://127.0.0.1:8765/api" + path, method="POST" if body else "GET",
+                                 data=json.dumps(body).encode() if body else None,
+                                 headers={"x-bubs-token": TOKEN, "content-type": "application/json"})
+    return json.load(urllib.request.urlopen(req))
+
+run = bubs("/runs", {"goal": "Write three taglines for a chai shop"})
+print(bubs(f"/runs/{run['id']}")["status"])
+```
+
+## Live events
+
+`/api/runs/{id}/events` streams one `data:` line of JSON per event. The web app's animated team is drawn
+from these, and an integration can use them the same way:
+
+| `type` | When | Fields |
+|---|---|---|
+| `run_start` | the run begins (or a retry) | `goal` |
+| `task_start` | a role starts | `task`, `role`, `phase` (`task`, `review`, `revision`, `synthesis`) |
+| `text` | a piece of streamed output | `task`, `role`, `text` |
+| `tool` | a role uses a tool | `task`, `role`, `tool` |
+| `fallback` | a backup model answered | `task`, `role`, `answered_by`, `failed` |
+| `approval_wanted` | a side effect waits for a yes | `task`, `role`, `what` |
+| `task_end` | a role finishes | `task`, `role`, `status`, `reason` |
+| `run_end` | the run is over | `status` |
+
+Pass `?after=<last id you saw>` to pick up where you left off.

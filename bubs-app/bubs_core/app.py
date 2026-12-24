@@ -3,7 +3,7 @@ import json
 import os
 
 from . import config as cfgmod
-from . import providers, tools
+from . import profile, providers, tools
 from .catalog import Catalog
 from .db import Database, default_path
 from .memory import MemoryStore
@@ -16,6 +16,12 @@ RULES = ("allow", "ask", "deny")
 
 
 def make_provider(cfg):
+    """The main provider, wrapped with the backup models in ``fallbacks`` when there are any."""
+    from .providers import fallback
+    return fallback.wrap(_one(cfg), cfg, lambda e: _one({**e, "num_ctx": cfg.get("num_ctx")}))
+
+
+def _one(cfg):
     kw = {"num_ctx": cfg.get("num_ctx")} if cfg.get("provider") == "ollama" else {}
     return providers.make(cfg["provider"], model=cfg.get("model"), base_url=cfg.get("base_url"), **kw)
 
@@ -87,7 +93,7 @@ class Bubs:
         clean = cfgmod.validate(changes)
         new = {**self.cfg, **clean}
         provider = self.provider
-        if {"provider", "model", "base_url", "num_ctx"} & set(clean):
+        if {"provider", "model", "base_url", "num_ctx", "fallbacks", "fallback_on"} & set(clean):
             provider = make_provider(new)
         cfgmod.save(new)
         self.cfg.update(clean)
@@ -161,7 +167,25 @@ def doctor(b):
         "run_cost_limit": (f"${b.orch.run_cost_limit:g}" + (f" (no price for {', '.join(b.orch.unpriced_models())}: runs are refused)"
                                                             if b.orch.unpriced_models() else "")) if b.orch.run_cost_limit else "none",
         "memory": {k: b.store.setting(k) for k in ("memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs")},
+        "fallbacks": fallback_status(b),
+        "profile": sorted(profile.get(b.store)),
+        "update": update_status(b),
     }
+
+
+def fallback_status(b):
+    """The backup models, each with where its key would come from (never the key)."""
+    from . import keys
+    return [{"provider": f.name, "model": f.model, "key": keys.where(f.name)}
+            for f in getattr(b.provider, "fallbacks", [])]
+
+
+def update_status(b):
+    from . import updates
+    try:
+        return updates.status(b.cfg)
+    except Exception as e:   # never let the check break doctor
+        return {"error": type(e).__name__}
 
 
 def model_check(model, health):
@@ -216,6 +240,14 @@ def doctor_text(d):
         lines.append(f"Interrupted runs you can retry: {', '.join(d['interrupted_runs'])}")
     for name, s in (d.get("mcp") or {}).items():
         lines.append(f"MCP server {name}: {'ok' if s.get('ok') else 'not started: ' + str(s.get('error') or s.get('detail'))}")
+    for f in d.get("fallbacks") or []:
+        lines.append(f"Fallback: {f['provider']} {f['model'] or '(its default model)'} (key: {f['key']})")
+        if f["key"] == "missing":
+            todo.append(f"The fallback {f['provider']} has no key, so it can't step in. Set its key or remove it.")
+    up = d.get("update") or {}
+    if up.get("update_available"):
+        lines.append(f"Update: {up['latest']} is out (you have {up['current']})")
+        todo.append(up.get("how") or "Upgrade the Bubs app.")
     if d["provider"] == "mock":
         todo.append("You're on the offline demo: answers are canned. Run setup and pick a real provider for real answers.")
     lines.append("")

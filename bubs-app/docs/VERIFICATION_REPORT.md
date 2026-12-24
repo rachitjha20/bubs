@@ -12,8 +12,8 @@ Both are produced by `python3 tools/verify_bubs_app.py` in the repository, and b
 ## Check it yourself
 
 ```bash
-sha256sum -c bubs-app-2.0.0b1.zip.sha256 bubs-v2-skill.zip.sha256
-unzip bubs-app-2.0.0b1.zip && python3 bubs-app/tools/verify_release.py
+sha256sum -c bubs-app-2.0.0b2.zip.sha256 bubs-v2-skill.zip.sha256
+unzip bubs-app-2.0.0b2.zip && python3 bubs-app/tools/verify_release.py
 ```
 
 `verify_release.py` compiles the code, runs `python -m unittest discover -s tests` (no network, no keys),
@@ -21,6 +21,18 @@ builds a wheel, and checks the shipped `dist/bubs-v2-skill.zip` (one top folder 
 with `name` and `description`, byte-identical to a fresh build from the vendored skill). It fails if the
 skill zip is missing or wrong. With FastAPI and httpx installed the web app tests run too; without them they are
 skipped and the count of skips says so.
+
+## 2.0.0b2 results at release time (2026-12-24, Linux, Python 3.13.18, SQLite 3.55.0)
+
+| Check | Result |
+|---|---|
+| Full repository suite, with FastAPI + httpx2 | 976 ran, OK, 9 skipped |
+| New: backups models, profile, update notifier, `upgrade`, service, API token, web additions | `test_app_complete.py` (41) |
+| `install.sh` from a freshly built zip, then `--version`, `doctor`, a run, the API and `/health` | works on Linux; a wrong checksum installs nothing (`InstallerTest`, opt-in with `BUBS_TEST_INSTALLER=1`) |
+| `install.ps1`, and `install.sh` on macOS | in CI only (no Windows or Mac here) |
+| Background service under a real systemd, launchd or Task Scheduler | **not run**: tested with the service commands faked |
+| Team stage in the web app | checked in headless Chromium: every pose drawn, states follow a slowed demo run, no page errors |
+| Live provider calls | **not run** (no keys) |
 
 ## 2.0.0b1 results at release time (2026-12-24, Linux, Python 3.13.18, SQLite 3.55.0)
 

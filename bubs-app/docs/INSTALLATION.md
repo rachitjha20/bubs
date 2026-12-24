@@ -25,7 +25,58 @@ When the wizard copies the skill it writes `.bubs-install.json` in the folder. I
 folder that has that marker, and it moves the old copy to `<folder>.backup-<time>` first. A folder without
 the marker (another skill, a Bubs you copied by hand), a symlink or a file is left alone and reported.
 
-## Application Mode
+## Application Mode: one command
+
+The installer puts the app in its own Python environment, checks the download's SHA-256 before installing
+anything, and adds a `bubs-app` command. You need Python 3.10 or newer; the installer says how to get it if
+it's missing.
+
+**Linux (any distribution) and macOS:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
+```
+
+Then, in a new terminal:
+
+```bash
+bubs-app setup                 # pick a provider or a local model; it names the key to set
+bubs-app doctor                # checks the key and the model without using tokens
+bubs-app serve                 # the web app on http://127.0.0.1:8765/
+```
+
+| Option (sh / PowerShell) | What it does |
+|---|---|
+| `--version 2.0.0b2` / `-Version 2.0.0b2` | a particular version instead of the latest |
+| `--from bubs-app-2.0.0b2.zip` / `-From ...` | install a zip you downloaded (its `.sha256` must be next to it) |
+| `--no-web` / `-NoWeb` | the command line only, without the web app's FastAPI |
+| `--keyring` / `-Keyring` | also install `keyring`, to keep keys in the OS keychain |
+| `--uninstall` / `-Uninstall` | remove the app (your data in `~/.bubs` stays) |
+
+Where it goes: Linux `~/.local/share/bubs-app` with the command in `~/.local/bin`; macOS
+`~/Library/Application Support/bubs-app` and `~/.local/bin`; Windows `%LOCALAPPDATA%\bubs-app`, added to your
+user PATH. Nothing needs administrator rights.
+
+**Upgrades.** Bubs checks for a newer version at most once a day and says so in `doctor` and in the web
+app (turn it off with the `update_check` setting or `BUBS_NO_UPDATE_CHECK=1`). With the installer,
+`bubs-app upgrade` backs up your database, downloads the new zip, checks its checksum and installs it.
+
+**As a background service.** `bubs-app service install` starts the web app and its API at login and
+restarts it if it stops: a systemd user unit on Linux, a launchd agent on macOS, a Task Scheduler task on
+Windows. `service status` and `service uninstall` do what they say. A service doesn't see keys set in a
+terminal, so give it the key one of two ways: `bubs-app key set anthropic` (the OS keyring; needs
+`--keyring` at install), or a file `~/.bubs/service.env` that you write yourself with lines like
+`ANTHROPIC_API_KEY=...` (`chmod 600` it on macOS and Linux; Bubs refuses a file others can read). With a
+local model (Ollama, LM Studio) it needs no key at all. Scripts and other programs talk to it with the
+token from `bubs-app token`: see [API.md](API.md).
+
+## Application Mode by hand
 
 You need Python 3.10 or newer. Every official Python build includes the SQLite full-text search Bubs uses.
 Check with `python3 --version` (Windows: `py --version`).
@@ -34,15 +85,15 @@ Check with `python3 --version` (Windows: `py --version`).
 folder (or a release, once there is one), or use the `bubs-app/` folder of a checkout. Check the download:
 
 ```bash
-sha256sum -c bubs-app-2.0.0b1.zip.sha256                 # macOS: shasum -a 256 -c bubs-app-2.0.0b1.zip.sha256
+sha256sum -c bubs-app-2.0.0b2.zip.sha256                 # macOS: shasum -a 256 -c bubs-app-2.0.0b2.zip.sha256
 ```
 
-On Windows PowerShell, compare `(Get-FileHash bubs-app-2.0.0b1.zip).Hash` with the first word of the `.sha256` file.
+On Windows PowerShell, compare `(Get-FileHash bubs-app-2.0.0b2.zip).Hash` with the first word of the `.sha256` file.
 
 **2. Unzip and set up.** Everything below runs inside the `bubs-app` folder.
 
 ```bash
-unzip bubs-app-2.0.0b1.zip && cd bubs-app
+unzip bubs-app-2.0.0b2.zip && cd bubs-app
 python3 -m bubs_core setup           # pick Application Mode and a provider; it names the key to set
 ```
 

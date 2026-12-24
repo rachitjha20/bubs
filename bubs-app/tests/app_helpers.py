@@ -10,6 +10,8 @@ REPO = os.path.dirname(APP)
 IN_REPO = os.path.isfile(os.path.join(REPO, "tools", "make_bubs_app.py"))
 if APP not in sys.path:
     sys.path.insert(0, APP)
+# Tests never ask GitHub for a newer version (the update checker has its own tests with a fake opener).
+os.environ["BUBS_NO_UPDATE_CHECK"] = "1"
 
 
 class FakeAPI:
