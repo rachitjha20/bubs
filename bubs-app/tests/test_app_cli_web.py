@@ -144,6 +144,16 @@ class WizardTest(Home):
         self.assertTrue(os.path.isfile(os.path.join(done["path"], "SKILL.md")))
         self.assertEqual(install.inspect(dest)[0], "bubs")
 
+    def test_antigravity_route_copies_to_its_own_skills_folder(self):
+        # Antigravity's docs list ~/.gemini/config/skills/ and ~/.agents/skills/, not Gemini CLI's ~/.gemini/skills/.
+        r = install.RUNTIMES["antigravity"]
+        self.assertEqual(r["target"], os.path.join("~", ".gemini", "config", "skills", "bubs"))
+        self.assertNotIn("Antigravity", install.RUNTIMES["gemini-cli"]["label"])
+        dest = os.path.join(self.tmp, "ag", ".gemini", "config", "skills", "bubs")
+        done = install.copy_skill("antigravity", dest=dest)
+        self.assertTrue(os.path.isfile(os.path.join(done["path"], "SKILL.md")))
+        self.assertEqual(install.inspect(dest)[0], "bubs")
+
     def test_app_mode_reports_missing_key_without_asking_for_it(self):
         cfg, out, asked = self.drive(["2", "1", "", "", "", "2"])
         self.assertEqual((cfg["provider"], cfg["model"]), ("anthropic", "claude-opus-5-5"))

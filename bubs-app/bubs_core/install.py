@@ -28,12 +28,11 @@ RUNTIMES = {
     "codex": {"label": "OpenAI Codex (this project only)", "how": "copy", "target": os.path.join(".agents", "skills", "bubs")},
     # Gemini CLI reads Agent Skills (SKILL.md folders) from ~/.gemini/skills/ (user) or .gemini/skills/
     # (workspace), per its docs/cli/skills.md. So the V2 skill is copied there like for Claude Code.
-    # Antigravity CLI (which took over Gemini CLI for consumer accounts in June 2026) reads the same folder.
-    "gemini-cli": {"label": "Gemini CLI or Antigravity CLI (unverified)", "how": "copy", "verified": False,
+    "gemini-cli": {"label": "Gemini CLI (unverified)", "how": "copy", "verified": False,
                    "target": os.path.join("~", ".gemini", "skills", "bubs"),
                    "notes": ["Gemini CLI asks you to approve the skill the first time it activates it. Run /skills list "
                              "in a session to check that bubs is listed.",
-                             "Antigravity CLI and the Antigravity IDE also read ~/.gemini/skills/, so the same copy serves them.",
+                             "For Antigravity (the IDE or its CLI) pick the Antigravity route instead: it reads a different folder.",
                              "Unverified: this route has not been tested in a clean Gemini CLI install. Bubs's "
                              "notes for this runtime are in the skill's runtimes/gemini-cli.md.",
                              "The repository also has a separate V1 Gemini extension (gemini extensions install with "
@@ -45,6 +44,14 @@ RUNTIMES = {
                              "select the bubs folder (it has SKILL.md in its main folder). Uploading works on the web only.",
                              "Type / and pick bubs in a chat, or let Gemini use it when a task matches.",
                              "Unverified: nobody has uploaded Bubs to the Gemini app yet. See the skill's runtimes/gemini-app.md."]},
+    # Antigravity reads global skills from ~/.gemini/config/skills/ (first) and ~/.agents/skills/, and workspace
+    # skills from .agents/skills/ (antigravity.google/docs/skills, checked 2026-12-24). Not ~/.gemini/skills/.
+    "antigravity": {"label": "Antigravity (IDE or CLI, unverified)", "how": "copy", "verified": False,
+                    "target": os.path.join("~", ".gemini", "config", "skills", "bubs"),
+                    "notes": ["Antigravity shows every skill's name and description to the agent and reads SKILL.md when "
+                              "a task matches; you can also type /bubs.",
+                              "For one project only, copy the bubs folder to .agents/skills/bubs in that project instead.",
+                              "Unverified: nobody has run Bubs in Antigravity yet. See the skill's runtimes/gemini-cli.md."]},
     "other": {"label": "Any other agent that reads SKILL.md folders", "how": "copy", "target": None},
 }
 

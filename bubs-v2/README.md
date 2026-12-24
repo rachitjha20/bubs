@@ -40,7 +40,7 @@ MIGRATION.md · CHANGELOG.md
 | **OpenAI API** | upload the skill zip to the Skills endpoint, or run `openai-api/bubs_runner.py` | `runtimes/openai-api.md` |
 | **Claude Code** | the V1 plugin (full edition), or copy `bubs/` from the skill zip into a skills folder | `runtimes/claude-codex.md` |
 | **Codex** | copy `bubs/` from the skill zip into `.agents/skills/` | `runtimes/claude-codex.md` |
-| **Gemini CLI** or **Antigravity CLI** (unverified) | copy `bubs/` into `~/.gemini/skills/` (or a project's `.gemini/skills/`) | `runtimes/gemini-cli.md` |
+| **Gemini CLI** or **Antigravity** (unverified) | Gemini CLI: copy `bubs/` into `~/.gemini/skills/` (or a project's `.gemini/skills/`). Antigravity: `~/.gemini/config/skills/` (or a project's `.agents/skills/`) | `runtimes/gemini-cli.md` |
 | **Gemini app** skills (unverified) | on the web: Customize, Skills, Upload, and select the unzipped `bubs/` folder | `runtimes/gemini-app.md` |
 | **Any other assistant** | a skill upload, or instructions plus files, or the Bubs app's API providers | `runtimes/other-assistants.md` |
 

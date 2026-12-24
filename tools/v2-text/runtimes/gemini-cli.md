@@ -6,10 +6,11 @@ session before relying on it.
 
 **Antigravity CLI.** Since June 2026, Google's consumer plans (free, Google One, AI Pro, Ultra) use
 Antigravity CLI instead of Gemini CLI. Gemini CLI still works with paid API keys and Gemini Code Assist
-licences. Antigravity CLI keeps Agent Skills, and it also reads `~/.gemini/skills/`, so the same copy of
-`bubs/` serves both. Its own folders are `~/.gemini/antigravity-cli/skills/` and, per project,
-`.agents/skills/`. These folder paths come from a developer's tests published on 2026-07-01, not from
-Google's own docs. Everything below applies to both CLIs unless it says otherwise. For the Gemini app on
+licences. Antigravity (the IDE and its CLI) reads Agent Skills from different folders: globally
+`~/.gemini/config/skills/` (checked first) and `~/.agents/skills/`, and per project `.agents/skills/`
+(Antigravity's own docs, antigravity.google/docs/skills, checked 2026-12-24). It does not list
+`~/.gemini/skills/`, so for Antigravity put `bubs/` at `~/.gemini/config/skills/bubs` or in the project's
+`.agents/skills/bubs`. The Bubs app's setup wizard has an Antigravity route that copies it there on your yes. Everything below applies to both CLIs unless it says otherwise. For the Gemini app on
 the web, see `runtimes/gemini-app.md`.
 
 ## Install
