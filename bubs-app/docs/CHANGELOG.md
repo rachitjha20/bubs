@@ -1,5 +1,12 @@
 # Changelog (Bubs app)
 
+## 2.0.0b3 (unreleased): Docker and `open`
+
+- **Docker**: `Dockerfile` (a normal user, data in the `/data` volume, a health check, built from the
+  release folder) and `compose.yaml` with Ollama next to Bubs for a fully local setup. Inside the image the
+  app listens on the container's interface (`BUBS_CONTAINER=1`); the Host check and the token still apply.
+- **`open`**: opens the web app in your browser, starting it in the background first if it isn't running.
+
 ## 2.0.0b2 (2026-12-24): install with one command, run as a service, an animated team
 
 - **One-command install** on Linux, macOS (`install/install.sh`) and Windows (`install/install.ps1`): its
