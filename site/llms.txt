@@ -1,0 +1,12 @@
+# Bubs
+
+> Bubs is a free, open-source (Apache 2.0) multi-agent team for AI assistants. A Captain triages each request, picks the smallest team of 31 specialist roles that can do it, briefs each one briefly, and marks work verified only after a different role checks it with evidence.
+
+- Works in: Claude Code (tested end to end), Claude.ai, ChatGPT, the Gemini app and Gemini CLI, Agent Skills tools (Cursor, Copilot, Codex, Windsurf, Cline), and a local app for 13 AI providers.
+- Skills: idea check, build an MVP, grow a company, launch plan, pitch deck, research report, code review, website audit, animated site, discovery, setup.
+
+## Links
+
+- [Website](https://bubs-d50.pages.dev/)
+- [Source code and install guide](https://github.com/rachitjha20/bubs)
+- [Privacy](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md)
