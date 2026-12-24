@@ -18,8 +18,8 @@
 <link rel="preload" href="img/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("has-js")</script>
-<link rel="stylesheet" href="style.css?v=5bd0a62c">
-<script src="script.js?v=5bd0a62c" defer></script>
+<link rel="stylesheet" href="style.css?v=d6746096">
+<script src="script.js?v=d6746096" defer></script>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bubs">
@@ -683,7 +683,7 @@
     <header class="sec-head evals-head reveal">
       <p class="sec-no mono"><span>05</span> Evaluation</p>
       <h2 id="evals-title">We tested it. <em>Here are the numbers,</em> and the limits.</h2>
-      <p class="sec-lede">On 24 December 2026 we ran two rounds. The first compared five tasks with and without a Bubs skill. The second tested whether the right skill starts, ran the real team, and put the plugin and the app under stress. It's a signal, not a benchmark: one or two runs each, one model family.</p>
+      <p class="sec-lede">On 24 December 2026 we ran two rounds. The first compared five tasks with and without a Bubs skill. The second tested whether the right skill starts, ran the real team, and put the plugin and the app under stress. It's a signal, not a benchmark: one or two runs each, one model family. Below them is the automated testing that runs on every change.</p>
     </header>
 
     <p class="mono ev-round ev-round-1 reveal">Round one · 5 tasks, one run each</p>
@@ -894,6 +894,70 @@
             <li><strong>The app tests never touched a real AI service or the network.</strong></li>
             <li>Some graders reward the skill's own output format.</li>
           </ul>
+        </section>
+      </div>
+    </section>
+
+    <section class="ev-r2" id="testing" aria-labelledby="ev-t">
+      <header class="ev-r2-head reveal">
+        <p class="mono ev-round">Testing · every change</p>
+        <h3 id="ev-t">What runs on every change. <em>And what hasn't run yet.</em></h3>
+        <p>The evaluations above judge the skills. Underneath them is an automated test suite that runs on three operating systems before anything ships. Like the evaluations, it's offline: no network, no AI keys. Calls to an AI service go to a local stand-in.</p>
+      </header>
+
+      <div class="ev-grid">
+        <aside class="ev-method reveal" aria-labelledby="ev-tm">
+          <h3 id="ev-tm">What's tested</h3>
+          <dl>
+            <div><dt class="mono">App</dt><dd>542 tests that ship inside the app's release zip, so you can run them yourself: the core, which uses only the standard library, and the web app, which needs FastAPI.</dd></div>
+            <div><dt class="mono">Plugin and repo</dt><dd>461 more: the plugin script, the skills and their wording, both plugin editions, the ChatGPT and portable editions, doc links, media and the website's asset links.</dd></div>
+            <div><dt class="mono">CI</dt><dd>GitHub Actions on every push to main and on pull requests that change code: Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.</dd></div>
+            <div><dt class="mono">Each job</dt><dd>Runs the app tests, then the web app tests (the job fails if FastAPI can't load, so they can't be skipped quietly), builds the release zip and checks it from the zip, then installs from that zip with the real installer, runs <code>--version</code> and <code>doctor</code>, and uninstalls. On Linux and macOS it also does a demo run, and Linux runs the repository tests.</dd></div>
+          </dl>
+        </aside>
+
+        <div class="ev-results reveal">
+          <p class="ev-score"><span class="ev-n">1,003</span> tests <span class="ev-n">3</span> systems <span class="ev-n">2</span> Pythons <span class="ev-cost mono">run on 24 Dec 2026 on Linux, Python 3.13 · 1,003 ran, all passed, 47 skipped</span></p>
+          <p class="ev-text">The 47 skipped here are mostly the web app tests, because FastAPI wasn't installed on that computer. With FastAPI installed, the 2.0.0b3 release check skipped 9.</p>
+
+          <h4 class="ev-sub">Recent runs on main</h4>
+          <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Recent CI runs">
+            <table class="ev-table ev-st">
+              <thead><tr><th scope="col">Change</th><th scope="col">Result</th><th scope="col">Verdict</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">App 2.0.0b3: Docker, the open command, repository tests in CI</th><td>All 6 jobs passed: Linux, Windows and macOS on Python 3.10 and 3.13</td><td class="mono v-pass">6 of 6</td></tr>
+                <tr class="is-warn"><th scope="row">The website's colour redesign</th><td>5 jobs passed. macOS on Python 3.10 was cancelled after half an hour without finishing. macOS jobs often wait a long time for a machine</td><td class="mono v-warn">5 of 6</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h4 class="ev-sub">Beyond the suite</h4>
+          <ul class="ev-caveats">
+            <li><b>Release files.</b> Every app release comes with a checksum and a verification file made from the built zip itself: the code compiled, the shipped tests run and a wheel built, from the zip unpacked in a clean folder.</li>
+            <li><b>Docker.</b> The image was built from the released app and run on Linux: the health check passed, the API answered with its token, a demo run finished, and a request with the wrong host name was refused.</li>
+            <li><b>Stress.</b> The plugin and the app were put under load, hard kills and bad input in <a href="#evals-round-2">evaluation round two</a>.</li>
+            <li><b>The web app's team view</b> was checked in a headless browser: every pose drawn, no page errors.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ev-notes ev-notes-2">
+        <section class="ev-note ev-limits reveal" aria-labelledby="ev-untested">
+          <h3 id="ev-untested">Not tested yet</h3>
+          <ul>
+            <li><strong>Real AI services.</strong> No full run with a real provider key has been reported. A live check that costs a little is written and waiting to be run.</li>
+            <li><strong>Real MCP servers.</strong> MCP tools are tested only against a local stand-in server, over stdio and HTTP.</li>
+            <li>The background service under a real systemd, launchd or Task Scheduler. Its commands are tested with the system calls faked.</li>
+            <li>The Docker setup with Ollama and a real model. Its compose file is checked, not run.</li>
+            <li>Only Claude Code is tested end to end. The other install routes on this page follow each tool's documentation.</li>
+            <li>No outside security review yet.</li>
+          </ul>
+        </section>
+        <section class="ev-note reveal" aria-labelledby="ev-run">
+          <h3 id="ev-run">Run it yourself</h3>
+          <p class="ev-text">From a copy of the repository, with Python 3.10 or newer:</p>
+          <div class="cmd"><pre><code><span class="t-c">python3</span> <span class="t-f">-m</span> <span class="t-a">unittest discover</span> <span class="t-f">-s</span> <span class="t-s">tests</span></code></pre><button class="copy" type="button" data-copy="python3 -m unittest discover -s tests" aria-label="Copy the test command">Copy</button></div>
+          <p class="ev-text">The CI setup is in <a href="https://github.com/rachitjha20/bubs/blob/main/.github/workflows/bubs-app.yml"><code>.github/workflows/bubs-app.yml</code></a>, and each app release's checks are in <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/VERIFICATION_REPORT.md"><code>VERIFICATION_REPORT.md</code></a>.</p>
         </section>
       </div>
     </section>
