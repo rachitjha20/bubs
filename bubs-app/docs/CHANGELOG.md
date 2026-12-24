@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Memory sends only what matches.** Common words no longer count when finding memories for a task, so
+  a brief stops carrying memories that only shared "the" or "for" (a test goal used to pull in 5 unrelated
+  ones; now none).
+- **Memories that may disagree.** "I prefer British spelling" and "Always use American spelling" are
+  listed by `memory conflicts` and on the Memory page; keep one, or say both are right. Until then a
+  brief gets the newer one, not both. `memory health` sums up what needs a look.
 - **Suggested workflows.** When a goal matches one of the skill's workflows, Bubs names it and asks
   before using it: `run` asks in a terminal, New run shows a "Use it / let the Captain plan" card, and
   `suggest "goal"` lists the matches. Offline matching, no tokens. Workflows now carry a "Use when" line

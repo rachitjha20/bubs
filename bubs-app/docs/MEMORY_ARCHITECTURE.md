@@ -41,6 +41,21 @@ FTS5 BM25 keyword score + importance + recency (decays over about a month) + a l
 memories, limited to the task's scope and `global`. Retrieved memories go into the prompt wrapped as
 untrusted data, so stored text can't act as instructions. Embeddings are not used and not required.
 
+Only the words that can say what a memory is about are searched: common words ("the", "for", "and"...)
+are dropped first, so a task about a flaky login test no longer pulls in every memory that contains
+"the". Pinned memories always come.
+
+### Memories that may disagree
+
+Two active memories of the same kind and scope that share most of their subject words but say different
+things ("I prefer British spelling" and "Always use American spelling") may disagree. Bubs never picks
+for you: `memory conflicts` and the Memory page list them, and you keep one (the other becomes
+superseded and stays in its history) or say both are right (the pair isn't listed again). Until you
+choose, a brief gets the newer one and not both, unless the older one is pinned. The check is word
+overlap, so it misses disagreements with no shared words ("use Postgres" and "use SQLite") and can list a
+pair that doesn't disagree; "Both are right" settles that. `memory health` counts disagreements,
+candidates waiting and memories unused for 90 days.
+
 ## Feedback and run summaries
 
 - `feedback <run> "text" [--rating N]` (or the box under a run) feeds **your words** through the same

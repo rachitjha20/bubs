@@ -32,6 +32,40 @@ def _words(text):
     return set(normalise(text).split())
 
 
+# Words that say nothing about a memory's subject. Without this, "the" or "for" in a task matched almost
+# every memory and each brief carried up to 6 unrelated ones.
+STOPWORDS = frozenset("""a an and are as at be been but by can could did do does for from had has have how i if in
+into is it its just me my no not of on or our please should so than that the their them then there these they
+this those to too us was we were what when where which who why will with would you your about also all any
+some very can't don't won't i'm it's let's make get""".split())
+
+# Words that state a stance rather than a subject; topic() drops them so two memories about the same subject
+# compare equal ("I prefer British spelling" vs "Always use American spelling").
+_STANCE = frozenset("""prefer prefers preferred like likes love hate dislike always never usually use using used
+want wants decided decide chose choose agreed agree going go went instead rather don dont avoid stop start
+remember note fyi record fact decision preference forward now call""".split())
+
+
+def terms(text):
+    """The words of a query that can find a memory: no stopwords, at least 3 letters."""
+    return [w for w in normalise(text).split() if len(w) > 2 and w not in STOPWORDS]
+
+
+def topic(text):
+    return {w for w in terms(text) if w not in _STANCE}
+
+
+def may_disagree(a, b):
+    """Two different memories about the same subject: most of the smaller one's subject words are shared."""
+    if normalise(a) == normalise(b):
+        return False
+    ta, tb = topic(a), topic(b)
+    if not ta or not tb:
+        return False
+    shared = ta & tb
+    return bool(shared) and len(shared) / min(len(ta), len(tb)) >= 0.5 and ta != tb
+
+
 def similarity(a, b):
     wa, wb = _words(a), _words(b)
     if not wa or not wb:
@@ -178,7 +212,7 @@ class MemoryStore:
     # pipeline: extract -> dedup -> policy -> store
     def ingest(self, text, scope="global", source="extraction", source_ref=None):
         """Run the extraction pipeline on text. Returns a report: added, merged, promoted, rejected."""
-        report = {"added": [], "merged": [], "promoted": [], "rejected": []}
+        report = {"added": [], "merged": [], "promoted": [], "rejected": [], "conflicts": []}
         if not self.enabled():
             report["rejected"].append({"text": "", "why": "memory is turned off"})
             return report
@@ -203,7 +237,64 @@ class MemoryStore:
                 status = "candidate"
             mid = self.add(c["content"], c["category"], scope, source, source_ref, c["importance"], c["confidence"], status)
             report["added"].append(mid)
+            report["conflicts"].extend({"new": mid, "old": o["id"]} for o in self.disagreeing(mid))
         return report
+
+    # memories that may disagree: listed for the user to settle; nothing is changed without them
+    CONFLICT_KINDS = ("preference", "decision", "procedure", "project", "fact")
+
+    def _settled(self, a, b):
+        lo, hi = sorted((int(a), int(b)))
+        return self.setting(f"conflict_ok.{lo}-{hi}") == "true"
+
+    def disagreeing(self, mid):
+        """Other active memories, same category and scope (or global), that may say the opposite of this one."""
+        m = self.get(mid)
+        if m["category"] not in self.CONFLICT_KINDS or m["status"] not in ("active", "candidate"):
+            return []
+        scopes = (m["scope"], "global")
+        rows = self.db.q("SELECT * FROM memories WHERE id != ? AND category = ? AND status = 'active' AND scope IN (?, ?)",
+                         (mid, m["category"], *scopes))
+        return [dict(r) for r in rows if may_disagree(m["content"], r["content"]) and not self._settled(mid, r["id"])]
+
+    def conflicts(self, scope=None):
+        """Pairs of active memories that may disagree, newest first: [{"new": row, "old": row}]."""
+        sql = "SELECT * FROM memories WHERE status = 'active'"
+        args = ()
+        if scope:
+            sql += " AND scope IN (?, 'global')"
+            args = (scope,)
+        rows = [dict(r) for r in self.db.q(sql + " ORDER BY id DESC LIMIT 2000", args)]
+        out = []
+        for i, a in enumerate(rows):
+            if a["category"] not in self.CONFLICT_KINDS:
+                continue
+            for b in rows[i + 1:]:
+                if (b["category"] == a["category"] and (b["scope"] == a["scope"] or "global" in (a["scope"], b["scope"]))
+                        and may_disagree(a["content"], b["content"]) and not self._settled(a["id"], b["id"])):
+                    out.append({"new": a, "old": b})
+        return out
+
+    def settle(self, keep, other=None):
+        """Settle a disagreement. With other: keep `keep`, the other becomes superseded (history kept). Without:
+        both stay, and this pair is not listed again ("both are right")."""
+        if other is None:
+            raise BubsError("name the other memory")
+        keep, other = int(keep), int(other)
+        self.get(keep), self.get(other)
+        return keep, other
+
+    def keep(self, keep, over):
+        keep, over = self.settle(keep, over)
+        self.db.x("UPDATE memories SET status = 'superseded', updated_at = ? WHERE id = ?", (now(), over))
+        self._event(over, "superseded", f"user kept {keep}")
+        self._event(keep, "update", f"kept over {over}")
+
+    def both(self, a, b):
+        a, b = self.settle(a, b)
+        lo, hi = sorted((a, b))
+        self.set_setting(f"conflict_ok.{lo}-{hi}", "true")
+        self._event(a, "update", f"agrees with {b}")
 
     def _find_duplicate(self, content, category, scope):
         h = content_hash(content)
@@ -218,10 +309,10 @@ class MemoryStore:
 
     # retrieval
     def _fts(self, query, scope=None, limit=10, statuses=("active",)):
-        terms = [w for w in normalise(query).split() if len(w) > 2][:12]
-        if not terms:
+        words = list(dict.fromkeys(terms(query)))[:12]
+        if not words:
             return []
-        match = " OR ".join(f'"{w}"' for w in terms)
+        match = " OR ".join(f'"{w}"' for w in words)
         sql = ("SELECT m.*, bm25(memories_fts) AS rank FROM memories_fts JOIN memories m ON m.id = memories_fts.rowid"
                f" WHERE memories_fts MATCH ? AND m.status IN ({','.join('?' * len(statuses))})")
         args = [match, *statuses]
@@ -252,7 +343,18 @@ class MemoryStore:
             recency = 1.0 / (1 + age / 30)
             keyword = -r["rank"] if r["rank"] else 0.0  # bm25 is lower-is-better
             r["score"] = round(keyword + r["importance"] + 0.5 * recency + (2.0 if r["pinned"] else 0), 4)
-        ranked = sorted(by_id.values(), key=lambda r: r["score"], reverse=True)[:limit]
+        ranked = sorted(by_id.values(), key=lambda r: r["score"], reverse=True)
+        # Two memories that may disagree and that the user hasn't settled: the newer one is sent, so a brief
+        # never carries both "always X" and "never X". `memory conflicts` lists them for the user to settle.
+        kept = []
+        for r in ranked:
+            clash = next((k for k in kept if k["category"] == r["category"] and may_disagree(k["content"], r["content"])
+                          and not self._settled(k["id"], r["id"])), None)
+            if clash is None:
+                kept.append(r)
+            elif r["id"] > clash["id"] and not clash["pinned"]:
+                kept[kept.index(clash)] = r
+        ranked = kept[:limit]
         if touch:
             for r in ranked:
                 self.db.x("UPDATE memories SET use_count = use_count + 1, last_used_at = ? WHERE id = ?", (now(), r["id"]))
@@ -494,6 +596,20 @@ class MemoryStore:
     def stats(self):
         rows = self.db.q("SELECT category, status, COUNT(*) AS n FROM memories GROUP BY category, status")
         return [dict(r) for r in rows]
+
+    def health(self, scope=None, stale_days=90):
+        """What needs a look: disagreeing pairs, candidates waiting, memories never used in `stale_days`."""
+        cut = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=stale_days)).replace(microsecond=0).isoformat()
+        where, args = "", ()
+        if scope:
+            where, args = " AND scope IN (?, 'global')", (scope,)
+        n = lambda sql: self.db.q(sql + where, (cut, *args) if "?" in sql else args)[0][0]  # noqa: E731
+        return {"active": n("SELECT COUNT(*) FROM memories WHERE status = 'active'"),
+                "candidates": n("SELECT COUNT(*) FROM memories WHERE status = 'candidate'"),
+                "conflicts": len(self.conflicts(scope)),
+                "unused": n("SELECT COUNT(*) FROM memories WHERE status = 'active' AND pinned = 0"
+                            " AND COALESCE(last_used_at, created_at) < ?"),
+                "stale_days": stale_days}
 
     def to_json(self, scope=None):
         return json.dumps(self.export(scope), indent=2, ensure_ascii=False)
