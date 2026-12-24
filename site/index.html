@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,12 +7,14 @@
 <meta name="description" content="Bubs turns one AI assistant into a token-frugal team of 31 specialist roles, led by a Captain that plans, delegates and verifies. Free and open source for Claude Code, ChatGPT, Gemini and local models.">
 <link rel="canonical" href="https://bubs.getarq.in/">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#090B13">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#F2EEE5">
+<meta name="color-scheme" content="light">
 <meta name="author" content="rachitjha20">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="script.js" defer></script>
 
@@ -24,7 +26,7 @@
 <meta property="og:image" content="https://bubs.getarq.in/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Bubs logo and the corner widget of cute bots">
+<meta property="og:image:alt" content="Your AI, with a team behind it: a drawing of one request moving from the Captain through research, strategy, engineering and verification, with a correction loop">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Bubs: your AI, with a team behind it">
 <meta name="twitter:description" content="An open-source multi-agent team for Claude Code, ChatGPT, Gemini and local models.">
@@ -44,22 +46,12 @@
       "operatingSystem": "macOS, Linux, Windows",
       "license": "https://www.apache.org/licenses/LICENSE-2.0",
       "isAccessibleForFree": true,
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-      },
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "image": "https://bubs.getarq.in/img/icon-512.png",
-      "screenshot": "https://bubs.getarq.in/img/preview-dark.webp",
+      "screenshot": "https://bubs.getarq.in/img/og.png",
       "codeRepository": "https://github.com/rachitjha20/bubs",
-      "author": {
-        "@type": "Person",
-        "name": "rachitjha20",
-        "url": "https://github.com/rachitjha20"
-      },
-      "sameAs": [
-        "https://github.com/rachitjha20/bubs"
-      ]
+      "author": { "@type": "Person", "name": "rachitjha20", "url": "https://github.com/rachitjha20" },
+      "sameAs": ["https://github.com/rachitjha20/bubs"]
     },
     {
       "@type": "WebSite",
@@ -74,42 +66,27 @@
         {
           "@type": "Question",
           "name": "What is Bubs?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "A free, open-source plugin and skill set that turns one AI assistant into a small team. A Captain triages each request, picks the smallest team of specialist roles that can do it, and only marks work as verified after a different role checks it with evidence."
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "A free, open-source plugin and skill set that turns one AI assistant into a small team. A Captain triages each request, picks the smallest team of specialist roles that can do it, and only marks work as verified after a different role checks it with evidence." }
         },
         {
           "@type": "Question",
           "name": "Which AI assistants does it work with?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Claude Code, where it has been installed and tested end to end. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet."
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "Claude Code, where it has been installed and tested end to end. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet." }
         },
         {
           "@type": "Question",
           "name": "Does it cost anything?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "No. Bubs is free under the Apache 2.0 license. You pay only for the AI service you already use."
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Bubs is free under the Apache 2.0 license. You pay only for the AI service you already use." }
         },
         {
           "@type": "Question",
           "name": "How does it save tokens?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "An agent starts with about 69k tokens of tool definitions and system prompt before doing any work, so Bubs saves by spawning fewer agents: small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens."
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "An agent starts with about 69k tokens of tool definitions and system prompt before doing any work, so Bubs saves by spawning fewer agents: small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens." }
         },
         {
           "@type": "Question",
           "name": "Is my data sent anywhere?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the privacy note."
-          }
+          "acceptedAnswer": { "@type": "Answer", "text": "Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the privacy note." }
         }
       ]
     }
@@ -120,564 +97,682 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
+<!-- The one agent glyph. Every bot on the page is this mark; the Captain's is filled in vermilion. -->
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="bot" viewBox="-21 -29 42 50">
+      <line x1="0" y1="-17" x2="0" y2="-23" />
+      <circle cx="0" cy="-25.5" r="2.6" class="bot-ball" />
+      <circle cx="0" cy="0" r="17" class="bot-head" />
+      <line x1="-8" y1="-3" x2="-3.5" y2="-3" />
+      <line x1="3.5" y1="-3" x2="8" y2="-3" />
+      <path d="M-4.5 5.5 Q0 9.5 4.5 5.5" />
+    </symbol>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9" class="arr-ink" />
+    </marker>
+    <marker id="arr-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9" class="arr-acc" />
+    </marker>
+  </defs>
+</svg>
+
 <header class="nav" id="top">
   <div class="wrap nav-in">
     <a class="brand" href="#top" aria-label="Bubs, back to top">
-      <span class="bot bot--logo t-captain" aria-hidden="true"></span>
-      <span>Bubs</span>
+      <svg class="brand-bot" viewBox="0 0 42 50" aria-hidden="true" focusable="false"><use href="#bot" width="42" height="50" /></svg>
+      <span class="brand-word">Bubs</span>
     </a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">
-      <span class="nav-toggle-bars" aria-hidden="true"></span>
-      <span class="nav-toggle-label">Menu</span>
-    </button>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
     <nav class="nav-menu" id="nav-menu" aria-label="Main">
       <a href="#how">How it works</a>
-      <a href="#team">The team</a>
-      <a href="#skills">Skills</a>
+      <a href="#team">Team</a>
+      <a href="#jobs">Jobs</a>
+      <a href="#company">Company mode</a>
+      <a href="#install">Install</a>
       <a href="#faq">FAQ</a>
-      <a class="btn btn-sm btn-line" href="https://github.com/rachitjha20/bubs">
-        <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-        GitHub
-      </a>
+      <a class="nav-gh" href="https://github.com/rachitjha20/bubs">GitHub&nbsp;<span aria-hidden="true">↗</span></a>
     </nav>
   </div>
 </header>
 
 <main id="main">
 
-<!-- HERO -->
+<!-- ===================================================== HERO -->
 <section class="hero" aria-labelledby="hero-title">
-  <div class="wrap">
-    <div class="hero-squad" aria-hidden="true">
-      <span class="orbit orbit-1"></span><span class="orbit orbit-2"></span>
-      <span class="sq sq-cap"><span class="bot t-captain"></span><span class="sq-label">Captain</span></span>
-      <span class="sq sq-a"><span class="bot bot--done t-scout"></span><span class="sq-label">Scout-R</span></span>
-      <span class="sq sq-b"><span class="bot t-bolt"></span><span class="sq-label">Bolt</span></span>
-      <span class="sq sq-c"><span class="bot bot--idle t-judge"></span><span class="sq-label">Judge</span></span>
-      <span class="sq sq-z1"><span class="bot bot--idle t-penny"></span></span>
-      <span class="sq sq-z2"><span class="bot bot--idle t-teal"></span></span>
-      <span class="sq sq-z3"><span class="bot bot--idle t-finder"></span></span>
-      <span class="sq-chip">3 of 31 roles awake</span>
-    </div>
+  <div class="wrap hero-grid">
+    <p class="kicker mono">Free and open source · Apache 2.0 · for Claude Code, ChatGPT, Gemini and local models</p>
+    <h1 id="hero-title" class="hero-title">Your AI, with <em>a&nbsp;team</em> behind&nbsp;it.</h1>
+
     <div class="hero-copy">
-      <p class="eyebrow"><span class="dot dot-lime" aria-hidden="true"></span>Free and open source · Apache 2.0</p>
-      <h1 id="hero-title">Your AI, with a team behind&nbsp;it.</h1>
-      <p class="lede">Bubs is a free, open-source multi-agent team for AI assistants. A Captain plans the job, delegates to the smallest team that can do it, checks the work with someone else, remembers what matters, and keeps the project moving.</p>
-      <div class="cta">
-        <a class="btn btn-primary" href="#install">Get Bubs</a>
-        <a class="btn btn-line" href="https://github.com/rachitjha20/bubs">View on GitHub <span aria-hidden="true">↗</span></a>
+      <p class="lede">Bubs turns one assistant into a small team. A <strong>Captain</strong> triages the request, briefs the fewest specialists that can do it, and calls nothing done until <em>someone else</em> has checked it with evidence. Then it goes back to sleep.</p>
+
+      <div class="hero-install">
+        <p class="label mono">Claude Code · tested end to end</p>
+        <div class="cmd">
+          <pre><code>/plugin install bubs <span class="nw">--marketplace</span> rachitjha20/bubs</code></pre>
+          <button class="copy" type="button" data-copy="/plugin install bubs --marketplace rachitjha20/bubs" aria-label="Copy the Claude Code install command">Copy</button>
+        </div>
+        <p class="hero-links"><a href="#install">Every other platform</a><a href="https://github.com/rachitjha20/bubs">Source on GitHub <span aria-hidden="true">↗</span></a></p>
       </div>
-      <ul class="hero-facts" aria-label="At a glance">
-        <li><strong>31</strong> specialist roles</li>
-        <li><strong>~150</strong> tokens per brief</li>
-        <li>Tested end to end in <strong>Claude Code</strong></li>
-      </ul>
+
+      <dl class="facts">
+        <div><dt>31</dt><dd>specialist roles, in six teams</dd></div>
+        <div><dt>~150</dt><dd>tokens in each brief</dd></div>
+        <div><dt>0</dt><dd>agents for a small question</dd></div>
+      </dl>
     </div>
 
-    <figure class="dash" aria-label="Example run: an illustration of a Bubs mission">
-      <div class="dash-top">
-        <span class="dash-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="dash-title">bubs · mission</span>
-        <span class="tag tag-ghost">Example run</span>
-      </div>
+    <figure class="fig fig-hero" aria-labelledby="fig1-cap">
+      <p class="fig-request mono"><span class="you">you ▸</span> use bubs: research three competitors, pick a position, and build our landing page</p>
 
-      <div class="dash-mission">
-        <div class="dash-mission-text">
-          <p class="mlabel">Mission</p>
-          <p class="dash-prompt">“Research three competitors, pick a position, and build our landing page.”</p>
-        </div>
-        <div class="dash-progress">
-          <div class="dash-progress-head"><span>Step 3 of 5</span><span class="mono">60%</span></div>
-          <div class="bar" aria-hidden="true"><span style="width:60%"></span></div>
-          <p class="dash-sub">Captain + 4 roles picked from 31 · the rest asleep</p>
-        </div>
-      </div>
+      <!-- Wide drawing (tablet and up) -->
+      <svg class="flow flow-wide" viewBox="0 0 760 556" role="img" aria-labelledby="flow-wide-t">
+        <title id="flow-wide-t">The Captain triages the request as a Squad and sends a brief to each of four roles in turn: Research, Strategy, Engineering and Verification. Verification fails one criterion, which opens a correction back to Engineering; the fix passes with evidence, the task is verified and the Captain goes back to sleep.</title>
+        <!-- captain -->
+        <g class="node node-cap"><use href="#bot" x="27" y="23" width="42" height="50" /></g>
+        <text x="84" y="48" class="t-serif t-xl">Captain</text>
+        <text x="84" y="71" class="t-mono t-muted">plans · delegates · verifies · sleeps</text>
+        <!-- lane -->
+        <path class="ln" d="M48 76 V118 H724" />
+        <!-- drops: briefs -->
+        <path class="ln ln-dash" d="M112 118 V186" marker-end="url(#arr)" />
+        <path class="ln ln-dash" d="M282 118 V186" marker-end="url(#arr)" />
+        <path class="ln ln-dash" d="M452 118 V186" marker-end="url(#arr)" />
+        <path class="ln ln-dash" d="M622 118 V186" marker-end="url(#arr)" />
+        <text x="120" y="152" class="t-mono t-sm">brief T1</text>
+        <text x="290" y="152" class="t-mono t-sm">brief T2</text>
+        <text x="460" y="152" class="t-mono t-sm">brief T3</text>
+        <text x="630" y="152" class="t-mono t-sm">brief T4</text>
+        <text x="120" y="170" class="t-mono t-sm t-muted">~150 tok</text>
+        <!-- stages -->
+        <g class="node"><use href="#bot" x="91" y="198" width="42" height="50" /></g>
+        <g class="node"><use href="#bot" x="261" y="198" width="42" height="50" /></g>
+        <g class="node"><use href="#bot" x="431" y="198" width="42" height="50" /></g>
+        <g class="node"><use href="#bot" x="601" y="198" width="42" height="50" /></g>
+        <path class="ln" d="M138 227 H254" marker-end="url(#arr)" />
+        <path class="ln" d="M308 227 H424" marker-end="url(#arr)" />
+        <path class="ln" d="M478 227 H594" marker-end="url(#arr)" />
+        <text x="196" y="218" class="t-mono t-sm t-muted" text-anchor="middle">findings</text>
+        <text x="366" y="218" class="t-mono t-sm t-muted" text-anchor="middle">position</text>
+        <text x="536" y="218" class="t-mono t-sm t-muted" text-anchor="middle">“done”</text>
 
-      <div class="dash-grid">
-        <section class="pane pane-agents" aria-label="Agents">
-          <p class="pane-head"><span>Agents</span><span class="mono">5 awake</span></p>
-          <ul class="agents">
-            <li><span class="bot bot--22 t-captain" aria-hidden="true"></span><span class="who"><b>Captain</b><small>Lead</small></span><span class="model">lead</span><span class="st st-think"><i aria-hidden="true"></i>Delegating</span></li>
-            <li><span class="bot bot--22 bot--done t-scout" aria-hidden="true"></span><span class="who"><b>Scout-R</b><small>Researcher</small></span><span class="model">haiku</span><span class="st st-done"><i aria-hidden="true"></i>Done</span></li>
-            <li><span class="bot bot--22 bot--done t-helm" aria-hidden="true"></span><span class="who"><b>Helm</b><small>Strategist</small></span><span class="model">opus</span><span class="st st-done"><i aria-hidden="true"></i>Done</span></li>
-            <li><span class="bot bot--22 t-bolt" aria-hidden="true"></span><span class="who"><b>Bolt</b><small>Builder</small></span><span class="model">sonnet</span><span class="st st-work"><i aria-hidden="true"></i>Working</span></li>
-            <li><span class="bot bot--22 bot--idle t-judge" aria-hidden="true"></span><span class="who"><b>Judge</b><small>Reviewer</small></span><span class="model">opus</span><span class="st st-wait"><i aria-hidden="true"></i>Waiting</span></li>
-          </ul>
-        </section>
+        <text x="112" y="292" class="t-serif t-lg" text-anchor="middle">Research</text>
+        <text x="112" y="315" class="t-mono" text-anchor="middle">Scout-R · haiku</text>
+        <text x="112" y="335" class="t-mono t-sm t-muted" text-anchor="middle">bullets with URLs</text>
 
-        <section class="pane pane-tasks" aria-label="Tasks">
-          <p class="pane-head"><span>Active</span><span class="mono">2</span></p>
-          <ul class="tasks">
-            <li class="task task-active"><span class="task-t">Build hero and pricing sections</span><span class="task-m">Bolt · from a ~150-token brief</span><span class="mini-bar" aria-hidden="true"><span></span></span></li>
-            <li class="task task-active"><span class="task-t">Set the checks for “verified”</span><span class="task-m">Captain</span></li>
-          </ul>
-          <p class="pane-head"><span>Completed</span><span class="mono">2</span></p>
-          <ul class="tasks">
-            <li class="task task-done"><span class="task-t">Competitor scan, 12 sourced bullets</span><span class="task-m">Scout-R · checked by Judge</span></li>
-            <li class="task task-done"><span class="task-t">Positioning brief</span><span class="task-m">Helm · checked by Judge</span></li>
-          </ul>
-          <p class="pane-head"><span>Next</span><span class="mono">1</span></p>
-          <ul class="tasks">
-            <li class="task task-queued"><span class="task-t">Verify the page with evidence</span><span class="task-m">Judge · a different role than the builder</span></li>
-          </ul>
-        </section>
+        <text x="282" y="292" class="t-serif t-lg" text-anchor="middle">Strategy</text>
+        <text x="282" y="315" class="t-mono" text-anchor="middle">Helm · opus</text>
+        <text x="282" y="335" class="t-mono t-sm t-muted" text-anchor="middle">positioning</text>
 
-        <section class="pane pane-log" aria-label="Activity log">
-          <p class="pane-head"><span>Activity</span><span class="live"><i aria-hidden="true"></i>replay</span></p>
-          <ol class="log">
-            <li><time>00:00</time><b>Captain</b> triage: 5 steps, research first</li>
-            <li><time>00:03</time><b>Captain</b> picked 4 of 31 roles</li>
-            <li><time>00:41</time><b>Scout-R</b> returned 12 bullets with URLs</li>
-            <li><time>01:20</time><b>Helm</b> positioning brief ready</li>
-            <li><time>01:24</time><b>Judge</b> research and brief: PASS</li>
-            <li><time>01:26</time><b>Captain</b> brief → Bolt, 148 tokens</li>
-            <li class="log-now"><time>01:27</time><b>Bolt</b> building hero section<span class="caret" aria-hidden="true"></span></li>
-          </ol>
-        </section>
-      </div>
-      <figcaption class="dash-cap">Illustration of a run. Names and roles are real; the timings are examples.</figcaption>
+        <text x="452" y="292" class="t-serif t-lg" text-anchor="middle">Engineering</text>
+        <text x="452" y="315" class="t-mono" text-anchor="middle">Dev · sonnet</text>
+        <text x="452" y="335" class="t-mono t-sm t-acc" text-anchor="middle">UNVERIFIED</text>
+
+        <text x="622" y="292" class="t-serif t-lg" text-anchor="middle">Verification</text>
+        <text x="622" y="315" class="t-mono" text-anchor="middle">Probe · haiku</text>
+        <text x="622" y="335" class="t-mono t-sm t-muted" text-anchor="middle">someone else</text>
+
+        <!-- correction loop -->
+        <path class="ln-acc loop" d="M622 352 C622 440 452 440 452 360" marker-end="url(#arr-acc)" />
+        <text x="537" y="458" class="t-mono t-acc" text-anchor="middle">--fail --criterion “375 px”</text>
+        <text x="537" y="478" class="t-mono t-sm" text-anchor="middle">opens correction T3.c1 → Dev fixes only that</text>
+
+        <!-- pass back to captain -->
+        <path class="ln" d="M648 227 H724 V128" marker-end="url(#arr)" />
+        <text x="716" y="210" class="t-mono t-sm t-acc" text-anchor="end">--pass</text>
+        <text x="724" y="40" class="t-mono t-sm" text-anchor="end">T3 verified (via T3.c1)</text>
+        <text x="724" y="60" class="t-mono t-sm t-muted" text-anchor="end">captain sleep --ack</text>
+        <path class="ln" d="M724 68 V100" />
+
+        <!-- triage ladder -->
+        <line class="ln-hair" x1="36" y1="504" x2="724" y2="504" />
+        <text x="36" y="530" class="t-mono t-sm t-muted">triage</text>
+        <text x="110" y="530" class="t-mono t-sm t-muted">Solo: no team</text>
+        <text x="250" y="530" class="t-mono t-sm t-muted">Duo: one specialist</text>
+        <text x="430" y="530" class="t-mono t-sm t-ink">Squad: up to four ◂ this request</text>
+
+        <!-- step markers -->
+        <g class="mk" style="--i:0"><circle cx="48" cy="102" r="10" /><text x="48" y="106" text-anchor="middle">1</text></g>
+        <g class="mk" style="--i:1"><circle cx="96" cy="160" r="10" /><text x="96" y="164" text-anchor="middle">2</text></g>
+        <g class="mk" style="--i:2"><circle cx="266" cy="160" r="10" /><text x="266" y="164" text-anchor="middle">3</text></g>
+        <g class="mk" style="--i:3"><circle cx="436" cy="160" r="10" /><text x="436" y="164" text-anchor="middle">4</text></g>
+        <g class="mk mk-acc" style="--i:4"><circle cx="537" cy="420" r="10" /><text x="537" y="424" text-anchor="middle">5</text></g>
+        <g class="mk" style="--i:5"><circle cx="724" cy="170" r="10" /><text x="724" y="174" text-anchor="middle">6</text></g>
+        <g class="mk" style="--i:6"><circle cx="520" cy="52" r="10" /><text x="520" y="56" text-anchor="middle">7</text></g>
+      </svg>
+
+      <!-- Tall drawing (phones): the same run, re-flowed top to bottom -->
+      <svg class="flow flow-tall" viewBox="0 0 300 720" role="img" aria-labelledby="flow-tall-t">
+        <title id="flow-tall-t">The Captain triages the request as a Squad and sends a brief to each of four roles in turn: Research, Strategy, Engineering and Verification. Verification fails one criterion, which opens a correction back to Engineering; the fix passes with evidence, the task is verified and the Captain goes back to sleep.</title>
+        <g class="node node-cap"><use href="#bot" x="6" y="10" width="42" height="50" /></g>
+        <text x="60" y="34" class="t-serif t-xl">Captain</text>
+        <text x="60" y="56" class="t-mono t-sm t-muted">triage → Squad of four</text>
+        <path class="ln" d="M27 62 V610" />
+        <path class="ln ln-dash" d="M27 134 H70" marker-end="url(#arr)" />
+        <path class="ln ln-dash" d="M27 254 H70" marker-end="url(#arr)" />
+        <path class="ln ln-dash" d="M27 374 H70" marker-end="url(#arr)" />
+        <path class="ln ln-dash" d="M27 494 H70" marker-end="url(#arr)" />
+
+        <g class="node"><use href="#bot" x="73" y="106" width="42" height="50" /></g>
+        <g class="node"><use href="#bot" x="73" y="226" width="42" height="50" /></g>
+        <g class="node"><use href="#bot" x="73" y="346" width="42" height="50" /></g>
+        <g class="node"><use href="#bot" x="73" y="466" width="42" height="50" /></g>
+        <path class="ln" d="M94 160 V218" marker-end="url(#arr)" />
+        <path class="ln" d="M94 280 V338" marker-end="url(#arr)" />
+        <path class="ln" d="M94 400 V458" marker-end="url(#arr)" />
+
+        <text x="126" y="132" class="t-serif t-lg">Research</text>
+        <text x="126" y="153" class="t-mono t-sm">Scout-R · brief T1</text>
+        <text x="126" y="252" class="t-serif t-lg">Strategy</text>
+        <text x="126" y="273" class="t-mono t-sm">Helm · brief T2</text>
+        <text x="126" y="372" class="t-serif t-lg">Engineering</text>
+        <text x="126" y="393" class="t-mono t-sm">Dev · brief T3</text>
+        <text x="126" y="411" class="t-mono t-sm t-acc">“done”: UNVERIFIED</text>
+        <text x="126" y="492" class="t-serif t-lg">Verification</text>
+        <text x="126" y="513" class="t-mono t-sm">Probe · brief T4</text>
+        <text x="126" y="531" class="t-mono t-sm t-muted">someone else checks</text>
+
+        <path class="ln-acc loop" d="M284 506 C310 506 310 372 288 372" marker-end="url(#arr-acc)" />
+        <text x="126" y="442" class="t-mono t-sm t-acc">--fail → T3.c1</text>
+
+        <path class="ln" d="M94 520 V600 H34" marker-end="url(#arr)" />
+        <text x="104" y="566" class="t-mono t-sm t-acc">--pass --evidence</text>
+        <text x="104" y="586" class="t-mono t-sm">T3 verified (via T3.c1)</text>
+        <text x="60" y="640" class="t-mono t-sm t-muted">captain sleep --ack</text>
+
+        <line class="ln-hair" x1="6" y1="672" x2="294" y2="672" />
+        <text x="6" y="696" class="t-mono t-sm t-muted">Solo · Duo · <tspan class="t-ink">Squad ◂ this request</tspan></text>
+
+        <g class="mk" style="--i:0"><circle cx="27" cy="88" r="10" /><text x="27" y="92" text-anchor="middle">1</text></g>
+        <g class="mk" style="--i:1"><circle cx="48" cy="118" r="10" /><text x="48" y="122" text-anchor="middle">2</text></g>
+        <g class="mk" style="--i:2"><circle cx="48" cy="238" r="10" /><text x="48" y="242" text-anchor="middle">3</text></g>
+        <g class="mk" style="--i:3"><circle cx="48" cy="358" r="10" /><text x="48" y="362" text-anchor="middle">4</text></g>
+        <g class="mk mk-acc" style="--i:4"><circle cx="304" cy="439" r="9" /><text x="304" y="443" text-anchor="middle">5</text></g>
+        <g class="mk" style="--i:5"><circle cx="94" cy="545" r="10" /><text x="94" y="549" text-anchor="middle">6</text></g>
+        <g class="mk" style="--i:6"><circle cx="40" cy="635" r="10" /><text x="40" y="639" text-anchor="middle">7</text></g>
+      </svg>
+
+      <figcaption id="fig1-cap">
+        <p class="fig-title"><span class="fig-no mono">Fig. 1</span> One request, from triage to verified.</p>
+        <ol class="steps">
+          <li><b>Triage.</b> The Captain scores steps, unknowns and risk. This one is a Squad; a small question would get no team at all.</li>
+          <li><b>Research.</b> Scout-R gets a ~150-token brief and returns capped bullets with URLs.</li>
+          <li><b>Strategy.</b> Helm turns the findings into a position.</li>
+          <li><b>Engineering.</b> Dev builds the page and reports “done”. That is recorded as a claim: unverified.</li>
+          <li class="step-acc"><b>Correction.</b> Probe, a different role, fails one criterion. That opens correction T3.c1, and Dev fixes only that.</li>
+          <li><b>Pass.</b> Probe re-checks and passes it with evidence. T3 is verified, via T3.c1.</li>
+          <li><b>Sleep.</b> Nothing left to do, so the Captain goes back to sleep.</li>
+        </ol>
+        <p class="fig-note">An illustration. The roles, task ids and commands are real; the request is an example.</p>
+      </figcaption>
     </figure>
   </div>
 </section>
 
-<!-- HOW IT WORKS -->
-<section class="section" id="how" aria-labelledby="how-title">
-  <div class="wrap">
-    <header class="sec-head reveal">
-      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>How Bubs works</p>
+<!-- ===================================================== HOW IT WORKS: a manifesto -->
+<section class="sec sec-how" id="how" aria-labelledby="how-title">
+  <div class="wrap how-grid">
+    <header class="sec-head how-head">
+      <p class="sec-no mono"><span>01</span> How Bubs works</p>
       <h2 id="how-title">Six rules the Captain never breaks.</h2>
-      <p class="sec-lede">No active agent without a reason, and no work called done until someone else has checked it.</p>
+      <p class="sec-lede">Bubs is a protocol plus a ledger. Your assistant does the thinking; Bubs keeps the books, so nothing is lost, duplicated, or claimed without proof.</p>
     </header>
 
-    <ol class="principles">
-      <li class="pcard reveal">
-        <span class="pnum">01</span>
-        <h3>Think first</h3>
-        <p>The Captain triages every request. Small questions get a straight answer and no team at all. A team only appears when the steps, unknowns and risk add up to one.</p>
-        <div class="pvis pvis-triage" aria-hidden="true">
-          <span class="chip">quick question</span><span class="arrow">→</span><span class="chip chip-lime">answer, no team</span>
-          <span class="chip">multi-step job</span><span class="arrow">→</span><span class="chip chip-purple">smallest team</span>
+    <ol class="manifesto">
+      <li class="art">
+        <span class="art-no" aria-hidden="true">i.</span>
+        <div class="art-body">
+          <h3>Think first.</h3>
+          <p>The Captain triages every request. Small questions get a straight answer and no team at all. A team only appears when the steps, unknowns and risk add up to one.</p>
         </div>
+        <p class="art-rule mono"><span class="nw">Solo →</span> <span class="nw">Duo →</span> <span class="nw">Squad of up to four</span></p>
       </li>
-      <li class="pcard reveal">
-        <span class="pnum">02</span>
-        <h3>Tight briefs</h3>
-        <p>Each role gets a short brief, about 150 tokens: the goal, the inputs and what done looks like. Nothing it doesn't need.</p>
-        <div class="pvis pvis-brief" aria-hidden="true">
-          <span><em>goal</em> build the hero section</span>
-          <span><em>inputs</em> positioning brief</span>
-          <span><em>done when</em> it passes QA at 375 px</span>
-          <span class="pvis-count">~150 tokens</span>
+      <li class="art">
+        <span class="art-no" aria-hidden="true">ii.</span>
+        <div class="art-body">
+          <h3>Tight briefs.</h3>
+          <p>Each role gets a short brief, about 150 tokens: the goal, the inputs and what done looks like. Nothing it doesn't need.</p>
         </div>
+        <p class="art-rule mono"><span class="nw">goal ·</span> <span class="nw">inputs ·</span> <span class="nw">done when</span></p>
       </li>
-      <li class="pcard reveal">
-        <span class="pnum">03</span>
-        <h3>No unverified done</h3>
-        <p>“Done” from an agent is a claim. Work is verified only when a different role checks it with evidence. Visual work gets a function check in a real browser and a taste check from the design critic.</p>
-        <div class="pvis pvis-verify" aria-hidden="true">
-          <span class="vrow"><span class="vtag">claim</span>Bolt: “done”</span>
-          <span class="vrow vrow-ok"><span class="vtag">verified</span>Probe + Muse, with evidence</span>
+      <li class="art">
+        <span class="art-no" aria-hidden="true">iii.</span>
+        <div class="art-body">
+          <h3>No unverified done.</h3>
+          <p>“Done” from an agent is a claim. Work is verified only when a different role checks it with evidence. Visual work gets a function check in a real browser and a taste check from the design critic.</p>
         </div>
+        <p class="art-rule mono"><span class="nw">task close</span> <span class="nw">--by &lt;someone else&gt;</span> <span class="nw">--evidence</span></p>
       </li>
-      <li class="pcard reveal">
-        <span class="pnum">04</span>
-        <h3>Remembers the project</h3>
-        <p>Decisions, findings and failed approaches survive between sessions, and go stale when you change your mind. Your decisions are ones agents can't override.</p>
-        <div class="pvis pvis-mem" aria-hidden="true">
-          <span><i class="m-dec"></i>decision</span><span><i class="m-find"></i>finding</span><span><i class="m-fail"></i>failed approach</span>
+      <li class="art">
+        <span class="art-no" aria-hidden="true">iv.</span>
+        <div class="art-body">
+          <h3>Remembers the project.</h3>
+          <p>Decisions, findings and failed approaches survive between sessions, and go stale when you change your mind. Your decisions are ones agents can't override.</p>
         </div>
+        <p class="art-rule mono"><span class="nw">decision ·</span> <span class="nw">finding ·</span> <span class="nw">failed approach</span></p>
       </li>
-      <li class="pcard reveal">
-        <span class="pnum">05</span>
-        <h3>Token-frugal</h3>
-        <p>An agent starts with about 69k tokens of tool definitions and system prompt before doing any work. So Bubs spawns fewer of them, reuses them, and runs each role on the cheapest model that can do it.</p>
-        <div class="pvis pvis-tokens" aria-hidden="true">
-          <span class="tok-row"><span>each new agent</span><span class="mono">~69k</span></span>
-          <span class="tok-bar"><span></span></span>
-          <span class="tok-row"><span>each brief</span><span class="mono">~150</span></span>
-          <span class="tok-bar tok-bar-s"><span></span></span>
+      <li class="art">
+        <span class="art-no" aria-hidden="true">v.</span>
+        <div class="art-body">
+          <h3>Token-frugal.</h3>
+          <p>An agent starts with about 69k tokens of tool definitions and system prompt before doing any work. So Bubs spawns fewer of them, reuses them, and runs each role on the cheapest model that can do it.</p>
         </div>
+        <p class="art-rule mono"><span class="nw">~69k per new agent ·</span> <span class="nw">~150 per brief</span></p>
       </li>
-      <li class="pcard reveal">
-        <span class="pnum">06</span>
-        <h3>Useful little bots</h3>
-        <p>In Claude Code, the status line and a corner widget show who is doing what. When there's nothing to do, the Captain goes back to sleep.</p>
-        <div class="pvis pvis-bots" aria-hidden="true">
-          <span class="bot bot--26 t-captain bob"></span>
-          <span class="bot bot--26 bot--done t-scout"></span>
-          <span class="bot bot--26 t-bolt bob bob-later"></span>
-          <span class="bot bot--26 bot--idle t-judge"><span class="zz">z</span></span>
+      <li class="art">
+        <span class="art-no" aria-hidden="true">vi.</span>
+        <div class="art-body">
+          <h3>Useful little bots.</h3>
+          <p>In Claude Code, the status line and a corner widget show who is doing what. When there's nothing to do, the Captain goes back to sleep.</p>
         </div>
+        <p class="art-rule mono"><span class="nw">working ·</span> <span class="nw">idle ·</span> <span class="nw">done ·</span> <span class="nw">asleep</span></p>
       </li>
     </ol>
   </div>
 </section>
 
-<!-- TEAM -->
-<section class="section section-alt" id="team" aria-labelledby="team-title">
+<!-- ===================================================== TEAM: a capability map -->
+<section class="sec sec-team" id="team" aria-labelledby="team-title">
   <div class="wrap">
-    <header class="sec-head reveal">
-      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>The team</p>
-      <h2 id="team-title">A team of 31 specialist roles.</h2>
-      <p class="sec-lede">They never all run at once. For each job the Captain picks the fewest roles that can do it, and each runs on the cheapest model that can do its part.</p>
+    <header class="sec-head team-head">
+      <p class="sec-no mono"><span>02</span> The team</p>
+      <h2 id="team-title">One Captain. Thirty-one specialists. Usually no more than four at once.</h2>
+      <p class="sec-lede">For each job the Captain picks the fewest roles that can do it, by the capabilities each role declares, and each runs on the cheapest model that can do its part.</p>
     </header>
 
-    <div class="lead-card reveal">
-      <span class="bot bot--48 t-captain" aria-hidden="true"></span>
-      <div>
-        <p class="team-label">Lead</p>
-        <h3>Captain</h3>
-        <p class="lead-does">Plans, delegates, verifies, sleeps.</p>
+    <div class="org">
+      <div class="org-lead">
+        <svg class="org-bot" viewBox="0 0 42 50" aria-hidden="true" focusable="false"><use href="#bot" width="42" height="50" /></svg>
+        <div class="org-lead-name">
+          <p class="mono org-tag">Lead</p>
+          <h3>Captain</h3>
+        </div>
+        <p class="org-lead-does">Plans, delegates, verifies, sleeps. It writes every brief, decides who checks whom, and is the only one who talks to you.</p>
+        <dl class="models">
+          <div><dt class="mono">haiku</dt><dd>search, QA and monitoring</dd></div>
+          <div><dt class="mono">sonnet</dt><dd>building and writing</dd></div>
+          <div><dt class="mono">opus</dt><dd>the critic, architect, security and legal</dd></div>
+        </dl>
       </div>
-      <dl class="legend" aria-label="Models">
-        <div><dt><span class="model m-haiku">haiku</span></dt><dd>search, QA, monitoring</dd></div>
-        <div><dt><span class="model m-sonnet">sonnet</span></dt><dd>building and writing</dd></div>
-        <div><dt><span class="model m-opus">opus</span></dt><dd>critic, architect, security, legal</dd></div>
-      </dl>
+
+      <div class="org-teams">
+        <section class="unit" aria-labelledby="u-core">
+          <header class="unit-head"><h3 id="u-core">Core</h3><span class="mono unit-n">6</span></header>
+          <p class="unit-does">Research, critique, finding skills, building, monitoring and token spend.</p>
+          <ul class="roles">
+            <li><p class="r-top"><b>Scout-R</b><span class="r-job">researcher</span><span class="r-m mono">haiku</span></p><p class="r-sum">Facts, docs and versions, returned as capped bullets with URLs</p></li>
+            <li><p class="r-top"><b>Judge</b><span class="r-job">critic</span><span class="r-m mono">opus</span></p><p class="r-sum">Finds errors, unsafe steps and weak claims; PASS or ≤6 fixes</p></li>
+            <li><p class="r-top"><b>Finder</b><span class="r-job">skill scout</span><span class="r-m mono">haiku</span></p><p class="r-sum">Finds existing GitHub skills before anything gets built</p></li>
+            <li><p class="r-top"><b>Bolt</b><span class="r-job">builder</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Builds one scoped chunk of code or files</p></li>
+            <li><p class="r-top"><b>Watch</b><span class="r-job">monitor</span><span class="r-m mono">haiku</span></p><p class="r-sum">Flags stuck, failed or duplicated tasks</p></li>
+            <li><p class="r-top"><b>Penny</b><span class="r-job">token economist</span><span class="r-m mono">haiku</span></p><p class="r-sum">Audits token spend and proposes cuts</p></li>
+          </ul>
+        </section>
+
+        <section class="unit" aria-labelledby="u-strategy">
+          <header class="unit-head"><h3 id="u-strategy">Strategy</h3><span class="mono unit-n">5</span></header>
+          <p class="unit-does">Discovery, company profiles, idea checks, market data and strategy.</p>
+          <ul class="roles">
+            <li><p class="r-top"><b>Atlas</b><span class="r-job">discovery</span><span class="r-m mono">opus</span></p><p class="r-sum">Interviews the user, runs live research and writes the brief everyone builds from</p></li>
+            <li><p class="r-top"><b>Dossier</b><span class="r-job">company analyst</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Gathers a company's information into one profile: offer, customers, numbers, team, tools, gaps</p></li>
+            <li><p class="r-top"><b>Oracle</b><span class="r-job">idea analyst</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Judges an idea on market trend, usability and audience before any team builds</p></li>
+            <li><p class="r-top"><b>Lens</b><span class="r-job">data analyst</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Sizes markets, analyses data files and defines metrics</p></li>
+            <li><p class="r-top"><b>Helm</b><span class="r-job">strategist</span><span class="r-m mono">opus</span></p><p class="r-sum">Company strategy: competitors, growth options, goals for the quarter and the top priorities</p></li>
+          </ul>
+        </section>
+
+        <section class="unit" aria-labelledby="u-product">
+          <header class="unit-head"><h3 id="u-product">Product</h3><span class="mono unit-n">3</span></header>
+          <p class="unit-does">Scope, user experience and the taste gate.</p>
+          <ul class="roles">
+            <li><p class="r-top"><b>Compass</b><span class="r-job">product manager</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Turns a GO idea into a scoped MVP: users, must-haves, what to cut</p></li>
+            <li><p class="r-top"><b>Pixel</b><span class="r-job">designer</span><span class="r-m mono">sonnet</span></p><p class="r-sum">UX flows, screen layouts and copy that fit the audience</p></li>
+            <li><p class="r-top"><b>Muse</b><span class="r-job">design critic</span><span class="r-m mono">opus</span></p><p class="r-sum">Judges look and feel against the brief from real screenshots: the taste gate</p></li>
+          </ul>
+        </section>
+
+        <section class="unit" aria-labelledby="u-eng">
+          <header class="unit-head"><h3 id="u-eng">Engineering</h3><span class="mono unit-n">6</span></header>
+          <p class="unit-does">Architecture, code, data, QA, deployment and security.</p>
+          <ul class="roles">
+            <li><p class="r-top"><b>Blueprint</b><span class="r-job">architect</span><span class="r-m mono">opus</span></p><p class="r-sum">Turns the idea into a small, buildable system design</p></li>
+            <li><p class="r-top"><b>Dev</b><span class="r-job">developer</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Implements features from the architecture and runs them</p></li>
+            <li><p class="r-top"><b>Schema</b><span class="r-job">DB engineer</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Designs the schema, migrations, indexes and seed data</p></li>
+            <li><p class="r-top"><b>Probe</b><span class="r-job">QA, with a browser</span><span class="r-m mono">haiku</span></p><p class="r-sum">Tries to break what was built and reports reproducible bugs</p></li>
+            <li><p class="r-top"><b>Pipeline</b><span class="r-job">DevOps</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Packaging, CI, deployment and monitoring for the MVP</p></li>
+            <li><p class="r-top"><b>Shield</b><span class="r-job">security</span><span class="r-m mono">opus</span></p><p class="r-sum">Threat-models the product and audits code for security and privacy flaws</p></li>
+          </ul>
+        </section>
+
+        <section class="unit" aria-labelledby="u-growth">
+          <header class="unit-head"><h3 id="u-growth">Growth</h3><span class="mono unit-n">5</span></header>
+          <p class="unit-does">Positioning, content, sales, calls and keeping customers.</p>
+          <ul class="roles">
+            <li><p class="r-top"><b>Buzz</b><span class="r-job">marketing</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Positioning, messaging and launch channels that fit the audience</p></li>
+            <li><p class="r-top"><b>Quill</b><span class="r-job">content and SEO</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Landing page, blog posts, social posts and SEO copy</p></li>
+            <li><p class="r-top"><b>Closer</b><span class="r-job">sales</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Pitches the product: pitch deck outline, emails and pricing tiers</p></li>
+            <li><p class="r-top"><b>Ring</b><span class="r-job">calling</span><span class="r-m mono">haiku</span></p><p class="r-sum">Call scripts, objection handling, call plans and practice calls</p></li>
+            <li><p class="r-top"><b>Anchor</b><span class="r-job">customer success</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Keeps customers: churn reasons, onboarding, retention and upsell plays</p></li>
+          </ul>
+        </section>
+
+        <section class="unit" aria-labelledby="u-ops">
+          <header class="unit-head"><h3 id="u-ops">Operations</h3><span class="mono unit-n">6</span></header>
+          <p class="unit-does">Forecasts, finance, operations, people, legal and support.</p>
+          <ul class="roles">
+            <li><p class="r-top"><b>Horizon</b><span class="r-job">forecasts</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Projections: revenue, costs, cash and headcount for 12–36 months in three scenarios</p></li>
+            <li><p class="r-top"><b>Ledger</b><span class="r-job">finance</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Pricing math, unit economics, runway and a simple financial model</p></li>
+            <li><p class="r-top"><b>Gears</b><span class="r-job">operations</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Processes, suppliers, tools and the weekly numbers that keep the business running</p></li>
+            <li><p class="r-top"><b>Kin</b><span class="r-job">people and hiring</span><span class="r-m mono">sonnet</span></p><p class="r-sum">Team structure, hiring plan, job descriptions and onboarding</p></li>
+            <li><p class="r-top"><b>Lex</b><span class="r-job">legal</span><span class="r-m mono">opus</span></p><p class="r-sum">Flags legal and compliance risks and drafts plain-language policies</p></li>
+            <li><p class="r-top"><b>Echo</b><span class="r-job">support</span><span class="r-m mono">haiku</span></p><p class="r-sum">FAQ, help docs, reply templates and escalation rules</p></li>
+          </ul>
+        </section>
+      </div>
     </div>
 
-    <div class="teams">
-      <section class="tcard reveal" aria-labelledby="t-core">
-        <header><h3 id="t-core">Core</h3><span class="count">6</span></header>
-        <p class="tdesc">The general crew: research, critique, finding skills, building, monitoring and token spend.</p>
-        <ul class="roles">
-          <li><span class="rn"><b>Scout-R</b><small>researcher</small></span><span class="model m-haiku">haiku</span><p>Facts, docs and versions, returned as capped bullets with URLs</p></li>
-          <li><span class="rn"><b>Judge</b><small>critic</small></span><span class="model m-opus">opus</span><p>Finds errors, unsafe steps and weak claims; PASS or ≤6 fixes</p></li>
-          <li><span class="rn"><b>Finder</b><small>skill scout</small></span><span class="model m-haiku">haiku</span><p>Finds existing GitHub skills before anything gets built</p></li>
-          <li><span class="rn"><b>Bolt</b><small>builder</small></span><span class="model m-sonnet">sonnet</span><p>Builds one scoped chunk of code or files</p></li>
-          <li><span class="rn"><b>Watch</b><small>monitor</small></span><span class="model m-haiku">haiku</span><p>Flags stuck, failed or duplicated tasks</p></li>
-          <li><span class="rn"><b>Penny</b><small>token economist</small></span><span class="model m-haiku">haiku</span><p>Audits token spend and proposes cuts</p></li>
-        </ul>
-      </section>
-
-      <section class="tcard reveal" aria-labelledby="t-strategy">
-        <header><h3 id="t-strategy">Strategy</h3><span class="count">5</span></header>
-        <p class="tdesc">Discovery, company profiles, idea checks, market data and strategy.</p>
-        <ul class="roles">
-          <li><span class="rn"><b>Atlas</b><small>discovery</small></span><span class="model m-opus">opus</span><p>Interviews the user, runs live research and writes the brief everyone builds from</p></li>
-          <li><span class="rn"><b>Dossier</b><small>company analyst</small></span><span class="model m-sonnet">sonnet</span><p>Gathers a company's information into one profile: offer, customers, numbers, team, tools, gaps</p></li>
-          <li><span class="rn"><b>Oracle</b><small>idea analyst</small></span><span class="model m-sonnet">sonnet</span><p>Judges an idea on market trend, usability and audience before any team builds</p></li>
-          <li><span class="rn"><b>Lens</b><small>data analyst</small></span><span class="model m-sonnet">sonnet</span><p>Sizes markets, analyses data files and defines metrics</p></li>
-          <li><span class="rn"><b>Helm</b><small>strategist</small></span><span class="model m-opus">opus</span><p>Company strategy: competitors, growth options, goals for the quarter and the top priorities</p></li>
-        </ul>
-      </section>
-
-      <section class="tcard reveal" aria-labelledby="t-product">
-        <header><h3 id="t-product">Product</h3><span class="count">3</span></header>
-        <p class="tdesc">Scope, user experience and the taste gate.</p>
-        <ul class="roles">
-          <li><span class="rn"><b>Compass</b><small>product manager</small></span><span class="model m-sonnet">sonnet</span><p>Turns a GO idea into a scoped MVP: users, must-haves, what to cut</p></li>
-          <li><span class="rn"><b>Pixel</b><small>designer</small></span><span class="model m-sonnet">sonnet</span><p>UX flows, screen layouts and copy that fit the audience</p></li>
-          <li><span class="rn"><b>Muse</b><small>design critic</small></span><span class="model m-opus">opus</span><p>Judges look and feel against the brief from real screenshots: the taste gate</p></li>
-        </ul>
-      </section>
-
-      <section class="tcard reveal" aria-labelledby="t-eng">
-        <header><h3 id="t-eng">Engineering</h3><span class="count">6</span></header>
-        <p class="tdesc">Architecture, code, data, QA, deployment and security.</p>
-        <ul class="roles">
-          <li><span class="rn"><b>Blueprint</b><small>architect</small></span><span class="model m-opus">opus</span><p>Turns the idea into a small, buildable system design</p></li>
-          <li><span class="rn"><b>Dev</b><small>developer</small></span><span class="model m-sonnet">sonnet</span><p>Implements features from the architecture and runs them</p></li>
-          <li><span class="rn"><b>Schema</b><small>DB engineer</small></span><span class="model m-sonnet">sonnet</span><p>Designs the schema, migrations, indexes and seed data</p></li>
-          <li><span class="rn"><b>Probe</b><small>QA, with a browser</small></span><span class="model m-haiku">haiku</span><p>Tries to break what was built and reports reproducible bugs</p></li>
-          <li><span class="rn"><b>Pipeline</b><small>DevOps</small></span><span class="model m-sonnet">sonnet</span><p>Packaging, CI, deployment and monitoring for the MVP</p></li>
-          <li><span class="rn"><b>Shield</b><small>security</small></span><span class="model m-opus">opus</span><p>Threat-models the product and audits code for security and privacy flaws</p></li>
-        </ul>
-      </section>
-
-      <section class="tcard reveal" aria-labelledby="t-growth">
-        <header><h3 id="t-growth">Growth</h3><span class="count">5</span></header>
-        <p class="tdesc">Positioning, content, sales, calls and keeping customers.</p>
-        <ul class="roles">
-          <li><span class="rn"><b>Buzz</b><small>marketing</small></span><span class="model m-sonnet">sonnet</span><p>Positioning, messaging and launch channels that fit the audience</p></li>
-          <li><span class="rn"><b>Quill</b><small>content and SEO</small></span><span class="model m-sonnet">sonnet</span><p>Landing page, blog posts, social posts and SEO copy</p></li>
-          <li><span class="rn"><b>Closer</b><small>sales</small></span><span class="model m-sonnet">sonnet</span><p>Pitches the product: pitch deck outline, emails and pricing tiers</p></li>
-          <li><span class="rn"><b>Ring</b><small>calling</small></span><span class="model m-haiku">haiku</span><p>Call scripts, objection handling, call plans and practice calls</p></li>
-          <li><span class="rn"><b>Anchor</b><small>customer success</small></span><span class="model m-sonnet">sonnet</span><p>Keeps customers: churn reasons, onboarding, retention and upsell plays</p></li>
-        </ul>
-      </section>
-
-      <section class="tcard reveal" aria-labelledby="t-ops">
-        <header><h3 id="t-ops">Operations</h3><span class="count">6</span></header>
-        <p class="tdesc">Forecasts, finance, operations, people, legal and support.</p>
-        <ul class="roles">
-          <li><span class="rn"><b>Horizon</b><small>forecasts</small></span><span class="model m-sonnet">sonnet</span><p>Projections: revenue, costs, cash and headcount for 12–36 months in three scenarios</p></li>
-          <li><span class="rn"><b>Ledger</b><small>finance</small></span><span class="model m-sonnet">sonnet</span><p>Pricing math, unit economics, runway and a simple financial model</p></li>
-          <li><span class="rn"><b>Gears</b><small>operations</small></span><span class="model m-sonnet">sonnet</span><p>Processes, suppliers, tools and the weekly numbers that keep the business running</p></li>
-          <li><span class="rn"><b>Kin</b><small>people and hiring</small></span><span class="model m-sonnet">sonnet</span><p>Team structure, hiring plan, job descriptions and onboarding</p></li>
-          <li><span class="rn"><b>Lex</b><small>legal</small></span><span class="model m-opus">opus</span><p>Flags legal and compliance risks and drafts plain-language policies</p></li>
-          <li><span class="rn"><b>Echo</b><small>support</small></span><span class="model m-haiku">haiku</span><p>FAQ, help docs, reply templates and escalation rules</p></li>
-        </ul>
-      </section>
-    </div>
+    <p class="team-foot"><span class="mono">Bring your own.</span> <code>bubs.py roles add lawyer --team operations --prompt "…"</code> adds a role card, a bot in the widget and a real Claude Code agent. Team presets such as <code>company</code>, <code>web-studio</code>, <code>startup</code> and <code>dev-team</code> keep the table small.</p>
   </div>
 </section>
 
-<!-- SKILLS -->
-<section class="section" id="skills" aria-labelledby="skills-title">
+<!-- ===================================================== JOBS: an index of workflows -->
+<section class="sec sec-jobs" id="jobs" aria-labelledby="jobs-title">
   <div class="wrap">
-    <header class="sec-head reveal">
-      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Quick-start skills</p>
-      <h2 id="skills-title">Common jobs, already planned.</h2>
+    <header class="sec-head jobs-head">
+      <p class="sec-no mono"><span>03</span> Quick-start skills</p>
+      <h2 id="jobs-title">Common jobs, already planned.</h2>
       <p class="sec-lede">Each skill brings its own team and running order. In Claude Code, type the command, or just describe what you want.</p>
     </header>
 
-    <ul class="skills">
-      <li class="scard reveal">
-        <span class="sicon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg></span>
-        <p class="slabel">Strategy</p>
-        <h3>Idea check</h3>
-        <p>GO, PIVOT or NO-GO on a product idea: trend, pain, usability, competition and audience, with sources.</p>
-        <code>/bubs:bubs-idea-check</code>
-      </li>
-      <li class="scard reveal">
-        <span class="sicon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></span>
-        <p class="slabel">Engineering</p>
+    <div class="jobs">
+      <!-- a pipeline -->
+      <article class="job job-mvp">
+        <p class="job-cmd mono">/bubs:bubs-build-mvp</p>
         <h3>Build an MVP</h3>
-        <p>Scope, architecture, database and code, QA, then a security pass: a working first version.</p>
-        <code>/bubs:bubs-build-mvp</code>
-      </li>
-      <li class="scard reveal">
-        <span class="sicon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>
-        <p class="slabel">Company</p>
-        <h3>Grow a company</h3>
-        <p>Gather the business's information, analyse its data, project three scenarios, plan every department, then a board report and a 90-day plan.</p>
-        <code>/bubs:bubs-grow-company</code>
-      </li>
-      <li class="scard reveal">
-        <span class="sicon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 15c-1.5 1.5-2 4-2 6 2 0 4.5-.5 6-2"/><path d="M9 15l-3-3c1-4 4.5-8 12-9-1 7.5-5 11-9 12z"/><circle cx="14.5" cy="9.5" r="1.5"/></svg></span>
-        <p class="slabel">Growth</p>
-        <h3>Launch plan</h3>
-        <p>Positioning, content, pricing, outreach, call scripts and a two-week calendar.</p>
-        <code>/bubs:bubs-launch-plan</code>
-      </li>
-      <li class="scard reveal">
-        <span class="sicon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8.5h18M8.5 14.5l2.5 2.5 4.5-4.5"/></svg></span>
-        <p class="slabel">Quality</p>
-        <h3>Website audit</h3>
-        <p>QA and design review in parallel, a browser each, then a ruling on every finding, fixes and a re-check.</p>
-        <code>/bubs:bubs-website-audit</code>
-      </li>
-      <li class="scard reveal">
-        <span class="sicon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M20 20l-5-5M8 10.5h5M10.5 8v5"/></svg></span>
-        <p class="slabel">Research</p>
-        <h3>Research report</h3>
-        <p>Parallel researchers plus a fact-checker, ending in a report where every claim has a source.</p>
-        <code>/bubs:bubs-research-report</code>
-      </li>
-      <li class="scard reveal">
-        <span class="sicon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 12.5l3-3 2 2 4-4"/></svg></span>
-        <p class="slabel">Fundraising</p>
-        <h3>Pitch deck</h3>
-        <p>An investor or customer deck with sourced numbers and speaker notes.</p>
-        <code>/bubs:bubs-pitch-deck</code>
-      </li>
-      <li class="scard reveal">
-        <span class="sicon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span>
-        <p class="slabel">Engineering</p>
-        <h3>Code review</h3>
-        <p>A multi-angle review where every finding is verified before it's reported.</p>
-        <code>/bubs:bubs-code-review</code>
-      </li>
-    </ul>
-  </div>
-</section>
+        <p class="job-does">From a spec or an idea to a working first version, with tests and a security pass.</p>
+        <ol class="pipe">
+          <li><span class="pipe-step">Scope</span><span class="pipe-who mono">Compass</span></li>
+          <li><span class="pipe-step">Architecture</span><span class="pipe-who mono">Blueprint</span></li>
+          <li><span class="pipe-step">DB + code</span><span class="pipe-who mono">Schema, Dev</span></li>
+          <li><span class="pipe-step">QA</span><span class="pipe-who mono">Probe</span></li>
+          <li><span class="pipe-step">Security</span><span class="pipe-who mono">Shield</span></li>
+          <li class="pipe-end"><span class="pipe-step">Working first version</span><span class="pipe-who mono">checked by Judge</span></li>
+        </ol>
+      </article>
 
-<!-- COMPANY MODE -->
-<section class="section section-alt" id="company" aria-labelledby="company-title">
-  <div class="wrap company">
-    <div class="company-copy">
-      <header class="sec-head reveal">
-        <p class="eyebrow"><span class="dot dot-lime" aria-hidden="true"></span>Company mode</p>
-        <h2 id="company-title">Switch to company mode.</h2>
-        <p class="sec-lede">For a new product, the whole company works in order: nothing gets built until the idea passes, and the board report checks that what marketing promises is what engineering built.</p>
-      </header>
-      <ol class="stages">
-        <li class="stage reveal">
-          <span class="stage-n">1</span>
-          <div><h3>Idea evaluation</h3><p>Trend, pain, usability, competition and feasibility, each scored 1–5 with sources. A NO-GO stops everything.</p></div>
-        </li>
-        <li class="stage reveal">
-          <span class="stage-n">2</span>
-          <div><h3>Engineering and architecture</h3><p>Architecture, then the schema and an MVP slice, then QA, then a security pass.</p></div>
-        </li>
-        <li class="stage reveal">
-          <span class="stage-n">3</span>
-          <div><h3>Growth and marketing</h3><p>In parallel: positioning, then content, the pitch, emails and pricing, then call scripts.</p></div>
-        </li>
-        <li class="stage reveal">
-          <span class="stage-n">4</span>
-          <div><h3>Board report and verification</h3><p>The critic checks that marketing's promises match what engineering actually built.</p></div>
-        </li>
-      </ol>
+      <!-- a verdict -->
+      <article class="job job-idea">
+        <p class="job-cmd mono">/bubs:bubs-idea-check</p>
+        <h3>Idea check</h3>
+        <p class="verdict"><span>GO</span> <span>PIVOT</span> <span class="v-no">NO-GO</span></p>
+        <p class="job-does">Trend, pain, usability, competition and audience, with sources, before anyone builds.</p>
+        <p class="job-who mono">Oracle · Lens</p>
+      </article>
+
+      <!-- parallel, then merge -->
+      <article class="job job-research">
+        <p class="job-cmd mono">/bubs:bubs-research-report</p>
+        <h3>Research report</h3>
+        <div class="fan" aria-label="Four researchers in parallel, then a data analyst and a fact-checker, then the report">
+          <ul class="fan-in mono" aria-hidden="true"><li>Scout-R</li><li>Scout-R</li><li>Scout-R</li><li>Scout-R</li></ul>
+          <p class="fan-mid mono" aria-hidden="true">Lens + Judge<br><span>fact-check</span></p>
+          <p class="fan-out" aria-hidden="true">Sourced report</p>
+        </div>
+        <p class="job-does">Parallel researchers plus a fact-checker, ending in a report where every claim has a source.</p>
+      </article>
+
+      <!-- two reviewers side by side -->
+      <article class="job job-audit">
+        <p class="job-cmd mono">/bubs:bubs-website-audit</p>
+        <h3>Website audit</h3>
+        <div class="pair">
+          <p><span class="mono">Probe</span> QA, in its own browser</p>
+          <p><span class="mono">Muse</span> design review, in its own browser</p>
+        </div>
+        <p class="job-does">Then a ruling on every finding, fixes by <span class="mono">Dev</span>, saved checks and a re-check. Works on sites Bubs didn't build.</p>
+      </article>
+
+      <!-- a long chain -->
+      <article class="job job-grow">
+        <div class="job-grow-head">
+          <p class="job-cmd mono">/bubs:bubs-grow-company</p>
+          <h3>Grow a company</h3>
+          <p class="job-does">For a business that already exists.</p>
+        </div>
+        <ol class="chain">
+          <li><b>Gather</b> its information <span class="mono">Dossier</span></li>
+          <li><b>Analyse</b> its data <span class="mono">Lens</span></li>
+          <li><b>Project</b> revenue, costs and cash in three scenarios <span class="mono">Horizon</span></li>
+          <li><b>Plan</b> every department <span class="mono">Helm, Buzz, Closer, Anchor, Compass, Blueprint, Gears, Kin</span></li>
+          <li><b>Report</b> to the board, with a 90-day plan <span class="mono">Judge</span></li>
+        </ol>
+      </article>
+
+      <!-- deliverables -->
+      <article class="job job-launch">
+        <p class="job-cmd mono">/bubs:bubs-launch-plan</p>
+        <h3>Launch plan</h3>
+        <ul class="deliv">
+          <li>Positioning</li><li>Content</li><li>Pricing</li><li>Outreach</li><li>Call scripts</li><li>A two-week calendar</li>
+        </ul>
+        <p class="job-who mono">Buzz · Quill · Closer · Ring · Ledger · Lex · Echo</p>
+      </article>
+
+      <!-- two short entries -->
+      <div class="job-pair">
+        <article class="job job-mini">
+          <p class="job-cmd mono">/bubs:bubs-pitch-deck</p>
+          <h3>Pitch deck</h3>
+          <p class="job-does">An investor or customer deck with sourced numbers and speaker notes. <span class="mono">Oracle · Lens · Ledger · Closer · Judge</span></p>
+        </article>
+        <article class="job job-mini">
+          <p class="job-cmd mono">/bubs:bubs-code-review</p>
+          <h3>Code review</h3>
+          <p class="job-does">A multi-angle review where every finding is verified before it's reported. <span class="mono">Probe · Shield · Judge</span></p>
+        </article>
+      </div>
     </div>
 
-    <figure class="phone reveal" aria-label="Example: company mode on a phone-sized dashboard">
-      <div class="phone-screen">
-        <div class="ph-top"><span class="ph-title">Company mode</span><span class="tag tag-ghost">Example</span></div>
-
-        <div class="ph-card">
-          <div class="ph-card-head"><span>1 · Idea gate</span><span class="verdict">GO</span></div>
-          <ul class="scores">
-            <li><span>Trend</span><span class="sbar"><span style="width:80%"></span></span><b>4</b></li>
-            <li><span>Pain</span><span class="sbar"><span style="width:80%"></span></span><b>4</b></li>
-            <li><span>Usability</span><span class="sbar"><span style="width:60%"></span></span><b>3</b></li>
-            <li><span>Competition</span><span class="sbar"><span style="width:60%"></span></span><b>3</b></li>
-            <li><span>Feasibility</span><span class="sbar"><span style="width:100%"></span></span><b>5</b></li>
-          </ul>
-          <p class="ph-note">Every score cites its sources</p>
-        </div>
-
-        <div class="ph-lanes">
-          <div class="ph-lane">
-            <p class="ph-lane-h">2 · Engineering</p>
-            <ul class="feed">
-              <li><span class="bot bot--16 bot--done t-blue" aria-hidden="true"></span><b>Blueprint</b><span class="fs fs-done">done</span></li>
-              <li><span class="bot bot--16 t-bolt" aria-hidden="true"></span><b>Schema</b><span class="fs fs-work">working</span></li>
-              <li><span class="bot bot--16 bot--idle t-teal" aria-hidden="true"></span><b>Probe</b><span class="fs">next</span></li>
-              <li><span class="bot bot--16 bot--idle t-judge" aria-hidden="true"></span><b>Shield</b><span class="fs">next</span></li>
-            </ul>
-          </div>
-          <div class="ph-lane">
-            <p class="ph-lane-h">3 · Growth</p>
-            <ul class="feed">
-              <li><span class="bot bot--16 bot--done t-penny" aria-hidden="true"></span><b>Buzz</b><span class="fs fs-done">done</span></li>
-              <li><span class="bot bot--16 t-scout" aria-hidden="true"></span><b>Quill</b><span class="fs fs-work">working</span></li>
-              <li><span class="bot bot--16 t-helm" aria-hidden="true"></span><b>Closer</b><span class="fs fs-work">working</span></li>
-              <li><span class="bot bot--16 bot--idle t-finder" aria-hidden="true"></span><b>Ring</b><span class="fs">next</span></li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="ph-card ph-board">
-          <span class="bot bot--20 bot--idle t-judge" aria-hidden="true"></span>
-          <div><p class="ph-board-t">4 · Board report</p><p class="ph-note">Judge checks promises against the build</p></div>
-          <span class="fs">waiting</span>
-        </div>
-      </div>
-    </figure>
+    <p class="jobs-foot">Also in the box: <code>bubs-discovery</code> (an interview, live research and a brief you approve before anything is built), <code>bubs-animated-site</code> (scroll-animated storytelling sites) and <code>bubs-setup</code>.</p>
   </div>
 </section>
 
-<!-- INSTALL -->
-<section class="section" id="install" aria-labelledby="install-title">
+<!-- ===================================================== COMPANY MODE: a process drawing -->
+<section class="sec sec-company" id="company" aria-labelledby="company-title">
   <div class="wrap">
-    <header class="sec-head reveal">
-      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Install</p>
-      <h2 id="install-title">Bring Bubs to your assistant.</h2>
-      <p class="sec-lede">Free under Apache 2.0. Pick where you work; the full instructions are in the <a href="https://github.com/rachitjha20/bubs">README on GitHub</a>.</p>
+    <header class="sec-head company-head">
+      <p class="sec-no mono"><span>04</span> Company mode</p>
+      <h2 id="company-title">Give it an idea, and the squad runs like a startup.</h2>
+      <p class="sec-lede">The whole company works in order. Nothing gets built until the idea passes, and the board report checks that what marketing promises is what engineering built.</p>
+      <p class="prompt mono"><span class="you">you ▸</span> use bubs: I want to build AI appointment reminders for dental clinics. judge it, then plan the launch</p>
     </header>
 
-    <div class="cc reveal">
-      <div class="cc-head">
-        <h3>Claude Code</h3>
-        <span class="badge badge-ok"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Tested end to end</span>
-        <p class="cc-get">Everything: 11 skills, 25 real subagents, hooks, status line, widget.</p>
-      </div>
-      <ol class="cc-steps">
-        <li>
-          <p>In a session, run:</p>
-          <div class="cmd">
-            <pre><code><span class="tk-c">/plugin</span> install bubs <span class="tk-f">--marketplace</span> <span class="tk-a">rachitjha20/bubs</span></code></pre>
-            <button class="copy" type="button" data-copy="/plugin install bubs --marketplace rachitjha20/bubs" aria-label="Copy the plugin install command">Copy</button>
+    <figure class="fig fig-proc" aria-labelledby="fig2-cap">
+      <ol class="proc">
+        <li class="proc-gate">
+          <p class="proc-no mono">1</p>
+          <h3>Idea gate</h3>
+          <p class="proc-who mono">Oracle, alone</p>
+          <p>Market trend, pain, usability, competition and feasibility, each scored 1–5 with sources. The audience is named: mass market, a broad segment, or a sector.</p>
+          <p class="proc-stop"><span class="mono">NO-GO</span> stops everything before another token is spent.</p>
+        </li>
+        <li class="proc-lanes">
+          <div class="lane">
+            <p class="proc-no mono">2</p>
+            <h3>Engineering</h3>
+            <ol class="lane-steps mono">
+              <li>Blueprint <span>architecture</span></li>
+              <li>Schema + Dev <span>the MVP slice</span></li>
+              <li>Probe <span>QA</span></li>
+              <li>Shield <span>security</span></li>
+            </ol>
+          </div>
+          <div class="lane">
+            <p class="proc-no mono">3</p>
+            <h3>Growth, in parallel</h3>
+            <ol class="lane-steps mono">
+              <li>Buzz <span>positioning</span></li>
+              <li>Quill + Closer <span>content, pitch, emails, pricing</span></li>
+              <li>Ring <span>call scripts</span></li>
+            </ol>
           </div>
         </li>
-        <li>
-          <p>Then run this once:</p>
-          <div class="cmd">
-            <pre><code><span class="tk-c">/bubs:bubs-setup</span></code></pre>
-            <button class="copy" type="button" data-copy="/bubs:bubs-setup" aria-label="Copy the setup command">Copy</button>
-          </div>
-        </li>
-        <li>
-          <p>And just ask:</p>
-          <p class="ask">“use bubs to build me a CSV summarizer with tests”</p>
+        <li class="proc-board">
+          <p class="proc-no mono">4</p>
+          <h3>Board report</h3>
+          <p class="proc-who mono">Judge</p>
+          <p>Checks that what marketing promises matches what engineering built.</p>
         </li>
       </ol>
-    </div>
+      <figcaption id="fig2-cap"><span class="fig-no mono">Fig. 2</span> Company mode: one gate, two teams, one check at the end.</figcaption>
+    </figure>
 
-    <div class="ptable-wrap reveal">
-      <table class="ptable">
-        <caption class="sr-only">Other platforms and how to install Bubs on each</caption>
-        <thead><tr><th scope="col">Platform</th><th scope="col">How</th><th scope="col">Status</th></tr></thead>
-        <tbody>
-          <tr>
-            <th scope="row">Claude.ai / desktop</th>
-            <td data-label="How">Settings → Capabilities → turn <em>Code execution</em> on. Then Customize → Skills → Upload <a href="https://github.com/rachitjha20/bubs/raw/main/dist/bubs.zip"><code>dist/bubs.zip</code></a>.</td>
-            <td data-label="Status"><span class="badge badge-wait">Not yet tested</span></td>
-          </tr>
-          <tr>
-            <th scope="row">ChatGPT</th>
-            <td data-label="How">Skills → Create → Upload <a href="https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs.zip"><code>dist/chatgpt/bubs.zip</code></a>, or make a Custom GPT from <a href="https://github.com/rachitjha20/bubs/blob/main/chatgpt/custom-gpt-instructions.md"><code>chatgpt/custom-gpt-instructions.md</code></a> with <a href="https://github.com/rachitjha20/bubs/blob/main/dist/chatgpt/bubs-knowledge.md"><code>dist/chatgpt/bubs-knowledge.md</code></a> as its knowledge file.</td>
-            <td data-label="Status"><span class="badge badge-wait">Not yet tested</span></td>
-          </tr>
-          <tr>
-            <th scope="row">Gemini CLI</th>
-            <td data-label="How">
-              <div class="cmd cmd-sm">
-                <pre><code><span class="tk-c">gemini</span> extensions install <span class="tk-a">https://github.com/rachitjha20/bubs</span></code></pre>
-                <button class="copy" type="button" data-copy="gemini extensions install https://github.com/rachitjha20/bubs" aria-label="Copy the Gemini CLI command">Copy</button>
-              </div>
-            </td>
-            <td data-label="Status"><span class="badge badge-wait">Not yet tested</span></td>
-          </tr>
-          <tr>
-            <th scope="row">Cursor, GitHub Copilot, Codex, Windsurf, Cline</th>
-            <td data-label="How">
-              <div class="cmd cmd-sm">
-                <pre><code><span class="tk-c">npx</span> skills add <span class="tk-a">rachitjha20/bubs</span></code></pre>
-                <button class="copy" type="button" data-copy="npx skills add rachitjha20/bubs" aria-label="Copy the Agent Skills command">Copy</button>
-              </div>
-              <span class="hint">Agent Skills format. Add <code>-a cursor</code> for one tool, <code>-g</code> to install globally.</span>
-            </td>
-            <td data-label="Status"><span class="badge badge-wait">Not yet tested</span></td>
-          </tr>
-          <tr>
-            <th scope="row">Local models <span class="th-sub">the Bubs app</span></th>
-            <td data-label="How">
-              Get <a href="https://github.com/rachitjha20/bubs/tree/main/bubs-app"><code>bubs-app/</code></a> or the latest app zip in <a href="https://github.com/rachitjha20/bubs/tree/main/dist"><code>dist/</code></a> (<a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md">install guide</a>), then run:
-              <div class="cmd cmd-sm">
-                <pre><code><span class="tk-c">python3</span> <span class="tk-f">-m</span> bubs_core setup</code></pre>
-                <button class="copy" type="button" data-copy="python3 -m bubs_core setup" aria-label="Copy the Bubs app setup command">Copy</button>
-              </div>
-              <span class="hint">Works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server.</span>
-            </td>
-            <td data-label="Status"><span class="badge badge-wait">Not yet tested</span></td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="company-notes">
+      <p class="case"><span class="mono case-k">A real run</span> <a href="https://github.com/rachitjha20/bubs/tree/main/examples/whatsapp-restaurant-orders">WhatsApp ordering for restaurants in India</a>: GO at 18/25, a working app with 23 passing tests, and the critic catching five problems before launch.</p>
+      <p class="aside">Ring writes scripts, objection handling and call plans, and runs practice calls. It doesn't dial. Real calls need your own phone service, consented contacts and AI-voice disclosure where the law requires it.</p>
     </div>
-    <p class="honest reveal"><strong>What's been tested.</strong> Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app hasn't had a full run with a real provider key, and Bubs hasn't been tried inside ChatGPT or Gemini. <a href="https://github.com/rachitjha20/bubs/issues">Report what you find</a>.</p>
-    <p class="sr-only" aria-live="polite" id="copy-status"></p>
   </div>
 </section>
 
-<!-- FAQ -->
-<section class="section section-alt" id="faq" aria-labelledby="faq-title">
-  <div class="wrap faq-wrap">
-    <header class="sec-head reveal">
-      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>FAQ</p>
-      <h2 id="faq-title">Questions, answered.</h2>
+<!-- ===================================================== INSTALL: documentation -->
+<section class="sec sec-install" id="install" aria-labelledby="install-title">
+  <div class="wrap install-grid">
+    <header class="sec-head install-head">
+      <p class="sec-no mono"><span>05</span> Install</p>
+      <h2 id="install-title">Bring Bubs to your assistant.</h2>
+      <p class="sec-lede">Free under Apache 2.0. Pick where you work. The full table is in the <a href="https://github.com/rachitjha20/bubs#-install">README</a>.</p>
+      <nav class="inst-index" aria-label="Platforms">
+        <ul>
+          <li><a href="#i-claude-code">Claude Code</a> <span class="mono st-ok">tested</span></li>
+          <li><a href="#i-claude-ai">Claude.ai / desktop</a></li>
+          <li><a href="#i-chatgpt">ChatGPT</a></li>
+          <li><a href="#i-gemini-cli">Gemini CLI</a></li>
+          <li><a href="#i-agent-skills">Cursor, Copilot, Codex, Windsurf, Cline</a></li>
+          <li><a href="#i-bubs-app">Local models: the Bubs app</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <div class="inst-list">
+      <!--
+        HOW TO ADD A PLATFORM OR COMMAND
+        Copy one <article class="inst"> block, give it a unique id (i-<platform>), and add a link to it
+        in .inst-index above. Inside:
+          .inst-head   <h3> platform name + <p class="inst-status"> "Tested end to end" (add is-ok) or "Not yet tested"
+          .inst-get    one line: what you get there
+          .inst-steps  one <li> per step; a command goes in:
+                       <div class="cmd"><pre><code>COMMAND</code></pre>
+                         <button class="copy" type="button" data-copy="COMMAND" aria-label="Copy the … command">Copy</button></div>
+        Copy buttons are wired up by script.js automatically; nothing else to change.
+      -->
+      <article class="inst" id="i-claude-code">
+        <header class="inst-head"><h3>Claude Code</h3><p class="inst-status is-ok mono">Tested end to end</p></header>
+        <p class="inst-get">Everything: 11 skills, 25 real subagents, hooks, status line, widget.</p>
+        <ol class="inst-steps">
+          <li>
+            <p>In a session, run:</p>
+            <div class="cmd"><pre><code>/plugin install bubs --marketplace rachitjha20/bubs</code></pre><button class="copy" type="button" data-copy="/plugin install bubs --marketplace rachitjha20/bubs" aria-label="Copy the plugin install command">Copy</button></div>
+            <p class="hint">Older Claude Code: <code>/plugin marketplace add rachitjha20/bubs</code>, then <code>/plugin install bubs@bubs</code>.</p>
+          </li>
+          <li>
+            <p>Then run this once:</p>
+            <div class="cmd"><pre><code>/bubs:bubs-setup</code></pre><button class="copy" type="button" data-copy="/bubs:bubs-setup" aria-label="Copy the setup command">Copy</button></div>
+          </li>
+          <li><p>And just ask: <q>use bubs to build me a CSV summarizer with tests</q>.</p></li>
+        </ol>
+      </article>
+
+      <article class="inst" id="i-claude-ai">
+        <header class="inst-head"><h3>Claude.ai / desktop</h3><p class="inst-status mono">Not yet tested</p></header>
+        <p class="inst-get">The skills; roles run one after another.</p>
+        <ol class="inst-steps">
+          <li><p>Settings → Capabilities → turn <em>Code execution</em> on.</p></li>
+          <li><p>Customize → Skills → Upload <a href="https://github.com/rachitjha20/bubs/raw/main/dist/bubs.zip"><code>dist/bubs.zip</code></a>, then any quick-start zips from <a href="https://github.com/rachitjha20/bubs/tree/main/dist"><code>dist/</code></a>.</p></li>
+        </ol>
+      </article>
+
+      <article class="inst" id="i-chatgpt">
+        <header class="inst-head"><h3>ChatGPT</h3><p class="inst-status mono">Not yet tested</p></header>
+        <p class="inst-get">The skill, or a Custom GPT.</p>
+        <ol class="inst-steps">
+          <li><p>Skills → Create → Upload <a href="https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs.zip"><code>dist/chatgpt/bubs.zip</code></a> (one skill with every role and workflow).</p></li>
+          <li><p>Or make a Custom GPT from <a href="https://github.com/rachitjha20/bubs/blob/main/chatgpt/custom-gpt-instructions.md"><code>chatgpt/custom-gpt-instructions.md</code></a> with <a href="https://github.com/rachitjha20/bubs/blob/main/dist/chatgpt/bubs-knowledge.md"><code>dist/chatgpt/bubs-knowledge.md</code></a> as its knowledge file.</p></li>
+        </ol>
+      </article>
+
+      <article class="inst" id="i-gemini-cli">
+        <header class="inst-head"><h3>Gemini CLI</h3><p class="inst-status mono">Not yet tested</p></header>
+        <p class="inst-get">Skills and a context file.</p>
+        <ol class="inst-steps">
+          <li>
+            <p>In a terminal, run:</p>
+            <div class="cmd"><pre><code>gemini extensions install https://github.com/rachitjha20/bubs</code></pre><button class="copy" type="button" data-copy="gemini extensions install https://github.com/rachitjha20/bubs" aria-label="Copy the Gemini CLI command">Copy</button></div>
+          </li>
+        </ol>
+      </article>
+
+      <article class="inst" id="i-agent-skills">
+        <header class="inst-head"><h3>Cursor, GitHub Copilot, Codex, Windsurf, Cline</h3><p class="inst-status mono">Not yet tested</p></header>
+        <p class="inst-get">The skills, in the open Agent Skills format.</p>
+        <ol class="inst-steps">
+          <li>
+            <p>In your project, run:</p>
+            <div class="cmd"><pre><code>npx skills add rachitjha20/bubs</code></pre><button class="copy" type="button" data-copy="npx skills add rachitjha20/bubs" aria-label="Copy the Agent Skills command">Copy</button></div>
+            <p class="hint">Add <code>-a cursor</code> for one tool, <code>-g</code> to install globally.</p>
+          </li>
+        </ol>
+      </article>
+
+      <article class="inst" id="i-bubs-app">
+        <header class="inst-head"><h3>Local models: the Bubs app</h3><p class="inst-status mono">Public beta · not yet tested live</p></header>
+        <p class="inst-get">The same 31 roles on your own computer, with the AI service you choose: OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server. Python 3.10 or newer.</p>
+        <ol class="inst-steps">
+          <li><p>Get the <a href="https://github.com/rachitjha20/bubs/tree/main/bubs-app"><code>bubs-app/</code></a> folder, or the app zip in <a href="https://github.com/rachitjha20/bubs/tree/main/dist"><code>dist/</code></a>. The <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md">install steps</a> cover checking the download.</p></li>
+          <li>
+            <p>Inside the <code>bubs-app</code> folder, run setup. It asks for a provider and names the key to set:</p>
+            <div class="cmd"><pre><code>python3 -m bubs_core setup</code></pre><button class="copy" type="button" data-copy="python3 -m bubs_core setup" aria-label="Copy the Bubs app setup command">Copy</button></div>
+          </li>
+          <li>
+            <p>Set the key in your terminal (never in a file), then check it. This uses no tokens:</p>
+            <div class="cmd"><pre><code>python3 -m bubs_core doctor</code></pre><button class="copy" type="button" data-copy="python3 -m bubs_core doctor" aria-label="Copy the Bubs app doctor command">Copy</button></div>
+          </li>
+        </ol>
+        <p class="hint">More in the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md">app README</a>.</p>
+      </article>
+
+      <p class="honest"><strong>What's been tested.</strong> Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app hasn't had a full run with a real provider key, and Bubs hasn't been tried inside ChatGPT or Gemini. See the <a href="https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md">compatibility matrix</a>, and <a href="https://github.com/rachitjha20/bubs/issues">report what you find</a>.</p>
+      <p class="sr-only" aria-live="polite" id="copy-status"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== FAQ -->
+<section class="sec sec-faq" id="faq" aria-labelledby="faq-title">
+  <div class="wrap faq-grid">
+    <header class="sec-head">
+      <p class="sec-no mono"><span>06</span> FAQ</p>
+      <h2 id="faq-title">Questions.</h2>
     </header>
     <div class="faq">
       <div class="qa">
-        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a1" id="q1">What is Bubs?<span class="qi" aria-hidden="true"></span></button></h3>
+        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a1" id="q1">What is Bubs?</button></h3>
         <div class="a" id="a1" role="region" aria-labelledby="q1"><p>A free, open-source plugin and skill set that turns one AI assistant into a small team. A Captain triages each request, picks the smallest team of specialist roles that can do it, and only marks work as verified after a different role checks it with evidence.</p></div>
       </div>
       <div class="qa">
-        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a2" id="q2">Which AI assistants does it work with?<span class="qi" aria-hidden="true"></span></button></h3>
+        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a2" id="q2">Which AI assistants does it work with?</button></h3>
         <div class="a" id="a2" role="region" aria-labelledby="q2"><p>Claude Code, where it has been installed and tested end to end. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet.</p></div>
       </div>
       <div class="qa">
-        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a3" id="q3">Does it cost anything?<span class="qi" aria-hidden="true"></span></button></h3>
+        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a3" id="q3">Does it cost anything?</button></h3>
         <div class="a" id="a3" role="region" aria-labelledby="q3"><p>No. Bubs is free under the Apache 2.0 license. You pay only for the AI service you already use.</p></div>
       </div>
       <div class="qa">
-        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a4" id="q4">How does it save tokens?<span class="qi" aria-hidden="true"></span></button></h3>
+        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a4" id="q4">How does it save tokens?</button></h3>
         <div class="a" id="a4" role="region" aria-labelledby="q4"><p>An agent starts with about 69k tokens of tool definitions and system prompt before doing any work, so Bubs saves by spawning fewer agents: small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens.</p></div>
       </div>
       <div class="qa">
-        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a5" id="q5">Is my data sent anywhere?<span class="qi" aria-hidden="true"></span></button></h3>
+        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a5" id="q5">Is my data sent anywhere?</button></h3>
         <div class="a" id="a5" role="region" aria-labelledby="q5"><p>Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">privacy note</a>.</p></div>
       </div>
     </div>
@@ -687,19 +782,20 @@
 </main>
 
 <footer class="foot">
-  <div class="wrap foot-in">
-    <div class="foot-brand">
-      <a class="brand" href="#top"><span class="bot bot--logo t-captain" aria-hidden="true"></span><span>Bubs</span></a>
-      <p>Your AI, with a team behind it. Free and open source under Apache 2.0.</p>
+  <div class="wrap">
+    <p class="foot-word" aria-hidden="true">Bubs<span>.</span></p>
+    <div class="foot-row">
+      <p class="foot-line">Your AI, with a team behind it. Free and open source under Apache 2.0.</p>
+      <nav class="foot-links" aria-label="Footer">
+        <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+        <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+        <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+        <a href="https://github.com/rachitjha20/bubs/blob/main/SECURITY.md">Security</a>
+        <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+        <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+      </nav>
     </div>
-    <nav class="foot-links" aria-label="Footer">
-      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
-      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
-      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
-      <a href="https://github.com/rachitjha20/bubs/blob/main/SECURITY.md">Security</a>
-      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
-      <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
-    </nav>
+    <p class="colophon mono">Set in Instrument Serif, IBM Plex Sans and IBM Plex Mono, all under the SIL Open Font License.</p>
   </div>
 </footer>
 </body>
