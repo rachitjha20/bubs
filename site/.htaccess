@@ -11,7 +11,7 @@ DirectoryIndex index.html
   Header always set X-Frame-Options "DENY"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 
-  <FilesMatch "\.(png|jpe?g|webp|gif|svg|ico)$">
+  <FilesMatch "\.(png|jpe?g|webp|gif|svg|ico|woff2)$">
     Header set Cache-Control "public, max-age=604800"
   </FilesMatch>
   <FilesMatch "\.(css|js)$">
@@ -29,6 +29,7 @@ DirectoryIndex index.html
   ExpiresByType image/webp "access plus 7 days"
   ExpiresByType image/jpeg "access plus 7 days"
   ExpiresByType image/svg+xml "access plus 7 days"
+  ExpiresByType font/woff2 "access plus 7 days"
   ExpiresByType text/css "access plus 1 day"
   ExpiresByType application/javascript "access plus 1 day"
   ExpiresByType text/javascript "access plus 1 day"
@@ -36,6 +37,7 @@ DirectoryIndex index.html
 
 <IfModule mod_mime.c>
   AddType application/manifest+json .webmanifest
+  AddType font/woff2 .woff2
 </IfModule>
 
 <IfModule mod_deflate.c>
