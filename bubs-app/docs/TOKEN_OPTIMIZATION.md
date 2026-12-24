@@ -69,7 +69,7 @@ a fresh allowance and runs only the skipped tasks.
 ## A dollar limit per run
 
 `run_cost_limit` (default 0, no limit) caps what one run, or one retry of it, may spend in US dollars, at the
-prices below (built-in Claude list prices, or yours). It works like the token limit: checked before each
+prices below (built-in Claude, OpenAI and Gemini list prices, or yours). It works like the token limit: checked before each
 task starts, the rest are **skipped** with "run cost limit reached ($X of $Y)", and a retry gets a fresh
 allowance. Both limits can be on at once; the first one reached stops new tasks.
 
@@ -82,8 +82,9 @@ price on the Usage page, or set the limit to 0. `doctor` shows the limit and any
 The Usage page, each run's page, the run summary and `usage` show cost in US dollars: tokens times a price
 per million tokens. It is never a bill (check the provider's own usage page for that).
 
-- Bubs ships the Claude list prices it was built with, dated (`prices` shows them and the date). A cache
-  read uses its own price and a cache write 1.25x input.
+- Bubs ships the Claude, OpenAI and Gemini list prices it was built with, dated (`prices` shows them and the
+  date; OpenAI's are for prompts up to 272K tokens, and two Gemini Flash prices rise on 2027-01-01). A cache
+  read uses its own price; a cache write costs 1.25x input on Claude and nothing extra on OpenAI and Gemini.
 - Any other model, or a different price, goes in the `prices` setting:
   `{"gpt-5.5": {"input": 1.25, "output": 10, "cache_read": 0.125}}`. Yours always win. Set it on the
   Usage page or in `config.json`.

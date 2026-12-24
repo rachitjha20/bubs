@@ -1,8 +1,16 @@
-# Running Bubs V2 in Gemini CLI
+# Running Bubs V2 in Gemini CLI (and Antigravity CLI)
 
 Status: **unverified**. This page follows Gemini CLI's own documentation (Agent Skills, subagents and
 built-in tools); nobody has run Bubs V2 in a clean Gemini CLI install yet. Check each point in your
 session before relying on it.
+
+**Antigravity CLI.** Since June 2026, Google's consumer plans (free, Google One, AI Pro, Ultra) use
+Antigravity CLI instead of Gemini CLI. Gemini CLI still works with paid API keys and Gemini Code Assist
+licences. Antigravity CLI keeps Agent Skills, and it also reads `~/.gemini/skills/`, so the same copy of
+`bubs/` serves both. Its own folders are `~/.gemini/antigravity-cli/skills/` and, per project,
+`.agents/skills/`. These folder paths come from a developer's tests published on 2026-07-01, not from
+Google's own docs. Everything below applies to both CLIs unless it says otherwise. For the Gemini app on
+the web, see `runtimes/gemini-app.md`.
 
 ## Install
 

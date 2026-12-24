@@ -342,7 +342,7 @@ class WebTest(Home):
         self.assertNotIn("text", c["roles"][0])
         self.assertEqual(self.get("/status")["provider"], "mock")
         names = {p["name"] for p in self.get("/providers")}
-        self.assertEqual(len(names), 7)
+        self.assertEqual(len(names), 13)          # 6 built-in, 6 hosted OpenAI-compatible services, mock
         self.assertTrue(self.send("POST", "/providers/health", {"name": "mock"})["ok"])
 
     def test_run_with_approval_from_the_ui(self):

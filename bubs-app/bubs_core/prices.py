@@ -1,23 +1,38 @@
 """What a run cost in money, from the usage ledger and a price table.
 
-Prices are US dollars per million tokens. Bubs knows only the Claude list prices it was built with (dated
+Prices are US dollars per million tokens. Bubs knows the Claude, OpenAI and Gemini list prices it was built with (dated
 below); every other model needs a price you set (`prices` in settings), and a price you set always wins.
 A cost is only ever as good as its tokens: provider-reported tokens give an "actual tokens" cost,
 Bubs' own ~4-characters-per-token estimate gives an "estimated" one, and calls whose usage never came back
 are counted, not priced. Nothing here is a bill: check the provider's own usage page for that.
 """
-PRICES_AS_OF = "2026-12-10"
+PRICES_AS_OF = "2026-12-24"
 
-# Claude list prices on PRICES_AS_OF (input, output, cache read; a cache write costs 1.25x input).
+# List prices (input, output, cache read, cache write), dollars per million tokens, standard tier, from each
+# provider's own pricing page. Claude: checked 2026-12-10, a cache write is 1.25x input. OpenAI: checked
+# 2026-12-24, prompts up to 272K tokens (longer prompts cost more), no charge to write the cache. Gemini:
+# checked 2026-12-24, paid tier; Google has announced that gemini-3.8-flash and gemini-3.6-flash double on
+# 2027-01-01 (to 1.50 / 7.50 / 0.15). Set your own in `prices` when any of this changes.
 BUILT_IN = {
-    "claude-fable-5-2": (8.00, 40.00, 0.20),
-    "claude-opus-5-6": (4.00, 20.00, 0.20),
-    "claude-opus-5-5": (4.00, 20.00, 0.20),
-    "claude-opus-5": (5.00, 25.00, 0.50),
-    "claude-sonnet-5-6": (2.00, 10.00, 0.10),
-    "claude-sonnet-5-5": (2.00, 10.00, 0.10),
-    "claude-sonnet-5": (2.00, 10.00, 0.20),
-    "claude-haiku-5-5": (0.10, 0.50, 0.01),   # prompts up to 100K tokens
+    "claude-fable-5-2": (8.00, 40.00, 0.20, 10.00),
+    "claude-opus-5-6": (4.00, 20.00, 0.20, 5.00),
+    "claude-opus-5-5": (4.00, 20.00, 0.20, 5.00),
+    "claude-opus-5": (5.00, 25.00, 0.50, 6.25),
+    "claude-sonnet-5-6": (2.00, 10.00, 0.10, 2.50),
+    "claude-sonnet-5-5": (2.00, 10.00, 0.10, 2.50),
+    "claude-sonnet-5": (2.00, 10.00, 0.20, 2.50),
+    "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),   # prompts up to 100K tokens
+    "gpt-6.3-astra": (8.00, 40.00, 0.40, 0.0),
+    "gpt-6.2-sol": (2.00, 10.00, 0.10, 0.0),
+    "gpt-6.1-terra": (1.00, 5.00, 0.05, 0.0),
+    "gpt-6-luna": (0.10, 0.50, 0.01, 0.0),
+    "gemini-4-carbon": (4.00, 20.00, 0.20, 0.0),
+    "gemini-4-neon": (3.00, 15.00, 0.15, 0.0),
+    "gemini-4-hydrogen": (1.50, 7.50, 0.075, 0.0),
+    "gemini-3.8-flash": (0.75, 3.75, 0.075, 0.0),
+    "gemini-3.6-flash": (0.75, 3.75, 0.075, 0.0),
+    "gemini-3.5-flash-lite": (0.30, 2.50, 0.03, 0.0),
+    "gemini-3.1-flash-lite": (0.25, 1.50, 0.025, 0.0),
 }
 
 # Providers whose input token count already includes the cached tokens (Anthropic counts them apart).
@@ -56,8 +71,8 @@ def lookup(model, custom=None):
     if model and custom and model in custom:
         return custom[model], "yours"
     if model in BUILT_IN:
-        i, o, cr = BUILT_IN[model]
-        return {"input": i, "output": o, "cache_read": cr, "cache_write": i * 1.25}, f"list price on {PRICES_AS_OF}"
+        i, o, cr, cw = BUILT_IN[model]
+        return {"input": i, "output": o, "cache_read": cr, "cache_write": cw}, f"list price on {PRICES_AS_OF}"
     return None, None
 
 

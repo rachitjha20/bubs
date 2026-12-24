@@ -167,10 +167,10 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("No API key found", out)
 
-    def test_openai_needs_a_model(self):
-        code, out = self.run_cli(["--provider", "openai"], {})
+    def test_hosted_services_need_a_model(self):
+        code, out = self.run_cli(["--provider", "mistral"], {})
         self.assertEqual(code, 1)
-        self.assertIn("--model openai=<model>", out)
+        self.assertIn("--model mistral=<model>", out)
 
     def test_asks_before_spending(self):
         with mock.patch("bubs_core.livecheck.Check") as C:

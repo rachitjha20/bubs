@@ -26,9 +26,9 @@ from . import BubsError, __version__, keys, prices, security
 from .memory import now
 from .providers import ProviderError, Request, make
 
-CLOUD = ("anthropic", "openai", "gemini")
-# Cheap models to try when you don't name one. OpenAI has no default here: name it with --model.
-CHEAP = {"anthropic": "claude-haiku-5-5", "gemini": "gemini-3.5-flash"}
+CLOUD = ("anthropic", "openai", "gemini", "mistral", "deepseek", "xai", "groq", "openrouter", "together")
+# Cheap models to try when you don't name one. The OpenAI-compatible services have none: name it with --model.
+CHEAP = {"anthropic": "claude-haiku-5-5", "openai": "gpt-6-luna", "gemini": "gemini-3.8-flash"}
 STAGES = ("models", "reply", "stream", "tools", "tools-stream", "run", "web")
 REPLY_TOKENS = 600          # room for a thinking model's reasoning before its one-word answer
 RUN_TOKEN_CAP = 40000       # the run stage's cap when the model has no price

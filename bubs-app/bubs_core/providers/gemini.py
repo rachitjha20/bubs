@@ -7,6 +7,8 @@ from .base import Provider, ProviderError, Result, Usage, sse
 class Gemini(Provider):
     name = "gemini"
     default_base = "https://generativelanguage.googleapis.com/v1beta"
+    # model_tiers "auto": small roles on Flash-Lite; the rest on the main model (pricing page, checked 2026-12-24)
+    tier_models = {"small": "gemini-3.5-flash-lite"}
     capabilities = {"streaming": True, "tools": True, "prompt_cache": "implicit (reported as cachedContentTokenCount)",
                     "usage": True, "web_search": "google_search grounding (opt-in: the web_search setting; billed "
                                                  "per search query; with tools it is a Gemini preview feature)"}

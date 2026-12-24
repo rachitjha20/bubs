@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **More providers, current models.** New built-in providers `mistral`, `deepseek`, `xai` (Grok), `groq`,
+  `openrouter` and `together`: set the key (`MISTRAL_API_KEY`, ...) and a model, with no base URL needed.
+  OpenAI now defaults to `gpt-6.2-sol` (it had no default) and Gemini to `gemini-3.8-flash` (the old
+  `gemini-3.5-flash` now routes to 3.6). `model_tiers: "auto"` works for OpenAI (`gpt-6-luna`,
+  `gpt-6.1-terra`) and Gemini (`gemini-3.5-flash-lite`). List prices are built in for OpenAI and Gemini as
+  well as Claude (checked 2026-12-24), so costs and the dollar limit work out of the box on all three.
+  `live-check` defaults to `gpt-6-luna` for OpenAI.
 - Fixes from reviewing the 2026-12-23 features together:
   - The Captain's planning calls now count toward the run. They used to be recorded without a run, so a
     run's page and summary under-stated its cost, and the token and dollar limits didn't count them. A

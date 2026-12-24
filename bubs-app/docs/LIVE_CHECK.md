@@ -3,7 +3,7 @@
 The test suite talks to stand-in servers that behave the way each provider's documentation describes.
 `live-check` is the step that checks Bubs against the real thing. It makes a handful of tiny real calls per
 provider you have a key for and writes a report you can send back. It costs real money, but very little:
-with the default models (Claude Haiku 5.5, Gemini 3.5 Flash) a provider's whole check is well under
+with the default models (Claude Haiku 5.5, GPT-6 Luna, Gemini 3.8 Flash) a provider's whole check is well under
 5 US cents. The run stage has a hard cap of $0.10, or 40,000 tokens when Bubs has no price for the model.
 
 ## What it checks
@@ -29,7 +29,7 @@ A failed `models` stage (usually a wrong key) skips the rest, so nothing else is
    - Windows PowerShell: `$env:ANTHROPIC_API_KEY = "..."`
 3. Run `python3 -m bubs_core live-check` (Windows: `py -m bubs_core live-check`). It lists what it will
    call and asks before sending anything.
-   - OpenAI needs a model name: add `--model openai=<model>`.
+   - Mistral, DeepSeek, xAI, Groq, OpenRouter and Together need a model name: for example `--model xai=<model>`.
    - Another model: `--model anthropic=claude-sonnet-5-6`.
    - Only one provider: `--provider gemini`. A local model: `--provider ollama --model ollama=<model>`.
    - Add `--web` to try web search and `--mcp` to try your MCP servers.

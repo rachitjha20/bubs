@@ -4,16 +4,17 @@ import os
 from .. import keys
 from .anthropic import Anthropic
 from .base import Provider, ProviderError, Request, Result, Usage
-from .compat import LMStudio, OpenAICompatible
+from .compat import HOSTED, LMStudio, OpenAICompatible
 from .gemini import Gemini
 from .mock import Mock
 from .ollama import Ollama
 from .openai import OpenAI
 
-REGISTRY = {c.name: c for c in (OpenAI, Anthropic, Gemini, Ollama, LMStudio, OpenAICompatible, Mock)}
+REGISTRY = {c.name: c for c in (OpenAI, Anthropic, Gemini, Ollama, LMStudio, OpenAICompatible, *HOSTED, Mock)}
 # Defaults where a provider has a clear general-purpose model; others: the user picks (names change often).
-# gemini-3.5-flash is listed as stable on ai.google.dev/gemini-api/docs/models (checked 2026-12-14).
-DEFAULT_MODELS = {"anthropic": "claude-opus-5-5", "gemini": "gemini-3.5-flash"}
+# Checked 2026-12-24: OpenAI's models page recommends gpt-6.2-sol as its balanced model; Gemini's
+# deprecations page lists gemini-3.8-flash with no shutdown date (gemini-3.5-flash now routes to 3.6).
+DEFAULT_MODELS = {"anthropic": "claude-opus-5-5", "openai": "gpt-6.2-sol", "gemini": "gemini-3.8-flash"}
 
 
 def make(name, model=None, base_url=None, env=None, **kw):

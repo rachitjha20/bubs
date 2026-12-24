@@ -27,14 +27,23 @@ RUNTIMES = {
     "codex": {"label": "OpenAI Codex (this project only)", "how": "copy", "target": os.path.join(".agents", "skills", "bubs")},
     # Gemini CLI reads Agent Skills (SKILL.md folders) from ~/.gemini/skills/ (user) or .gemini/skills/
     # (workspace), per its docs/cli/skills.md. So the V2 skill is copied there like for Claude Code.
-    "gemini-cli": {"label": "Gemini CLI (unverified)", "how": "copy", "verified": False,
+    # Antigravity CLI (which took over Gemini CLI for consumer accounts in June 2026) reads the same folder.
+    "gemini-cli": {"label": "Gemini CLI or Antigravity CLI (unverified)", "how": "copy", "verified": False,
                    "target": os.path.join("~", ".gemini", "skills", "bubs"),
                    "notes": ["Gemini CLI asks you to approve the skill the first time it activates it. Run /skills list "
                              "in a session to check that bubs is listed.",
+                             "Antigravity CLI and the Antigravity IDE also read ~/.gemini/skills/, so the same copy serves them.",
                              "Unverified: this route has not been tested in a clean Gemini CLI install. Bubs's "
                              "notes for this runtime are in the skill's runtimes/gemini-cli.md.",
                              "The repository also has a separate V1 Gemini extension (gemini extensions install with "
                              "the repository address). It is not the V2 skill; don't install both."]},
+    # The Gemini app replaced Gems with skills (Nov-Dec 2026) and takes a SKILL.md upload on the web
+    # (support.google.com/gemini/answer/17094296, checked 2026-12-24).
+    "gemini-app": {"label": "Gemini app (gemini.google.com skills, unverified)", "how": "upload", "verified": False,
+                   "steps": ["Unzip the skill zip. On the web, in the Gemini app open Customize, then Skills, then Upload, and "
+                             "select the bubs folder (it has SKILL.md in its main folder). Uploading works on the web only.",
+                             "Type / and pick bubs in a chat, or let Gemini use it when a task matches.",
+                             "Unverified: nobody has uploaded Bubs to the Gemini app yet. See the skill's runtimes/gemini-app.md."]},
     "other": {"label": "Any other agent that reads SKILL.md folders", "how": "copy", "target": None},
 }
 

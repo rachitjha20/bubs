@@ -23,7 +23,7 @@ workflows/                  10 workflows
 teams/teams.json            11 presets
 references/                 V1 references (company mode, discovery brief, taste, frames, images…)
 security/security-policy.md
-runtimes/                   chatgpt.md · openai-api.md · claude-codex.md · gemini-cli.md
+runtimes/                   chatgpt.md · openai-api.md · claude-codex.md · gemini-cli.md · gemini-app.md · other-assistants.md
 compatibility/              capability-matrix.md · tool-mapping.md · limitations.md
 tests/                      compatibility-tests.md · regression-tests.md
 chatgpt/                    custom-gpt-instructions.md · knowledge/ (6 consolidated files)
@@ -40,7 +40,9 @@ MIGRATION.md · CHANGELOG.md
 | **OpenAI API** | upload the skill zip to the Skills endpoint, or run `openai-api/bubs_runner.py` | `runtimes/openai-api.md` |
 | **Claude Code** | the V1 plugin (full edition), or copy `bubs/` from the skill zip into a skills folder | `runtimes/claude-codex.md` |
 | **Codex** | copy `bubs/` from the skill zip into `.agents/skills/` | `runtimes/claude-codex.md` |
-| **Gemini CLI** (unverified) | copy `bubs/` into `~/.gemini/skills/` (or a project's `.gemini/skills/`) | `runtimes/gemini-cli.md` |
+| **Gemini CLI** or **Antigravity CLI** (unverified) | copy `bubs/` into `~/.gemini/skills/` (or a project's `.gemini/skills/`) | `runtimes/gemini-cli.md` |
+| **Gemini app** skills (unverified) | on the web: Customize, Skills, Upload, and select the unzipped `bubs/` folder | `runtimes/gemini-app.md` |
+| **Any other assistant** | a skill upload, or instructions plus files, or the Bubs app's API providers | `runtimes/other-assistants.md` |
 
 `bubs-v2-skill.zip` holds this package as one `bubs/` folder (the Agent Skills layout). The runner and
 the ChatGPT files are in the package too; the skill ignores them.
@@ -51,7 +53,7 @@ The package checks (31 roles, 10 workflows, presets, links, security rules, no f
 reproducible zip) and the runner's mechanics against a fake API run in the repository's unit tests.
 The runner's hardening (strict validation, 10,000 malformed plans, JSON extraction, timeouts, rate
 limits, resets, cut-off responses, approvals, resume, redaction) is tested the same way.
-**No OpenAI runtime, ChatGPT product or Gemini CLI has been exercised from this repository**, and the
+**No OpenAI runtime, ChatGPT product, Gemini CLI, Antigravity CLI or Gemini app has been exercised from this repository**, and the
 behaviour cases in `tests/compatibility-tests.md` are written, not yet run. See
 `compatibility/limitations.md`.
 
@@ -69,5 +71,10 @@ behaviour cases in `tests/compatibility-tests.md` are written, not yet run. See
 - Gemini CLI docs, Agent Skills and Subagents (checked 2026-12-14):
   https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md and
   https://github.com/google-gemini/gemini-cli/blob/main/docs/core/subagents.md
+
+- Google Gemini Apps Help, Create & manage skills (checked 2026-12-24):
+  https://support.google.com/gemini/answer/17094296
+- Antigravity skill folders, a developer's tests (2026-07-01, checked 2026-12-24):
+  https://atamel.dev/posts/2026/07-01_where_agy_agent_skills/
 
 MIT licence, as V1.
