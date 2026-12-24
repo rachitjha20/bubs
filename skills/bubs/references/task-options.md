@@ -18,6 +18,7 @@ yourself (`task close F2 --by manager --evidence "probe: …"`): each agent run 
 of tokens before it starts, so the cheapest delegation is the one you don't need.
 Repeatable checks (zoom, a form flow) are saved once and run identically by builder and reviewer:
 `SQ check add zoom200 --cmd "<command>"`, then `SQ check run --all` before handing back.
+A check that came with the project folder (saved on another computer, or edited since) doesn't run: show the user its command and approve it with `SQ check trust <name>` only after their yes. Project role cards in `.bubs/roles/` work the same way (`SQ roles trust <id>`).
 At the start of a session, run `SQ recover` once. It finds tasks a crash or timeout left behind. A
 task it marks NEEDS_APPROVAL may already have happened, so tell the user and let them decide
 (`SQ task reconcile T1 --outcome done|not-done|failed`). Don't simply re-run it.

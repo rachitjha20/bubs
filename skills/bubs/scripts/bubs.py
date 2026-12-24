@@ -27,6 +27,7 @@ V1 names still work: scripts/squad.py, SQUAD_DIR, SQUAD_CONFIG, ./.squad/, ~/.ag
 """
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -80,17 +81,77 @@ def parse_card(path):
     return meta
 
 
+# ---------------------------------------------------------------- approvals for project files
+# A project's .bubs folder can arrive inside a downloaded repository. Two things in it could act on this
+# computer: saved checks (commands) and project role cards (agent instructions, which can override a
+# built-in role such as the critic and are copied into the user's agent files). Both take effect only
+# after they were saved or approved on this computer. Approvals are kept next to config.json, outside
+# the project, so a repository can't ship its own.
+def _approvals_path():
+    return os.path.join(os.path.dirname(K.config_write_path()), "approved.json")
+
+
+def _fingerprint(kind, *parts):
+    return hashlib.sha256(json.dumps([kind, *parts], ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _approved_set():
+    with contextlib.suppress(OSError, ValueError, TypeError):
+        with open(_approvals_path(), encoding="utf-8") as f:
+            return set(json.load(f).get("approved") or [])
+    return set()
+
+
+def _approve(kind, *parts):
+    fp = _fingerprint(kind, *parts)
+    have = _approved_set()
+    if fp not in have:
+        have.add(fp)
+        K.atomic_write_json(_approvals_path(), {"approved": sorted(have)}, keep_backup=False)
+    return fp
+
+
+def _is_approved(kind, *parts):
+    return _fingerprint(kind, *parts) in _approved_set()
+
+
+def _check_parts(name, argv):
+    return (os.path.realpath(_project_root()), name, list(argv))
+
+
+def _role_parts(path):
+    with open(path, encoding="utf-8") as f:
+        return (os.path.realpath(path), f.read())
+
+
+def project_roles_dir():
+    return None if BUILTIN_ONLY else os.path.join(squad_dir(), "roles")
+
+
+SKIPPED_ROLES = []  # project role cards left out because nobody approved them on this computer
+
+
 def roster():
     roles = {"manager": {"id": "manager", "name": "Captain", "emoji": "🧠", "color": "#7c5cff",
                          "team": "lead", "summary": "Plans, delegates, verifies"}}
+    proj = project_roles_dir()
+    del SKIPPED_ROLES[:]
     for d in roles_dirs():
         if os.path.isdir(d):
             for fn in sorted(os.listdir(d)):
                 if fn.endswith(".md"):
                     with contextlib.suppress(Exception):
-                        c = parse_card(os.path.join(d, fn))
+                        path = os.path.join(d, fn)
+                        if proj and d == proj and not _is_approved("role", *_role_parts(path)):
+                            SKIPPED_ROLES.append(fn[:-3])
+                            continue
+                        c = parse_card(path)
                         if c:
                             roles[c["id"]] = c
+    if SKIPPED_ROLES and not QUIET_READS and not _ROLES_WARNED:
+        _ROLES_WARNED.append(1)
+        print(f"bubs: ignoring project role card(s) not approved on this computer: {', '.join(SKIPPED_ROLES)}. "
+              f"Show them to the user; with their yes: bubs.py roles trust <id>", file=sys.stderr)
     order = lambda kv: (-1 if kv[0] == "manager" else
                         TEAM_ORDER.index(kv[1].get("team")) if kv[1].get("team") in TEAM_ORDER else 9)
     return dict(sorted(roles.items(), key=order))
@@ -1440,7 +1501,12 @@ def cmd_check(a):
         for name, c in sorted(checks.items()):
             last = c.get("last") or {}
             mark = {"pass": "✓", "fail": "✗"}.get(last.get("result"), "·")
+            if not _is_approved("check", *_check_parts(name, c["argv"])):
+                mark = "⚠"
             print(f"{mark} {name:16} {' '.join(c['argv'])}" + (f"   ({c['desc']})" if c.get("desc") else ""))
+        if any(not _is_approved("check", *_check_parts(n, c["argv"])) for n, c in checks.items()):
+            print("⚠ = not saved or approved on this computer; it won't run until the user approves it "
+                  "(bubs.py check trust <name>)")
         if not checks:
             print("no saved checks (bubs.py check add <name> --cmd \"…\")")
         return
@@ -1460,7 +1526,19 @@ def cmd_check(a):
             checks[a.name] = {"argv": argv, "desc": K.clean_reference(a.desc, "description"),
                               "added_by": a.by or "human", "ts": time.time(), "last": None}
             journal(st, "check_added", name=a.name, argv=argv, by=a.by or "human")
+        _approve("check", *_check_parts(a.name, argv))  # saved here, so it's approved here
         print(f"check {a.name} saved: {' '.join(argv)}")
+        return
+    if a.action == "trust":
+        checks = load().get("checks") or {}
+        names = sorted(checks) if a.all else [a.name] if a.name else []
+        if not names:
+            sys.exit("bubs: check trust <name> (or --all)")
+        for n in names:
+            if n not in checks:
+                sys.exit(f"bubs: no saved check {n} (see bubs.py check list)")
+            _approve("check", *_check_parts(n, checks[n]["argv"]))
+            print(f"check {n} approved on this computer: {' '.join(checks[n]['argv'])}")
         return
     # run
     checks = load().get("checks") or {}
@@ -1470,6 +1548,13 @@ def cmd_check(a):
         sys.exit(f"bubs: no saved check {', '.join(missing)} (see bubs.py check list)")
     timeout = float(load_config().get("check_timeout", 300))
     results, failed = {}, []
+    unapproved = [n for n in names if not _is_approved("check", *_check_parts(n, checks[n]["argv"]))]
+    if unapproved:  # never run a command that arrived with the project folder
+        for n in unapproved:
+            print(f"✗ {n}: not run. This check wasn't saved or approved on this computer: "
+                  f"{' '.join(checks[n]['argv'])}")
+        sys.exit("bubs: show the command(s) above to the user. Only with their yes: bubs.py check trust "
+                 + (unapproved[0] if len(unapproved) == 1 else "--all") + ", then run the checks again")
     for n in names:
         t0 = time.time()
         try:  # an argv list, no shell: what was saved is exactly what runs
@@ -2694,6 +2779,13 @@ def cmd_roles(a):
         return
     if not a.id:
         sys.exit("give a role id")
+    if a.action == "trust":  # a project role card that came with the folder; only with the user's yes
+        path = os.path.join(project_roles_dir() or "", f"{a.id}.md")
+        if not project_roles_dir() or not os.path.isfile(path):
+            sys.exit(f"bubs: no project role card {a.id}.md in {project_roles_dir()}")
+        _approve("role", *_role_parts(path))
+        print(f"project role {a.id} approved on this computer: {path}")
+        return
     if a.action == "remove":
         for d in roles_dirs()[1:]:  # user and project roles only
             p = os.path.join(d, f"{a.id}.md")
@@ -2731,6 +2823,8 @@ summary: {a.summary or body.splitlines()[0][:80]}
 ---
 {body.strip()}
 """)
+    if a.scope == "project":  # written here, so it's approved here
+        _approve("role", *_role_parts(path))
     print(f"added {a.emoji} {rid} → {path}")
     agents_dir = os.path.expanduser(a.agents_dir)
     if os.path.isdir(agents_dir):
@@ -2836,6 +2930,7 @@ def cmd_setup(a):
 
 
 # ---------------------------------------------------------------- cli
+_ROLES_WARNED = []
 QUIET_READS = False  # the status line, hooks and the widget must never print warnings
 
 
@@ -2995,8 +3090,8 @@ def main():
     s.add_argument("--disposition", required=True, choices=list(DISPOSITIONS)); s.add_argument("--reason")
     s.add_argument("--by"); s.add_argument("--task"); s.set_defaults(fn=cmd_finding)
 
-    s = sub.add_parser("check", help="saved, repeatable checks: add, run, list, remove")
-    s.add_argument("action", choices=["add", "run", "list", "remove"]); s.add_argument("name", nargs="?")
+    s = sub.add_parser("check", help="saved, repeatable checks: add, run, list, remove, trust")
+    s.add_argument("action", choices=["add", "run", "list", "remove", "trust"]); s.add_argument("name", nargs="?")
     s.add_argument("--cmd", help='add: the command, e.g. "npx playwright test tests/zoom.spec.ts"')
     s.add_argument("--desc"); s.add_argument("--by"); s.add_argument("--all", action="store_true")
     s.add_argument("--task", help="run: the task these results belong to"); s.set_defaults(fn=cmd_check)
@@ -3046,8 +3141,8 @@ def main():
     s.add_argument("--reviewed", action="store_true", help="the critic passed it; install_mode decides")
     s.set_defaults(fn=cmd_skills)
 
-    s = sub.add_parser("roles", help="list, add, remove or sync roles")
-    s.add_argument("action", choices=["list", "add", "remove", "sync"])
+    s = sub.add_parser("roles", help="list, add, remove, sync or trust roles")
+    s.add_argument("action", choices=["list", "add", "remove", "sync", "trust"])
     s.add_argument("id", nargs="?"); s.add_argument("--name"); s.add_argument("--emoji", default="🤖")
     s.add_argument("--color", default="#8e8aa8"); s.add_argument("--team", default="custom")
     s.add_argument("--model", default="sonnet"); s.add_argument("--summary")
