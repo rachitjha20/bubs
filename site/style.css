@@ -673,6 +673,7 @@ code { font-size: .86em; background: rgba(23, 43, 77, .07); padding: .08em .35em
 .ev-bugs-k { margin: 14px 0 4px; font-size: 16px; color: var(--muted); }
 .ev-bugs h3 { border-bottom-color: var(--coral-ink); }
 .ev-bugs li::before { background: var(--coral-ink); }
+.ev-bugs li:has(.bug-s:not(.is-open))::before { background: var(--eng); }
 .ev-foot { margin-top: 44px; font-size: 16px; color: var(--muted); max-width: 900px; }
 
 /* =========================================================== 06 install */
