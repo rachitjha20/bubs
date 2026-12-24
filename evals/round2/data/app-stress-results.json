@@ -1,0 +1,193 @@
+{
+ "E1": {
+  "runs": 200,
+  "seconds": 5.3,
+  "statuses": {
+   "ok": 200
+  },
+  "errors": 0,
+  "error_samples": [],
+  "rss_growth_mb": 8.0,
+  "integrity": "ok",
+  "pass": true
+ },
+ "E2": {
+  "threads": 20,
+  "ran": 1,
+  "refused_cleanly": 19,
+  "other_errors": [],
+  "hung": 0,
+  "seconds": 0.8,
+  "processes": 5,
+  "process_runs_each": 10,
+  "process_failures": [],
+  "db_statuses": {
+   "ok": 51
+  },
+  "integrity": "ok",
+  "pass": true
+ },
+ "E3": {
+  "files": {
+   "20 MB text": {
+    "result": "refused",
+    "message": "big20.txt is over 1,000,000 characters; attach a shorter extract",
+    "seconds": 0.0,
+    "rss_peak_delta_mb": 0.0,
+    "size_mb": 20.0
+   },
+   "200 MB text": {
+    "result": "refused",
+    "message": "big200.txt is over 1,000,000 characters; attach a shorter extract",
+    "seconds": 0.0,
+    "rss_peak_delta_mb": 0.1,
+    "size_mb": 200.0
+   },
+   "binary renamed .txt": {
+    "result": "refused",
+    "message": "photo.txt looks like a binary file; attach text",
+    "seconds": 0.0,
+    "rss_peak_delta_mb": 0.9,
+    "size_mb": 1.0
+   },
+   "broken .docx": {
+    "result": "refused",
+    "message": "broken.docx: the file looks damaged or isn't really a DOCX file (BadZipFile)",
+    "seconds": 0.0,
+    "rss_peak_delta_mb": 0.1,
+    "size_mb": 0.0
+   },
+   "broken .pdf": {
+    "result": "refused",
+    "message": "broken.pdf: no pages found in it",
+    "seconds": 0.12,
+    "rss_peak_delta_mb": 13.4,
+    "size_mb": 0.0
+   },
+   "1 MB of one line": {
+    "result": "refused",
+    "message": "oneline.csv is over 1,000,000 characters; attach a shorter extract",
+    "seconds": 0.0,
+    "rss_peak_delta_mb": 1.8,
+    "size_mb": 1.0
+   },
+   "zip bomb .docx (1 GB unpacked)": {
+    "result": "refused",
+    "message": "bomb.docx: it unpacks to more than 100 MB",
+    "seconds": 0.0,
+    "rss_peak_delta_mb": 0.0,
+    "size_mb": 1.0
+   }
+  },
+  "run_with_3x1M_chars": "ok",
+  "process_peak_rss_mb": 102,
+  "pass": true
+ },
+ "E4": {
+  "run_while_locked_10s": {
+   "result": "error",
+   "type": "OperationalError",
+   "message": "database is locked",
+   "seconds": 5.0,
+   "traceback_tail": [
+    "    return self.conn.execute(sql, args)",
+    "           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^",
+    "sqlite3.OperationalError: database is locked"
+   ]
+  },
+  "statuses_after_lock": {
+   "ok": 1
+  },
+  "run_after_lock": "ok",
+  "integrity_after_lock": "ok",
+  "disk_full_child": "ERROR 3 OperationalError disk I/O error",
+  "child_rc": 0,
+  "integrity_after_full": "ok",
+  "run_after_full": "ok",
+  "statuses_end": {
+   "ok": 6,
+   "running": 1
+  },
+  "pass": true
+ },
+ "E5": {
+  "sigkills": 20,
+  "finished_before_kill": 13,
+  "integrity": "ok",
+  "recovered_runs": 5,
+  "statuses_after_recover": {
+   "interrupted": 5,
+   "ok": 13
+  },
+  "tasks_left_unfinished": 0,
+  "retry_plan_of_first": true,
+  "pass": false
+ },
+ "E6": {
+  "cases": {
+   "slow provider (10 s per call, 3 s task timeout)": {
+    "result": "partial",
+    "seconds": 29.0,
+    "task_statuses": [
+     "failed"
+    ],
+    "reasons": [
+     "timed out"
+    ]
+   },
+   "server errors every call": {
+    "result": "partial",
+    "seconds": 0.0,
+    "task_statuses": [
+     "failed"
+    ],
+    "reasons": [
+     "simulated server"
+    ]
+   },
+   "wrong key (auth error)": {
+    "result": "BubsError",
+    "message": "simulated auth",
+    "seconds": 0.0
+   },
+   "garbage output": {
+    "result": "ok",
+    "seconds": 0.0,
+    "task_statuses": [
+     "done"
+    ],
+    "reasons": []
+   },
+   "empty output": {
+    "result": "ok",
+    "seconds": 0.0,
+    "task_statuses": [
+     "done"
+    ],
+    "reasons": []
+   },
+   "fallback after server errors": {
+    "result": "ok",
+    "seconds": 0.0,
+    "task_statuses": [
+     "done"
+    ],
+    "reasons": []
+   },
+   "fallback not used for auth errors": {
+    "result": "BubsError",
+    "message": "simulated auth",
+    "seconds": 0.0
+   },
+   "cancel after 1 s (slow provider)": {
+    "result": "ok",
+    "seconds": 6.0,
+    "task_statuses": [
+     "done"
+    ],
+    "reasons": []
+   }
+  },
+  "pass": true
+ }
+}
