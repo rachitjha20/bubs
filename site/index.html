@@ -761,7 +761,7 @@
         <p>The same day, the skills folder and its scripts were read against the <a href="https://owasp.org/www-project-agentic-skills-top-10/">OWASP Agentic Skills Top 10</a> checklist (v1.0-2026, an Incubator project), with one live test.</p>
         <ul>
           <li><b>In good shape:</b> installs from GitHub ask first, get a critic review and are pinned to an exact commit. No hidden Unicode, encoded payloads or secrets, and no reads of SSH keys or .env files. Scripts call only GitHub and a local dev server, and the widget listens only on your computer. Each role lists the tools it may use.</li>
-          <li><b>Found and fixed:</b> checks and role cards that arrive inside a project folder could be used without asking. Since plugin 1.5.1 they need approval on each computer first.</li>
+          <li><b>Found and fixed:</b> checks and role cards that arrive inside a project folder could be used without asking. Since plugin 1.5.1 they need approval on each computer first, and since 1.5.2 so do memory notes that arrive the same way.</li>
           <li><b>Still open:</b> the critic, itself a model, is the only scan before a skill is installed; reinstalling a skill replaces its folder without saying so; and the SKILL.md files don't declare their allowed tools.</li>
         </ul>
       </section>
@@ -771,7 +771,7 @@
       <header class="ev-r2-head reveal">
         <p class="mono ev-round">Round two · 24 December 2026</p>
         <h3 id="ev-r2">The team, tested properly. <em>And the parts that broke.</em></h3>
-        <p>Round two ran inside Claude Code, where the team can actually start. It covered five things: whether the right skill starts, quality with and without a skill, a real multi-role team, and stress tests on the plugin and on the app. The pass criteria were written down and committed before any run. Every result is here, failures included.</p>
+        <p>Round two ran inside Claude Code, where the team can actually start. It covered five things: whether the right skill starts, quality with and without a skill, a real multi-role team, and stress tests on the plugin and on the app. The pass criteria were written down and committed before any run (<a href="https://github.com/rachitjha20/bubs/blob/main/evals/round2/CRITERIA.md"><code>CRITERIA.md</code></a>). Every result is here, failures included.</p>
       </header>
 
       <div class="ev-grid">
@@ -864,13 +864,13 @@
       <div class="ev-notes">
         <section class="ev-note ev-bugs reveal" aria-labelledby="ev-bugs">
           <h3 id="ev-bugs">Bugs</h3>
-          <p class="ev-bugs-k">Seven found in round two, plus one still open from round one.</p>
+          <p class="ev-bugs-k">Seven found in round two, plus one left open from round one. Plugin 1.5.2 fixes three of them; five are still open.</p>
           <ul>
-            <li><span class="mono bug-s">Plugin · fixed, not released yet</span>Terminal control characters in task titles or notes were printed as they were. Low to medium.</li>
-            <li><span class="mono bug-s">Plugin · fixed, not released yet</span>Input that isn't valid UTF-8 crashes it. Low.</li>
+            <li><span class="mono bug-s">Plugin · fixed in 1.5.2</span>Terminal control characters in task titles or notes were printed as they were. Low to medium.</li>
+            <li><span class="mono bug-s">Plugin · fixed in 1.5.2</span>Input that isn't valid UTF-8 crashes it. Low.</li>
             <li><span class="mono bug-s is-open">Plugin · open</span>Offline skill suggestions find the right skill for only 9 of 24 natural requests. Medium.</li>
             <li><span class="mono bug-s is-open">Plugin · open</span>Briefs go far over their size cap once there are hundreds of standing criteria. Low.</li>
-            <li><span class="mono bug-s is-open">Plugin · open, from round one</span>Memory notes kept in a project's folder count as the user's own words. Medium.</li>
+            <li><span class="mono bug-s">Plugin · from round one, fixed in 1.5.2</span>Memory notes kept in a project's folder counted as the user's own words. Medium. They now need approval on each computer first.</li>
             <li><span class="mono bug-s is-open">App · open</span>An empty or garbage answer from the AI service is treated as a finished task. Medium.</li>
             <li><span class="mono bug-s is-open">App · open</span>A locked database or a full disk shows a raw error instead of a clear message. Low.</li>
             <li><span class="mono bug-s is-open">App · open</span>The task timeout doesn't limit a run's total time. Low.</li>
@@ -898,7 +898,7 @@
       </div>
     </section>
 
-    <p class="ev-foot reveal">The prompts, graders and the first round's summary are in <a href="https://github.com/rachitjha20/bubs/blob/main/evals/README.md"><code>evals/README.md</code></a>. Round two's criteria, results and data will be added to the repo next to them.</p>
+    <p class="ev-foot reveal">The prompts, graders and the first round's summary are in <a href="https://github.com/rachitjha20/bubs/blob/main/evals/README.md"><code>evals/README.md</code></a>. Round two's criteria, results, scripts and data are in <a href="https://github.com/rachitjha20/bubs/tree/main/evals/round2"><code>evals/round2/</code></a>, with the full write-up in <a href="https://github.com/rachitjha20/bubs/blob/main/evals/round2/RESULTS.md"><code>RESULTS.md</code></a>.</p>
   </div>
 </section>
 
