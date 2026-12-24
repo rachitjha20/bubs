@@ -1,10 +1,46 @@
 # Bubs website
 
-The static site published on Cloudflare Pages. Plain HTML and images, no build step.
+The official site, live at <https://bubs.getarq.in/>. Plain HTML, CSS and vanilla JavaScript: no
+framework, no build step, no backend. Every asset path is relative, so the folder works from any
+hosting directory.
 
-- `index.html`: the page, with its title, description, social cards and structured data.
+- `index.html`: the page, with its title, description, social cards and structured data (JSON-LD:
+  SoftwareApplication, WebSite, FAQPage; the FAQ answers match the visible FAQ word for word).
+- `style.css`, `script.js`: styles and a small deferred script (sticky nav, mobile menu, FAQ
+  accordion, copy buttons, scroll reveal). The page is complete with JavaScript off.
+- `404.html`: self-contained not-found page.
+- `img/`: icons, the social card (`og.png`) and screenshots. Site pictures must stay in `img/`.
 - `robots.txt`, `sitemap.xml`, `llms.txt`: for search engines and AI search.
-- `_headers`: security and cache headers that Cloudflare Pages applies.
+- `_headers`: security and cache headers for Cloudflare Pages.
+- `.htaccess`: the same headers, cache rules and the 404 page for Apache (Hostinger).
 
-The site address appears in `index.html`, `robots.txt`, `sitemap.xml` and `llms.txt`. Update all of
-them together, and the `lastmod` date in `sitemap.xml` when the page changes.
+The site address appears in `index.html` (canonical, Open Graph, Twitter, JSON-LD), `404.html`
+(the "Back to Bubs" link), `robots.txt`, `sitemap.xml` and `llms.txt`. Update all of them together,
+and the `lastmod` date in `sitemap.xml` when the page changes.
+
+## Deploy on Hostinger (bubs.getarq.in)
+
+1. In hPanel, open **Domains → Subdomains** and check which folder `bubs.getarq.in` points to
+   (for example `public_html/bubs`, or the subdomain's own root).
+2. Open **File Manager** (or connect over FTP/SFTP) and go to that folder.
+3. Upload the **contents** of `site/`, not the `site` folder itself: `index.html`, `style.css`,
+   `script.js`, `404.html`, `img/`, `robots.txt`, `sitemap.xml`, `llms.txt`, `site.webmanifest` and
+   `.htaccess`. File Manager hides dotfiles by default; turn on "show hidden files" to check that
+   `.htaccess` arrived. `_headers` and `README.md` are not needed there but do no harm.
+4. Open <https://bubs.getarq.in/> and a made-up address such as `/nope` to check the page and the 404.
+
+`.htaccess` sets `ErrorDocument 404 /404.html`, which assumes the subdomain's folder is its web root
+(the usual setup). If you serve the site from a sub-path of another domain instead, change it to that
+path, for example `/bubs/404.html`. The header and cache rules are wrapped in `<IfModule>`, so a
+server without those modules still serves the site.
+
+## Deploy on Cloudflare Pages
+
+The Pages project builds automatically from the `main` branch of the repository:
+
+- Framework preset: **None**
+- Build command: *(empty)*
+- Build output directory: **`site`**
+
+Cloudflare Pages reads `_headers` for the headers and serves `404.html` for unknown paths on its own;
+it ignores `.htaccess`.
