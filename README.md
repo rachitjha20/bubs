@@ -13,7 +13,7 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
-[![Tests: 914](https://img.shields.io/badge/tests-914_deterministic-ff5c8a)](tests/)
+[![Tests: 935](https://img.shields.io/badge/tests-935_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
 [Demo](#-watch-the-demo) · [Install](#-install) · [Bubs app](#-the-bubs-app-the-team-on-any-model) · [What happens](#-what-actually-happens) · [The team](#-the-team-31-roles) ·
@@ -63,7 +63,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 | **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 11 skills, 25 real subagents, hooks, status line, widget |
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
 | **Bubs V2 (runtime-aware)** | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip): ChatGPT Skills or Custom GPT, the Gemini app's skills, Gemini CLI or Antigravity CLI, the OpenAI API (with a small runner), Claude Code, Codex and any other assistant that takes a skill or instructions plus files; see [`bubs-v2/README.md`](bubs-v2/README.md) | the V2 skill |
-| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0a10.zip`](dist/bubs-app-2.0.0a10.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
+| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0b1.zip`](dist/bubs-app-2.0.0b1.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
 | **ChatGPT** | Skills → Create → Upload [`dist/chatgpt/bubs.zip`](dist/chatgpt/bubs.zip) (one skill with every role and workflow), or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](dist/chatgpt/bubs-knowledge.md) as its knowledge file | the skill, or a GPT |
 | **Gemini app** (skills, unverified) | unzip [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip), then on the web Customize → Skills → Upload and select the `bubs` folder; see [`bubs-v2/runtimes/gemini-app.md`](bubs-v2/runtimes/gemini-app.md) | the V2 skill |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` (Antigravity CLI users: copy the V2 `bubs/` folder to `~/.gemini/skills/`) | skills + a context file |
@@ -87,6 +87,9 @@ follow each platform's published format; see the
 ## 💻 The Bubs app: the team on any model
 
 The [Bubs app](bubs-app/) runs the same 31 roles on your own computer, with the AI service you choose.
+It is a **public beta** (2.0.0b1): download [`dist/bubs-app-2.0.0b1.zip`](dist/bubs-app-2.0.0b1.zip) and its
+[checksum](dist/bubs-app-2.0.0b1.zip.sha256), then follow the [install steps](bubs-app/docs/INSTALLATION.md).
+What the beta has and hasn't been tested on is in the [release notes](RELEASE_NOTES.md).
 The core is plain Python (standard library only, 3.10+). The optional web app adds FastAPI.
 
 ```bash
@@ -497,7 +500,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT instructions (also usable as any assistant's custom instructions)
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       914 deterministic tests, offline (a fake `claude` and stand-in AI services)
+tests/                       935 deterministic tests, offline (a fake `claude` and stand-in AI services)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -523,7 +526,7 @@ problems privately as [SECURITY.md](SECURITY.md) describes.
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 914 deterministic tests (8 opt-in skips), offline, ~5 min
+python3 -m unittest discover -s tests   # 935 deterministic tests (8 opt-in skips), offline, ~5 min
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate

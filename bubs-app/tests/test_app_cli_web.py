@@ -219,6 +219,17 @@ class CliTest(Home):
         code = cli.main(list(argv), ask=lambda q: next(it), say=out.append)
         return code, "\n".join(out)
 
+    def test_ctrl_d_or_ctrl_c_at_a_question_stops_without_a_traceback(self):
+        # Regression (beta walk-through): Ctrl-D at the setup wizard printed a Python traceback.
+        for exc in (EOFError, KeyboardInterrupt):
+            out = []
+            def ask(q, exc=exc):
+                raise exc()
+            code = cli.main(["setup"], ask=ask, say=out.append)
+            self.assertEqual(code, 130)
+            self.assertIn("bubs: stopped.", "\n".join(out))
+            self.assertNotIn("retry", "\n".join(out))      # the hint is only for runs
+
     def test_offline_run_memory_and_usage(self):
         listed = self.run_cli("roles")[1].split("\n\n")[0]       # then a line on where your own roles go
         self.assertEqual(listed.count("\n"), 30)

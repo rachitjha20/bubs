@@ -1,6 +1,15 @@
 # Changelog (Bubs app)
 
-## Unreleased
+## 2.0.0b1 (2026-12-24): the first public beta
+
+Everything since 2.0.0a10 under one version number. Until now, merged changes went into downloads
+still called 2.0.0a10, so two files with the same name could hold different code; from here, every
+change to the app's contents gets a new version.
+
+- **Stopping at a question is clean.** Ctrl-C, or Ctrl-D at a setup or approval question, now ends with
+  "bubs: stopped." instead of a Python traceback (exit code 130).
+- **Install steps** rewritten: checking the download, the key per operating system, and how to upgrade
+  from an earlier app with a backup first (INSTALLATION.md).
 
 - **Memory sends only what matches.** Common words no longer count when finding memories for a task, so
   a brief stops carrying memories that only shared "the" or "for" (a test goal used to pull in 5 unrelated

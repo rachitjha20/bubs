@@ -27,23 +27,60 @@ the marker (another skill, a Bubs you copied by hand), a symlink or a file is le
 
 ## Application Mode
 
-Requirements: Python 3.10 or newer (SQLite with FTS5, which every official Python build includes).
+You need Python 3.10 or newer. Every official Python build includes the SQLite full-text search Bubs uses.
+Check with `python3 --version` (Windows: `py --version`).
+
+**1. Get the app.** Download `bubs-app-<version>.zip` and its `.sha256` file from the repository's `dist/`
+folder (or a release, once there is one), or use the `bubs-app/` folder of a checkout. Check the download:
 
 ```bash
-unzip bubs-app-2.0.0a1.zip && cd bubs-app      # or use the repository's bubs-app/ folder
-python3 -m bubs_core setup
+sha256sum -c bubs-app-2.0.0b1.zip.sha256                 # macOS: shasum -a 256 -c bubs-app-2.0.0b1.zip.sha256
 ```
 
-Optional extras:
+On Windows PowerShell, compare `(Get-FileHash bubs-app-2.0.0b1.zip).Hash` with the first word of the `.sha256` file.
+
+**2. Unzip and set up.** Everything below runs inside the `bubs-app` folder.
 
 ```bash
-pip install "fastapi>=0.110" "uvicorn>=0.29"   # web app
-pip install "keyring>=24"                      # store keys in the OS keychain instead of env vars
-pip install -e ".[web]"                        # or install the package with the web extra
+unzip bubs-app-2.0.0b1.zip && cd bubs-app
+python3 -m bubs_core setup           # pick Application Mode and a provider; it names the key to set
+```
+
+**3. Set the key, in the terminal that runs Bubs** (never in a file, a chat or an issue). Skip this for
+Ollama, LM Studio or the offline demo.
+
+```bash
+export ANTHROPIC_API_KEY=...         # macOS / Linux; or OPENAI_API_KEY, GEMINI_API_KEY, MISTRAL_API_KEY...
+$env:ANTHROPIC_API_KEY = "..."       # Windows PowerShell
+```
+
+**4. Check, then run.**
+
+```bash
+python3 -m bubs_core doctor          # checks the key and the model name, uses no tokens, ends with what to do
+python3 -m bubs_core run "Check if a dog-walking app could work in Pune" --team startup
+```
+
+On Windows, type `py` where these steps say `python3`.
+
+**Optional extras.**
+
+```bash
+pip install "fastapi>=0.110" "uvicorn>=0.29"   # the web app: then python3 -m bubs_core serve
+pip install "keyring>=24"                      # keep keys in the OS keychain instead of env vars
+pip install -e ".[web]"                        # or install the package, with the web extra
 ```
 
 Data lives in `~/.bubs/` (set `BUBS_HOME` to move it): `bubs.db` (memory, runs, usage, audit),
 `config.json` (choices only, never keys) and `workspace/` (the only folder agents' file tools can touch).
+
+## Upgrading from an earlier Bubs app
+
+1. Make a backup with the version you have: `python3 -m bubs_core backup`.
+2. Unzip the new version into a new folder; your data in `~/.bubs/` stays where it is.
+3. Run `python3 -m bubs_core doctor` from the new folder. The database is upgraded the first time the new
+   version opens it. An older Bubs then refuses to open it ("written by a newer Bubs") rather than damage
+   it; to go back, use the older version with `restore` and the backup from step 1.
 
 ## Uninstall
 
