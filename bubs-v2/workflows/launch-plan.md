@@ -19,6 +19,7 @@ practice only; live dialling needs the user's own phone service and consent.
 ## Contract (V2)
 
 - **Entry conditions:** go-to-market, pricing, "how do I get customers"
+- **Use when:** Plan a product launch and go-to-market: positioning, channels, content, pricing, sales outreach, call scripts, support, legal and finance basics. Use when someone says "plan my launch", "go-to-market", "how do I get customers", "marketing plan", "pricing", or "how do I sell this", for a product that exists or is being built.
 - **Required roles:** marketer → content-writer + sales → caller (B2B only); finance, legal, support only before going live; critic
 - **Task sequence:** steps 1–5
 - **Dependencies:** content and sales need marketing.md; the critic needs every file

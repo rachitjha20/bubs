@@ -20,6 +20,7 @@ Two good sources beat ten weak ones. Prefer primary sources: official docs, fili
 ## Contract (V2)
 
 - **Entry conditions:** a sourced answer that needs several places
+- **Use when:** Research a question across many sources and write a sourced report: comparisons, market or competitor research, technology choices, literature reviews, "what's the best X for Y". Uses parallel researchers and a fact-checker. Use when the answer needs current facts from several places, not just a quick lookup.
 - **Required roles:** researcher × 2–4, data-analyst for numbers, critic
 - **Task sequence:** split → research → merge → check → write
 - **Dependencies:** merging needs every researcher's bullets; the critic needs the draft

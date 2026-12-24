@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Suggested workflows.** When a goal matches one of the skill's workflows, Bubs names it and asks
+  before using it: `run` asks in a terminal, New run shows a "Use it / let the Captain plan" card, and
+  `suggest "goal"` lists the matches. Offline matching, no tokens. Workflows now carry a "Use when" line
+  from their quick-start skill's description.
 - **Less memory, cheaper Claude runs.** Measured with 300 demo runs of the full startup team in one
   process: peak memory grew from 34 MB to 179 MB; now 32 MB to 37 MB. The demo model kept every request
   (now the latest 50), per-task call counters were never dropped, the web app kept every run's result in

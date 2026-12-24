@@ -67,6 +67,17 @@ ROLE_FIXES = {
 }
 
 
+
+def quick_start_description(workflow):
+    """The description of the V1 quick-start skill a workflow came from (skills/bubs-<id>/SKILL.md): it
+    quotes the phrases people use, so Bubs can suggest the workflow for a matching request."""
+    path = os.path.join(os.path.dirname(V1), f"bubs-{workflow}", "SKILL.md")
+    if not os.path.isfile(path):
+        return ""
+    head = read(path).split("\n---", 1)[0]
+    m = re.search(r'^description:\s*"?(.*?)"?\s*$', head, re.M)
+    return m.group(1).replace('\\"', '"') if m else ""
+
 def adapt(text):
     text = text.replace("the `bubs` skill's `references/", "`references/")
     return text
@@ -159,8 +170,11 @@ def main():
         sys.exit(f"bubs v2: workflow contracts and workflows differ: {sorted(set(wcontracts) ^ set(flows))}")
     for w in flows:
         c = wcontracts[w]
+        use_when = quick_start_description(w)
         block = "\n".join(["## Contract (V2)", "",
-                           f"- **Entry conditions:** {c['entry']}",
+                           f"- **Entry conditions:** {c['entry']}"]
+                          + ([f"- **Use when:** {use_when}"] if use_when else []) + [
+
                            f"- **Required roles:** {c['roles']}",
                            f"- **Task sequence:** {c['sequence']}",
                            f"- **Dependencies:** {c['deps']}",

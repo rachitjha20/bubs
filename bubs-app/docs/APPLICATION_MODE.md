@@ -16,11 +16,20 @@
 | `live-check [--provider p] [--model p=m] [--web] [--mcp]` | a short, capped test against the real AI services you have keys for; writes a report that is safe to send back ([LIVE_CHECK](LIVE_CHECK.md)) |
 | `prices` | the dollars per million tokens that costs use: built-in Claude, OpenAI and Gemini list prices and your own |
 | `roles [new <id>]` | the 31 roles and your own; `new` writes a starter card for your own role ([CUSTOM_ROLES](CUSTOM_ROLES.md)) |
+| `suggest "goal"` | the workflows that fit a goal, best first, and the `run --workflow` line to use one |
 | `workflows` | the 10 workflows a run can follow, with their roles and what each is for |
 | `mcp` | MCP servers from config.json: connected or why not, their tools, level and decision ([MCP](MCP.md)) |
 | `serve [--port N]` | the web app on 127.0.0.1 (needs FastAPI) |
 
 Run with `python3 -m bubs_core <command>`.
+
+### Suggested workflows
+
+When a goal matches one of the skill's workflows (an idea check, a launch plan, a pitch deck, a code
+review, a website audit...), Bubs says so and asks: in a terminal, `run` asks "Use it?" before planning
+(`--no-suggest`, `--team` or `--workflow` skip the question); on New run a card offers "Use it" or "No,
+let the Captain plan". `suggest "goal"` lists the matches. Matching is offline word matching against each
+workflow's description, so it costs no tokens; nothing is chosen without your answer.
 
 ## Web app sections
 

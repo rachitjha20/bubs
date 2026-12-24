@@ -48,6 +48,7 @@ beats.
 ## Contract (V2)
 
 - **Entry conditions:** a scroll-animated or frame-sequence site
+- **Use when:** Build a storytelling or scroll-animated website from a sequence of frames, generated with an image tool or drawn in code, with the frame speed tuned so it plays smoothly on phones. Use when someone asks for a scrollytelling page, an animated landing page, an Apple-style scroll animation, a frame-by-frame story, an image sequence on scroll, AI-generated frames for a site, or a site that animates as you scroll, even if they don't say frames.
 - **Required roles:** content-writer, designer, developer, then qa-tester and design-critic
 - **Task sequence:** story → style sheet and keyframes → frames → player → check
 - **Dependencies:** frames need approved keyframes; the player needs the frames; checks need the player
@@ -90,6 +91,7 @@ Don't build past the MVP stories. Every extra feature is tokens the user didn't 
 ## Contract (V2)
 
 - **Entry conditions:** build a first working version of a product
+- **Use when:** Build the first working version (MVP) of a product with a small engineering team: product scope, architecture, database, code, tests and a security pass. Use when someone says "build me an MVP", "make a first version", "prototype this app", "turn this idea into code", or hands over a spec and wants it built end to end.
 - **Required roles:** product-manager → architect → db-engineer + developer → qa-tester → security (accounts, payments, personal data) → critic
 - **Task sequence:** steps 1–7
 - **Dependencies:** architecture needs product.md; code needs the schema; QA needs the build; the critic needs the test results
@@ -125,6 +127,7 @@ Report fewer, real findings rather than many guesses. Don't change code unless t
 ## Contract (V2)
 
 - **Entry conditions:** a multi-angle code or security review
+- **Use when:** Review a codebase or a change with a small team of specialist reviewers: correctness bugs, security, tests and performance, with every finding checked before it's reported. Use when someone asks for a thorough or multi-angle code review, a security review, "audit this repo", or "is this ready to ship".
 - **Required roles:** qa-tester, security, critic
 - **Task sequence:** scope → reviews → confirm findings → report
 - **Dependencies:** the critic needs both reviews
@@ -177,6 +180,7 @@ mistake there is.
 ## Contract (V2)
 
 - **Entry conditions:** a new site, app or redesign (always before building one)
+- **Use when:** Start a new website, app, brand or redesign the right way: an interview with recommended answers, live dated research, and a brief the user approves before anything is built. Use whenever someone wants a new site or app, a redesign, or says "build me a website for my business", even if they don't ask for research or questions.
 - **Required roles:** discovery-researcher, researcher × 1–3, then the Captain
 - **Task sequence:** size → interview → research → brief → approval gate → hand over → gates before done
 - **Dependencies:** every build task depends on the approved brief
@@ -252,6 +256,7 @@ user should do, and building waits until they ask.
 ## Contract (V2)
 
 - **Entry conditions:** an existing business wants analysis, projections or department plans
+- **Use when:** Run a whole company team on an existing business: gather the company's information, analyse its data, project revenue, costs and cash, then have strategy, finance, product, tech, marketing, sales, customer success, operations and people each plan growth, ending in a board report and a 90-day plan. Use when someone says "act as my company", "grow my business", "analyse my company", "make projections", "business plan", "what should my business do next", or shares their company's numbers and wants a full team on it.
 - **Required roles:** company-analyst first; then only the roles the goal needs from the `company` preset; critic last
 - **Task sequence:** gather → analyse → project → department plans → check → board report (steps 1–6)
 - **Dependencies:** analysis and strategy need the profile; the forecast needs the strategy; department plans need profile, strategy and forecast; the critic needs every file it checks
@@ -290,6 +295,7 @@ market trend alone. Be honest. A clear NO-GO now saves the user months.
 ## Contract (V2)
 
 - **Entry conditions:** "is this a good idea", "should I build X"
+- **Use when:** Judge a startup, product or business idea before anyone builds it: market trend, user pain, usability, competition, feasibility, and whether the audience is the mass market, a broad segment or one sector. Gives a GO, PIVOT or NO-GO verdict with sources. Use whenever someone asks "is this a good idea", "should I build X", "validate my idea", "who would use this" or "is there a market for", even if they don't say "idea check".
 - **Required roles:** idea-analyst; data-analyst only for market size
 - **Task sequence:** restate → idea-analyst verdict → optional market size → reply
 - **Dependencies:** the data-analyst needs the verdict
@@ -324,6 +330,7 @@ practice only; live dialling needs the user's own phone service and consent.
 ## Contract (V2)
 
 - **Entry conditions:** go-to-market, pricing, "how do I get customers"
+- **Use when:** Plan a product launch and go-to-market: positioning, channels, content, pricing, sales outreach, call scripts, support, legal and finance basics. Use when someone says "plan my launch", "go-to-market", "how do I get customers", "marketing plan", "pricing", or "how do I sell this", for a product that exists or is being built.
 - **Required roles:** marketer → content-writer + sales → caller (B2B only); finance, legal, support only before going live; critic
 - **Task sequence:** steps 1–5
 - **Dependencies:** content and sales need marketing.md; the critic needs every file
@@ -357,6 +364,7 @@ Roles: 🔮 idea-analyst (if there's no verdict yet) → 📊 data-analyst (mark
 ## Contract (V2)
 
 - **Entry conditions:** an investor or customer deck
+- **Use when:** Create an investor or customer pitch deck: story, slide-by-slide content, market numbers with sources, business model, and speaker notes. Use when someone asks for a pitch deck, investor deck, sales deck, fundraising slides, or "help me pitch my startup".
 - **Required roles:** idea-analyst (no verdict yet) → data-analyst → finance → sales → critic
 - **Task sequence:** steps 1–5
 - **Dependencies:** the deck needs the market size and unit economics; the critic needs the deck
@@ -392,6 +400,7 @@ Two good sources beat ten weak ones. Prefer primary sources: official docs, fili
 ## Contract (V2)
 
 - **Entry conditions:** a sourced answer that needs several places
+- **Use when:** Research a question across many sources and write a sourced report: comparisons, market or competitor research, technology choices, literature reviews, "what's the best X for Y". Uses parallel researchers and a fact-checker. Use when the answer needs current facts from several places, not just a quick lookup.
 - **Required roles:** researcher × 2–4, data-analyst for numbers, critic
 - **Task sequence:** split → research → merge → check → write
 - **Dependencies:** merging needs every researcher's bullets; the critic needs the draft
@@ -447,6 +456,7 @@ conversation.
 ## Contract (V2)
 
 - **Entry conditions:** audit and polish an existing site
+- **Use when:** Audit and polish an existing website or web app: QA and design review in parallel, a ruling on every finding, fixes, and re-checks that measure instead of guessing. Use when someone says audit my site, review my website, polish this page, why does it look off, check it on mobile, or run QA and a design review, even for a site Bubs didn't build.
 - **Required roles:** qa-tester and design-critic, developer for fixes
 - **Task sequence:** set the scene → review → rule on findings → fix → re-check → report
 - **Dependencies:** fixes need rulings; a fix that builds on another waits for that one's re-check

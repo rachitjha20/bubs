@@ -13,12 +13,12 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
-[![Tests: 903](https://img.shields.io/badge/tests-903_deterministic-ff5c8a)](tests/)
+[![Tests: 914](https://img.shields.io/badge/tests-914_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
 [Demo](#-watch-the-demo) · [Install](#-install) · [Bubs app](#-the-bubs-app-the-team-on-any-model) · [What happens](#-what-actually-happens) · [The team](#-the-team-31-roles) ·
 [Website audits](#-website-audits-that-close-the-loop) · [Company mode](#-company-mode) · [Under the hood](#-under-the-hood-an-agent-os) ·
-[Tokens](#-where-the-tokens-really-go) · [Docs](docs/v2/)
+[Tokens](#-where-the-tokens-really-go) · [Docs](docs/v2/) · [Website](https://bubs-d50.pages.dev)
 
 <br>
 
@@ -471,7 +471,7 @@ event emit TYPE | dispatch [--watch 60] | wake list|show|ack
 captain wake | decide | dispatch | sleep --ack --note … | status
 setup --install-mode M | --statusline | --waker none|outbox|claude-hook|claude-headless
 roles list [--all] | add | remove | sync      team list | show | use <name> | save
-config [set key value]      report [--json]      serve [--port 8765]      skills search|install
+config [set key value]      report [--json]      serve [--port 8765]      skills suggest|search|install
 ```
 
 V1 names (`squad.py`, `SQUAD_DIR`, `.squad/`, `~/.agent-squad/`) still work.
@@ -497,7 +497,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT instructions (also usable as any assistant's custom instructions)
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       903 deterministic tests, offline (a fake `claude` and stand-in AI services)
+tests/                       914 deterministic tests, offline (a fake `claude` and stand-in AI services)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -523,7 +523,7 @@ problems privately as [SECURITY.md](SECURITY.md) describes.
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 903 deterministic tests (8 opt-in skips), offline, ~5 min
+python3 -m unittest discover -s tests   # 914 deterministic tests (8 opt-in skips), offline, ~5 min
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate

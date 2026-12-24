@@ -37,6 +37,7 @@ mistake there is.
 ## Contract (V2)
 
 - **Entry conditions:** a new site, app or redesign (always before building one)
+- **Use when:** Start a new website, app, brand or redesign the right way: an interview with recommended answers, live dated research, and a brief the user approves before anything is built. Use whenever someone wants a new site or app, a redesign, or says "build me a website for my business", even if they don't ask for research or questions.
 - **Required roles:** discovery-researcher, researcher × 1–3, then the Captain
 - **Task sequence:** size → interview → research → brief → approval gate → hand over → gates before done
 - **Dependencies:** every build task depends on the approved brief

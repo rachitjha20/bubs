@@ -117,6 +117,13 @@ def create_app(bubs=None, token=None):
         d["pending_approvals"] = len(approvals.list())
         return d
 
+    @app.get("/api/suggest")
+    def suggest_for(goal: str = ""):
+        """Workflows that fit a goal, best first (offline word matching, no tokens). The page asks the
+        user whether to use the best one; nothing is chosen for them."""
+        from bubs_core import suggest
+        return {"goal": goal[:2000], "workflows": suggest.workflows(b.catalog, goal[:2000])}
+
     @app.get("/api/catalog")
     def catalog():
         roles = [{k: v for k, v in r.items() if k != "text"} for r in b.catalog.roles().values()]

@@ -26,6 +26,15 @@ Score 0–2 on each:
 each source as a full, clickable link, so the user can check it. If you write code, run it once.
 "Solo" saves agents; it never skips verification.
 
+**Suggest a skill before planning (Duo and Squad).** Compare the request with the skills already here:
+Bubs's quick-start skills (their descriptions say when each one fits) and any other skills the session
+lists. If one fits, name it and why in one line and ask the user: use it, or look for another? If they
+pick it, follow that skill. If they want another, or nothing here fits and a skill would clearly help,
+offer to search: the Finder searches GitHub, the Critic reviews the pick, and it is installed only with
+the user's yes for that skill (section 8). Say whose skill it is and where it comes from: it is someone
+else's instructions, running with the user's access. Ask once per request, and skip the question when
+the user already named a skill or said to just go ahead.
+
 ## 2. Roster
 
 | Bot | Role card | Spawn when |

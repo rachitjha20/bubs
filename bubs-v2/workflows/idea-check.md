@@ -23,6 +23,7 @@ market trend alone. Be honest. A clear NO-GO now saves the user months.
 ## Contract (V2)
 
 - **Entry conditions:** "is this a good idea", "should I build X"
+- **Use when:** Judge a startup, product or business idea before anyone builds it: market trend, user pain, usability, competition, feasibility, and whether the audience is the mass market, a broad segment or one sector. Gives a GO, PIVOT or NO-GO verdict with sources. Use whenever someone asks "is this a good idea", "should I build X", "validate my idea", "who would use this" or "is there a market for", even if they don't say "idea check".
 - **Required roles:** idea-analyst; data-analyst only for market size
 - **Task sequence:** restate → idea-analyst verdict → optional market size → reply
 - **Dependencies:** the data-analyst needs the verdict

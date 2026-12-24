@@ -18,6 +18,7 @@ Roles: 🔮 idea-analyst (if there's no verdict yet) → 📊 data-analyst (mark
 ## Contract (V2)
 
 - **Entry conditions:** an investor or customer deck
+- **Use when:** Create an investor or customer pitch deck: story, slide-by-slide content, market numbers with sources, business model, and speaker notes. Use when someone asks for a pitch deck, investor deck, sales deck, fundraising slides, or "help me pitch my startup".
 - **Required roles:** idea-analyst (no verdict yet) → data-analyst → finance → sales → critic
 - **Task sequence:** steps 1–5
 - **Dependencies:** the deck needs the market size and unit economics; the critic needs the deck

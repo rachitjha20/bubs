@@ -2443,7 +2443,100 @@ def gh_api(path, params=None):
         return json.loads(resp.read())
 
 
+_SUGGEST_STOP = set("a an and the for with from this that are was were has have had our your their its into "
+                    "than then also about what which who why when where how can could would should will does "
+                    "did not but all any some each every more most very just only make write create help need "
+                    "want give use using used someone says say asks ask even they them it is be to of in on or "
+                    "as at by if my me i you we us do get new one".split())
+
+
+def _stem(w):
+    for end in ("ing", "ers", "ies", "ed", "es", "er", "s"):
+        if len(w) > len(end) + 3 and w.endswith(end):
+            return w[: -len(end)] + ("y" if end == "ies" else "")
+    return w
+
+
+def _words(text):
+    return {_stem(w) for w in re.findall(r"[a-z0-9]+", (text or "").lower()) if w not in _SUGGEST_STOP and len(w) > 2}
+
+
+def skill_dirs():
+    """Where skills that are already here live: Bubs's own (next to this skill), then the user's and the
+    project's Claude skills folders. Returns (label, folder) pairs."""
+    out = [("bubs", os.path.dirname(SKILL_ROOT))]
+    for label, base in (("installed", os.path.expanduser("~/.claude/skills")),
+                        ("project", os.path.join(os.getcwd(), ".claude", "skills"))):
+        out.append((label, base))
+    return out
+
+
+def local_skills():
+    """Every SKILL.md one level down in skill_dirs(): name, description, where and whose."""
+    found, seen = [], set()
+    for label, base in skill_dirs():
+        if not os.path.isdir(base):
+            continue
+        for name in sorted(os.listdir(base)):
+            path = os.path.join(base, name, "SKILL.md")
+            if not os.path.isfile(path) or os.path.realpath(path) in seen:
+                continue
+            seen.add(os.path.realpath(path))
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    head = f.read(4096)
+            except OSError:
+                continue
+            meta = dict(re.findall(r"^(name|description):\s*(.+)$", head.split("\n---", 1)[0], re.M))
+            sname = meta.get("name", name).strip().strip('"')
+            if sname == "bubs":                     # the Captain itself is not a suggestion
+                continue
+            source = "bubs" if label == "bubs" and sname.startswith("bubs-") else label
+            found.append({"name": sname, "description": meta.get("description", "").strip().strip('"'),
+                          "path": os.path.dirname(path), "source": source})
+    return found
+
+
+def suggest_skills(task, skills=None, limit=3):
+    """Rank skills that are already here for a task. A quoted trigger phrase from a skill's description
+    found in the task counts most; then shared content words. Returns [{name, score, why, ...}]."""
+    t_words, t_low = _words(task), " " + re.sub(r"\s+", " ", (task or "").lower()) + " "
+    ranked = []
+    for s in skills if skills is not None else local_skills():
+        d = s["description"]
+        phrases = [p.lower() for p in re.findall(r'\\?"([^"\\]{3,60})\\?"', d)]
+        hit_phrases = [p for p in phrases if p in t_low]
+        near = max([len(_words(p) & t_words) / len(_words(p)) for p in phrases
+                    if p not in hit_phrases and len(_words(p)) >= 2] + [0])
+        shared = t_words & _words(d + " " + s["name"].replace("-", " "))
+        score = 3 * len(hit_phrases) + (1.5 * near if near >= 0.6 else 0) + len(shared) / max(1.0, len(t_words) ** 0.5)
+        if score <= 0:
+            continue
+        why = (f'matches "{hit_phrases[0]}"' if hit_phrases else "shares: " + ", ".join(sorted(shared)[:5]))
+        ranked.append({**s, "score": round(score, 2), "why": why})
+    ranked.sort(key=lambda r: (-r["score"], r["source"] != "bubs", r["name"]))
+    return ranked[:limit]
+
+
+SUGGEST_MIN = 1.0      # below this a match is too weak to suggest
+
+
 def cmd_skills(a):
+    if a.action == "suggest":
+        picks = [p for p in suggest_skills(a.query, limit=a.limit) if p["score"] >= SUGGEST_MIN]
+        if getattr(a, "json", False):
+            print(json.dumps({"task": a.query, "suggestions": picks}, indent=2))
+            return
+        if not picks:
+            print("No skill here fits this task well. Ask the user whether to look for one on GitHub "
+                  "(skills search, then the Critic's review), or to go ahead without one.")
+            return
+        for i, p in enumerate(picks, 1):
+            whose = {"bubs": "a Bubs skill", "installed": "installed", "project": "this project's"}.get(p["source"], p["source"])
+            print(f"{i}. {p['name']}  ({whose}, score {p['score']}: {p['why']})\n   {p['description'][:160]}")
+        print(f"\nAsk the user before going on: use {picks[0]['name']}, or look for another skill on GitHub "
+              "(skills search, then the Critic's review, then install only with their yes)?")
+        return
     if a.action == "search":
         results = []
         try:  # code search needs auth; finds actual SKILL.md files
@@ -2936,8 +3029,9 @@ def main():
     sub.add_parser("hook").set_defaults(fn=cmd_hook)
     s = sub.add_parser("serve"); s.add_argument("--port", type=int, default=8765); s.set_defaults(fn=cmd_serve)
 
-    s = sub.add_parser("skills"); s.add_argument("action", choices=["search", "install"])
-    s.add_argument("query", help="keywords (search) or owner/repo (install)")
+    s = sub.add_parser("skills"); s.add_argument("action", choices=["suggest", "search", "install"])
+    s.add_argument("query", help="the task (suggest), keywords (search) or owner/repo (install)")
+    s.add_argument("--json", action="store_true", help="suggest: machine-readable")
     s.add_argument("path", nargs="?", default="", help="skill folder inside the repo (install)")
     s.add_argument("--limit", type=int, default=8); s.add_argument("--dest", default="~/.claude/skills")
     s.add_argument("--yes", action="store_true", help="the user explicitly approved")

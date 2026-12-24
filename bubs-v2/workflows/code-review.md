@@ -20,6 +20,7 @@ Report fewer, real findings rather than many guesses. Don't change code unless t
 ## Contract (V2)
 
 - **Entry conditions:** a multi-angle code or security review
+- **Use when:** Review a codebase or a change with a small team of specialist reviewers: correctness bugs, security, tests and performance, with every finding checked before it's reported. Use when someone asks for a thorough or multi-angle code review, a security review, "audit this repo", or "is this ready to ship".
 - **Required roles:** qa-tester, security, critic
 - **Task sequence:** scope → reviews → confirm findings → report
 - **Dependencies:** the critic needs both reviews
