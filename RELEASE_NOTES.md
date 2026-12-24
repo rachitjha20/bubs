@@ -1,16 +1,19 @@
-# Bubs public beta: plugin 1.5.1 and app 2.0.0b4
+# Bubs public beta: plugin 1.5.3 and app 2.0.0b5
 
 This is the first public beta of Bubs: a Captain that plans and checks the work, and a team of 31 AI
 roles (research, strategy, finance, marketing, sales, operations, hiring, product, design, engineering,
 QA and security). It comes in three parts:
 
-- **The plugin and skills (1.5.1)**, for Claude Code, Claude.ai, ChatGPT, the Gemini app, Gemini CLI and
+- **The plugin and skills (1.5.3)**, for Claude Code, Claude.ai, ChatGPT, the Gemini app, Gemini CLI and
   other assistants that read skills. Nothing to install beyond the skill, and no API key.
-  Plugin 1.5.2, after this beta, treats memory notes that came with a project folder as notes, not
-  as your decisions, until you approve them.
-- **The Bubs app (2.0.0b4, beta)**, a local program that runs the same roles on the AI service you
+  Since the first beta (1.5.1), plugin 1.5.2 treats memory notes that came with a project folder as notes, not
+  as your decisions, until you approve them. Plugin 1.5.3 suggests the right skill more often and keeps
+  briefs within their size.
+- **The Bubs app (2.0.0b5, beta)**, a local program that runs the same roles on the AI service you
   choose, with memory on your computer, a cost dashboard, tool permissions and an optional web app.
-  2.0.0b4 adds the squad view (`GET /api/squad`) that Bubs Desktop reads.
+  2.0.0b4 adds the squad view (`GET /api/squad`) that Bubs Desktop reads. 2.0.0b5 fixes what the stress
+  tests found: an empty or garbled answer no longer counts as done, and a locked or full disk gives a plain
+  message.
 - **Bubs Desktop (0.1.0, preview, Linux)**, the squad as a floating mascot above your other apps, which
   opens into the squad panel. It reads the plugin's widget server or the Bubs app. See
   [desktop/README.md](desktop/README.md).
@@ -29,7 +32,7 @@ yet. Please tell us what breaks.
 | Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `dist/bubs-app-2.0.0b4.zip` and its `.sha256` | [App install](bubs-app/docs/INSTALLATION.md) |
 
 The app needs Python 3.10 or newer and works on macOS, Linux and Windows. Check the zip with its
-`.sha256` file before you unzip it; `dist/bubs-app-2.0.0b4.verification.md` records the tests that were
+`.sha256` file before you unzip it; `dist/bubs-app-2.0.0b5.verification.md` records the tests that were
 run from that exact zip.
 
 ## What's new since 1.4.0 and the app alphas
