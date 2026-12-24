@@ -1,0 +1,277 @@
+[
+ {
+  "request": "I run a small yoga studio. I want a site where scrolling plays a little frame-by-frame story of a pose flowing into the next.",
+  "accepted": [
+   "bubs-animated-site"
+  ],
+  "top_suggestion": "bubs-animated-site",
+  "ok": true
+ },
+ {
+  "request": "Make our product landing page do that thing where the phone rotates as you scroll down, like a fancy tech launch page.",
+  "accepted": [
+   "bubs-animated-site"
+  ],
+  "top_suggestion": "bubs-animated-site",
+  "ok": true
+ },
+ {
+  "request": "Here's my spec for a habit tracker with logins and streaks. Please build a working first version with tests.",
+  "accepted": [
+   "bubs-build-mvp"
+  ],
+  "top_suggestion": "bubs-build-mvp",
+  "ok": true
+ },
+ {
+  "request": "Turn my expense-splitting idea into actual working code I can show my friends next week.",
+  "accepted": [
+   "bubs-build-mvp"
+  ],
+  "top_suggestion": "bubs-build-mvp",
+  "ok": true
+ },
+ {
+  "request": "Go through this repo carefully from a few angles, bugs, security, tests, before we put it in front of customers.",
+  "accepted": [
+   "bubs-code-review"
+  ],
+  "top_suggestion": "bubs-code-review",
+  "ok": true
+ },
+ {
+  "request": "Can someone do a proper security pass on the payment module in src/billing?",
+  "accepted": [
+   "bubs-code-review"
+  ],
+  "top_suggestion": "bubs-code-review",
+  "ok": true
+ },
+ {
+  "request": "My bakery needs a website. I don't really know what it should look like yet.",
+  "accepted": [
+   "bubs-discovery"
+  ],
+  "top_suggestion": "bubs-discovery",
+  "ok": true
+ },
+ {
+  "request": "We want to redo our dental clinic's app from scratch. Where do we even start?",
+  "accepted": [
+   "bubs-discovery"
+  ],
+  "top_suggestion": "bubs-discovery",
+  "ok": true
+ },
+ {
+  "request": "Here are two years of my shop's sales and costs. Work out where the business goes next year and give every department a plan.",
+  "accepted": [
+   "bubs-grow-company"
+  ],
+  "top_suggestion": "bubs-grow-company",
+  "ok": true
+ },
+ {
+  "request": "Pretend you're the leadership team of my 12-person agency and tell me how we double revenue.",
+  "accepted": [
+   "bubs-grow-company"
+  ],
+  "top_suggestion": "bubs-grow-company",
+  "ok": true
+ },
+ {
+  "request": "Would anyone pay for an app that reminds pet owners to give flea medicine? Be honest.",
+  "accepted": [
+   "bubs-idea-check"
+  ],
+  "top_suggestion": "none",
+  "ok": false
+ },
+ {
+  "request": "Before I quit my job: does a subscription box for regional Indian snacks have a real market?",
+  "accepted": [
+   "bubs-idea-check"
+  ],
+  "top_suggestion": "bubs-idea-check",
+  "ok": true
+ },
+ {
+  "request": "My budgeting app is almost done. How do I get the first thousand users and what should I charge?",
+  "accepted": [
+   "bubs-launch-plan"
+  ],
+  "top_suggestion": "bubs-launch-plan",
+  "ok": true
+ },
+ {
+  "request": "We ship our B2B scheduling tool in March. Plan the go-to-market: channels, outreach emails, call scripts.",
+  "accepted": [
+   "bubs-launch-plan"
+  ],
+  "top_suggestion": "bubs-launch-plan",
+  "ok": true
+ },
+ {
+  "request": "I'm raising a seed round for my logistics startup next month and need the slides and what to say on each.",
+  "accepted": [
+   "bubs-pitch-deck"
+  ],
+  "top_suggestion": "bubs-pitch-deck",
+  "ok": true
+ },
+ {
+  "request": "Put together a deck I can show a hospital buyer to sell our nurse-scheduling software.",
+  "accepted": [
+   "bubs-pitch-deck"
+  ],
+  "top_suggestion": "bubs-pitch-deck",
+  "ok": true
+ },
+ {
+  "request": "Which vector database should a small team pick in 2026 for 10 million embeddings? Compare the main options with sources.",
+  "accepted": [
+   "bubs-research-report"
+  ],
+  "top_suggestion": "bubs-research-report",
+  "ok": true
+ },
+ {
+  "request": "Write me a sourced overview of how EU and US rules on AI in hiring differ right now.",
+  "accepted": [
+   "bubs-research-report"
+  ],
+  "top_suggestion": "bubs-research-report",
+  "ok": true
+ },
+ {
+  "request": "How do I make the little bots show up in my status line?",
+  "accepted": [
+   "bubs-setup"
+  ],
+  "top_suggestion": "bubs-setup",
+  "ok": true
+ },
+ {
+  "request": "I want skills from GitHub to install without asking me every time if they're from owners I trust.",
+  "accepted": [
+   "bubs-setup"
+  ],
+  "top_suggestion": "bubs-setup",
+  "ok": true
+ },
+ {
+  "request": "Our live site looks weird on phones and the buttons feel cramped. Check it properly and fix what's wrong.",
+  "accepted": [
+   "bubs-website-audit"
+  ],
+  "top_suggestion": "bubs-website-audit",
+  "ok": true
+ },
+ {
+  "request": "Give my portfolio site a QA and design once-over and polish it.",
+  "accepted": [
+   "bubs-website-audit"
+  ],
+  "top_suggestion": "bubs-website-audit",
+  "ok": true
+ },
+ {
+  "request": "Research the three best Python job-queue libraries, pick one, then wire it into our app and test it. Split the work between a few agents.",
+  "accepted": [
+   "bubs",
+   "bubs-research-report",
+   "bubs-build-mvp"
+  ],
+  "top_suggestion": "bubs-build-mvp",
+  "ok": true
+ },
+ {
+  "request": "Get a team on this: find out why our nightly import fails, fix it, and have someone else verify the fix.",
+  "accepted": [
+   "bubs",
+   "bubs-code-review"
+  ],
+  "top_suggestion": "none",
+  "ok": false
+ },
+ {
+  "request": "What's 15% of 2,340?",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Rename the variable usr to user in utils.py.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "What does HTTP 418 mean?",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Translate 'good morning' into Tamil.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Fix the typo in the README title.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Write a haiku about monsoon rain.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "How do I undo my last git commit but keep the changes?",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Convert this JSON to YAML: {\"a\": 1, \"b\": [2, 3]}",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Summarise this paragraph in one sentence: The meeting moved to Thursday because the room was booked.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Add a docstring to the parse_date function.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ }
+]
