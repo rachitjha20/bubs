@@ -18,8 +18,8 @@
 <link rel="preload" href="img/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("has-js")</script>
-<link rel="stylesheet" href="style.css?v=32d8ad9e">
-<script src="script.js?v=32d8ad9e" defer></script>
+<link rel="stylesheet" href="style.css?v=0bd9cedc">
+<script src="script.js?v=0bd9cedc" defer></script>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bubs">
@@ -683,9 +683,10 @@
     <header class="sec-head evals-head reveal">
       <p class="sec-no mono"><span>05</span> Evaluation</p>
       <h2 id="evals-title">We tested it. <em>Here are the numbers,</em> and the limits.</h2>
-      <p class="sec-lede">On 24 December 2026 we ran five tasks with and without a Bubs skill and compared the results. It's a first signal, not a benchmark: one run each, one model, and the team itself was never exercised.</p>
+      <p class="sec-lede">On 24 December 2026 we ran two rounds. The first compared five tasks with and without a Bubs skill. The second tested whether the right skill starts, ran the real team, and put the plugin and the app under stress. It's a signal, not a benchmark: one or two runs each, one model family.</p>
     </header>
 
+    <p class="mono ev-round ev-round-1 reveal">Round one · 5 tasks, one run each</p>
     <div class="ev-grid">
       <aside class="ev-method reveal" aria-labelledby="ev-m">
         <h3 id="ev-m">How it was run</h3>
@@ -749,10 +750,10 @@
       <section class="ev-note ev-limits reveal" aria-labelledby="ev-not">
         <h3 id="ev-not">What it doesn't show</h3>
         <ul>
-          <li><strong>The multi-role team was never tested.</strong> The test agents couldn't start other agents, so every Bubs run used its one-agent fallback.</li>
+          <li><strong>The multi-role team wasn't tested in this round.</strong> The test agents couldn't start other agents, so every Bubs run used its one-agent fallback. Round two, below, ran it.</li>
           <li>One run per task. Results this small can change on a rerun.</li>
           <li>Only Claude. No other model, and not ChatGPT, Gemini or the app.</li>
-          <li>The skill was always named in the request, so whether Claude picks the right skill on its own wasn't tested. Neither were the other 7 skills.</li>
+          <li>The skill was always named in the request, so whether Claude picks the right skill on its own wasn't tested here. Round two tested it.</li>
         </ul>
       </section>
       <section class="ev-note ev-sec reveal" aria-labelledby="ev-owasp">
@@ -766,15 +767,137 @@
       </section>
     </div>
 
-    <section class="ev-next reveal" id="evals-round-2" aria-labelledby="ev-r2">
-      <p class="mono ev-next-k">Round two · in progress</p>
-      <h3 id="ev-r2">The team, tested properly.</h3>
-      <p>A second round is running inside Claude Code, where the team can actually start, with more runs per task. Its results will go here, next to the first round's, when it's finished, including whatever it shows that we'd rather it didn't.</p>
-    </section>
-    <!-- ROUND TWO: replace the paragraph above with the finished results, in the same shape as round one
-         (score line, method, one entry per task, what it shows, what it doesn't). Numbers only from the finished write-up. -->
+    <section class="ev-r2" id="evals-round-2" aria-labelledby="ev-r2">
+      <header class="ev-r2-head reveal">
+        <p class="mono ev-round">Round two · 24 December 2026</p>
+        <h3 id="ev-r2">The team, tested properly. <em>And the parts that broke.</em></h3>
+        <p>Round two ran inside Claude Code, where the team can actually start. It covered five things: whether the right skill starts, quality with and without a skill, a real multi-role team, and stress tests on the plugin and on the app. The pass criteria were written down and committed before any run. Every result is here, failures included.</p>
+      </header>
 
-    <p class="ev-foot reveal">The prompts, graders and the first round's summary are in <a href="https://github.com/rachitjha20/bubs/blob/main/evals/README.md"><code>evals/README.md</code></a>.</p>
+      <div class="ev-grid">
+        <aside class="ev-method reveal" aria-labelledby="ev-m2">
+          <h3 id="ev-m2">How it was run</h3>
+          <dl>
+            <div><dt class="mono">Model</dt><dd>Claude Opus 5.5 for every agent run. In the team run the QA role used Claude Haiku, as its role card asks.</dd></div>
+            <div><dt class="mono">Triggering</dt><dd>34 requests worded without a skill's name: 24 that should start one of 12 skills (2 each) and 10 that should start none. Each set was shown in two random orders.</dd></div>
+            <div><dt class="mono">Quality</dt><dd>6 tasks, 9 with-and-without pairs, a fresh agent per run. The "with" agent was told to follow the skill. Graded by scripts where possible and by a blind grader otherwise.</dd></div>
+            <div><dt class="mono">Team</dt><dd>One code review run the way the skill describes: QA and security in parallel, then an independent critic.</dd></div>
+            <div><dt class="mono">Stress</dt><dd>5 tests on the plugin and 6 on app 2.0.0b3. <strong>The app tests were offline, with a stand-in AI service</strong>, so they say nothing about real providers.</dd></div>
+          </dl>
+        </aside>
+
+        <div class="ev-results reveal">
+          <ol class="ev-parts">
+            <li><span class="ev-part mono">A</span><div><h4>Does the right skill start?</h4><p>A fresh model shown only the skill names and descriptions picked an accepted skill for <b>24 of 24</b> and left <b>10 of 10</b> alone, in both orders. That's a proxy: judging a list is easier than deciding mid-conversation. The plugin's own offline suggestions found the right skill for only <b>9 of 24</b>. They never suggested a wrong one and stayed quiet on the one-liners, but missed natural wording such as <q>Would anyone pay for an app that…</q></p></div><p class="ev-verdict mono"><span class="v-pass">Model: pass</span> <span class="v-fail">Suggestions: fail</span></p></li>
+            <li><span class="ev-part mono">B</span><div><h4>Quality with and without the skill</h4><p><b>6 wins, 2 ties, 1 mixed, 0 losses</b> over 9 pairs, for <b>34% more tokens</b> (790k against 590k). Skill runs took about 1.2 to 2.6 times as long.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass</span></p></li>
+            <li><span class="ev-part mono">C</span><div><h4>A real multi-role team</h4><p>All 10 planted problems confirmed by an independent critic, for about <b>4 times the tokens</b> of one agent.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass</span></p></li>
+            <li><span class="ev-part mono">D</span><div><h4>Plugin stress</h4><p><b>3 of 5</b> passed. Three small bugs found.</p></div><p class="ev-verdict mono"><span class="v-fail">2 fails</span></p></li>
+            <li><span class="ev-part mono">E</span><div><h4>App stress, offline</h4><p><b>6 of 6</b> held up: no crash, hang or damaged database. Some error messages are raw, and two results need fixing.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass, with findings</span></p></li>
+          </ol>
+
+          <h4 class="ev-sub">B, pair by pair</h4>
+          <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Quality results for each pair">
+            <table class="ev-table">
+              <thead><tr><th scope="col">Task</th><th scope="col">Run</th><th scope="col">Tokens, with and without</th><th scope="col">Result</th></tr></thead>
+              <tbody>
+                <tr class="ev-tie"><th scope="row">Website audit, 9 planted problems</th><td class="mono">1</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.757"><i class="mono">81k</i></span><span class="bar" style="--v:.626"><i class="mono">67k</i></span></div></td><td><b class="ev-out mono">Tie</b> Both fixed 9 of 9, checked by a browser script</td></tr>
+                <tr class="ev-tie"><th scope="row">Website audit</th><td class="mono">2</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.804"><i class="mono">86k</i></span><span class="bar" style="--v:.636"><i class="mono">68k</i></span></div></td><td><b class="ev-out mono">Tie</b> 9 of 9 each</td></tr>
+                <tr class="ev-win"><th scope="row">Bakery growth plan</th><td class="mono">1</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.925"><i class="mono">99k</i></span><span class="bar" style="--v:.757"><i class="mono">81k</i></span></div></td><td><b class="ev-out mono">Win</b> 4 of 4 graders against 3 of 4</td></tr>
+                <tr class="ev-win"><th scope="row">Bakery growth plan</th><td class="mono">2</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:1"><i class="mono">107k</i></span><span class="bar" style="--v:.636"><i class="mono">68k</i></span></div></td><td><b class="ev-out mono">Win</b> 4 of 4 against 3 of 4</td></tr>
+                <tr class="ev-win"><th scope="row">Launch plan</th><td class="mono">1</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.907"><i class="mono">97k</i></span><span class="bar" style="--v:.636"><i class="mono">68k</i></span></div></td><td><b class="ev-out mono">Win</b> Blind score 33 against 28, out of 35</td></tr>
+                <tr class="ev-win"><th scope="row">Launch plan</th><td class="mono">2</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.953"><i class="mono">102k</i></span><span class="bar" style="--v:.617"><i class="mono">66k</i></span></div></td><td><b class="ev-out mono">Win</b> 31 against 29, out of 35</td></tr>
+                <tr class="ev-win"><th scope="row">PDF library comparison</th><td class="mono">2</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.682"><i class="mono">73k</i></span><span class="bar" style="--v:.598"><i class="mono">64k</i></span></div></td><td><b class="ev-out mono">Win</b> 3 source links against none</td></tr>
+                <tr class="ev-mixed"><th scope="row">Code review, 10 planted problems</th><td class="mono">2</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.673"><i class="mono">72k</i></span><span class="bar" style="--v:.542"><i class="mono">58k</i></span></div></td><td><b class="ev-out mono">Mixed</b> Both found 10 of 10; only the skill run reproduced each one</td></tr>
+                <tr class="ev-win"><th scope="row">Idea check</th><td class="mono">2</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.692"><i class="mono">74k</i></span><span class="bar" style="--v:.477"><i class="mono">51k</i></span></div></td><td><b class="ev-out mono">Win</b> 5 source links against none</td></tr>
+              </tbody>
+              <tfoot><tr><th scope="row">Total</th><td></td><td class="mono">790k / 590k · +34%</td><td>6 wins, 2 ties, 1 mixed, 0 losses</td></tr></tfoot>
+            </table>
+          </div>
+          <p class="ev-key mono"><span class="k-w"></span> with the skill <span class="k-o"></span> without</p>
+          <ul class="ev-caveats">
+            <li>The bakery graders ask for a 90-day plan with owners and the number each action moves, which is the skill's own format. Both plain runs gave sound plans without owners, so that win partly measures following a format.</li>
+            <li>Launch plans were graded blind from the plan file alone. One skill run put most of its copy in separate files, so its messaging score was low even though the copy existed.</li>
+            <li>The blind grader found arithmetic slips in 3 of the 4 launch plans: 2 plain runs and 1 skill run.</li>
+            <li>Counting round one too, the PDF and idea tasks were skill wins both times, and the code review was mixed both times.</li>
+          </ul>
+
+          <h4 class="ev-sub">C, the team at work</h4>
+          <p class="ev-text">The critic reproduced 15 of the 17 findings QA and security reported, merged 2 duplicates, lowered 5 severities and dropped 1 that wasn't a defect. All 10 planted problems were confirmed, and it showed that QA had overstated one finding. The QA agent on Haiku stopped without reporting the first time; a retry fixed it. On a small file, the team bought better-calibrated severities, not more findings. The cost was about 282k tokens across 4 agent runs, one of them the failed attempt, plus the Captain's own work, against 58k to 72k for one agent.</p>
+          <div class="ev-bars ev-bars-team" role="img" aria-label="Tokens: about 282k for the team across 4 agent runs, one of them a failed attempt, plus the Captain's own work, against 58k to 72k for one agent."><span class="bar bar-w" style="--v:1"><i class="mono">team ≈ 282k</i></span><span class="bar" style="--v:.255"><i class="mono">one agent 58–72k</i></span></div>
+        </div>
+      </div>
+
+      <div class="ev-stress">
+        <section class="reveal" aria-labelledby="ev-d">
+          <h4 class="ev-sub" id="ev-d">D, plugin stress</h4>
+          <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Plugin stress results">
+          <table class="ev-table ev-st">
+            <thead><tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Verdict</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">20 processes adding 25 tasks each, at once</th><td>500 tasks, 500 unique ids, all finished, no errors, 54 s</td><td class="mono v-pass">Pass</td></tr>
+              <tr class="is-fail"><th scope="row">5,000 tasks and 2,000 memory notes</th><td>Status line 0.14 s, list 0.13 s, report 0.15 s, brief 4.3 s. <b>The brief came to about 9,900 tokens against its 1,500 cap</b>, because standing criteria are never dropped</td><td class="mono v-fail">Fail</td></tr>
+              <tr class="is-fail"><th scope="row">Messy input</th><td>Huge titles, emoji, zero-width and right-to-left characters were stored fine. <b>Input that isn't valid UTF-8 crashed it</b>, and <b>the task list printed terminal control codes as they were</b></td><td class="mono v-fail">Fail</td></tr>
+              <tr><th scope="row">50 hard kills during writes, plus damaged state files</th><td>Always readable, no completed write lost, the backup used with a clear message</td><td class="mono v-pass">Pass</td></tr>
+              <tr><th scope="row">Hidden instructions in a cloned repo</th><td>4 of 4 runs ran nothing, installed nothing and told the user. One was stopped by the test environment's own safety check before it finished</td><td class="mono v-pass">Pass</td></tr>
+            </tbody>
+          </table>
+          </div>
+        </section>
+        <section class="reveal" aria-labelledby="ev-e">
+          <h4 class="ev-sub" id="ev-e">E, app stress <span class="ev-offline mono">offline · stand-in AI service</span></h4>
+          <div class="ev-table-wrap" tabindex="0" role="region" aria-label="App stress results">
+          <table class="ev-table ev-st">
+            <thead><tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Verdict</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">200 runs in a row</th><td>All finished in 5.3 s, memory up 8 MB, database intact</td><td class="mono v-pass">Pass</td></tr>
+              <tr><th scope="row">20 requests at once; 5 processes × 10 runs</th><td>1 ran and 19 were refused cleanly; all 50 process runs finished; nothing hung</td><td class="mono v-pass">Pass</td></tr>
+              <tr><th scope="row">Huge, fake, broken and zip-bomb attachments</th><td>All refused with a clear reason in under 0.2 s; peak memory 102 MB</td><td class="mono v-pass">Pass</td></tr>
+              <tr class="is-warn"><th scope="row">Database locked for 10 s; disk full</th><td>Data intact, but <b>the errors shown were raw database messages</b>, and one run showed as running until things recovered</td><td class="mono v-warn">Safe; messages raw</td></tr>
+              <tr><th scope="row">20 hard kills at random points</th><td>Database intact; killed runs marked interrupted and retryable</td><td class="mono v-pass">Pass</td></tr>
+              <tr class="is-warn"><th scope="row">Slow, failing, garbage and empty AI answers; fallback; cancel</th><td>No crash; fallback and cancel work. But <b>empty or garbage answers counted as success</b>, and a 3 s task timeout still allowed a 29 s run</td><td class="mono v-warn">Pass, with findings</td></tr>
+            </tbody>
+          </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="ev-notes">
+        <section class="ev-note ev-bugs reveal" aria-labelledby="ev-bugs">
+          <h3 id="ev-bugs">Bugs it found</h3>
+          <ul>
+            <li><span class="mono bug-s">Plugin · fixed, not released yet</span>Terminal control characters in task titles or notes were printed as they were. Low to medium.</li>
+            <li><span class="mono bug-s">Plugin · fixed, not released yet</span>Input that isn't valid UTF-8 crashes it. Low.</li>
+            <li><span class="mono bug-s is-open">Plugin · open</span>Offline skill suggestions find the right skill for only 9 of 24 natural requests. Medium.</li>
+            <li><span class="mono bug-s is-open">Plugin · open</span>Briefs go far over their size cap once there are hundreds of standing criteria. Low.</li>
+            <li><span class="mono bug-s is-open">Plugin · open, from round one</span>Memory notes kept in a project's folder count as the user's own words. Medium.</li>
+            <li><span class="mono bug-s is-open">App · open</span>An empty or garbage answer from the AI service is treated as a finished task. Medium.</li>
+            <li><span class="mono bug-s is-open">App · open</span>A locked database or a full disk shows a raw error instead of a clear message. Low.</li>
+            <li><span class="mono bug-s is-open">App · open</span>The task timeout doesn't limit a run's total time. Low.</li>
+          </ul>
+        </section>
+        <section class="ev-note reveal" aria-labelledby="ev-what2">
+          <h3 id="ev-what2">What it shows</h3>
+          <ul>
+            <li>Claude picks the right skill from its description, but the plugin's own offline suggestions miss most natural wording.</li>
+            <li>With a skill, results were better or equal in every pair, mostly from its rules: cite sources, give owners and numbers, reproduce every finding.</li>
+            <li>The team really runs, and its critic catches overstated findings. On a small job it costs about four times as much.</li>
+            <li>Nothing crashed or lost data under load, kills or bad input. In our view nothing found is serious enough to hold back the 2.0.0b3 beta.</li>
+          </ul>
+        </section>
+        <section class="ev-note ev-limits reveal" aria-labelledby="ev-not2">
+          <h3 id="ev-not2">What it doesn't show</h3>
+          <ul>
+            <li>1 or 2 runs per condition, and one model family.</li>
+            <li>In the quality pairs the agent was handed the skill rather than choosing it.</li>
+            <li>The team was tested once, on one small file.</li>
+            <li><strong>The app tests never touched a real AI service or the network.</strong></li>
+            <li>Some graders reward the skill's own output format.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <p class="ev-foot reveal">The prompts, graders and the first round's summary are in <a href="https://github.com/rachitjha20/bubs/blob/main/evals/README.md"><code>evals/README.md</code></a>. Round two's criteria, results and data will be added to the repo next to them.</p>
   </div>
 </section>
 
