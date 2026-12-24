@@ -15,7 +15,7 @@ DirectoryIndex index.html
     Header set Cache-Control "public, max-age=604800"
   </FilesMatch>
   <FilesMatch "\.(css|js)$">
-    Header set Cache-Control "public, max-age=86400"
+    Header set Cache-Control "public, max-age=0, must-revalidate"
   </FilesMatch>
   <FilesMatch "\.(html|xml|txt|webmanifest)$">
     Header set Cache-Control "public, max-age=0, must-revalidate"
@@ -30,9 +30,6 @@ DirectoryIndex index.html
   ExpiresByType image/jpeg "access plus 7 days"
   ExpiresByType image/svg+xml "access plus 7 days"
   ExpiresByType font/woff2 "access plus 7 days"
-  ExpiresByType text/css "access plus 1 day"
-  ExpiresByType application/javascript "access plus 1 day"
-  ExpiresByType text/javascript "access plus 1 day"
 </IfModule>
 
 <IfModule mod_mime.c>
