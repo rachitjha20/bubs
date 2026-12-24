@@ -126,6 +126,31 @@ def create_app(bubs=None, token=None):
         return b.catalog.role(rid)
 
     # ---------------------------------------------------------------- runs
+    @app.post("/api/documents/text")
+    def document_text(body: dict = Body(...)):
+        """The text of an uploaded PDF, Word, Excel or PowerPoint file (base64), for the New run picker.
+        Nothing is stored: the page keeps the text and sends it with the run like any text file."""
+        import base64
+        import binascii
+        from bubs_core import extract
+        name, data = body.get("name"), body.get("data")
+        if not isinstance(name, str) or not isinstance(data, str):
+            raise HTTPException(400, "send the file's name and its data (base64)")
+        name = os.path.basename(name)[:120]
+        if not extract.supported(name):
+            raise HTTPException(400, f"{name}: only PDF, Word, Excel and PowerPoint files need this")
+        if len(data) > extract.MAX_FILE * 4 // 3 + 8:
+            raise HTTPException(400, f"{name} is over {extract.MAX_FILE // (1024 * 1024)} MB")
+        try:
+            raw = base64.b64decode(data, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(400, "the file data isn't valid base64") from None
+        try:
+            text = extract.text_of(name, raw)
+        except BubsError as e:
+            raise HTTPException(400, str(e)) from None
+        return {"name": name, "text": text, "chars": len(text)}
+
     @app.post("/api/plan")
     def plan(body: dict = Body(...)):
         return b.orch.plan(body.get("goal", ""), team=body.get("team") or None, size=body.get("size") or "auto",

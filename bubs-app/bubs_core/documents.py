@@ -1,6 +1,7 @@
 """Documents attached to a run: notes, data, a brief, a spec. Each task gets the passages that matter to it.
 
-Text only (Markdown, plain text, CSV, JSON, HTML, code). A document is split into passages, and each task
+Text files (Markdown, plain text, CSV, JSON, HTML, code), plus PDF, Word, Excel and PowerPoint files, whose
+text bubs_core.extract reads (standard library only). A document is split into passages, and each task
 gets the passages that best match its own task and the goal (context.rank: word overlap, no embeddings),
 as untrusted data, at the lowest priority in its context budget, so they are cut first when space is short.
 
@@ -10,7 +11,7 @@ not added to memory.
 import os
 import re
 
-from . import BubsError, context, security
+from . import BubsError, context, extract, security
 
 MAX_DOCS = 10
 MAX_CHARS = 1_000_000          # per document
@@ -27,9 +28,18 @@ def load_files(paths):
         name = os.path.basename(p)
         if os.path.isdir(p):
             raise BubsError(f"{p} is a folder; attach files")
+        if extract.supported(name):
+            try:
+                with open(p, "rb") as f:
+                    raw = f.read(extract.MAX_FILE + 1)
+            except OSError as e:
+                raise BubsError(f"can't read {p}: {e.strerror or e}") from None
+            docs.append({"name": name, "text": extract.text_of(name, raw)})
+            continue
         if os.path.splitext(name)[1].lower() not in TEXT_EXT:
-            raise BubsError(f"{name}: only text files can be attached (Markdown, text, CSV, JSON, HTML, code). "
-                            "Save a PDF or spreadsheet as text or CSV first")
+            raise BubsError(f"{name}: Bubs can attach text files (Markdown, text, CSV, JSON, HTML, code) and PDF, "
+                            "Word (.docx), Excel (.xlsx) and PowerPoint (.pptx) files. Save other files as one of "
+                            "those first (older .doc, .xls and .ppt files too)")
         try:
             with open(p, "rb") as f:
                 raw = f.read(MAX_CHARS * 4 + 1)

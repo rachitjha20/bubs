@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Attach PDF, Word, Excel and PowerPoint files** to a run (`run --file plan.pdf`, or the New run picker),
+  not just text files. Standard library only: Office files are read from their XML, PDFs through their
+  font text maps (object streams and form XObjects included). Tested on files written by LibreOffice,
+  Chromium, python-pptx and pypdf. Scanned, password-protected and unmapped-font PDFs are refused with the
+  reason; with `pypdf` installed it reads PDFs instead. Zip bombs (100 MB unpacked) and XML entities are
+  refused. The web app turns uploads into text through `POST /api/documents/text`; nothing is stored.
 - **A smoother first run.** Found by walking a new person's path from the release zip:
   - `setup` offered only 7 of the 13 providers; it now lists them all. When a key is missing it names the
     variable, where to get a key, and how to set it on macOS, Linux and Windows. A service with no built-in
