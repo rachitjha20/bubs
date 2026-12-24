@@ -7,6 +7,6 @@
 
 ## Links
 
-- [Website](https://bubs-d50.pages.dev/)
+- [Website](https://bubs.getarq.in/)
 - [Source code and install guide](https://github.com/rachitjha20/bubs)
 - [Privacy](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md)

@@ -1,27 +1,45 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Page not found | Bubs</title><meta name="robots" content="noindex">
-<link rel="icon" type="image/png" href="/img/favicon-32.png">
-<meta name="theme-color" content="#5B3FE0">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F1526">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found | Bubs</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#090B13">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <style>
-:root{--bg:#F4F7FC;--panel:#FFFFFF;--fg:#172036;--muted:#4A5470;--accent:#5B3FE0;--on-accent:#FFFFFF;--line:#DCE3F0}
-@media (prefers-color-scheme:dark){:root{--bg:#0F1526;--panel:#172036;--fg:#EEF2FA;--muted:#A9B3CC;--accent:#A898FF;--on-accent:#0F1526;--line:#2A3552}}
+/* Self-contained so it renders at any URL depth. Colours match style.css. */
+:root{--bg:#090B13;--card:#151C2E;--line:#232B42;--line2:#2F3956;--purple:#A78BFA;--lime:#C6F36B;--text:#F1F3FB;--muted:#929BB2}
 *{box-sizing:border-box}
-body{font:18px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;padding:20px;background:var(--bg);color:var(--fg);text-align:center}
-h1{font:800 clamp(30px,6vw,44px)/1.1 ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,sans-serif;letter-spacing:-.01em;margin:24px 0 20px}
-.sleep{position:relative;display:inline-block;padding:22px 34px 18px;background:var(--panel);border:1px solid var(--line);border-radius:999px}
-.bot{--s:72px;--tint:#7B5CFF;--cheek:#ffffff59;position:relative;display:block;width:var(--s);height:calc(var(--s)*.86);margin-top:calc(var(--s)*.22);border-radius:46% 46% 42% 42%/52% 52% 48% 48%;
-background:linear-gradient(#fff,#fff) 32% 38%/calc(var(--s)*.15) 4px no-repeat,linear-gradient(#fff,#fff) 68% 38%/calc(var(--s)*.15) 4px no-repeat,
+html,body{height:100%}
+body{margin:0;display:grid;place-items:center;padding:24px;background:radial-gradient(520px 320px at 50% 30%,rgb(167 139 250 / .14),transparent 70%),var(--bg);color:var(--text);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;-webkit-font-smoothing:antialiased}
+main{max-width:460px}
+.sleep{position:relative;display:inline-block;padding:26px 38px 20px;background:var(--card);border:1px solid var(--line);border-radius:999px}
+.bot{--s:64px;--tint:#8B6CFF;--cheek:#ffffff59;position:relative;display:block;width:var(--s);height:calc(var(--s)*.86);margin-top:calc(var(--s)*.22);border-radius:46% 46% 42% 42%/52% 52% 48% 48%;
+background:linear-gradient(#fff,#fff) 32% 38%/calc(var(--s)*.15) 3px no-repeat,linear-gradient(#fff,#fff) 68% 38%/calc(var(--s)*.15) 3px no-repeat,
 radial-gradient(closest-side,var(--cheek) 90%,transparent) 16% 68%/calc(var(--s)*.16) calc(var(--s)*.1) no-repeat,radial-gradient(closest-side,var(--cheek) 90%,transparent) 84% 68%/calc(var(--s)*.16) calc(var(--s)*.1) no-repeat,var(--tint)}
 @supports (color:color-mix(in srgb,red,white)){.bot{--cheek:color-mix(in srgb,var(--tint) 35%,#fff)}}
 .bot::before{content:"";position:absolute;left:50%;bottom:100%;width:calc(var(--s)*.2);height:calc(var(--s)*.24);transform:translateX(-50%);background:radial-gradient(closest-side,var(--tint) 88%,transparent) top center/calc(var(--s)*.18) calc(var(--s)*.18) no-repeat,linear-gradient(var(--tint),var(--tint)) bottom center/4px 60% no-repeat}
-.bot::after{content:"";position:absolute;left:50%;top:58%;width:calc(var(--s)*.16);height:5px;transform:translateX(-50%);border:3px solid #fff;border-top:0;border-radius:0 0 999px 999px}
-.zz{position:absolute;top:10px;right:18px;font:700 16px/1 ui-rounded,system-ui,sans-serif;color:var(--muted);animation:zz 3.2s ease-in-out infinite}
+.bot::after{content:"";position:absolute;left:50%;top:58%;width:calc(var(--s)*.16);height:4px;transform:translateX(-50%);border:3px solid #fff;border-top:0;border-radius:0 0 999px 999px}
+.zz{position:absolute;top:12px;right:20px;font:700 15px/1 ui-rounded,system-ui,sans-serif;color:var(--muted);animation:zz 3.2s ease-in-out infinite}
 @keyframes zz{0%{opacity:0;transform:translateY(0)}50%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
-a{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:650;text-decoration:none}
-a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-p{margin:0}
+.code{margin:28px 0 8px;font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{margin:0 0 12px;font-size:clamp(30px,6vw,44px);line-height:1.1;font-weight:650;letter-spacing:-.035em}
+p{margin:0 0 28px;color:var(--muted)}
+a{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:999px;background:var(--lime);color:#0B0E17;font-weight:600;text-decoration:none}
+a:hover{background:#D6FA8E}
+a:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.zz{animation:none}}
 </style>
-</head><body><main><span class="sleep" aria-hidden="true"><span class="bot"></span><span class="zz">z</span></span><h1>This page dozed off.</h1><p><a href="/">Back to Bubs</a></p></main></body></html>
+</head>
+<body>
+<main>
+  <span class="sleep" aria-hidden="true"><span class="bot"></span><span class="zz">z</span></span>
+  <p class="code">404 · not found</p>
+  <h1>This page dozed off.</h1>
+  <p>The link may be old, or the page has moved. The rest of the team is awake.</p>
+  <a href="https://bubs.getarq.in/">Back to Bubs</a>
+</main>
+</body>
+</html>

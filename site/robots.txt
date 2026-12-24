@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bubs-d50.pages.dev/sitemap.xml
+Sitemap: https://bubs.getarq.in/sitemap.xml
