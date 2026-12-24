@@ -1,0 +1,9 @@
+body { font-family: Georgia, serif; margin: 0; color: #333; }
+.top { background: #6b3e26; color: #fff; padding: 16px; }
+.top nav a { color: #8a6a5a; margin-right: 6px; font-size: 13px; }
+.hero img { display: block; }
+.tagline { color: #bbb; font-size: 14px; }
+.specials { display: flex; width: 960px; gap: 20px; }
+.card { flex: 0 0 300px; padding: 12px; border: 1px solid #ddd; }
+.muted { color: #aaa; }
+button.tiny { padding: 2px 4px; font-size: 10px; }

@@ -6,6 +6,8 @@ QA and security). It comes in three parts:
 
 - **The plugin and skills (1.5.1)**, for Claude Code, Claude.ai, ChatGPT, the Gemini app, Gemini CLI and
   other assistants that read skills. Nothing to install beyond the skill, and no API key.
+  Plugin 1.5.2, after this beta, treats memory notes that came with a project folder as notes, not
+  as your decisions, until you approve them.
 - **The Bubs app (2.0.0b4, beta)**, a local program that runs the same roles on the AI service you
   choose, with memory on your computer, a cost dashboard, tool permissions and an optional web app.
   2.0.0b4 adds the squad view (`GET /api/squad`) that Bubs Desktop reads.
@@ -13,8 +15,8 @@ QA and security). It comes in three parts:
   opens into the squad panel. It reads the plugin's widget server or the Bubs app. See
   [desktop/README.md](desktop/README.md).
 
-"Beta" means it works and is tested offline, but hasn't yet been run end to end against the real AI
-services by people other than the maintainer. Please tell us what breaks.
+"Beta" means it works and is tested offline, but no full app run with a real AI key has been reported
+yet. Please tell us what breaks.
 
 ## Which download
 

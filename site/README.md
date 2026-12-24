@@ -15,8 +15,10 @@ hosting directory.
   matters most, and one colour per agent group (Core, Strategy gold `#E7B94C`, Product rose
   `#D9A9B7`, Engineering teal `#287C78`, Growth, Operations), used for the groups only. Instrument
   Serif (display), DM Sans (text), IBM Plex Mono (commands and labels).
-- The Evaluation section shows the 24 December 2026 skill evaluation. Take every figure from
-  `evals/README.md` and keep its limits next to its results.
+- The Evaluation section shows both 24 December 2026 rounds. Round one's figures come from
+  `evals/README.md`, round two's from `evals/round2/RESULTS.md`. Keep limits, failures and open bugs
+  next to the results, mark offline app tests as offline, and describe unfixed bugs without steps to
+  trigger them.
 - **Adding an install route:** in the Install section, copy one `<details class="inst">` block (the
   comment above the blocks explains the parts), give it a new `id` and add a link to it in the
   platform index. Copy buttons are wired up automatically.

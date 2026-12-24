@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.2: memory notes that came with a project folder are only notes
+
+- Memory notes in a project's `.bubs/` folder that weren't written or approved on this computer are
+  shown as notes from the project folder: never as the user's words or decisions, not as acceptance
+  criteria, and they can't retire, replace or confirm the user's own notes. `memory list` marks them
+  with ⚠, and the user approves them with `memory trust <id>` (or `--all`). The record of what was
+  written here is kept next to `config.json`, outside the project.
+- Notes written before 1.5.2 count as from the folder once, because there was no record of them yet:
+  check them with `memory list` and approve your own with `memory trust --all`.
+- Text printed by `bubs.py` can't drive the terminal: control characters and bidi overrides in titles,
+  notes and check output are shown as visible symbols (what is saved stays unchanged). An argument that
+  isn't valid UTF-8 is saved with a replacement character instead of crashing.
+- `evals/round2/`: the second round of the skill evaluation (criteria, results, scripts and data).
+- The version is now 1.5.2, so installs of 1.5.1 get these changes when they update.
+
 ## 1.5.1: ask before using what came with a project folder
 
 - Saved checks and project role cards in a project's `.bubs/` folder take effect only after they were

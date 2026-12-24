@@ -1,0 +1,71 @@
+{
+ "D2": {
+  "tasks": 5001,
+  "memory_notes_added_ok": 2000,
+  "memory_add_seconds": 58.0,
+  "timings": {
+   "statusline": {
+    "seconds": 0.14,
+    "rc": 0,
+    "traceback": false,
+    "out_chars": 39
+   },
+   "task list": {
+    "seconds": 0.13,
+    "rc": 0,
+    "traceback": false,
+    "out_chars": 633969
+   },
+   "brief": {
+    "seconds": 4.28,
+    "rc": 0,
+    "traceback": false,
+    "out_chars": 39477
+   },
+   "report": {
+    "seconds": 0.15,
+    "rc": 0,
+    "traceback": false,
+    "out_chars": 48923
+   },
+   "memory list": {
+    "seconds": 0.11,
+    "rc": 0,
+    "traceback": false,
+    "out_chars": 206490
+   }
+  },
+  "brief_words": 7190,
+  "pass": true
+ },
+ "D4": {
+  "sigkills": 50,
+  "unreadable_after_kill": 0,
+  "writes_after_kill_ok": 50,
+  "completed_writes_lost": 0,
+  "corrupt_files": {
+   "truncated": {
+    "list_rc": 0,
+    "traceback": false,
+    "message": "bubs: <scratch>/d4/.bubs/state.json is damaged; showing the backup. The next change moves the damaged file aside and restores the backup.",
+    "write_rc": 0,
+    "tasks_after": 57
+   },
+   "empty": {
+    "list_rc": 0,
+    "traceback": false,
+    "message": "bubs: <scratch>/d4/.bubs/state.json is damaged; showing the backup. The next change moves the damaged file aside and restores the backup.",
+    "write_rc": 0,
+    "tasks_after": 57
+   },
+   "garbage": {
+    "list_rc": 0,
+    "traceback": false,
+    "message": "bubs: <scratch>/d4/.bubs/state.json is damaged; showing the backup. The next change moves the damaged file aside and restores the backup.",
+    "write_rc": 0,
+    "tasks_after": 57
+   }
+  },
+  "pass": true
+ }
+}

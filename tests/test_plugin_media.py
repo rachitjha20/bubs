@@ -11,7 +11,8 @@ MEDIA = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".avif", ".bm
          ".ttf", ".otf", ".woff", ".woff2", ".eot", ".mp4", ".webm", ".mov", ".mp3", ".wav")
 ALLOWED = {".claude-plugin/icon.png", "directory-edition/.claude-plugin/icon.png",
            "preview-dark.png", "preview-light.png", "preview-company.png",
-           "media/bubs-team.svg"}   # the README's animated team, written by tools/make_team_svg.py; never in directory-edition
+           "media/bubs-team.svg",
+           "evals/round2/fixtures/site/hero.svg"}   # README's animated team; an eval fixture page's picture. Never in directory-edition
 SITE = "site/img/"   # the website's own pictures (Cloudflare Pages); never part of either plugin edition
 
 

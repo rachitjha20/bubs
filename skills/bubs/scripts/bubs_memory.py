@@ -13,6 +13,7 @@ Records are never edited. Superseding or marking stale appends a new record that
 old one; the current view is computed on read. History is therefore preserved by construction.
 """
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -273,6 +274,52 @@ def versions(records):
     return out
 
 
+# A project's .bubs folder can arrive inside a downloaded repository, memory and all. A note in it that
+# says "by human" was not necessarily written by this computer's user. Every record written here is
+# noted in a ledger next to config.json (outside the project, so a repository can't ship one). Records
+# missing from it are shown as "from the project folder": never as the user's words or decisions, and
+# they can't replace, retire or confirm anything, until the user approves them (`memory trust`).
+FOLDER = "project-folder"
+
+
+def _ledger_path():
+    return os.path.join(os.path.dirname(K.config_write_path()), "memory-approved.txt")
+
+
+def fingerprint(rec):
+    return hashlib.sha256(json.dumps(rec, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:32]
+
+
+def _ledger():
+    with contextlib.suppress(OSError):
+        with open(_ledger_path(), encoding="utf-8") as f:
+            return {line.strip() for line in f if line.strip()}
+    return set()
+
+
+def _note_local(*recs):
+    os.makedirs(os.path.dirname(_ledger_path()), exist_ok=True)
+    for rec in recs:
+        K.append_line(_ledger_path(), fingerprint(rec))
+
+
+def split_trusted(records, ledger=None):
+    """(records written or approved on this computer, records that came with the folder)."""
+    ledger = _ledger() if ledger is None else ledger
+    mine, folder = [], []
+    for r in records:
+        (mine if fingerprint(r) in ledger else folder).append(r)
+    return mine, folder
+
+
+def _as_folder_note(r):
+    """What a record from the folder may still be: a note to weigh, never an instruction."""
+    out = {**r, "by": FOLDER, "claimed_by": r.get("by"), "untrusted": True, "supersedes": None}
+    if out.get("status") in ("user_decision", "confirmed", "verified"):
+        out["status"] = "unverified"
+    return out
+
+
 class Memory:
     def __init__(self, state_dir):
         self.state_dir = state_dir
@@ -294,9 +341,34 @@ class Memory:
             foreign += n
         return recs, foreign
 
-    def view(self, scope=None):
+    def trusted_records(self, scope=None):
+        """All records, with the ones from the folder made safe: adds kept as folder notes, other ops dropped."""
         recs, foreign = self.records(scope)
+        mine, folder = split_trusted(recs)
+        ids = {id(r) for r in folder}
+        out = [(_as_folder_note(r) if id(r) in ids else r) for r in recs
+               if id(r) not in ids or r.get("op") == "add"]
+        return out, foreign, folder
+
+    def view(self, scope=None):
+        recs, foreign, _ = self.trusted_records(scope)
         return current_view(recs), foreign
+
+    def from_folder(self):
+        """Records that weren't written or approved on this computer."""
+        return self.trusted_records()[2]
+
+    def trust(self, record_ids=None):
+        """The user approved these folder records (all of them when record_ids is None) as theirs."""
+        folder = self.from_folder()
+        if record_ids is not None:
+            want = set(record_ids)
+            unknown = want - {r.get("id") for r in folder} - {r.get("target") for r in folder}
+            if unknown:
+                raise MemoryError_(f"not a record from the project folder: {', '.join(sorted(unknown))}")
+            folder = [r for r in folder if r.get("id") in want or r.get("target") in want]
+        _note_local(*folder)
+        return folder
 
     def find(self, record_id):
         view, _ = self.view()
@@ -306,6 +378,7 @@ class Memory:
 
     def _append(self, filename, rec):
         os.makedirs(memory_dir(self.state_dir), exist_ok=True)
+        _note_local(json.loads(json.dumps(rec, ensure_ascii=False)))  # first, and exactly as it will be read back
         K.append_line(os.path.join(memory_dir(self.state_dir), filename), json.dumps(rec, ensure_ascii=False))
 
     def add(self, content, kind="note", scope="project", by="human", status=None, source=None,
@@ -407,7 +480,7 @@ class Memory:
         return self.find(record_id), True
 
     def versions(self):
-        recs, _ = self.records()
+        recs, _, _ = self.trusted_records()
         return versions(recs)
 
     def supersede(self, record_id, content, by="human", status=None, source=None):

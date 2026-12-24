@@ -35,6 +35,8 @@ def estimate_tokens(text):
 
 
 def _tag(r):
+    if r.get("untrusted"):  # came with the project folder: a note to weigh, not the user's words
+        return "[from the project folder, not confirmed by the user]"
     by = r.get("by") or "?"
     who = "you" if by == "human" and r["status"] == "user_decision" else by
     if r["status"] == "user_decision":
