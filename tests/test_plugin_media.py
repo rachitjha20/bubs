@@ -10,7 +10,8 @@ from helpers import REPO
 MEDIA = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".avif", ".bmp", ".tif", ".tiff",
          ".ttf", ".otf", ".woff", ".woff2", ".eot", ".mp4", ".webm", ".mov", ".mp3", ".wav")
 ALLOWED = {".claude-plugin/icon.png", "directory-edition/.claude-plugin/icon.png",
-           "preview-dark.png", "preview-light.png", "preview-company.png"}
+           "preview-dark.png", "preview-light.png", "preview-company.png",
+           "media/bubs-team.svg"}   # the README's animated team, written by tools/make_team_svg.py; never in directory-edition
 SITE = "site/img/"   # the website's own pictures (Cloudflare Pages); never part of either plugin edition
 
 
@@ -23,6 +24,8 @@ class PluginMedia(unittest.TestCase):
             self.skipTest("not a git checkout")
         media = {f for f in files if f.lower().endswith(MEDIA) and not f.startswith(SITE)}
         self.assertEqual(media - ALLOWED, set(), "new image/font/video files: put them on the media branch")
+        self.assertEqual({f for f in media if f.startswith("directory-edition/")},
+                         {"directory-edition/.claude-plugin/icon.png"}, "the directory edition ships only its icon")
 
     def test_readme_links_demo_media_on_the_media_branch(self):
         with open(os.path.join(REPO, "README.md"), encoding="utf-8") as f:

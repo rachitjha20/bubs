@@ -252,6 +252,8 @@ def main(argv=None, ask=input, say=print):
     s = sub.add_parser("serve", help="start the local web app and API (needs the optional FastAPI install)")
     s.add_argument("--port", type=int)
     s.add_argument("--service", action="store_true", help=argparse.SUPPRESS)   # started by `service install`
+    op = sub.add_parser("open", help="open the web app in your browser (starts it first if it isn't running)")
+    op.add_argument("--port", type=int)
     sv = sub.add_parser("service", help="run the web app and API in the background, started at login")
     sv.add_argument("action", choices=["install", "uninstall", "status"])
     sv.add_argument("--port", type=int)
@@ -351,6 +353,8 @@ def main(argv=None, ask=input, say=print):
             return 0
         if a.cmd == "service":
             return _service(a, say)
+        if a.cmd == "open":
+            return _open(a, say)
         if a.cmd == "token":
             from . import service as svc
             say(svc.api_token(rotate=a.rotate))
@@ -504,6 +508,47 @@ def _service(a, say):
         say(f"Open http://127.0.0.1:{port}/ ; the API token is in {svc.token_path()} (see docs/API.md).")
         say("A service doesn't see keys set in your terminal: save the key with `key set <provider>`, or put "
             f"NAME=value lines in {svc.env_file()} (chmod 600 on macOS and Linux).")
+    return 0
+
+
+def running(port, timeout=1.5):
+    """Is a Bubs web app answering on this port? (GET /health needs no token.)"""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=timeout) as r:
+            return json.loads(r.read() or b"{}").get("ok") is True
+    except Exception:
+        return False
+
+
+def _open(a, say, opener=None, wait=10.0):
+    """Open the web app, starting `serve` in the background first if nothing answers on the port."""
+    import subprocess
+    import webbrowser
+    port = a.port or cfgmod.load().get("port") or 8765
+    url = f"http://127.0.0.1:{port}/"
+    if not running(port):
+        try:
+            import fastapi  # noqa: F401
+            import uvicorn  # noqa: F401
+        except ImportError:
+            say("The web app needs the optional install: pip install 'fastapi>=0.110' 'uvicorn>=0.29'")
+            return 2
+        flags = {"start_new_session": True} if os.name != "nt" else {"creationflags": 0x00000008}  # DETACHED_PROCESS
+        from .db import home
+        os.makedirs(home(), exist_ok=True)
+        log = open(os.path.join(home(), "serve.log"), "ab")
+        subprocess.Popen([sys.executable, "-m", "bubs_core", "serve", "--port", str(port)], stdout=log, stderr=log,
+                         stdin=subprocess.DEVNULL, **flags)
+        deadline = time.time() + wait
+        while time.time() < deadline and not running(port, timeout=0.5):
+            time.sleep(0.3)
+        if not running(port):
+            say(f"Started the web app, but it isn't answering on {url} yet. Run `serve` to see why.")
+            return 1
+        say(f"Started the web app at {url} (it keeps running in the background; `service install` starts it at login).")
+    (opener or webbrowser.open)(url)
+    say(f"Opened {url}")
     return 0
 
 

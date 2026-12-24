@@ -1,0 +1,23 @@
+# Bubs with a local model, nothing sent to a cloud service. Run from the folder that holds the unzipped
+# release (bubs-app-<version>.zip), not from a repository checkout:
+#   docker compose -f bubs-app/compose.yaml up -d
+#   docker compose -f bubs-app/compose.yaml exec ollama ollama pull llama4      # once: a model to use
+#   docker compose -f bubs-app/compose.yaml exec bubs bubs-app token            # the API token
+# Then open http://127.0.0.1:8765/ and, in Settings, pick provider ollama and the model you pulled.
+# For a cloud model instead, add its key under environment (for example ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}).
+services:
+  bubs:
+    build: .
+    ports: ["127.0.0.1:8765:8765"]
+    volumes: ["bubs-data:/data"]
+    environment:
+      BUBS_OLLAMA_BASE_URL: http://ollama:11434
+    depends_on: [ollama]
+    restart: unless-stopped
+  ollama:
+    image: ollama/ollama
+    volumes: ["ollama-models:/root/.ollama"]
+    restart: unless-stopped
+volumes:
+  bubs-data:
+  ollama-models:

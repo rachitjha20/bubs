@@ -593,11 +593,16 @@ def serve(port=None, host=None, service=False):
     loaded = svc.load_env_file()        # keys for a service, from the file you wrote (names only are printed)
     cfg = cfgmod.load()
     host = host or cfg.get("host") or "127.0.0.1"
-    if host not in ("127.0.0.1", "localhost"):
+    if os.environ.get("BUBS_CONTAINER") == "1":
+        # Inside the Docker image the app must listen on the container's own interface, or the published
+        # port can't reach it. The Host check and the token still apply, and the image's docs publish the
+        # port on the computer's 127.0.0.1 only.
+        host = "0.0.0.0"
+    elif host not in ("127.0.0.1", "localhost"):
         raise BubsError("Bubs serves on 127.0.0.1 only")
     app = create_app(token=svc.api_token())
     port = port or int(cfg.get("port") or 8765)
-    print(f"Bubs {__version__} is running at http://127.0.0.1:{port}/  (Ctrl+C to stop)")
+    print(f"Bubs {__version__} is running at http://127.0.0.1:{port}/  (Ctrl+C to stop)", flush=True)
     print(f"API: send the token in {svc.token_path()} as the X-Bubs-Token header (see docs/API.md)")
     if loaded:
         print(f"Read {', '.join(loaded)} from {svc.env_file()}")

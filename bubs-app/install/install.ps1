@@ -3,7 +3,7 @@
 # Your data (%USERPROFILE%\.bubs) is never touched; uninstalling leaves it too.
 #
 #   irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
-#   .\install.ps1 [-Version 2.0.0b2] [-From bubs-app-2.0.0b2.zip] [-NoWeb] [-Keyring] [-Uninstall]
+#   .\install.ps1 [-Version 2.0.0b3] [-From bubs-app-2.0.0b3.zip] [-NoWeb] [-Keyring] [-Uninstall]
 #
 # Every download is checked against its published SHA-256 before anything is installed.
 param(

@@ -22,6 +22,17 @@ with `name` and `description`, byte-identical to a fresh build from the vendored
 skill zip is missing or wrong. With FastAPI and httpx installed the web app tests run too; without them they are
 skipped and the count of skips says so.
 
+## 2.0.0b3 results at release time (2026-12-24, Linux, Python 3.13.18, SQLite 3.55.0)
+
+| Check | Result |
+|---|---|
+| Full repository suite, with FastAPI + httpx2 | 992 ran, OK, 9 skipped |
+| Shipped tests from the extracted zip | 542 ran, OK, 47 skipped |
+| Docker image built from the unzipped release, run on Linux | `/health` ok, API with the token, demo run ok, wrong Host refused (403), health check "healthy" |
+| `compose.yaml` with Ollama | `docker compose config` valid; not run with a real model |
+| `open` | started the web app in the background and opened it |
+| CI for 2.0.0b2 (PR 50) | Linux, Windows and macOS 3.13 passed, installer included; macOS 3.10 was cancelled without a machine |
+
 ## 2.0.0b2 results at release time (2026-12-24, Linux, Python 3.13.18, SQLite 3.55.0)
 
 | Check | Result |

@@ -53,8 +53,8 @@ bubs-app serve                 # the web app on http://127.0.0.1:8765/
 
 | Option (sh / PowerShell) | What it does |
 |---|---|
-| `--version 2.0.0b2` / `-Version 2.0.0b2` | a particular version instead of the latest |
-| `--from bubs-app-2.0.0b2.zip` / `-From ...` | install a zip you downloaded (its `.sha256` must be next to it) |
+| `--version 2.0.0b3` / `-Version 2.0.0b3` | a particular version instead of the latest |
+| `--from bubs-app-2.0.0b3.zip` / `-From ...` | install a zip you downloaded (its `.sha256` must be next to it) |
 | `--no-web` / `-NoWeb` | the command line only, without the web app's FastAPI |
 | `--keyring` / `-Keyring` | also install `keyring`, to keep keys in the OS keychain |
 | `--uninstall` / `-Uninstall` | remove the app (your data in `~/.bubs` stays) |
@@ -76,6 +76,29 @@ terminal, so give it the key one of two ways: `bubs-app key set anthropic` (the 
 local model (Ollama, LM Studio) it needs no key at all. Scripts and other programs talk to it with the
 token from `bubs-app token`: see [API.md](API.md).
 
+## Application Mode in Docker
+
+For a server, or to keep everything in a container. Build it from the unzipped release zip (it carries the
+skill files the app needs):
+
+```bash
+unzip bubs-app-2.0.0b3.zip
+docker build -t bubs-app bubs-app/
+docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
+docker exec bubs bubs-app token            # the API token; open http://127.0.0.1:8765/
+```
+
+With a local model and nothing sent to a cloud service, `bubs-app/compose.yaml` runs Ollama next to Bubs:
+
+```bash
+docker compose -f bubs-app/compose.yaml up -d
+docker compose -f bubs-app/compose.yaml exec ollama ollama pull llama4   # once
+```
+
+then pick provider `ollama` and that model in Settings. The image runs as a normal user, keeps its data in
+the `/data` volume and has a health check. Publish the port on `127.0.0.1` as shown: the app answers only
+to localhost addresses.
+
 ## Application Mode by hand
 
 You need Python 3.10 or newer. Every official Python build includes the SQLite full-text search Bubs uses.
@@ -85,15 +108,15 @@ Check with `python3 --version` (Windows: `py --version`).
 folder (or a release, once there is one), or use the `bubs-app/` folder of a checkout. Check the download:
 
 ```bash
-sha256sum -c bubs-app-2.0.0b2.zip.sha256                 # macOS: shasum -a 256 -c bubs-app-2.0.0b2.zip.sha256
+sha256sum -c bubs-app-2.0.0b3.zip.sha256                 # macOS: shasum -a 256 -c bubs-app-2.0.0b3.zip.sha256
 ```
 
-On Windows PowerShell, compare `(Get-FileHash bubs-app-2.0.0b2.zip).Hash` with the first word of the `.sha256` file.
+On Windows PowerShell, compare `(Get-FileHash bubs-app-2.0.0b3.zip).Hash` with the first word of the `.sha256` file.
 
 **2. Unzip and set up.** Everything below runs inside the `bubs-app` folder.
 
 ```bash
-unzip bubs-app-2.0.0b2.zip && cd bubs-app
+unzip bubs-app-2.0.0b3.zip && cd bubs-app
 python3 -m bubs_core setup           # pick Application Mode and a provider; it names the key to set
 ```
 
