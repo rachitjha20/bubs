@@ -5,6 +5,7 @@
 - Works in: Claude Code (tested end to end), Claude.ai, ChatGPT, the Gemini app and Gemini CLI, Agent Skills tools (Cursor, Copilot, Codex, Windsurf, Cline), and a local app for 13 AI providers.
 - Skills: idea check, build an MVP, grow a company, launch plan, pitch deck, research report, code review, website audit, animated site, discovery, setup.
 - First evaluation (24 Dec 2026): 5 tasks, one run each with and without a Bubs skill, Claude Opus 5.5 only: 2 wins, 2 ties, 1 mixed, 0 losses, for 21% more tokens. The multi-role team was not exercised. Details: https://github.com/rachitjha20/bubs/blob/main/evals/README.md
+- Second evaluation (24 Dec 2026), Claude Opus 5.5: Claude picked the right skill for 24 of 24 requests, but the plugin's offline skill suggestions only 9 of 24. With and without a skill over 9 pairs: 6 wins, 2 ties, 1 mixed, 0 losses, for 34% more tokens. A real multi-role team review confirmed all 10 planted problems for about 4 times the tokens. Plugin stress: 3 of 5 passed. App stress, offline with a stand-in AI service: 6 of 6 held up, with open findings. Full results are on the website's Evaluation section.
 
 ## Links
 
