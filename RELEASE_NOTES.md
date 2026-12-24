@@ -29,7 +29,7 @@ yet. Please tell us what breaks.
 | Claude.ai or the Claude desktop app | `dist/bubs.zip` (and any quick-start zips in `dist/`) | [Install](README.md#-install) |
 | ChatGPT | `dist/chatgpt/bubs.zip`, or a Custom GPT from `chatgpt/` | [Install](README.md#-install) |
 | The Gemini app, Gemini CLI, Codex, other assistants | `dist/bubs-v2-skill.zip` | [Bubs V2](bubs-v2/README.md) |
-| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `dist/bubs-app-2.0.0b4.zip` and its `.sha256` | [App install](bubs-app/docs/INSTALLATION.md) |
+| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `dist/bubs-app-2.0.0b5.zip` and its `.sha256` | [App install](bubs-app/docs/INSTALLATION.md) |
 
 The app needs Python 3.10 or newer and works on macOS, Linux and Windows. Check the zip with its
 `.sha256` file before you unzip it; `dist/bubs-app-2.0.0b5.verification.md` records the tests that were
