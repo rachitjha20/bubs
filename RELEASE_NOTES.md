@@ -1,4 +1,4 @@
-# Bubs public beta: plugin 1.5.1 and app 2.0.0b2
+# Bubs public beta: plugin 1.5.1 and app 2.0.0b3
 
 This is the first public beta of Bubs: a Captain that plans and checks the work, and a team of 31 AI
 roles (research, strategy, finance, marketing, sales, operations, hiring, product, design, engineering,
@@ -6,7 +6,7 @@ QA and security). It comes in two parts:
 
 - **The plugin and skills (1.5.1)**, for Claude Code, Claude.ai, ChatGPT, the Gemini app, Gemini CLI and
   other assistants that read skills. Nothing to install beyond the skill, and no API key.
-- **The Bubs app (2.0.0b2, beta)**, a local program that runs the same roles on the AI service you
+- **The Bubs app (2.0.0b3, beta)**, a local program that runs the same roles on the AI service you
   choose, with memory on your computer, a cost dashboard, tool permissions and an optional web app.
 
 "Beta" means it works and is tested offline, but hasn't yet been run end to end against the real AI
@@ -20,10 +20,10 @@ services by people other than the maintainer. Please tell us what breaks.
 | Claude.ai or the Claude desktop app | `dist/bubs.zip` (and any quick-start zips in `dist/`) | [Install](README.md#-install) |
 | ChatGPT | `dist/chatgpt/bubs.zip`, or a Custom GPT from `chatgpt/` | [Install](README.md#-install) |
 | The Gemini app, Gemini CLI, Codex, other assistants | `dist/bubs-v2-skill.zip` | [Bubs V2](bubs-v2/README.md) |
-| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `dist/bubs-app-2.0.0b2.zip` and its `.sha256` | [App install](bubs-app/docs/INSTALLATION.md) |
+| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `dist/bubs-app-2.0.0b3.zip` and its `.sha256` | [App install](bubs-app/docs/INSTALLATION.md) |
 
 The app needs Python 3.10 or newer and works on macOS, Linux and Windows. Check the zip with its
-`.sha256` file before you unzip it; `dist/bubs-app-2.0.0b2.verification.md` records the tests that were
+`.sha256` file before you unzip it; `dist/bubs-app-2.0.0b3.verification.md` records the tests that were
 run from that exact zip.
 
 ## What's new since 1.4.0 and the app alphas
@@ -47,6 +47,8 @@ run from that exact zip.
 - **Backup models**: when the main model fails or refuses, the task moves to a model you listed.
 - **Writes for you**: a profile with your name, language, tone and format; learning stays off unless you
   turn it on.
+- **Docker**: an image and a compose file that runs Bubs next to a local Ollama model, so nothing goes to a
+  cloud service; `bubs-app open` opens the web app, starting it first if needed.
 - **An animated team**: in the web app each role's bot acts out what it is doing, live.
 - **Smarter memory**: briefs get only the memories that match, and memories that may disagree are flagged.
 
@@ -66,6 +68,8 @@ Tested:
 - The app installer on Linux from a freshly built zip (and a refused bad checksum); CI runs it on Linux,
   macOS and Windows. The background service is tested with its commands faked: it hasn't been started by
   a real systemd, launchd or Task Scheduler yet.
+- The Docker image, built from the release zip and run on Linux: health check, API token and a demo run.
+  The compose file with Ollama was checked for valid syntax only; it hasn't run with a real model.
 
 Not yet tested:
 

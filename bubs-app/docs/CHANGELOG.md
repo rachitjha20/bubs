@@ -1,6 +1,6 @@
 # Changelog (Bubs app)
 
-## 2.0.0b3 (unreleased): Docker and `open`
+## 2.0.0b3 (2026-12-24): Docker and `open`
 
 - **Docker**: `Dockerfile` (a normal user, data in the `/data` volume, a health check, built from the
   release folder) and `compose.yaml` with Ollama next to Bubs for a fully local setup. Inside the image the
