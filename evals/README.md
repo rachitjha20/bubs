@@ -1,0 +1,26 @@
+# Evals
+
+Each folder is one test case: `prompt.md` (the user's request), `case.yaml` (the expected outcome),
+`graders/` (one pass/fail statement per file) and, for some, `files/` that `place-files.sh` copies into
+the working folder first. Run each case twice, with the skill and without it, and compare pass rate,
+time and tokens, as the [Agent Skills guide](https://agentskills.io/skill-creation/evaluating-skills)
+describes.
+
+`review-planted-bugs/files/app.py` is deliberately insecure. It exists only to be reviewed; never run it.
+
+## First run: 24 December 2026
+
+One run per case and condition, Claude Opus 5.5 only, with the skill named in the request (so whether
+Claude picks the skill on its own wasn't tested). The test agents couldn't start other agents, so Bubs
+always ran in its one-agent fallback and the team itself wasn't measured.
+
+| Case | Skill | Tokens with / without | Result |
+|---|---|---|---|
+| small-question-stays-solo | bubs | 61k / 48k | Tie |
+| sales-csv-cli | bubs | 65k / 60k | Tie: both pass every grader |
+| pdf-library-recommendation | bubs | 69k / 63k | Skill wins: 6 source links against none |
+| review-planted-bugs | bubs-code-review | 70k / 58k | Mixed: 9 of 10 problems, each reproduced, against 10 of 10 by reading only |
+| idea-check-kirana | bubs-idea-check | 73k / 50k | Skill wins: live research with links; blind grade 22/25 against 20/25 |
+
+Overall: 2 wins, 2 ties, 1 mixed, no losses, for 21% more tokens (338k against 280k). The gains came
+from the protocol's rules (cite sources as links, reproduce each finding before reporting it).

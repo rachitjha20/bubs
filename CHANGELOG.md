@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1: ask before using what came with a project folder
+
+- Saved checks and project role cards in a project's `.bubs/` folder take effect only after they were
+  saved or approved on this computer (`check trust <name>`, `roles trust <id>`). Approvals are kept next
+  to `config.json`, outside the project. Anything saved on this computer works as before.
+- Two new evals (a code review, an idea check) and `evals/README.md` with the first with-and-without-skill
+  results.
+- The version is now 1.5.1, so installs of 1.5.0 get this change when they update.
+
 ## 1.5.0: suggest a skill, then ask (public beta, with the Bubs app 2.0.0b1)
 
 - Before planning a Duo or Squad task, the Captain suggests the skill that fits best and asks the user:
