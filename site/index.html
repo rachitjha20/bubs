@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubs: an open-source AI agent team for Claude, ChatGPT and Gemini</title>
+<meta name="description" content="Bubs turns one AI assistant into a token-frugal team of 31 specialist agents, led by a Captain that plans, delegates and verifies. Free and open source for Claude Code, ChatGPT, Gemini and local models.">
+<link rel="canonical" href="https://bubs.pages.dev/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#7c5cff">
+<meta name="author" content="rachitjha20">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="Bubs: your AI, with a team behind it">
+<meta property="og:description" content="An open-source multi-agent squad: a Captain plans, picks the smallest team, verifies the work with someone else, and sleeps when idle. 31 roles, 11 skills.">
+<meta property="og:url" content="https://bubs.pages.dev/">
+<meta property="og:image" content="https://bubs.pages.dev/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bubs logo and the corner widget of cute bots">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bubs: your AI, with a team behind it">
+<meta name="twitter:description" content="An open-source multi-agent squad for Claude Code, ChatGPT, Gemini and local models.">
+<meta name="twitter:image" content="https://bubs.pages.dev/img/og.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://bubs.pages.dev/#app",
+      "name": "Bubs",
+      "url": "https://bubs.pages.dev/",
+      "description": "An open-source, token-efficient multi-agent team for AI assistants. A Captain plans, delegates to 31 specialist roles, and verifies the work.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Linux, Windows",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "image": "https://bubs.pages.dev/img/icon-512.png",
+      "screenshot": "https://bubs.pages.dev/img/preview-light.webp",
+      "codeRepository": "https://github.com/rachitjha20/bubs",
+      "author": { "@type": "Person", "name": "rachitjha20", "url": "https://github.com/rachitjha20" },
+      "sameAs": ["https://github.com/rachitjha20/bubs"]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://bubs.pages.dev/#site",
+      "name": "Bubs",
+      "url": "https://bubs.pages.dev/",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is Bubs?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Bubs is a free, open-source plugin and skill set that turns one AI assistant into a small team. A Captain triages each request, picks the smallest team of specialist roles that can do it, briefs each one in about 150 tokens, and only marks work as verified after a different role checks it with evidence." }
+        },
+        {
+          "@type": "Question",
+          "name": "Which AI assistants does Bubs work with?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Bubs is built and tested end to end in Claude Code. It also ships a skill for Claude.ai, a skill and Custom GPT setup for ChatGPT, a skill for the Gemini app and Gemini CLI, Agent Skills for Cursor, Copilot, Codex and others, and a local app that works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama and LM Studio. Only Claude Code has been exercised end to end so far." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Bubs cost anything?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Bubs is free and open source under the Apache 2.0 license. You pay only for the AI service you already use." }
+        },
+        {
+          "@type": "Question",
+          "name": "How does Bubs save tokens?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Most of an agent's cost is the roughly 69k tokens of tool definitions and system prompt it starts with, so Bubs saves by spawning fewer agents: small questions get no team at all, agents are reused, each role lists only the tools it needs, and each runs on the cheapest model that can do the job." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+:root{--bg:#fbfaff;--fg:#1b1830;--muted:#5d5a75;--card:#fff;--line:#e7e3f5;--accent:#7c5cff;--accent2:#ff5c8a;--code:#f2effc}
+@media (prefers-color-scheme:dark){:root{--bg:#12101f;--fg:#efedf8;--muted:#a9a5c2;--card:#1b1830;--line:#2c2846;--code:#221e3a}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.top{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:5}
+header.top .wrap{display:flex;align-items:center;gap:16px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--fg);text-decoration:none}
+.brand img{width:32px;height:32px}
+nav{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
+nav a{color:var(--muted);text-decoration:none;font-size:15px}
+nav a:hover{color:var(--fg)}
+@media (max-width:640px){nav a.opt{display:none}}
+.hero{padding:64px 0 40px;display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center}
+@media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:40px}}
+h1{font-size:clamp(34px,5.5vw,56px);line-height:1.08;margin:0 0 16px;letter-spacing:-.02em}
+h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:19px;color:var(--muted);margin:0 0 26px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:12px 20px;border-radius:12px;font-weight:600;text-decoration:none;border:1px solid var(--line)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.ghost{color:var(--fg);background:var(--card)}
+.hero picture img{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);box-shadow:0 20px 50px -25px rgba(60,30,160,.45)}
+section{padding:48px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,3.5vw,36px);margin:0 0 10px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 28px;max-width:720px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin:0 0 6px;font-size:18px}
+.card p{margin:0;color:var(--muted);font-size:15.5px}
+pre,code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14.5px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;margin:0}
+code{background:var(--code);padding:2px 6px;border-radius:6px}
+pre code{background:none;padding:0}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.steps li{counter-increment:s;padding-left:46px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}
+details p{color:var(--muted);margin:10px 0 0}
+.note{font-size:15px;color:var(--muted)}
+footer{padding:36px 0 48px;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Bubs home"><img src="/img/favicon-32.png" alt="" width="32" height="32">Bubs</a>
+    <nav aria-label="Main">
+      <a href="#how" class="opt">How it works</a>
+      <a href="#team" class="opt">The team</a>
+      <a href="#install">Install</a>
+      <a href="#faq" class="opt">FAQ</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap hero">
+  <div>
+    <h1>Your AI, with a <span>team behind it</span>.</h1>
+    <p class="lede">Bubs is a free, open-source multi-agent team for AI assistants. A Captain plans the job, picks the smallest team that can do it, checks the work with someone else, remembers what matters, and goes to sleep when there's nothing to do.</p>
+    <div class="cta">
+      <a class="btn primary" href="#install">Get Bubs</a>
+      <a class="btn ghost" href="https://github.com/rachitjha20/bubs">View on GitHub</a>
+    </div>
+  </div>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="/img/preview-dark.webp">
+    <img src="/img/preview-light.webp" width="900" height="720" alt="The Bubs corner widget: small bots showing which agent is working, idle or done" fetchpriority="high">
+  </picture>
+</div>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How Bubs works</h2>
+    <p class="sub">You ask once. Bubs decides whether the job needs a team at all, and if it does, how small that team can be.</p>
+    <div class="grid">
+      <div class="card"><h3>🧠 Triage first</h3><p>The Captain sizes each request by its steps, unknowns and risk. Small questions get no squad at all.</p></div>
+      <div class="card"><h3>📝 Tight briefs</h3><p>Each specialist gets a short brief with your decisions, the acceptance criteria and what failed last time.</p></div>
+      <div class="card"><h3>✅ No unverified "done"</h3><p>An agent saying it finished is a claim. Work counts as verified only when a different role checks it with evidence.</p></div>
+      <div class="card"><h3>💾 Remembers the project</h3><p>Decisions, findings, taste notes and failed approaches carry over between sessions.</p></div>
+      <div class="card"><h3>💰 Token-frugal</h3><p>Fewer agents, short tool lists, reuse before creating, and the cheapest model that can do each role.</p></div>
+      <div class="card"><h3>🫧 Cute corner bots</h3><p>A small widget shows who is doing what. Bots hop while they work, doze when idle and smile when done.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="team">
+  <div class="wrap">
+    <h2>The team: 31 specialist roles</h2>
+    <p class="sub">From code to company strategy. The Captain picks roles by the capabilities a job needs, and you can add your own.</p>
+    <div class="tablewrap">
+    <table>
+      <thead><tr><th scope="col">Team</th><th scope="col">Roles</th></tr></thead>
+      <tbody>
+        <tr><td>Lead</td><td>Captain: plans, delegates, verifies, sleeps</td></tr>
+        <tr><td>Core</td><td>Researcher, critic, skill scout, builder, monitor, token economist</td></tr>
+        <tr><td>Strategy</td><td>Discovery, company analyst, idea analyst, data analyst, strategist</td></tr>
+        <tr><td>Product</td><td>Product manager, designer, design critic</td></tr>
+        <tr><td>Engineering</td><td>Architect, developer, database engineer, QA with a browser, DevOps, security</td></tr>
+        <tr><td>Growth</td><td>Marketing, content and SEO, sales, calling scripts, customer success</td></tr>
+        <tr><td>Operations</td><td>Forecasts, finance, operations, people and hiring, legal, support</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="skills">
+  <div class="wrap">
+    <h2>Quick-start skills</h2>
+    <p class="sub">Ready-made workflows for common jobs. Or just describe what you want.</p>
+    <div class="grid">
+      <div class="card"><h3>Idea check</h3><p>GO, PIVOT or NO-GO on an idea, scored on trend, pain, competition and audience, with sources.</p></div>
+      <div class="card"><h3>Build an MVP</h3><p>Scope, architecture, database and code, QA and a security pass, to a working first version.</p></div>
+      <div class="card"><h3>Grow a company</h3><p>Analyse an existing business, project three scenarios, and get every department's plan plus a 90-day plan.</p></div>
+      <div class="card"><h3>Launch plan</h3><p>Positioning, content, pricing, outreach, call scripts and a two-week calendar.</p></div>
+      <div class="card"><h3>Website audit</h3><p>QA and design review in parallel with real browsers, then fixes that are re-checked.</p></div>
+      <div class="card"><h3>Research report</h3><p>Parallel researchers and a fact-checker produce a report where every claim has a source.</p></div>
+      <div class="card"><h3>Pitch deck</h3><p>An investor or customer deck with sourced numbers and speaker notes.</p></div>
+      <div class="card"><h3>Code review</h3><p>A review from several angles, with every finding verified before it's reported.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="company">
+  <div class="wrap">
+    <h2>Company mode</h2>
+    <p class="sub">Give Bubs an idea and the squad runs like a startup.</p>
+    <ol class="steps">
+      <li><strong>The idea gate goes first.</strong> Market trend, pain, usability, competition and feasibility are scored with sources. A NO-GO stops everything before more tokens are spent.</li>
+      <li><strong>Engineering.</strong> Architecture, schema and the first slice of the product, then QA and security.</li>
+      <li><strong>Growth, in parallel.</strong> Positioning, content, pitch, emails, pricing and call scripts.</li>
+      <li><strong>Board report.</strong> The critic checks that what marketing promises matches what engineering built.</li>
+    </ol>
+    <p class="note" style="margin-top:20px"><img src="/img/preview-company.webp" width="900" height="900" alt="Bubs company mode: every department represented by its own bot" loading="lazy" style="width:100%;max-width:560px;height:auto;border-radius:16px;border:1px solid var(--line)"></p>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install Bubs</h2>
+    <p class="sub">Pick where you use AI. Everything is free and lives in the <a href="https://github.com/rachitjha20/bubs">GitHub repository</a>.</p>
+    <h3>Claude Code</h3>
+    <pre><code>/plugin install bubs --marketplace rachitjha20/bubs</code></pre>
+    <p class="note">Then run <code>/bubs:bubs-setup</code> once and ask, for example: "use bubs to build me a CSV summarizer with tests".</p>
+    <div class="tablewrap" style="margin-top:22px">
+    <table>
+      <thead><tr><th scope="col">Where</th><th scope="col">How</th></tr></thead>
+      <tbody>
+        <tr><td>Claude.ai and desktop</td><td>Turn on code execution, then upload <a href="https://github.com/rachitjha20/bubs/raw/main/dist/bubs.zip">bubs.zip</a> under Skills.</td></tr>
+        <tr><td>ChatGPT</td><td>Upload the <a href="https://github.com/rachitjha20/bubs/tree/main/dist/chatgpt">ChatGPT skill</a>, or make a Custom GPT from the <a href="https://github.com/rachitjha20/bubs/blob/main/chatgpt/custom-gpt-instructions.md">instructions file</a>.</td></tr>
+        <tr><td>Gemini CLI</td><td><code>gemini extensions install https://github.com/rachitjha20/bubs</code></td></tr>
+        <tr><td>Cursor, Copilot, Codex, Windsurf, Cline and others</td><td><code>npx skills add rachitjha20/bubs</code></td></tr>
+        <tr><td>Local app, any model</td><td>The <a href="https://github.com/rachitjha20/bubs/tree/main/bubs-app">Bubs app</a> works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note" style="margin-top:14px">Honest status: Claude Code is the only place Bubs has been installed and exercised end to end. The other targets follow each platform's published format and haven't all been tried live yet.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <details><summary>What is Bubs?</summary><p>A free, open-source plugin and skill set that turns one AI assistant into a small team. A Captain triages each request, picks the smallest team of specialist roles that can do it, and only marks work as verified after a different role checks it with evidence.</p></details>
+    <details><summary>Which AI assistants does it work with?</summary><p>Claude Code (tested end to end), Claude.ai, ChatGPT, the Gemini app and Gemini CLI, Agent Skills tools such as Cursor, Copilot and Codex, and a local app for 13 AI providers including local models through Ollama and LM Studio.</p></details>
+    <details><summary>Does it cost anything?</summary><p>No. Bubs is free under the Apache 2.0 license. You pay only for the AI service you already use.</p></details>
+    <details><summary>How does it save tokens?</summary><p>An agent starts with about 69k tokens of tool definitions and system prompt before doing any work, so Bubs saves by spawning fewer agents: small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job.</p></details>
+    <details><summary>Is my data sent anywhere?</summary><p>Bubs itself has no server and collects nothing. Your prompts go only to the AI service you choose. See the <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">privacy note</a>.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Bubs is open source under the Apache 2.0 license.</span>
+    <span><a href="https://github.com/rachitjha20/bubs">GitHub</a> · <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a> · <a href="https://github.com/rachitjha20/bubs/blob/main/SECURITY.md">Security</a> · <a href="https://github.com/rachitjha20/bubs/issues">Support</a></span>
+  </div>
+</footer>
+</body>
+</html>
