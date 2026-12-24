@@ -1,7 +1,7 @@
 name: bubs-app
 on:
   pull_request:
-    paths: ["bubs-app/**", "bubs-v2/**", "tools/**", "tests/**"]
+    paths: ["bubs-app/**", "bubs-v2/**", "tools/**", "tests/**", "media/**", "skills/**", "directory-edition/**", "*.md", ".claude-plugin/**"]
   push:
     branches: [main]
 permissions:
@@ -29,6 +29,9 @@ jobs:
           # The web tests skip when FastAPI's test client can't load; here that must fail instead.
           python -c "from fastapi.testclient import TestClient"
           python -m unittest discover -s tests
+      - name: Repository tests (plugin, docs, media, both editions)
+        if: runner.os == 'Linux'
+        run: python -m unittest discover -s tests
       - name: Build the release zip and verify it from the zip
         run: python tools/verify_bubs_app.py
       - name: Install from the release zip with the installer, then run it
