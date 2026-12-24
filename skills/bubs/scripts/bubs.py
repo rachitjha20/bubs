@@ -571,7 +571,14 @@ def _task_action(a, st, out):
         if t["state"] != "RUNNING":
             raise TaskError(f"{t['id']} is {t['state']}, not RUNNING", 2)
         t["lease_expires_at"] = time.time() + a.lease
-        out.append(f"{t['id']} lease extended {a.lease}s")
+        tokens = int(a.tokens or 0)
+        if tokens:  # tokens spent so far (a delta), shown while the agent is still working
+            t["tokens"] += tokens
+            t["cost"]["tokens_measured" if a.measured else "tokens_estimated"] += tokens
+            ag = st["agents"].setdefault(norm_agent(t["agent"]), {"state": "working", "task": "", "tokens": 0, "updated": 0})
+            ag["tokens"] = ag.get("tokens", 0) + tokens
+            ag["updated"] = time.time()
+        out.append(f"{t['id']} lease extended {a.lease}s" + (f", +{tokens} tokens" if tokens else ""))
         return
     if a.action == "cancel":
         _move(st, t, "CANCELLED", reason=a.reason)
@@ -883,6 +890,7 @@ def _verify_core(st, t, a, out):
                 if c not in fix.setdefault("acceptance", []):
                     fix["acceptance"].append(c)
             v["history"].append({**attempt, "at": time.time(), "merged_into": pending})
+            v["gates"][gate] = {"status": "fail", "by": verifier, "at": time.time(), "evidence": evidence or reason}
             journal(st, "verification_failed", t["id"], by=verifier, reason=reason, criteria=criteria,
                     evidence=evidence, gate=gate if gates else None, merged_into=pending)
             out.append(f"{t['id']} {gate if gates else ''} failure added to the open correction {pending}: "

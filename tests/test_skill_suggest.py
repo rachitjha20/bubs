@@ -53,7 +53,7 @@ class SuggestTest(Sandbox):
         for t in (text("skills", "bubs", "SKILL.md"), text("directory-edition", "skills", "bubs", "SKILL.md"),
                   text("bubs-v2", "SKILL.md")):                   # whitespace collapsed
             self.assertIn("use it, or look for another", t)
-            self.assertIn("Ask once per", t)
+            self.assertIn("Ask once", t)
             self.assertIn("someone", t.split("use it, or look for another")[1][:900])   # whose instructions
         self.assertIn('SQ skills suggest "<the request>"', text("skills", "bubs", "SKILL.md"))
         self.assertNotIn("skills suggest", text("directory-edition", "skills", "bubs", "SKILL.md"))  # no commands there

@@ -12,6 +12,7 @@
 | `retry <run id> [--preview] [--yes]` | rerun what didn't finish in an interrupted, partial or cancelled run (shows the plan, then asks you to type RETRY; `--yes` skips that, never a side-effect approval) |
 | `feedback <run id> "text" [--rating 1-5]` | your feedback on a run, kept as memory you can review |
 | `memory list/search/add/delete/pin/confirm/export/import/stats/wipe/purge` | manage memory (`wipe` asks you to type DELETE unless `--yes`) |
+| `memory health`, `memory conflicts`, `memory keep <id> --over <id>`, `memory both <id>,<id>` | what needs a look, memories that may disagree, and settling them ([MEMORY_ARCHITECTURE](MEMORY_ARCHITECTURE.md)) |
 | `usage` | token usage labelled actual / estimated / unknown, with its cost |
 | `live-check [--provider p] [--model p=m] [--web] [--mcp]` | a short, capped test against the real AI services you have keys for; writes a report that is safe to send back ([LIVE_CHECK](LIVE_CHECK.md)) |
 | `prices` | the dollars per million tokens that costs use: built-in Claude, OpenAI and Gemini list prices and your own |

@@ -404,6 +404,24 @@ def create_app(bubs=None, token=None):
     def delete_memory(mid: int):
         return {"deleted": mid, "checkpoint": b.store.delete(mid)}
 
+    @app.get("/api/memory-conflicts")
+    def memory_conflicts(scope: str = ""):
+        return {"conflicts": b.store.conflicts(scope or None), "health": b.store.health(scope or None)}
+
+    @app.post("/api/memory-conflicts")
+    def settle_conflict(body: dict = Body(...)):
+        """{"keep": id, "over": id} supersedes `over`; {"both": [id, id]} keeps both and stops listing them."""
+        try:
+            if "both" in body:
+                a, c = body["both"]
+                b.store.both(int(a), int(c))
+            else:
+                b.store.keep(int(body["keep"]), int(body["over"]))
+        except (KeyError, TypeError, ValueError):
+            raise HTTPException(400, 'send {"keep": id, "over": id} or {"both": [id, id]}')
+        b.orch.cache.bump("memory")
+        return {"ok": True, "conflicts": b.store.conflicts()}
+
     @app.get("/api/memory/{mid}/history")
     def memory_history(mid: int):
         return b.store.history(mid)

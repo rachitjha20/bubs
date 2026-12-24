@@ -219,11 +219,12 @@ def main(argv=None, ask=input, say=print):
     fb.add_argument("--rating", type=int, choices=range(1, 6))
     m = sub.add_parser("memory", help="inspect and manage memory")
     m.add_argument("action", choices=["list", "search", "add", "delete", "pin", "confirm", "export", "import",
-                                      "stats", "wipe", "purge"])
+                                      "stats", "health", "conflicts", "keep", "both", "wipe", "purge"])
     m.add_argument("value", nargs="?")
     m.add_argument("--category", default="fact")
     m.add_argument("--scope")
     m.add_argument("--yes", action="store_true", help="skip the typed confirmation for wipe")
+    m.add_argument("--over", type=int, help="with keep: the memory it replaces (kept in history as superseded)")
     sub.add_parser("workflows", help="the workflows a run can follow (run --workflow <id>)")
     sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown, and its cost")
     sub.add_parser("prices", help="the price per model that cost figures use (built-in Claude, OpenAI and Gemini list prices, yours)")
@@ -541,6 +542,35 @@ def _memory(store, a, say, ask=input):
             say(json.dumps(store.import_(json.load(f))))
     elif act == "stats":
         say(json.dumps(store.stats(), indent=2))
+    elif act == "health":
+        h = store.health(a.scope)
+        say(f"{h['active']} active memories, {h['candidates']} waiting for your confirm, "
+            f"{h['conflicts']} pair(s) that may disagree, {h['unused']} not used in {h['stale_days']} days.")
+        if h["conflicts"]:
+            say("See them: memory conflicts")
+    elif act == "conflicts":
+        pairs = store.conflicts(a.scope)
+        if not pairs:
+            say("No memories disagree.")
+        for p in pairs:
+            n, o = p["new"], p["old"]
+            say(f"#{n['id']} {n['content']}\n  may disagree with\n#{o['id']} {o['content']}\n"
+                f"  Until you choose, runs get the newer one (#{n['id']}). Keep one: memory keep {n['id']} --over {o['id']}"
+                f"  ·  both are right: memory both {n['id']},{o['id']}")
+    elif act in ("keep", "both"):
+        if act == "keep":
+            if not a.value or a.over is None:
+                say("Usage: memory keep <id> --over <other id>")
+                return 2
+            store.keep(int(a.value), a.over)
+            say(f"kept #{a.value}; #{a.over} is superseded (still in its history)")
+        else:
+            ids = [x for x in (a.value or "").replace(" ", "").split(",") if x]
+            if len(ids) != 2:
+                say("Usage: memory both <id>,<other id>")
+                return 2
+            store.both(*ids)
+            say(f"#{ids[0]} and #{ids[1]} both stay; this pair won't be listed again")
     elif act == "wipe":
         n = store.count(a.scope)
         say(f"This deletes {n} memories in {('scope ' + a.scope) if a.scope else 'every scope'}.")

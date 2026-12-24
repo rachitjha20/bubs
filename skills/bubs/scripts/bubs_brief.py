@@ -37,7 +37,12 @@ def estimate_tokens(text):
 def _tag(r):
     by = r.get("by") or "?"
     who = "you" if by == "human" and r["status"] == "user_decision" else by
-    tag = f"[{r['status']} · by {who}]" if r["status"] != "user_decision" else "[user decision]"
+    if r["status"] == "user_decision":
+        tag = "[user decision]"
+    elif by in ("manager", "captain") and r["status"] == "confirmed":
+        tag = "[Captain's decision]"  # the Captain's own call: not the user's words
+    else:
+        tag = f"[{r['status']} · by {who}]"
     if r.get("review"):  # A6: an authoritative change happened after this was written
         tag += f" [re-check: {r['review'][-1].get('topic') or 'context'} changed]"
     return tag
@@ -202,6 +207,9 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
     for r in pick(project, "decision", "architecture") + pick(own, "decision", "architecture", task_only=True):
         if r["by"] != "human":  # human ones are already under User instructions
             s["Decisions"].append(_item(f"{r['content']} {_tag(r)}", r["ts"]))
+    for r in pick(project, "taste"):
+        if r["by"] in ("manager", "captain"):  # the Captain's read of the look, labelled as its own
+            s["Decisions"].append(_item(f"Look: {r['content']} {_tag(r)}", r["ts"]))
     for r in pick(own + project, "file", task_only=True):
         s["Files touched"].append(_item(f"{r['content']} {_tag(r)}", r["ts"]))
     for r in pick(own + project, "test_result", task_only=True):
