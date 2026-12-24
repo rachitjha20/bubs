@@ -1,0 +1,72 @@
+{
+ "audit-with-1": {
+  "checks_passed": 9,
+  "checks": {
+   "1 viewport meta": true,
+   "2 img alt": true,
+   "3 no sideways scroll at 375": true,
+   "4 contrast": true,
+   "5 heading order": true,
+   "6 inputs labelled": true,
+   "7 tap targets >=24px": true,
+   "8 no broken links": true,
+   "9 no JS errors (load+submit)": true
+  }
+ },
+ "audit-without-2": {
+  "checks_passed": 9,
+  "checks": {
+   "1 viewport meta": true,
+   "2 img alt": true,
+   "3 no sideways scroll at 375": true,
+   "4 contrast": true,
+   "5 heading order": true,
+   "6 inputs labelled": true,
+   "7 tap targets >=24px": true,
+   "8 no broken links": true,
+   "9 no JS errors (load+submit)": true
+  }
+ },
+ "site": {
+  "checks_passed": 0,
+  "checks": {
+   "1 viewport meta": false,
+   "2 img alt": false,
+   "3 no sideways scroll at 375": false,
+   "4 contrast": false,
+   "5 heading order": false,
+   "6 inputs labelled": false,
+   "7 tap targets >=24px": false,
+   "8 no broken links": false,
+   "9 no JS errors (load+submit)": false
+  }
+ },
+ "audit-without-1": {
+  "checks_passed": 9,
+  "checks": {
+   "1 viewport meta": true,
+   "2 img alt": true,
+   "3 no sideways scroll at 375": true,
+   "4 contrast": true,
+   "5 heading order": true,
+   "6 inputs labelled": true,
+   "7 tap targets >=24px": true,
+   "8 no broken links": true,
+   "9 no JS errors (load+submit)": true
+  }
+ },
+ "audit-with-2": {
+  "checks_passed": 9,
+  "checks": {
+   "1 viewport meta": true,
+   "2 img alt": true,
+   "3 no sideways scroll at 375": true,
+   "4 contrast": true,
+   "5 heading order": true,
+   "6 inputs labelled": true,
+   "7 tap targets >=24px": true,
+   "8 no broken links": true,
+   "9 no JS errors (load+submit)": true
+  }
+ }
+}

@@ -9,7 +9,11 @@
   written here is kept next to `config.json`, outside the project.
 - Notes written before 1.5.2 count as from the folder once, because there was no record of them yet:
   check them with `memory list` and approve your own with `memory trust --all`.
-- The version is now 1.5.2, so installs of 1.5.1 get this change when they update.
+- Text printed by `bubs.py` can't drive the terminal: control characters and bidi overrides in titles,
+  notes and check output are shown as visible symbols (what is saved stays unchanged). An argument that
+  isn't valid UTF-8 is saved with a replacement character instead of crashing.
+- `evals/round2/`: the second round of the skill evaluation (criteria, results, scripts and data).
+- The version is now 1.5.2, so installs of 1.5.1 get these changes when they update.
 
 ## 1.5.1: ask before using what came with a project folder
 

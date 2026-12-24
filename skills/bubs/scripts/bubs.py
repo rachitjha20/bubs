@@ -2982,7 +2982,40 @@ TASK_HELP = {  # `task <action> --help`: only what that action uses (agents lost
 }
 
 
+# ---------------------------------------------------------------- safe terminal output
+# Titles, notes and check output can come from agents or from a downloaded project folder. Printed as they
+# are, terminal control sequences in them could clear the screen, rewrite lines or retitle the window, and
+# bidi overrides could make text read differently from what it is. Everything bubs.py prints goes through
+# this filter: tab and newline stay, other control characters become visible symbols.
+_UNSAFE = {c: chr(0x2400 + c) for c in range(0x20) if c not in (9, 10)}
+_UNSAFE.update({0x7F: "\u2421", **{c: "\ufffd" for c in range(0x80, 0xA0)},
+                **{c: "\ufffd" for c in (*range(0x202A, 0x202F), *range(0x2066, 0x206A))}})
+
+
+def safe_text(s):
+    return s.translate(_UNSAFE) if isinstance(s, str) else s
+
+
+class _SafeStream:
+    def __init__(self, stream):
+        self._s = stream
+
+    def write(self, s):
+        return self._s.write(safe_text(s))
+
+    def __getattr__(self, name):
+        return getattr(self._s, name)
+
+
+def _clean_argv(argv):
+    """Bytes that aren't UTF-8 reach Python as lone surrogates, which can't be saved. Replace them."""
+    return [a.encode("utf-8", "surrogateescape").decode("utf-8", "replace") if isinstance(a, str) else a
+            for a in argv]
+
+
 def main():
+    sys.argv = _clean_argv(sys.argv)
+    sys.stdout, sys.stderr = _SafeStream(sys.stdout), _SafeStream(sys.stderr)
     if len(sys.argv) >= 4 and sys.argv[1] == "task" and sys.argv[2] in TASK_HELP and \
             any(x in ("-h", "--help") for x in sys.argv[3:]):
         print("usage: bubs.py " + TASK_HELP[sys.argv[2]].replace("\ntask ", "\n       bubs.py task "))
