@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: suggest a skill, then ask
+## 1.5.0: suggest a skill, then ask (public beta, with the Bubs app 2.0.0b1)
 
 - Before planning a Duo or Squad task, the Captain suggests the skill that fits best and asks the user:
   use it, or look for another? `bubs.py skills suggest "<task>"` ranks the skills already here (Bubs's
@@ -10,6 +10,13 @@
   Captain says whose skill it is. The directory edition and Bubs V2 ask the same way, without commands.
 - The Bubs app suggests one of its workflows for a goal (`suggest "goal"`, a question before `run` in a
   terminal, a "Use it / let the Captain plan" card on New run).
+- Role cards work when an upstream file (an idea verdict, an architecture, a company profile) is
+  missing: they fall back to the brief and say so. The critic checks the task's acceptance criteria, and
+  the legal role dates its sources.
+- The Captain's own decisions are kept as confirmed and labelled "Captain's decision" in briefs, not as
+  the user's words or an agent's unchecked claim. `task lease --tokens` shows tokens spent while a task
+  is still going. A failed gate keeps its reason as evidence.
+- The version is now 1.5.0, so Claude Code installs of 1.4.0 get these changes when they update.
 
 ## 1.4.0: a whole company team for an existing business
 

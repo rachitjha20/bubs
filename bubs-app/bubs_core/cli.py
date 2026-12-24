@@ -443,6 +443,11 @@ def main(argv=None, ask=input, say=print):
     except BubsError as e:
         say(f"bubs: {e}")
         return 1
+    except (KeyboardInterrupt, EOFError):
+        # Ctrl-C, or Ctrl-D / a closed input at a question: stop quietly instead of printing a traceback.
+        # A run that was going shows as interrupted next time Bubs starts; finished tasks are kept.
+        say("\nbubs: stopped." + (" Finished tasks are kept: 'runs' lists the run and 'retry <run id>' carries on." if a.cmd in ("run", "retry") else ""))
+        return 130
 
 
 def _live_check(a, say, ask=input):

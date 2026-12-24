@@ -12,6 +12,9 @@ product, design, engineering, QA and security. You can use it in two ways.
 
 ## Quick start
 
+This is the 2.0.0b1 public beta. New to it? The [install guide](docs/INSTALLATION.md) has each step for
+macOS, Linux and Windows, how to check the download and how to upgrade.
+
 ```bash
 cd bubs-app
 python3 -m bubs_core setup          # asks: How would you like to use Bubs? and which provider
@@ -21,6 +24,9 @@ python3 -m bubs_core run "Check if a dog-walking app could work in Pune" --team 
 pip install "fastapi>=0.110" "uvicorn>=0.29"   # optional: the web app
 python3 -m bubs_core serve          # opens on http://127.0.0.1:8765/
 ```
+
+On Windows, use `py` instead of `python3`, and set the key with `$env:ANTHROPIC_API_KEY="..."` in PowerShell.
+Never paste a key into a chat, a config file or an issue: Bubs reads it only from the environment.
 
 The core uses only the Python standard library. The web app is the only part with dependencies.
 
@@ -44,8 +50,6 @@ The core uses only the Python standard library. The web app is the only part wit
   `export` writes a Markdown report.
 - **Tells you what's wrong.** `doctor` checks the key and the model name without using tokens and ends
   with the next step; a wrong key or model name stops a run at once with the fix.
-On Windows, use `py` instead of `python3`, and set the key with `$env:ANTHROPIC_API_KEY="..."` in PowerShell.
-Never paste a key into a chat, a config file or an issue: Bubs reads it only from the environment.
 
 ## Docs
 

@@ -2,7 +2,7 @@
 
 Nothing here imports a third-party package. The optional web app lives in ``bubs_app``.
 """
-__version__ = "2.0.0a10"
+__version__ = "2.0.0b1"
 
 
 class BubsError(Exception):

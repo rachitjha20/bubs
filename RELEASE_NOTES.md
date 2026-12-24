@@ -1,0 +1,87 @@
+# Bubs public beta: plugin 1.5.0 and app 2.0.0b1
+
+This is the first public beta of Bubs: a Captain that plans and checks the work, and a team of 31 AI
+roles (research, strategy, finance, marketing, sales, operations, hiring, product, design, engineering,
+QA and security). It comes in two parts:
+
+- **The plugin and skills (1.5.0)**, for Claude Code, Claude.ai, ChatGPT, the Gemini app, Gemini CLI and
+  other assistants that read skills. Nothing to install beyond the skill, and no API key.
+- **The Bubs app (2.0.0b1, beta)**, a local program that runs the same roles on the AI service you
+  choose, with memory on your computer, a cost dashboard, tool permissions and an optional web app.
+
+"Beta" means it works and is tested offline, but hasn't yet been run end to end against the real AI
+services by people other than the maintainer. Please tell us what breaks.
+
+## Which download
+
+| You use | Get | Steps |
+|---|---|---|
+| Claude Code | the plugin, from this repository's marketplace | [Install](README.md#-install) |
+| Claude.ai or the Claude desktop app | `dist/bubs.zip` (and any quick-start zips in `dist/`) | [Install](README.md#-install) |
+| ChatGPT | `dist/chatgpt/bubs.zip`, or a Custom GPT from `chatgpt/` | [Install](README.md#-install) |
+| The Gemini app, Gemini CLI, Codex, other assistants | `dist/bubs-v2-skill.zip` | [Bubs V2](bubs-v2/README.md) |
+| Your own computer, any AI service | `dist/bubs-app-2.0.0b1.zip` and `dist/bubs-app-2.0.0b1.zip.sha256` | [App install](bubs-app/docs/INSTALLATION.md) |
+
+The app needs Python 3.10 or newer and works on macOS, Linux and Windows. Check the zip with its
+`.sha256` file before you unzip it; `dist/bubs-app-2.0.0b1.verification.md` records the tests that were
+run from that exact zip.
+
+## What's new since 1.4.0 and the app alphas
+
+- **Suggests a skill, then asks.** Before a bigger task the Captain names the skill that fits best and
+  asks whether to use it or look for another. Nothing is installed without your yes.
+- **The app runs on 13 services**: Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI (Grok), Groq,
+  OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo.
+- **Cost you can see and cap**: dollars per run from built-in list prices (or yours), a token or dollar
+  limit per run, and cheaper models for small roles.
+- **Your files in a run**: text, CSV, JSON and code, and PDF, Word, Excel and PowerPoint files.
+- **Workflows, follow-up runs and your own roles** in the app.
+- **A smoother first run**: `setup` lists every service and says where the key goes; `doctor` checks
+  the key and the model name without spending tokens and ends with what to do; a wrong key or model
+  stops a run at once with the fix; Ctrl-C at a question stops cleanly.
+- **Smarter memory**: briefs get only the memories that match, and memories that may disagree are flagged.
+
+Full lists: [plugin changelog](CHANGELOG.md) · [app changelog](bubs-app/docs/CHANGELOG.md).
+
+## What has been tested, and what hasn't
+
+Tested:
+
+- The full repository suite (deterministic, offline) on every change; the app's own tests also ship
+  inside its zip and are run from the extracted zip before each release.
+- The app's CI runs on Linux, macOS and Windows with Python 3.10 and 3.13.
+- Every AI service adapter against a local stand-in that speaks that service's documented format,
+  streamed and not. Wrong-key handling against the real Claude and Gemini services.
+- The web app in a real headless Chromium browser.
+- The Claude Code plugin, installed and used end to end.
+
+Not yet tested:
+
+- **A full app run with a real AI key.** `python3 -m bubs_core live-check` does a short, capped check
+  against the services you have keys for and writes a report without your keys in it
+  ([how](bubs-app/docs/LIVE_CHECK.md)). Reports are very welcome.
+- MCP servers other than a stand-in, and web search on the real services.
+- The ChatGPT, Gemini app, Gemini CLI and Antigravity CLI routes inside those products. They follow each
+  product's published format.
+- The web app in browsers other than Chromium.
+
+## Known limits
+
+- The app's memory database isn't encrypted by Bubs; use your system's disk encryption.
+- Token counts are labelled actual (from the service) or estimated (counted by Bubs).
+- Scanned PDFs, password-protected files and old .doc, .xls and .ppt files can't be read.
+- Cancelling a run stops new steps; it doesn't undo or interrupt one already under way.
+- More in the app's [honest limits](bubs-app/README.md#honest-limits).
+
+## Report a problem
+
+Open an issue with what you ran, what you expected and what happened. For the app, add the output of
+`python3 -m bubs_core doctor --json` (it holds no keys). Never paste an API key anywhere. For a security
+problem, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+
+## Before a stable release
+
+- Live checks with real keys on at least Anthropic, OpenAI and Gemini, and their fixes.
+- A real MCP server tried end to end.
+- An outside security review of the app.
+- Steady macOS results in CI (its jobs are often cancelled before a machine picks them up).
