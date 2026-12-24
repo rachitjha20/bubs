@@ -33,6 +33,7 @@ TOPICS = {"requirements": ("objective", "requirement", "acceptance"),
 AFFECTED = {"requirements": ("decision", "status", "finding", "question", "issue"),
             "architecture": ("decision", "status", "finding", "file", "test_result", "failed_approach", "issue")}
 HUMANS = {"human", "user"}
+CAPTAINS = {"manager", "captain"}  # the Captain records its own choices with --by manager
 MAX_CONTENT = 2000
 MAX_SOURCE = 300
 _SAFE_ID = re.compile(r"[^a-z0-9_.-]")
@@ -322,8 +323,10 @@ class Memory:
         short = short[5:] if short.startswith("bubs-") else short  # Python 3.8: no str.removeprefix
         actor = "human" if human else _SAFE_ID.sub("-", short)
         if status is None:
-            status = ("user_decision" if kind in ("decision", "requirement", "objective", "taste") else "confirmed") \
-                if human else "unverified"
+            if human:
+                status = "user_decision" if kind in ("decision", "requirement", "objective", "taste") else "confirmed"
+            else:  # the Captain's own call is its decision, not the user's, and not an agent's unchecked claim
+                status = "confirmed" if actor in CAPTAINS else "unverified"
         if status not in STATUSES:
             raise MemoryError_(f"unknown status {status!r}; statuses: {', '.join(STATUSES)}")
         if status == "user_decision" and not human:

@@ -32,10 +32,10 @@ sources as full clickable URLs (`https://…`), so the user can check them. If y
 
 **Suggest a skill before planning (Duo and Squad).** `SQ skills suggest "<the request>"` ranks the
 skills already here (Bubs's quick-start skills, then installed ones). If one fits, name it and why in
-one line and ask: use it, or look for another? If they want another, or nothing fits and a skill would
-help, offer a search: the Finder searches GitHub, the Critic reviews, and it is installed only with the
-user's yes (section 8), whatever the install mode. Say its owner and repository: it is someone else's
-instructions, with the user's access. Ask once per request; skip it if they named a skill.
+one line and ask: use it, or look for another? If they want another, or nothing fits, offer a search: the
+Finder searches GitHub, the Critic reviews, and it is installed only with the user's yes (section 8),
+whatever the install mode. Say its owner and repository: it is someone else's instructions. Ask once;
+skip it if they named a skill.
 
 ## 2. Roster
 
@@ -87,7 +87,9 @@ re-tests them, so a fix can't quietly break an earlier requirement:
 ```bash
 SQ memory add "No horizontal scroll at 375px" --kind acceptance       # standing, project-wide
 SQ memory add "Feels warm and handmade, not corporate" --kind taste  # the user's taste, verbatim
+SQ memory add "Skipped the interview: no style was named" --kind decision --by manager
 ```
+Without `--by` a note counts as the user's words; use `--by manager` for your own choices.
 Then one call per task registers it, starts it, assigns an agent and prints the briefing to send:
 ```bash
 SQ task run "<task>" --agent developer --id T2 --deps T1 --accept "<its CHECK>" [--ui]
