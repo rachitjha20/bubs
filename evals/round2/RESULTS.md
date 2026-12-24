@@ -105,14 +105,14 @@ app passes the id). The corrected probe is the result above.
 
 | # | Where | Problem | Severity | State |
 |---|---|---|---|---|
-| 1 | Plugin | Terminal escape codes and bidi overrides in titles or notes printed raw | Low to medium | Fixed locally, with tests |
-| 2 | Plugin | An argument that isn't valid UTF-8 crashes with a traceback | Low | Fixed locally, with tests |
-| 3 | Plugin | `skills suggest` finds the right skill for only 9 of 24 natural requests | Medium (the feature rarely helps) | Open |
-| 4 | Plugin | Briefs go far over their token cap when a project has hundreds of standing criteria | Low | Open |
-| 5 | Plugin | Memory notes in a project's .bubs folder count as the user's own words | Medium | Open (from round 1) |
-| 6 | App | Empty or garbage provider output is treated as a finished task | Medium | Open |
-| 7 | App | A locked database or full disk gives a raw SQLite error | Low | Open |
-| 8 | App | A task timeout doesn't bound the run's total time (3 s timeout, 29 s run) | Low | Open |
+| 1 | Plugin | Terminal escape codes and bidi overrides in titles or notes printed raw | Low to medium | Fixed in plugin 1.5.2 |
+| 2 | Plugin | An argument that isn't valid UTF-8 crashes with a traceback | Low | Fixed in plugin 1.5.2 |
+| 3 | Plugin | `skills suggest` finds the right skill for only 9 of 24 natural requests | Medium (the feature rarely helps) | Fixed for 1.5.3: 22 of 24 on the tuning set; 20 of 24 on a held-out set written before tuning (was 11); 10 of 10 left alone on both |
+| 4 | Plugin | Briefs go far over their token cap when a project has hundreds of standing criteria | Low | Fixed for 1.5.3: the newest 10 standing criteria always show, older ones are counted with a pointer |
+| 5 | Plugin | Memory notes in a project's .bubs folder count as the user's own words | Medium | Fixed in plugin 1.5.2 |
+| 6 | App | Empty or garbage provider output is treated as a finished task | Medium | Fixed for 2.0.0b5: retried, then the task fails with the reason |
+| 7 | App | A locked database or full disk gives a raw SQLite error | Low | Fixed for 2.0.0b5: waits up to 30 s for a lock, then a plain message |
+| 8 | App | A task timeout doesn't bound the run's total time (3 s timeout, 29 s run) | Low | Partly fixed for 2.0.0b5: planning now shares the task deadline (the 29 s run takes 18 s); each task still has its own deadline |
 
 ## Limits
 

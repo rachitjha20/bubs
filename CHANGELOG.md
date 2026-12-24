@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.3: better skill suggestions, briefs that keep to their size, Antigravity folders
+
+- `skills suggest` knows the everyday words people use for each Bubs skill, so it finds the right one far
+  more often: 20 of 24 natural requests in a test set written before the change, up from 11, and it still
+  suggests nothing for 10 of 10 small requests (evals/round2/triggers-heldout.json).
+- Briefs no longer grow far past their token budget when a project has hundreds of standing acceptance
+  criteria: the newest 10 always show, and the rest are counted, with how to list them. They still apply.
+- The V2 skill's notes and the README now give Antigravity's own skill folders (`~/.gemini/config/skills/`,
+  or a project's `.agents/skills/`) instead of Gemini CLI's.
+- The version is now 1.5.3, so installs of 1.5.2 get these changes when they update.
+
 ## 1.5.2: memory notes that came with a project folder are only notes
 
 - Memory notes in a project's `.bubs/` folder that weren't written or approved on this computer are

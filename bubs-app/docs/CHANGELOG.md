@@ -1,5 +1,17 @@
 # Changelog (Bubs app)
 
+## 2.0.0b5 (2026-12-24): fixes from the stress tests
+
+- An empty answer, or one that is mostly control or unassigned characters, no longer counts as a finished task:
+  it is retried like a server error, then the task fails with the reason.
+- The database waits up to 30 s for another program's write lock (it was 5 s). A lock held longer, a full disk or
+  a read-only folder now gives a plain message saying what to do, instead of a raw SQLite error. Nothing saved
+  before is lost.
+- Planning shares one deadline across its attempts, so a provider that ignores its timeout can't stall a run
+  before it starts: Bubs goes on with its own plan.
+- `setup` has an Antigravity route, which copies the skill to `~/.gemini/config/skills/bubs`, the folder
+  Antigravity's docs list. The Gemini CLI route still uses `~/.gemini/skills/bubs`.
+
 ## 2.0.0b4 (2026-12-24): the squad view, for Bubs Desktop
 
 - **`GET /api/squad`** (`bubs_core/squad.py`): the run going now, else the latest run, as a squad: every role

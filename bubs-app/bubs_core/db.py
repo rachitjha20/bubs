@@ -27,13 +27,36 @@ def migrations():
     return [(int(f.split("_", 1)[0]), f) for f in files]
 
 
+BUSY_SECONDS = 30
+
+
+class StorageError(BubsError, sqlite3.OperationalError):
+    """The database could not be used for a reason outside Bubs (locked by another program, disk full).
+    Still a sqlite3.OperationalError, so code that catches sqlite errors keeps working."""
+
+
+def storage_error(e, path):
+    """A plain-language StorageError for a lock or disk problem, else None."""
+    if not isinstance(e, sqlite3.OperationalError) or isinstance(e, StorageError):
+        return None
+    msg = str(e).lower()
+    if "locked" in msg or "busy" in msg:
+        return StorageError(f"the Bubs database is busy: another program has kept it locked for over {BUSY_SECONDS} s."
+                            f" Close other Bubs windows or tools using {path} and try again. Nothing saved was lost.")
+    if "disk is full" in msg or "disk i/o error" in msg or "readonly" in msg or "read-only" in msg:
+        return StorageError(f"Bubs could not write to its database at {path} ({e}). Check that the disk has free"
+                            " space and the folder is writable, then try again. What was saved before is kept.")
+    return None
+
+
 class Database:
     """One connection shared across threads behind a lock (SQLite serialises writes anyway)."""
 
     def __init__(self, path=None):
         self.path = path or default_path()
         new = self.path != ":memory:" and not os.path.exists(self.path)
-        self.conn = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
+        # wait up to BUSY_SECONDS for another process's write lock before giving up (sqlite's default is 5 s)
+        self.conn = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None, timeout=BUSY_SECONDS)
         self.conn.row_factory = sqlite3.Row
         self.lock = threading.RLock()
         if new:
@@ -95,8 +118,11 @@ class Database:
     def _execute(self, sql, args):
         try:
             return self.conn.execute(sql, args)
-        except sqlite3.Error:
+        except sqlite3.Error as e:
             self._release_snapshot()
+            friendly = storage_error(e, self.path)
+            if friendly:
+                raise friendly from e
             raise
 
     def _release_snapshot(self):

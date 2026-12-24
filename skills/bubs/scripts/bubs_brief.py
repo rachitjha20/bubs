@@ -17,6 +17,8 @@ SECTIONS = (
     "Failures and failed approaches", "Dependencies and blockers", "Conventions", "Context versions",
     "Next action",
 )
+MIN_STANDING = 10   # standing criteria always shown, however tight the budget
+
 # Lower number = dropped first when over budget. None = never dropped.
 DROP_ORDER = {"Done so far": 1, "Test results": 2, "Files touched": 3, "Conventions": 4,
               "Failures and failed approaches": 5, "Decisions": 6, "Still pending": 7,
@@ -186,7 +188,9 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
                                               + (f" ({c['desc']})" if c.get("desc") else ""), protected=True))
     for r in pick(project, "acceptance"):  # standing, project-wide: re-checked on every task
         if r["content"] not in (t.get("acceptance") or []):
-            s["Acceptance criteria"].append(_item(f"(standing) {r['content']}", r["ts"], protected=True))
+            it = _item(f"(standing) {r['content']}", r["ts"], protected=True)
+            it["standing"] = True      # the one protected kind that may be trimmed, oldest first (see below)
+            s["Acceptance criteria"].append(it)
     brief = t.get("correction_brief")
     if brief:
         s["Acceptance criteria"].append(_item(
@@ -290,6 +294,9 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
         for name in SECTIONS:
             items = s[name]
             more = f" (+{dropped[name]} older omitted)" if dropped.get(name) else ""
+            if name == "Acceptance criteria" and dropped.get("standing"):
+                more += (f" (+{dropped['standing']} older standing criteria not shown; see them with"
+                         f" `bubs.py memory list --kind acceptance`; they still apply)")
             if name == "Context versions" or (not items and not more):
                 continue  # empty sections and bookkeeping hashes are noise to an agent (still in --json)
             i += 1
@@ -302,7 +309,16 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
         candidates = [(DROP_ORDER[name], it["ts"], name, it) for name in DROP_ORDER for it in s[name]
                       if not it["protected"]]
         if not candidates:
-            break  # only protected content left: deliver it over budget rather than drop it
+            # Only protected content left. Hundreds of standing, project-wide criteria would otherwise fill
+            # the brief: keep the newest MIN_STANDING and point to the rest rather than drop the task itself.
+            standing = [it for it in s["Acceptance criteria"] if it.get("standing")]
+            if len(standing) <= MIN_STANDING:
+                break  # deliver it over budget rather than drop anything else
+            oldest = min(standing, key=lambda it: it["ts"])
+            s["Acceptance criteria"].remove(oldest)
+            dropped["standing"] = dropped.get("standing", 0) + 1
+            text = render()
+            continue
         _, _, name, it = min(candidates, key=lambda c: (c[0], c[1]))
         s[name].remove(it)
         dropped[name] = dropped.get(name, 0) + 1

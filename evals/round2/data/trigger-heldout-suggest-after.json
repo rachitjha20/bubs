@@ -1,0 +1,277 @@
+[
+ {
+  "request": "Build me a one-page site for my coffee roastery where the bag opens up as visitors scroll.",
+  "accepted": [
+   "bubs-animated-site"
+  ],
+  "top_suggestion": "bubs-animated-site",
+  "ok": true
+ },
+ {
+  "request": "I want a homepage with a scroll-driven 3D product reveal for our new earbuds.",
+  "accepted": [
+   "bubs-animated-site"
+  ],
+  "top_suggestion": "bubs-animated-site",
+  "ok": true
+ },
+ {
+  "request": "Code a first working version of my tutoring marketplace: sign-up, booking, payments, with tests.",
+  "accepted": [
+   "bubs-build-mvp"
+  ],
+  "top_suggestion": "bubs-build-mvp",
+  "ok": true
+ },
+ {
+  "request": "Can you prototype the inventory app I described above so I can try it this weekend?",
+  "accepted": [
+   "bubs-build-mvp"
+  ],
+  "top_suggestion": "bubs-build-mvp",
+  "ok": true
+ },
+ {
+  "request": "Audit this pull request for bugs and anything risky before I merge it.",
+  "accepted": [
+   "bubs-code-review"
+  ],
+  "top_suggestion": "bubs-code-review",
+  "ok": true
+ },
+ {
+  "request": "Look over our auth code for vulnerabilities and missing tests.",
+  "accepted": [
+   "bubs-code-review"
+  ],
+  "top_suggestion": "bubs-build-mvp",
+  "ok": false
+ },
+ {
+  "request": "I'm opening a physiotherapy clinic and want some kind of app, but I'm not sure what it should do.",
+  "accepted": [
+   "bubs-discovery"
+  ],
+  "top_suggestion": "bubs-discovery",
+  "ok": true
+ },
+ {
+  "request": "Help me figure out what to build for my NGO's volunteers before anyone writes code.",
+  "accepted": [
+   "bubs-discovery"
+  ],
+  "top_suggestion": "bubs-build-mvp",
+  "ok": false
+ },
+ {
+  "request": "Act as the executive team of my furniture business and give me a growth plan for next year.",
+  "accepted": [
+   "bubs-grow-company"
+  ],
+  "top_suggestion": "bubs-grow-company",
+  "ok": true
+ },
+ {
+  "request": "Here's our P&L. Where should my 30-person company focus to grow profit, and who owns what?",
+  "accepted": [
+   "bubs-grow-company"
+  ],
+  "top_suggestion": "bubs-grow-company",
+  "ok": true
+ },
+ {
+  "request": "Is there real demand for a parking-spot sharing app in Pune, or am I kidding myself?",
+  "accepted": [
+   "bubs-idea-check"
+  ],
+  "top_suggestion": "bubs-idea-check",
+  "ok": true
+ },
+ {
+  "request": "Validate my startup idea: AI meal plans for diabetics. Who are the competitors?",
+  "accepted": [
+   "bubs-idea-check"
+  ],
+  "top_suggestion": "bubs-idea-check",
+  "ok": true
+ },
+ {
+  "request": "We launch our note-taking app next month. What's the pricing, launch posts and outreach plan?",
+  "accepted": [
+   "bubs-launch-plan"
+  ],
+  "top_suggestion": "bubs-launch-plan",
+  "ok": true
+ },
+ {
+  "request": "How should I market my new Shopify plugin to get the first paying customers?",
+  "accepted": [
+   "bubs-launch-plan"
+  ],
+  "top_suggestion": "bubs-launch-plan",
+  "ok": true
+ },
+ {
+  "request": "Make investor slides for our Series A with the story for each slide.",
+  "accepted": [
+   "bubs-pitch-deck"
+  ],
+  "top_suggestion": "bubs-pitch-deck",
+  "ok": true
+ },
+ {
+  "request": "I need a sales presentation for school principals about our attendance app.",
+  "accepted": [
+   "bubs-pitch-deck"
+  ],
+  "top_suggestion": "bubs-build-mvp",
+  "ok": false
+ },
+ {
+  "request": "Compare the leading open-source LLM serving frameworks with sources and a recommendation.",
+  "accepted": [
+   "bubs-research-report"
+  ],
+  "top_suggestion": "bubs-research-report",
+  "ok": true
+ },
+ {
+  "request": "Give me a cited briefing on India's new data protection rules for a startup.",
+  "accepted": [
+   "bubs-research-report"
+  ],
+  "top_suggestion": "bubs-research-report",
+  "ok": true
+ },
+ {
+  "request": "Set up Bubs so it uses the cheaper model for simple roles.",
+  "accepted": [
+   "bubs-setup"
+  ],
+  "top_suggestion": "bubs-setup",
+  "ok": true
+ },
+ {
+  "request": "Turn off the Bubs status line, it's distracting.",
+  "accepted": [
+   "bubs-setup"
+  ],
+  "top_suggestion": "bubs-setup",
+  "ok": true
+ },
+ {
+  "request": "Check my restaurant website for broken links, slow pages and accessibility problems, then fix them.",
+  "accepted": [
+   "bubs-website-audit"
+  ],
+  "top_suggestion": "bubs-website-audit",
+  "ok": true
+ },
+ {
+  "request": "Our marketing site's contrast and layout look off on mobile. Review and polish it.",
+  "accepted": [
+   "bubs-website-audit"
+  ],
+  "top_suggestion": "bubs-website-audit",
+  "ok": true
+ },
+ {
+  "request": "Have a team investigate why checkout is slow, fix it, and get a second person to verify.",
+  "accepted": [
+   "bubs",
+   "bubs-code-review"
+  ],
+  "top_suggestion": "none",
+  "ok": false
+ },
+ {
+  "request": "Research the best headless CMS options, choose one, and set it up in our Next.js project.",
+  "accepted": [
+   "bubs",
+   "bubs-research-report",
+   "bubs-build-mvp"
+  ],
+  "top_suggestion": "bubs-research-report",
+  "ok": true
+ },
+ {
+  "request": "What's the capital of Australia?",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Sort this list alphabetically: pear, apple, fig.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Explain what a Python decorator is in two lines.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Change the button colour in header.css to blue.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "How many days until 1 March?",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Write a birthday message for my colleague.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "What does git stash do?",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Delete the unused import in main.py.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Give me a synonym for 'quick'.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ },
+ {
+  "request": "Format this date as ISO 8601: 5 Jan 2027.",
+  "accepted": [
+   "none"
+  ],
+  "top_suggestion": "none",
+  "ok": true
+ }
+]

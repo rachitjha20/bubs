@@ -9,6 +9,7 @@ import json
 import re
 import threading
 import time
+import unicodedata
 import uuid
 
 from . import BubsError, context, documents, planning, security
@@ -34,6 +35,20 @@ Write these sections, with these headings:
 In Role contributions, name each role and its task id. In Limitations and failures, list every task that
 did not finish or was not verified, with its reason. Be brief."""
 FINISHED = ("done", "verified")
+_JUNK = {"Cc", "Cn", "Co", "Cs"}
+
+
+def unusable(text):
+    """Why a final answer can't count as done (empty, or mostly control or unassigned characters), else None."""
+    if not (text or "").strip():
+        return "the model returned an empty answer"
+    if "\x00" in text:
+        return "the answer contains NUL bytes, so it is not text"
+    if len(text) >= 20:
+        junk = sum(1 for ch in text if ch not in "\t\n\r" and (ch == "\ufffd" or unicodedata.category(ch) in _JUNK))
+        if junk / len(text) >= 0.05:
+            return "the answer is mostly control or unassigned characters"
+    return None
 BLOCKING = ("failed", "skipped", "needs-approval", "cancelled")
 
 
@@ -278,11 +293,14 @@ class Orchestrator:
                                    "needs; the earlier answer is below.\n" +
                                    security.untrusted("EARLIER RUN", f"GOAL: {prev['goal']}\n{prev['answer'][:3000]}"))
         last = None
+        # Both attempts share one deadline, like a task's, so a provider that ignores its timeout can't stall
+        # the run before it starts: on timeout the run goes on with Bubs's own plan.
+        deadline = time.monotonic() + self.task_timeout * 2 + min(5, self.task_timeout)
         for attempt in range(2):
             req = Request(list(msgs), system=rules, cache_prefix=system, max_tokens=w["max_tokens"],
                           timeout=self.task_timeout, context_window=w["window"], cache_shared=len(head),
                           cache_rest=False)     # repairs are rare: a 1.25x write would usually be wasted
-            res = self.provider.generate(req)
+            res = self._bounded(lambda: self.provider.generate(req), deadline, "planning")
             if self.ledger:
                 rid = self.ledger.record(res, task_id="plan" if attempt == 0 else "plan-repair")
                 getattr(self._planning, "ids", []).append(rid)   # so the run that uses this plan counts it
@@ -298,6 +316,21 @@ class Orchestrator:
                 msgs += [{"role": "assistant", "content": (res.text or "")[:4000]},
                          {"role": "user", "content": f"That plan was rejected: {e}. Return ONLY the corrected JSON object."}]
         raise last
+
+    def _bounded(self, fn, deadline, what):
+        """fn() on a worker thread, given up at deadline (the thread is left to finish on its own)."""
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        try:
+            f = pool.submit(fn)
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise ProviderError(f"{what} timed out", "timeout")
+            try:
+                return f.result(timeout=left)
+            except concurrent.futures.TimeoutError:
+                raise ProviderError(f"{what} timed out after {self.task_timeout} s per attempt", "timeout") from None
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
 
     # ------------------------------------------------------------ context for one task
     def profile_section(self):
@@ -516,6 +549,9 @@ class Orchestrator:
             if not res.tool_calls or not self.tools:
                 if carried:
                     res.text = carried + res.text
+                bad = unusable(res.text)
+                if bad:      # retried like a server error, so a broken answer never shows as a finished task
+                    raise ProviderError(f"{self.provider.name}: {bad}", "server")
                 return res
             steps += 1
             if steps > self.max_tool_steps:

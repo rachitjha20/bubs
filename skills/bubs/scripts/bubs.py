@@ -2625,16 +2625,35 @@ def suggest_skills(task, skills=None, limit=3):
         near = max([len(_words(p) & t_words) / len(_words(p)) for p in phrases
                     if p not in hit_phrases and len(_words(p)) >= 2] + [0])
         shared = t_words & _words(d + " " + s["name"].replace("-", " "))
-        score = 3 * len(hit_phrases) + (1.5 * near if near >= 0.6 else 0) + len(shared) / max(1.0, len(t_words) ** 0.5)
+        hints = t_words & _words(SKILL_HINTS.get(s["name"], "")) if s.get("source") == "bubs" else set()
+        score = (3 * len(hit_phrases) + (1.5 * near if near >= 0.6 else 0) + len(shared) / max(1.0, len(t_words) ** 0.5)
+                 + HINT_WEIGHT * len(hints))
         if score <= 0:
             continue
-        why = (f'matches "{hit_phrases[0]}"' if hit_phrases else "shares: " + ", ".join(sorted(shared)[:5]))
+        why = (f'matches "{hit_phrases[0]}"' if hit_phrases else "shares: " + ", ".join(sorted(shared | hints)[:5]))
         ranked.append({**s, "score": round(score, 2), "why": why})
     ranked.sort(key=lambda r: (-r["score"], r["source"] != "bubs", r["name"]))
     return ranked[:limit]
 
 
 SUGGEST_MIN = 1.0      # below this a match is too weak to suggest
+
+# Everyday words people use for what Bubs's own skills do, beyond what fits in a description (which has a
+# size cap). Each word that appears in a task adds HINT_WEIGHT, so two clear ones are enough to suggest.
+HINT_WEIGHT = 0.6
+SKILL_HINTS = {
+    "bubs-animated-site": "scroll scrolling scrollytelling animated animation parallax frames reveal rotates 3d cinematic",
+    "bubs-build-mvp": "mvp prototype prototyping build working version code app spec scaffold implement",
+    "bubs-code-review": "review audit security vulnerability vulnerabilities pass repo codebase module merge pull bugs ship",
+    "bubs-discovery": "website app redesign brand start starting unsure clinic studio shop scratch figure begin",
+    "bubs-grow-company": "company business revenue profit grow growth leadership executive team department agency p&l double",
+    "bubs-idea-check": "idea demand market pay validate validation competitors competition worth viable quit kidding",
+    "bubs-launch-plan": "launch market marketing customers users pricing price charge outreach go-to-market channels first sell",
+    "bubs-pitch-deck": "deck slides slide pitch investor investors fundraising raise raising seed series presentation buyer",
+    "bubs-research-report": "research compare comparison sourced sources cited citations overview briefing options pick rules landscape",
+    "bubs-setup": "setup configure bubs status statusline bots install trusted settings model",
+    "bubs-website-audit": "site website mobile phones polish audit links accessibility contrast layout cramped slow qa",
+}
 
 
 def cmd_skills(a):
