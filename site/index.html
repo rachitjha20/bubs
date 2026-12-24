@@ -15,8 +15,11 @@
 <link rel="manifest" href="site.webmanifest">
 <link rel="preload" href="img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=df73e77f">
-<script src="script.js?v=df73e77f" defer></script>
+<link rel="preload" href="img/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="style.css?v=32d8ad9e">
+<script src="script.js?v=32d8ad9e" defer></script>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bubs">
@@ -763,7 +766,15 @@
       </section>
     </div>
 
-    <p class="ev-foot reveal">The prompts, graders and this summary are in <a href="https://github.com/rachitjha20/bubs/blob/main/evals/README.md"><code>evals/README.md</code></a>. Next: a rerun inside a normal Claude Code session, where the team can actually start, with three runs per task.</p>
+    <section class="ev-next reveal" id="evals-round-2" aria-labelledby="ev-r2">
+      <p class="mono ev-next-k">Round two · in progress</p>
+      <h3 id="ev-r2">The team, tested properly.</h3>
+      <p>A second round is running inside Claude Code, where the team can actually start, with more runs per task. Its results will go here, next to the first round's, when it's finished, including whatever it shows that we'd rather it didn't.</p>
+    </section>
+    <!-- ROUND TWO: replace the paragraph above with the finished results, in the same shape as round one
+         (score line, method, one entry per task, what it shows, what it doesn't). Numbers only from the finished write-up. -->
+
+    <p class="ev-foot reveal">The prompts, graders and the first round's summary are in <a href="https://github.com/rachitjha20/bubs/blob/main/evals/README.md"><code>evals/README.md</code></a>.</p>
   </div>
 </section>
 
@@ -774,6 +785,7 @@
       <p class="sec-no mono"><span>06</span> Install</p>
       <h2 id="install-title">Bring Bubs to your assistant.</h2>
       <p class="sec-lede">Free under Apache 2.0. Pick where you work. The full table is in the <a href="https://github.com/rachitjha20/bubs#-install">README</a>.</p>
+      <p class="beta-note"><span class="mono">Public beta</span> <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b3">Plugin 1.5.1 and app 2.0.0b3</a>: release notes, downloads and what has and hasn't been tested.</p>
       <nav class="inst-index" aria-label="Platforms">
         <ul>
           <li><a href="#i-claude-code">Claude Code</a> <span class="mono st-ok">tested</span></li>
@@ -945,11 +957,24 @@
               <div class="cmd"><pre><code><span class="t-c">bubs-app</span> <span class="t-a">doctor</span></code></pre><button class="copy" type="button" data-copy="bubs-app doctor" aria-label="Copy the Bubs app doctor command">Copy</button></div>
             </li>
             <li>
-              <p>Open the web app at <code>http://127.0.0.1:8765/</code>:</p>
-              <div class="cmd"><pre><code><span class="t-c">bubs-app</span> <span class="t-a">serve</span></code></pre><button class="copy" type="button" data-copy="bubs-app serve" aria-label="Copy the Bubs app serve command">Copy</button></div>
+              <p>Open the web app in your browser. It starts the app first if it isn't running:</p>
+              <div class="cmd"><pre><code><span class="t-c">bubs-app</span> <span class="t-a">open</span></code></pre><button class="copy" type="button" data-copy="bubs-app open" aria-label="Copy the Bubs app open command">Copy</button></div>
+              <p class="hint">Or run it in this terminal with <code>bubs-app serve</code>, at <code>http://127.0.0.1:8765/</code>.</p>
             </li>
           </ol>
-          <p class="hint">More in the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md">app README</a>.</p>
+          <div class="inst-alt">
+            <h4>Or in Docker</h4>
+            <p>For a server, or to keep everything in a container. Build the image from the unzipped release zip, which carries the skill files the app needs:</p>
+            <div class="cmd"><pre><code><span class="t-c">unzip</span> <span class="t-a">bubs-app-2.0.0b3.zip</span>
+<span class="t-c">docker build</span> <span class="t-f">-t</span> <span class="t-a">bubs-app</span> <span class="t-s">bubs-app/</span>
+<span class="t-c">docker run</span> <span class="t-f">-d --name</span> <span class="t-a">bubs</span> <span class="t-f">-p</span> <span class="t-a">127.0.0.1:8765:8765</span> <span class="t-f">-v</span> <span class="t-a">bubs-data:/data</span> <span class="t-f">-e</span> <span class="t-a">ANTHROPIC_API_KEY</span> <span class="t-a">bubs-app</span>
+<span class="t-c">docker exec</span> <span class="t-a">bubs bubs-app token</span></code></pre><button class="copy" type="button" data-copy="unzip bubs-app-2.0.0b3.zip
+docker build -t bubs-app bubs-app/
+docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
+docker exec bubs bubs-app token" aria-label="Copy the Docker commands">Copy</button></div>
+            <p class="hint">The last command prints the API token; then open <code>http://127.0.0.1:8765/</code>. To keep everything local, <code>bubs-app/compose.yaml</code> runs Ollama next to Bubs. The image was built and run on Linux with a demo run; the Ollama setup hasn't been run with a real model yet.</p>
+          </div>
+          <p class="hint">Get the zip from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b3">2.0.0b3 release</a>. More in the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md">install steps</a> and the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md">app README</a>.</p>
         </div>
       </details>
 
