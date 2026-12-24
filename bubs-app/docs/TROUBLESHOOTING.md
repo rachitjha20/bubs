@@ -2,8 +2,10 @@
 
 | Symptom | Fix |
 |---|---|
-| `no API key` | Set the variable named in PROVIDER_SETUP.md in the shell that runs Bubs; `doctor` says where it looked |
-| `HTTP 401` / `auth` | The key is wrong or for another project; Bubs does not retry these |
+| First thing to try | `python3 -m bubs_core doctor`: it checks the key and the model name without using tokens, and ends with what to do |
+| `no API key` | Set the variable the message names in the same terminal that runs Bubs (`export NAME=...`, or `$env:NAME="..."` in PowerShell), then start Bubs again. A variable set in another window doesn't count |
+| `HTTP 401` / `refused the key` | The key is wrong, revoked or for another account; Bubs stops the run and does not retry these. Gemini answers a wrong key with HTTP 400 "API key not valid", treated the same |
+| `HTTP 404` / `model name ... looks wrong` | The model name isn't one the service knows (or `base_url` points to the wrong place). Bubs stops before running any role. `doctor` lists the models your key can use and suggests close matches |
 | `rate_limit` or `server` errors | Bubs already retried with backoff; lower `parallel` in Settings |
 | `can't reach http://localhost:11434` | Start Ollama (or LM Studio's server) and check the port |
 | `no model chosen` | Set `model` in Settings or rerun `setup` |

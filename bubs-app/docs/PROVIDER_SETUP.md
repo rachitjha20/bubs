@@ -3,6 +3,11 @@
 Keys are read at call time from environment variables (or the OS keyring if the `keyring` package is
 installed). Bubs never writes a key to its config, database, logs or prompts.
 
+**First time?** Run `python3 -m bubs_core setup`, pick a provider, and set the key it names in the same
+terminal (`export NAME=...` on macOS or Linux, `$env:NAME="..."` in Windows PowerShell). Then run
+`python3 -m bubs_core doctor`: it checks that the key works and that the model name is one the key can
+use, without spending tokens, and ends with what to do next. Never paste a key into a chat or a file.
+
 | Provider | `provider` value | Key | Default base URL | API used |
 |---|---|---|---|---|
 | OpenAI | `openai` | `OPENAI_API_KEY` | `https://api.openai.com/v1` | Responses API `POST /responses` |
@@ -69,7 +74,7 @@ uses no tokens).
   window yourself (Bubs then trusts it and does not ask the server). If the model gives no context length,
   Bubs asks for exactly what it needs and `doctor` warns. Bubs can't see your VRAM: a large window on a
   small GPU may be slow or fail to load, so lower `num_ctx` or `budget_tokens` if that happens.
-- `doctor` shows a `context` block: configured and effective budget and output, the window requested, the
+- `doctor --json` shows a `context` block: configured and effective budget and output, the window requested, the
   model's limit and where it came from, and a suggested `budget_tokens` when they don't fit.
 
 ## Common interface

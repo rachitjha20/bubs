@@ -120,10 +120,12 @@ class Provider:
     # ---- shared
     def _check(self, req):
         if self.needs_key and not self.key:
-            raise ProviderError(f"{self.name}: no API key. Set it in the environment (see PROVIDER_SETUP.md)", "config")
+            raise ProviderError(f"{self.name}: no API key. {key_hint(self.name)}", "config")
         req.model = req.model or self.model
         if not req.model:
-            raise ProviderError(f"{self.name}: no model chosen", "config")
+            raise ProviderError(f"{self.name}: no model chosen. Set one with the `model` setting (setup, or the "
+                                f"web app's Settings); `python3 -m bubs_core doctor` lists the models your key can use.",
+                                "config")
 
     def _http(self, method, url, body=None, timeout=60, stream=False):
         data = json.dumps(body).encode() if body is not None else None
@@ -228,7 +230,48 @@ def _http_error(name, e):
     if kind == "bad_request" and re.search(r"API key not valid|API_KEY_INVALID|invalid api key", body, re.I):
         kind = "auth"
     from ..security import redact
-    return ProviderError(f"{name}: HTTP {status} {redact(body)}", kind, status, retry_after)
+    hint = ""
+    if kind == "auth":
+        hint = f" The service refused the key. {key_hint(name, refused=True)}"
+    elif kind == "bad_request" and (status == 404 or MODEL_MISSING.search(body)):
+        # A wrong model name (or a wrong address) fails every call the same way, so it is a setup problem:
+        # it stops the run at once instead of planning offline and failing each task.
+        kind = "config"
+        hint = (" The model name, or the service address, looks wrong. `python3 -m bubs_core doctor` "
+                "lists the models your key can use.")
+    return ProviderError(f"{name}: HTTP {status}.{hint} Service said: {redact(body)}", kind, status, retry_after)
+
+
+# How the services word "no such model" (OpenAI/Groq model_not_found, Gemini "is not found",
+# Anthropic not_found_error, Mistral "Invalid model").
+MODEL_MISSING = re.compile(r"model_not_found|not_found_error|model\W.{0,120}?(does not exist|not found|is not "
+                           r"supported|unknown)|(invalid|unknown) model|no such model", re.I | re.S)
+
+# Where each service hands out keys (checked 2026-12-24; a docs page where the console path moves often).
+KEY_PAGES = {
+    "openai": "https://platform.openai.com/api-keys",
+    "anthropic": "https://platform.claude.com/docs/en/get-api-key",
+    "gemini": "https://aistudio.google.com/apikey",
+    "mistral": "https://console.mistral.ai",
+    "deepseek": "https://platform.deepseek.com",
+    "xai": "https://console.x.ai",
+    "groq": "https://console.groq.com/keys",
+    "openrouter": "https://openrouter.ai/keys",
+    "together": "https://docs.together.ai/docs/api-keys-authentication",
+}
+
+
+def key_hint(name, refused=False):
+    """One line on where a key goes (and where to get one). Never includes a key."""
+    from .. import keys
+    var = keys.ENV_NAMES.get(name)
+    if not var:
+        return "This provider needs no key."
+    page = KEY_PAGES.get(name)
+    get = f" Get one at {page}." if page and not refused else (f" Make a new one at {page} if it was revoked." if page else "")
+    return (f"Bubs reads the key from the environment variable {var} (never from its config).{get} "
+            f"Set it in the same terminal before starting Bubs: export {var}=... on macOS or Linux, "
+            f"$env:{var}=\"...\" in Windows PowerShell.")
 
 
 def sse(lines):

@@ -18,7 +18,8 @@ MARKER = ".bubs-install.json"
 RUNTIMES = {
     "chatgpt": {"label": "ChatGPT (Skills or a Custom GPT)", "how": "upload",
                 "steps": ["In ChatGPT open Skills, then Create, then Upload, and pick the zip (plans with Skills). Or build a Custom GPT: paste "
-                          "chatgpt/custom-gpt-instructions.md into Instructions and upload the files in chatgpt/knowledge/.",
+                          "bubs/chatgpt/custom-gpt-instructions.md (inside the zip) into Instructions and upload the files in "
+                          "bubs/chatgpt/knowledge/.",
                           "Turn on web search in the GPT or chat if you want current facts."]},
     "claude-ai": {"label": "Claude.ai or Claude desktop", "how": "upload",
                   "steps": ["In Claude turn on Code execution (Settings, Capabilities), then Customize, Skills, Upload the zip.",

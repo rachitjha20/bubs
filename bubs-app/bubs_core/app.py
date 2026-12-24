@@ -1,4 +1,5 @@
 """Wire the engines together from config. Used by the CLI and the web app alike."""
+import json
 import os
 
 from . import config as cfgmod
@@ -142,6 +143,7 @@ def doctor(b):
         "provider": b.provider.name,
         "model": b.provider.model,
         "provider_health": h,
+        "model_check": model_check(b.provider.model, h),
         "key": keys.where(b.provider.name),
         "keyring_available": keys.keyring_available(),
         "database": b.db.path,
@@ -160,6 +162,70 @@ def doctor(b):
                                                             if b.orch.unpriced_models() else "")) if b.orch.run_cost_limit else "none",
         "memory": {k: b.store.setting(k) for k in ("memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs")},
     }
+
+
+def model_check(model, health):
+    """Is the configured model in the list the key can use? Costs no tokens. Services list ids in
+    different shapes (Gemini says models/x), so both forms count. Never claims more than the list shows."""
+    import difflib
+    names = health.get("models") or []
+    if not health.get("ok") or not names:
+        return {"listed": None, "detail": "not checked (no model list)"}
+    if not model:
+        return {"listed": False, "detail": "no model chosen", "close": names[:5]}
+    short = {n.split("/", 1)[1] if n.startswith("models/") else n for n in names}
+    if model in names or model in short:
+        return {"listed": True, "detail": "the key can use it"}
+    close = difflib.get_close_matches(model, sorted(short), n=5, cutoff=0.5)
+    return {"listed": False, "detail": "not in the list this key can use", "close": close}
+
+
+def doctor_text(d):
+    """doctor's result for a person: what works, what doesn't, and the one next step."""
+    h, mc = d["provider_health"], d.get("model_check") or {}
+    lines, todo = [f"Provider: {d['provider']}   Model: {d['model'] or '(none chosen)'}"], []
+    if d["key"] == "missing":
+        from .providers.base import key_hint
+        lines.append("Key: missing")
+        todo.append(key_hint(d["provider"]))
+    else:
+        lines.append(f"Key: {d['key']}")
+    if h.get("ok"):
+        lines.append(f"Service: reachable, {len(h.get('models') or [])} models listed (no tokens used)")
+    elif d["key"] != "missing" and h.get("kind") == "auth":
+        from .providers.base import key_hint
+        lines.append("Service: reachable, but it refused the key")
+        todo.append(key_hint(d["provider"], refused=True))
+    elif d["key"] != "missing":
+        lines.append(f"Service: not reachable: {h.get('detail')}")
+        todo.append("Fix the problem above, then run doctor again."
+                    + (" For a local server, check that it is running." if d["provider"] in ("ollama", "lmstudio") else ""))
+    if not d["model"] and d["provider"] != "mock" and not mc.get("listed") is False:
+        todo.append("Choose a model: run setup again, or set `model` in the web app's Settings.")
+    if mc.get("listed") is True:
+        lines.append(f"Model: {d['model']} is available to this key")
+    elif mc.get("listed") is False:
+        close = mc.get("close") or []
+        lines.append(f"Model: {d['model'] or '(none)'} {mc.get('detail')}"
+                     + (f". Close matches: {', '.join(close)}" if close else ""))
+        todo.append("Pick a model the key can use: run setup again, or change `model` in the web app's Settings.")
+    integ = d["integrity"]
+    lines.append(f"Database: {d['database']} ({'ok' if integ.get('ok') else 'PROBLEM: ' + json.dumps(integ)})")
+    lines.append(f"Workspace: {d['workspace']} (agents may: {d['tool_mode']})")
+    if d.get("interrupted_runs"):
+        lines.append(f"Interrupted runs you can retry: {', '.join(d['interrupted_runs'])}")
+    for name, s in (d.get("mcp") or {}).items():
+        lines.append(f"MCP server {name}: {'ok' if s.get('ok') else 'not started: ' + str(s.get('error') or s.get('detail'))}")
+    if d["provider"] == "mock":
+        todo.append("You're on the offline demo: answers are canned. Run setup and pick a real provider for real answers.")
+    lines.append("")
+    if todo:
+        lines.append("To do:")
+        lines += [f"  - {t}" for t in todo]
+    else:
+        lines.append('All set. Try: python3 -m bubs_core run "your goal"')
+    lines.append("(Full details: python3 -m bubs_core doctor --json)")
+    return "\n".join(lines)
 
 
 def custom_roles(b):

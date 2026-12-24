@@ -20,6 +20,11 @@ except (ImportError, RuntimeError):   # RuntimeError: Starlette 1.x without its 
     HAVE_WEB = False
 
 
+
+def pick(provider):
+    """The setup menu number of a provider, so tests don't break when the list grows."""
+    return str([k for k, _ in cli.PROVIDERS].index(provider) + 1)
+
 class Home(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="bubs-cli-")
@@ -153,14 +158,14 @@ class WizardTest(Home):
         api.add({"models": [{"name": "qwen3:8b"}, {"name": "llama3.2"}]})
         try:
             with mock.patch.dict(os.environ, {"BUBS_OLLAMA_BASE_URL": api.url}):
-                cfg, out, _ = self.drive(["2", "4", "", "", "", "2"])
+                cfg, out, _ = self.drive(["2", pick("ollama"), "", "", "", "2"])
         finally:
             api.close()
         self.assertEqual(api.requests[0]["path"], "/api/tags")            # a model list: no tokens
         self.assertIn("reachable, 2 models", out)
         self.assertEqual(cfg["model"], "llama3.2")
         with mock.patch.dict(os.environ, {"BUBS_OLLAMA_BASE_URL": "http://127.0.0.1:9"}):
-            cfg, out, _ = self.drive(["2", "4", "my-model", "", "", "2"])  # unreachable: setup still finishes
+            cfg, out, _ = self.drive(["2", pick("ollama"), "my-model", "", "", "2"])  # unreachable: setup still finishes
         self.assertIn("Couldn't reach ollama yet", out)
         self.assertEqual(cfg["model"], "my-model")
 
@@ -199,7 +204,7 @@ class SettingsPersistTest(Home):
         b.close()
 
     def test_wizard_writes_switches_to_the_database_not_config(self):
-        self.drive(["2", "7", "n", "2"])
+        self.drive(["2", pick("mock"), "n", "2"])
         from bubs_core.memory import MemoryStore
         s = MemoryStore()
         self.assertEqual(s.setting("memory_enabled"), "false")
@@ -274,7 +279,7 @@ class CliTest(Home):
         self.assertEqual(self.run_cli("export", "nope")[1], "bubs: no run nope")
 
     def test_doctor_and_errors(self):
-        d = json.loads(self.run_cli("doctor")[1])
+        d = json.loads(self.run_cli("doctor", "--json")[1])
         self.assertEqual(d["provider"], "mock")
         self.assertIn("not encrypted", d["encryption"])
         code, out = self.run_cli("memory", "add", "token: abcdefghijklmnop123", "--category", "fact")
