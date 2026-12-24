@@ -728,14 +728,24 @@
         <header class="inst-head"><h3>Local models: the Bubs app</h3><p class="inst-status mono">Public beta · not yet tested live</p></header>
         <p class="inst-get">The same 31 roles on your own computer, with the AI service you choose: OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server. Python 3.10 or newer.</p>
         <ol class="inst-steps">
-          <li><p>Get the <a href="https://github.com/rachitjha20/bubs/tree/main/bubs-app"><code>bubs-app/</code></a> folder, or the app zip in <a href="https://github.com/rachitjha20/bubs/tree/main/dist"><code>dist/</code></a>. The <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md">install steps</a> cover checking the download.</p></li>
           <li>
-            <p>Inside the <code>bubs-app</code> folder, run setup. It asks for a provider and names the key to set:</p>
-            <div class="cmd"><pre><code>python3 -m bubs_core setup</code></pre><button class="copy" type="button" data-copy="python3 -m bubs_core setup" aria-label="Copy the Bubs app setup command">Copy</button></div>
+            <p>Install it with one command. The installer checks the download's SHA-256, puts the app in its own Python environment and adds a <code>bubs-app</code> command. Linux and macOS:</p>
+            <div class="cmd"><pre><code>curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh</code></pre><button class="copy" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh" aria-label="Copy the Linux and macOS install command">Copy</button></div>
+            <p>Windows (PowerShell):</p>
+            <div class="cmd"><pre><code>irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex</code></pre><button class="copy" type="button" data-copy="irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex" aria-label="Copy the Windows install command">Copy</button></div>
+            <p class="hint">New in the public beta. The app's tests pass on Linux; the macOS and Windows checks are not yet confirmed. You can also install a zip you downloaded: see the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md">install steps</a>.</p>
+          </li>
+          <li>
+            <p>In a new terminal, run setup. It asks for a provider or a local model and names the key to set:</p>
+            <div class="cmd"><pre><code>bubs-app setup</code></pre><button class="copy" type="button" data-copy="bubs-app setup" aria-label="Copy the Bubs app setup command">Copy</button></div>
           </li>
           <li>
             <p>Set the key in your terminal (never in a file), then check it. This uses no tokens:</p>
-            <div class="cmd"><pre><code>python3 -m bubs_core doctor</code></pre><button class="copy" type="button" data-copy="python3 -m bubs_core doctor" aria-label="Copy the Bubs app doctor command">Copy</button></div>
+            <div class="cmd"><pre><code>bubs-app doctor</code></pre><button class="copy" type="button" data-copy="bubs-app doctor" aria-label="Copy the Bubs app doctor command">Copy</button></div>
+          </li>
+          <li>
+            <p>Open the web app at <code>http://127.0.0.1:8765/</code>:</p>
+            <div class="cmd"><pre><code>bubs-app serve</code></pre><button class="copy" type="button" data-copy="bubs-app serve" aria-label="Copy the Bubs app serve command">Copy</button></div>
           </li>
         </ol>
         <p class="hint">More in the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md">app README</a>.</p>
