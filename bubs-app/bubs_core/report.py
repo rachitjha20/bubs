@@ -26,6 +26,8 @@ def run_markdown(db, run_id, details=True):
     out = [f"# {run['goal']}", "",
            f"Run `{run_id}` · status **{run['status']}** · {run.get('provider') or ''} {run.get('model') or ''}".rstrip(),
            f"Started {run['started_at']}" + (f", ended {run['ended_at']}" if run.get("ended_at") else ""), ""]
+    if isinstance(plan.get("workflow"), str):
+        out += [f"Workflow: `{plan['workflow']}`", ""]
     docs = [d.get("name", "") for d in plan.get("documents") or [] if isinstance(d, dict)]
     if docs:
         out += ["Attached documents: " + ", ".join(f"`{n}`" for n in docs), ""]

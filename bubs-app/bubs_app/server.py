@@ -154,6 +154,7 @@ def create_app(bubs=None, token=None):
                 p["documents"] = documents.check(p["documents"])
             from bubs_core.planning import validate
             validate(p, b.catalog.roles())
+            b.orch.check_extras(p)        # a bad workflow / follow-up / documents: refused now, not mid-run
 
             def work():
                 try:

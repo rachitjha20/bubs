@@ -13,8 +13,9 @@ class Ledger:
         self.prices = prices or {}        # your own prices (dollars per million tokens); built-in ones fill in
 
     def record(self, result, run_id=None, task_id=None):
+        """Record one call; returns the row id."""
         u = result.usage
-        self.db.x("INSERT INTO usage(run_id, task_id, provider, model, kind, input_tokens, output_tokens,"
+        return self.db.x("INSERT INTO usage(run_id, task_id, provider, model, kind, input_tokens, output_tokens,"
                   " cache_read_tokens, cache_write_tokens, latency_ms, at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                   (run_id, task_id, result.provider, result.model, u.kind, u.input_tokens, u.output_tokens,
                    u.cache_read_tokens if u.kind == "actual" else None,

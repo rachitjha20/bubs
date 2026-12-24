@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Fixes from reviewing the 2026-12-23 features together:
+  - The Captain's planning calls now count toward the run. They used to be recorded without a run, so a
+    run's page and summary under-stated its cost, and the token and dollar limits didn't count them. A
+    retry still gets a fresh allowance.
+  - A plan sent back by a client (the web app sends its previewed plan) is checked before it runs: an
+    unknown workflow, a malformed follow-up or bad documents are refused up front. They used to fail every
+    task with an internal error. A follow-up answer that is too long is cut.
+  - Roles can't be reloaded while a run is going, since a card removed mid-run would fail its tasks.
+  - The report names the workflow a run followed.
 - **`live-check`**: a short test against the real AI services you have keys for. Per provider, it runs a reply, a
   streamed reply, a tool round trip (plain and streamed), and a real one-role run with a $0.10 cap, plus web search and
   MCP servers if you ask for them. It asks before spending and writes a report with no keys in it. See LIVE_CHECK.md.

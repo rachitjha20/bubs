@@ -60,7 +60,8 @@ task runs on the model for its role's size:
 
 `run_token_limit` (default 0, no limit) caps what one run, or one retry of it, may spend: input plus output,
 actual where the provider reports it, estimated otherwise. It is checked before each task starts, so tasks
-already running finish and tasks in the same wave start together. Past the limit, the remaining tasks are
+already running finish and tasks in the same wave start together. The Captain's planning calls count toward a new run's
+limit (and its cost); a retry counts only what it spends itself. Past the limit, the remaining tasks are
 **skipped** with the reason "run token limit reached (N of M tokens)", the critic's revision round doesn't
 start, and the run ends `partial`. The final answer is still written, so you see what was done. A retry gets
 a fresh allowance and runs only the skipped tasks.
