@@ -60,6 +60,7 @@ user should do, and building waits until they ask.
 ## Contract (V2)
 
 - **Entry conditions:** an existing business wants analysis, projections or department plans
+- **Use when:** Run a whole company team on an existing business: gather the company's information, analyse its data, project revenue, costs and cash, then have strategy, finance, product, tech, marketing, sales, customer success, operations and people each plan growth, ending in a board report and a 90-day plan. Use when someone says "act as my company", "grow my business", "analyse my company", "make projections", "business plan", "what should my business do next", or shares their company's numbers and wants a full team on it.
 - **Required roles:** company-analyst first; then only the roles the goal needs from the `company` preset; critic last
 - **Task sequence:** gather → analyse → project → department plans → check → board report (steps 1–6)
 - **Dependencies:** analysis and strategy need the profile; the forecast needs the strategy; department plans need profile, strategy and forecast; the critic needs every file it checks

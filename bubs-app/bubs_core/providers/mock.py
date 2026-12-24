@@ -4,6 +4,16 @@ import re
 from .base import Provider, Result, Usage
 
 
+class _Recent(list):
+    """A list that keeps only the latest 50 items."""
+    LIMIT = 50
+
+    def append(self, item):
+        super().append(item)
+        if len(self) > self.LIMIT:
+            del self[0]
+
+
 class Mock(Provider):
     name = "mock"
     needs_key = False
@@ -15,7 +25,9 @@ class Mock(Provider):
         self.responder = responder or self.default
         # A test that gives its own responder decides what a plan looks like, so it plans like a real model.
         self.capabilities = dict(self.capabilities, plans=responder is not None)
-        self.calls = []
+        # The latest requests, for tests. Bounded: the web app can run the demo model for days, and each
+        # request holds a whole prompt (about 40 KB), so an unbounded list grew by ~0.5 MB a run.
+        self.calls = _Recent()
 
     @staticmethod
     def default(req):

@@ -60,6 +60,17 @@ class Approvals:
             return True
 
 
+
+class _Latest(dict):
+    """A dict that keeps only the latest KEEP keys (in the order they were set)."""
+    KEEP = 20
+
+    def __setitem__(self, key, value):
+        super().pop(key, None)
+        super().__setitem__(key, value)
+        while len(self) > self.KEEP:
+            del self[next(iter(self))]
+
 def create_app(bubs=None, token=None):
     approvals = Approvals()
     b = bubs or Bubs()
@@ -68,7 +79,9 @@ def create_app(bubs=None, token=None):
     b.tools.approver = lambda tool, args, should_stop: approvals.ask("tool", f"{tool.name} ({tool.level})", args,
                                                                      should_stop=should_stop)
     token = token or pysecrets.token_urlsafe(24)
-    state = {"running": None, "results": {}, "errors": {}}
+    # The latest runs' results and errors, for their Bubs Card. Bounded: a web app left running for weeks
+    # would otherwise keep every run's whole output in memory (the database has it all anyway).
+    state = {"running": None, "results": _Latest(), "errors": _Latest()}
     run_lock = threading.Lock()
     app = FastAPI(title="Bubs", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.bubs, app.state.token, app.state.approvals = b, token, approvals
@@ -104,6 +117,13 @@ def create_app(bubs=None, token=None):
         d["pending_approvals"] = len(approvals.list())
         return d
 
+    @app.get("/api/suggest")
+    def suggest_for(goal: str = ""):
+        """Workflows that fit a goal, best first (offline word matching, no tokens). The page asks the
+        user whether to use the best one; nothing is chosen for them."""
+        from bubs_core import suggest
+        return {"goal": goal[:2000], "workflows": suggest.workflows(b.catalog, goal[:2000])}
+
     @app.get("/api/catalog")
     def catalog():
         roles = [{k: v for k, v in r.items() if k != "text"} for r in b.catalog.roles().values()]
@@ -126,6 +146,31 @@ def create_app(bubs=None, token=None):
         return b.catalog.role(rid)
 
     # ---------------------------------------------------------------- runs
+    @app.post("/api/documents/text")
+    def document_text(body: dict = Body(...)):
+        """The text of an uploaded PDF, Word, Excel or PowerPoint file (base64), for the New run picker.
+        Nothing is stored: the page keeps the text and sends it with the run like any text file."""
+        import base64
+        import binascii
+        from bubs_core import extract
+        name, data = body.get("name"), body.get("data")
+        if not isinstance(name, str) or not isinstance(data, str):
+            raise HTTPException(400, "send the file's name and its data (base64)")
+        name = os.path.basename(name)[:120]
+        if not extract.supported(name):
+            raise HTTPException(400, f"{name}: only PDF, Word, Excel and PowerPoint files need this")
+        if len(data) > extract.MAX_FILE * 4 // 3 + 8:
+            raise HTTPException(400, f"{name} is over {extract.MAX_FILE // (1024 * 1024)} MB")
+        try:
+            raw = base64.b64decode(data, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(400, "the file data isn't valid base64") from None
+        try:
+            text = extract.text_of(name, raw)
+        except BubsError as e:
+            raise HTTPException(400, str(e)) from None
+        return {"name": name, "text": text, "chars": len(text)}
+
     @app.post("/api/plan")
     def plan(body: dict = Body(...)):
         return b.orch.plan(body.get("goal", ""), team=body.get("team") or None, size=body.get("size") or "auto",

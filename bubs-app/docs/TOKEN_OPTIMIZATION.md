@@ -25,8 +25,11 @@ trace records `over_budget` before the call is made.
 4. **Hierarchical summary**: headings, then the first sentence of each paragraph, marked as a summary.
 5. **Head-and-tail cut** when a summary still doesn't fit (conclusions are usually at the end).
 6. **Cache-aware split**: stable sections (policy, role card) go first as a prefix, task-specific parts
-   after. Anthropic gets an explicit `cache_control` breakpoint on the prefix. OpenAI and Gemini cache
-   matching prefixes on their side automatically.
+   after. Anthropic writes a cache entry only at a marked block, and a write costs 1.25x input, so Bubs
+   marks the security policy (the same bytes in every call of a run: planner, roles, synthesis) as its own
+   cache point, and marks the role card only when that role is asked again in the run. Each role then
+   reads the policy at 0.1x instead of writing its own copy. OpenAI and Gemini cache matching prefixes on
+   their side automatically.
 7. **Context reuse and invalidation**: the orchestrator builds the policy, each role card and each memory
    retrieval through a cache. Any memory change (from the web app, the CLI or a run) invalidates the
    memory entries; `reload_catalog()` invalidates the policy and role cards. A value is never stored if its

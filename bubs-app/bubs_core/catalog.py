@@ -178,7 +178,8 @@ class Catalog:
                 pass
         return {**wf, "contract": contract.strip(), "roles": order, "optional_roles": extra,
                 "acceptance": fields.get("acceptance criteria", ""), "gates": fields.get("approval gates", ""),
-                "deliverables": fields.get("final deliverables", ""), "entry": fields.get("entry conditions", "")}
+                "deliverables": fields.get("final deliverables", ""), "entry": fields.get("entry conditions", ""),
+                "use_when": fields.get("use when", "")}
 
     def teams(self):
         return json.loads(self.read("teams", "teams.json"))

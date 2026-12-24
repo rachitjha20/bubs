@@ -27,6 +27,7 @@ Don't build past the MVP stories. Every extra feature is tokens the user didn't 
 ## Contract (V2)
 
 - **Entry conditions:** build a first working version of a product
+- **Use when:** Build the first working version (MVP) of a product with a small engineering team: product scope, architecture, database, code, tests and a security pass. Use when someone says "build me an MVP", "make a first version", "prototype this app", "turn this idea into code", or hands over a spec and wants it built end to end.
 - **Required roles:** product-manager → architect → db-engineer + developer → qa-tester → security (accounts, payments, personal data) → critic
 - **Task sequence:** steps 1–7
 - **Dependencies:** architecture needs product.md; code needs the schema; QA needs the build; the critic needs the test results

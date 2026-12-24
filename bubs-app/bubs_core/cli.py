@@ -135,6 +135,19 @@ def wizard(ask=input, say=print, project_dir=None):
     return cfg
 
 
+def suggest_and_ask(b, goal, say, ask=input):
+    """If one of Bubs's workflows fits the goal, name it and ask whether to use it. Returns its id or ''."""
+    from . import suggest
+    picks = suggest.workflows(b.catalog, goal, limit=1)
+    if not picks:
+        return ""
+    p = picks[0]
+    say(f"Bubs has a workflow for this: {p['title']} ({p['why']}). It uses {', '.join(p['roles'])}.")
+    if yes(ask, "Use it? (no = let the Captain plan freely)", True):
+        return p["id"]
+    return ""
+
+
 def _bubs(args, approver=None):
     from .app import Bubs
     return Bubs(approver=approver, tool_approver=(lambda t, a: _ask_tool(t, a)) if sys.stdin.isatty() else None)
@@ -185,8 +198,12 @@ def main(argv=None, ask=input, say=print):
     r.add_argument("--details", action="store_true", help="also print every role's output (and pre-revision output)")
     r.add_argument("--out", help="also save the answer and every role's output as a new Markdown file")
     r.add_argument("--file", action="append", default=[], metavar="PATH",
-                   help="attach a text file (Markdown, text, CSV, JSON, HTML, code); repeat for more. Each role gets "
-                        "the passages that match its task")
+                   help="attach a file (text, Markdown, CSV, JSON, code, PDF, Word, Excel, PowerPoint); repeat for "
+                        "more. Each role gets the passages that match its task")
+    r.add_argument("--no-suggest", action="store_true",
+                   help="don't suggest a workflow that fits the goal (the Captain plans freely)")
+    sg = sub.add_parser("suggest", help="which of Bubs's workflows fits a goal best (offline, no tokens)")
+    sg.add_argument("goal")
     ex = sub.add_parser("export", help="save a run as a Markdown file: final answer first, then each role")
     ex.add_argument("run_id", nargs="?", help="default: the latest run")
     ex.add_argument("--out", help="new file to write (default: print it)")
@@ -241,6 +258,17 @@ def main(argv=None, ask=input, say=print):
     try:
         if a.cmd == "setup":
             wizard(ask, say)
+            return 0
+        if a.cmd == "suggest":
+            from .catalog import Catalog
+            from . import suggest
+            picks = suggest.workflows(Catalog(), a.goal)
+            if not picks:
+                say("No Bubs workflow fits this goal closely; the Captain will plan it freely.")
+                return 0
+            for p in picks:
+                say(f"{p['id']:18} {p['title']}  ({p['why']}; score {p['score']})\n{'':18} roles: {', '.join(p['roles'])}")
+            say(f'\nUse one: run "your goal" --workflow {picks[0]["id"]}')
             return 0
         if a.cmd == "workflows":
             from .catalog import Catalog
@@ -323,7 +351,10 @@ def main(argv=None, ask=input, say=print):
                         raise BubsError("no runs yet to follow up on")
                 from . import documents
                 docs = documents.load_files(a.file)       # refused before planning, so no tokens are spent
-                result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size, docs=docs, workflow=a.workflow,
+                workflow = a.workflow
+                if not (workflow or a.team or a.after or a.no_suggest) and sys.stdin.isatty():
+                    workflow = suggest_and_ask(b, a.goal, say) or None
+                result = b.run(a.goal, team=a.team, scope=a.scope, size=a.size, docs=docs, workflow=workflow,
                                after=after)
                 if result.get("plan_note"):
                     say(f"Note: {result['plan_note']}\n")

@@ -58,6 +58,11 @@ class Request:
     messages: list
     system: str = ""
     cache_prefix: str = ""           # stable part of the system prompt, sent where the provider can cache it
+    # How many characters at the start of cache_prefix every call of a run shares (the security policy), so
+    # an adapter with explicit cache points (Anthropic) can cache that part on its own: then every role
+    # reads it instead of each writing its own copy. 0 = no shared part known.
+    cache_shared: int = 0
+    cache_rest: bool = True          # also cache the rest of the prefix (worth it only if it is sent again)
     model: str = ""
     max_tokens: int = 2048
     tools: list = field(default_factory=list)

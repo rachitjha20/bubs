@@ -40,6 +40,7 @@ conversation.
 ## Contract (V2)
 
 - **Entry conditions:** audit and polish an existing site
+- **Use when:** Audit and polish an existing website or web app: QA and design review in parallel, a ruling on every finding, fixes, and re-checks that measure instead of guessing. Use when someone says audit my site, review my website, polish this page, why does it look off, check it on mobile, or run QA and a design review, even for a site Bubs didn't build.
 - **Required roles:** qa-tester and design-critic, developer for fixes
 - **Task sequence:** set the scene → review → rule on findings → fix → re-check → report
 - **Dependencies:** fixes need rulings; a fix that builds on another waits for that one's re-check

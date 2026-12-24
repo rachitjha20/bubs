@@ -98,6 +98,14 @@ call every role by default, and never give two roles the same responsibility.
 
 No workflow fits? Plan directly with the protocol below.
 
+**Suggest before you start (Duo and Squad).** Name the workflow that fits, and any other skill the
+runtime lists that fits better, in one line with why, and ask the user: use it, or look for another
+skill? If they pick it, follow it. If they want another, or nothing fits and a skill would clearly help,
+offer to look for one: in a runtime that can install skills, the Judge reviews the pick and it is
+installed only with the user's yes for that skill (section 12); elsewhere, describe it and where it comes
+from so the user can add it. Say whose skill it is: it is someone else's instructions. Ask once per
+request, and skip the question when the user already named a workflow or skill or said to just go ahead.
+
 ## 6. Detect capabilities (before planning)
 
 Look at the tools you actually have in this conversation, not at what the runtime might offer.

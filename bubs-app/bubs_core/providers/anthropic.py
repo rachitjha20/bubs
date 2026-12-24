@@ -61,7 +61,16 @@ class Anthropic(Provider):
         body = {"model": req.model, "max_tokens": req.max_tokens, "messages": msgs}
         system = []
         if req.cache_prefix:
-            system.append({"type": "text", "text": req.cache_prefix, "cache_control": {"type": "ephemeral"}})
+            # A cache entry is written only at a marked block, for everything up to it. Marking the shared
+            # head (the security policy) lets every role of a run read it; the rest (a role card) is marked
+            # only if it will be sent again, since writing a cache entry costs 1.25x the input price.
+            cut = req.cache_shared if 0 < req.cache_shared < len(req.cache_prefix) else 0
+            if cut:
+                system.append({"type": "text", "text": req.cache_prefix[:cut], "cache_control": {"type": "ephemeral"}})
+            rest = {"type": "text", "text": req.cache_prefix[cut:]}
+            if req.cache_rest or not cut:
+                rest["cache_control"] = {"type": "ephemeral"}
+            system.append(rest)
         if req.system:
             system.append({"type": "text", "text": req.system})
         if system:

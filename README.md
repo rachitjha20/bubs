@@ -13,12 +13,12 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
-[![Tests: 342](https://img.shields.io/badge/tests-342_deterministic-ff5c8a)](tests/)
+[![Tests: 914](https://img.shields.io/badge/tests-914_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
-[Demo](#-watch-the-demo) · [Install](#-install) · [What happens](#-what-actually-happens) · [The team](#-the-team-25-roles) ·
+[Demo](#-watch-the-demo) · [Install](#-install) · [Bubs app](#-the-bubs-app-the-team-on-any-model) · [What happens](#-what-actually-happens) · [The team](#-the-team-31-roles) ·
 [Website audits](#-website-audits-that-close-the-loop) · [Company mode](#-company-mode) · [Under the hood](#-under-the-hood-an-agent-os) ·
-[Tokens](#-where-the-tokens-really-go) · [Docs](docs/v2/)
+[Tokens](#-where-the-tokens-really-go) · [Docs](docs/v2/) · [Website](https://bubs-d50.pages.dev)
 
 <br>
 
@@ -81,6 +81,46 @@ follow each platform's published format; see the
 [compatibility matrix](docs/v2/COMPATIBILITY_MATRIX.md) for what's verified.
 
 </details>
+
+---
+
+## 💻 The Bubs app: the team on any model
+
+The [Bubs app](bubs-app/) runs the same 31 roles on your own computer, with the AI service you choose.
+The core is plain Python (standard library only, 3.10+). The optional web app adds FastAPI.
+
+```bash
+cd bubs-app
+python3 -m bubs_core setup        # pick a provider; it names the key to set
+export ANTHROPIC_API_KEY=...      # or OPENAI_API_KEY, GEMINI_API_KEY, MISTRAL_API_KEY... (never in a file)
+python3 -m bubs_core doctor       # checks the key and the model name, using no tokens
+python3 -m bubs_core run "Check if a dog-walking app could work in Pune" --team startup --file brief.pdf
+python3 -m bubs_core serve        # optional web app on http://127.0.0.1:8765/
+```
+
+| What it does | How |
+|---|---|
+| **13 providers** | Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys are read from environment variables (or the OS keyring), never stored |
+| **A Captain that plans** | picks the smallest team for the goal, or follows a preset or one of the skill's workflows; a critic checks the work and can send it back once; the Captain writes one final answer |
+| **Your files** | attach text, CSV, JSON and code files, or **PDF, Word, Excel and PowerPoint** files; each role gets the passages that match its task |
+| **Cost you can see and cap** | tokens labelled actual or estimated, cost in dollars from list prices (Claude, OpenAI, Gemini, or your own), a token or dollar limit per run, cheaper models for small roles |
+| **Lean on resources** | memory stays flat over hundreds of runs; on Claude every role reads one cached copy of the shared rules |
+| **Memory** | facts and decisions kept in a local SQLite database with full-text search, which you can review, export and delete |
+| **Tools, with permission** | workspace files, memory search, the provider's own web search (opt in), and MCP servers; by default writes ask first, and anything outward always asks |
+| **Keeps working** | each task is saved as it ends; an interrupted run can be retried; follow-up runs build on an earlier answer; reports export to Markdown |
+| **Your own roles** | add role cards of your own next to the 31 built-in ones |
+
+**What has been tried for real, and what hasn't.** The app's test suite runs every provider adapter
+against a local stand-in that speaks the provider's documented format, and the web app in a real (headless) browser.
+Wrong-key handling was checked against the live Claude and Gemini services. No full run has been made with
+a real key from this repository, MCP has been tried only against a stand-in server, and the routes for
+ChatGPT, the Gemini app, Gemini CLI and Antigravity CLI follow their published docs but haven't been tried
+in those products. `python3 -m bubs_core live-check` runs a short, capped test against the services you have
+keys for, on your own computer ([how](bubs-app/docs/LIVE_CHECK.md)).
+
+[App README](bubs-app/README.md) · [Providers](bubs-app/docs/PROVIDER_SETUP.md) ·
+[Using it](bubs-app/docs/APPLICATION_MODE.md) · [Troubleshooting](bubs-app/docs/TROUBLESHOOTING.md) ·
+[Changelog](bubs-app/docs/CHANGELOG.md)
 
 ---
 
@@ -431,7 +471,7 @@ event emit TYPE | dispatch [--watch 60] | wake list|show|ack
 captain wake | decide | dispatch | sleep --ack --note … | status
 setup --install-mode M | --statusline | --waker none|outbox|claude-hook|claude-headless
 roles list [--all] | add | remove | sync      team list | show | use <name> | save
-config [set key value]      report [--json]      serve [--port 8765]      skills search|install
+config [set key value]      report [--json]      serve [--port 8765]      skills suggest|search|install
 ```
 
 V1 names (`squad.py`, `SQUAD_DIR`, `.squad/`, `~/.agent-squad/`) still work.
@@ -444,6 +484,8 @@ V1 names (`squad.py`, `SQUAD_DIR`, `.squad/`, `~/.agent-squad/`) still work.
 ```
 .claude-plugin/              Claude Code plugin + marketplace manifests, icon
 gemini-extension.json        Gemini CLI extension (+ GEMINI.md)
+bubs-app/                    the Bubs app: bubs_core (standard library) and bubs_app (optional web app)
+bubs-v2/                     generated portable skill for ChatGPT, Gemini, Codex and other assistants
 skills/bubs/                 the Captain: SKILL.md, roles/, teams.json, references/, scripts/, ui/
   scripts/bubs.py            CLI: ledger, hooks, status line, widget server, roles, skills
   scripts/bubs_kernel.py     reliability kernel: lock, atomic state, lifecycles, journal
@@ -455,7 +497,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT instructions (also usable as any assistant's custom instructions)
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       561 deterministic tests, offline (a fake `claude` stands in)
+tests/                       914 deterministic tests, offline (a fake `claude` and stand-in AI services)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -469,7 +511,9 @@ Bubs collects nothing: no server, account, analytics or telemetry. The full edit
 memory in `.bubs/` in your project and its settings in `~/.bubs/config.json`, on your computer only. It
 reaches the network only to search and copy public GitHub skills you ask for (`github.com`,
 `api.github.com`, through your signed-in `gh` when there is one) and to check a local dev server you name.
-The widget listens only on `127.0.0.1`. See [PRIVACY.md](PRIVACY.md).
+The widget listens only on `127.0.0.1`. The Bubs app sends your requests only to the AI service you pick
+(and to MCP servers you add), keeps its database on your computer, unencrypted (use your disk's encryption),
+and its web app listens only on `127.0.0.1`. See [PRIVACY.md](PRIVACY.md).
 
 Questions and bugs go in [GitHub issues](https://github.com/rachitjha20/bubs/issues); report security
 problems privately as [SECURITY.md](SECURITY.md) describes.
@@ -479,7 +523,7 @@ problems privately as [SECURITY.md](SECURITY.md) describes.
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 561 deterministic tests (8 opt-in skips), offline, ~3 min
+python3 -m unittest discover -s tests   # 914 deterministic tests (8 opt-in skips), offline, ~5 min
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate

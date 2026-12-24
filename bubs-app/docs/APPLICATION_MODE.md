@@ -6,7 +6,7 @@
 |---|---|
 | `setup` | the install wizard |
 | `doctor` | provider reachability, where the key comes from, database integrity, encryption status |
-| `run "goal" [--team preset or --workflow id] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details] [--out file.md] [--file notes.md ...] [--after run_id]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision); `--out` also saves the report (refused before the run if the file exists); `--file` attaches text files (see below) |
+| `run "goal" [--team preset or --workflow id] [--size auto/solo/duo/squad/full] [--scope project:x] [--yes] [--details] [--out file.md] [--file notes.md ...] [--after run_id]` | plan with the Captain (or a preset), run, print the Captain's final answer and the Bubs Card; `--details` also prints every role's output (and its output before a revision); `--out` also saves the report (refused before the run if the file exists); `--file` attaches files: text, PDF, Word, Excel or PowerPoint (see below) |
 | `export [run id] [--out file.md] [--brief]` | a run as Markdown: final answer, team table, then each role's output (`--brief`: no role outputs). Default: the latest run, printed. Never writes over a file |
 | `runs` | recent runs and their status; says which runs were marked interrupted at this start |
 | `retry <run id> [--preview] [--yes]` | rerun what didn't finish in an interrupted, partial or cancelled run (shows the plan, then asks you to type RETRY; `--yes` skips that, never a side-effect approval) |
@@ -16,11 +16,20 @@
 | `live-check [--provider p] [--model p=m] [--web] [--mcp]` | a short, capped test against the real AI services you have keys for; writes a report that is safe to send back ([LIVE_CHECK](LIVE_CHECK.md)) |
 | `prices` | the dollars per million tokens that costs use: built-in Claude, OpenAI and Gemini list prices and your own |
 | `roles [new <id>]` | the 31 roles and your own; `new` writes a starter card for your own role ([CUSTOM_ROLES](CUSTOM_ROLES.md)) |
+| `suggest "goal"` | the workflows that fit a goal, best first, and the `run --workflow` line to use one |
 | `workflows` | the 10 workflows a run can follow, with their roles and what each is for |
 | `mcp` | MCP servers from config.json: connected or why not, their tools, level and decision ([MCP](MCP.md)) |
 | `serve [--port N]` | the web app on 127.0.0.1 (needs FastAPI) |
 
 Run with `python3 -m bubs_core <command>`.
+
+### Suggested workflows
+
+When a goal matches one of the skill's workflows (an idea check, a launch plan, a pitch deck, a code
+review, a website audit...), Bubs says so and asks: in a terminal, `run` asks "Use it?" before planning
+(`--no-suggest`, `--team` or `--workflow` skip the question); on New run a card offers "Use it" or "No,
+let the Captain plan". `suggest "goal"` lists the matches. Matching is offline word matching against each
+workflow's description, so it costs no tokens; nothing is chosen without your answer.
 
 ## Web app sections
 
@@ -47,10 +56,14 @@ script or HTML into the page. The layout switches to a top bar under 760 px wide
 
 ## Attaching documents
 
-Give the team files to work from: `run "Grow the bakery" --file sales.csv --file notes.md`, or the "Attach
-text files" picker on New run. Text only (Markdown, text, CSV, JSON, HTML, YAML, code): save a PDF or a
-spreadsheet as text or CSV first. Up to 10 files, 1 million characters each, 3 million together; anything
-else is refused before planning, so no tokens are spent.
+Give the team files to work from: `run "Grow the bakery" --file sales.xlsx --file plan.pdf --file notes.md`,
+or the "Attach files" picker on New run. Bubs reads text files (Markdown, text, CSV, JSON, HTML, YAML, code)
+and the text of PDF, Word (.docx), Excel (.xlsx, each sheet as CSV rows, formulas as their saved values) and
+PowerPoint (.pptx, each slide with its notes) files, using only Python's standard library. Older .doc, .xls
+and .ppt files need saving in the newer format first. A scanned PDF (pictures of pages), a password-protected
+PDF, or a PDF whose fonts have no text map is refused with the reason; installing the optional `pypdf` package
+lets Bubs read more unusual PDFs. Files up to 25 MB; up to 10 files, 1 million characters of text each,
+3 million together. Anything else is refused before planning, so no tokens are spent.
 
 - The Captain sees the files' names and sizes, not their content.
 - Each task gets the passages that best match its own task and the goal (a heading starts a new passage;

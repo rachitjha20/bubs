@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- **Suggested workflows.** When a goal matches one of the skill's workflows, Bubs names it and asks
+  before using it: `run` asks in a terminal, New run shows a "Use it / let the Captain plan" card, and
+  `suggest "goal"` lists the matches. Offline matching, no tokens. Workflows now carry a "Use when" line
+  from their quick-start skill's description.
+- **Less memory, cheaper Claude runs.** Measured with 300 demo runs of the full startup team in one
+  process: peak memory grew from 34 MB to 179 MB; now 32 MB to 37 MB. The demo model kept every request
+  (now the latest 50), per-task call counters were never dropped, the web app kept every run's result in
+  memory (now the latest 20; the database has them all), and finished runs kept every streamed text chunk
+  (now only the 3 newest finished runs keep theirs).
+  On Claude, every call of a run now marks the shared security policy as its own cache point, so each role
+  reads one cached copy (0.1x) instead of writing its own (1.25x), and a role card is cached only when the
+  role is asked again. Bubs's model of the billed input for one full startup-team run: about 43,000
+  token-equivalents before (more than the 35,000 sent), about 19,500 now. The planner writes its prompt in
+  the same form so it shares that copy too. OpenAI and Gemini cache prefixes on their own and are unchanged.
+- **Attach PDF, Word, Excel and PowerPoint files** to a run (`run --file plan.pdf`, or the New run picker),
+  not just text files. Standard library only: Office files are read from their XML, PDFs through their
+  font text maps (object streams and form XObjects included). Tested on files written by LibreOffice,
+  Chromium, python-pptx and pypdf. Scanned, password-protected and unmapped-font PDFs are refused with the
+  reason; with `pypdf` installed it reads PDFs instead. Zip bombs (100 MB unpacked) and XML entities are
+  refused. The web app turns uploads into text through `POST /api/documents/text`; nothing is stored.
 - **A smoother first run.** Found by walking a new person's path from the release zip:
   - `setup` offered only 7 of the 13 providers; it now lists them all. When a key is missing it names the
     variable, where to get a key, and how to set it on macOS, Linux and Windows. A service with no built-in

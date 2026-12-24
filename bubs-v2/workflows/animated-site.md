@@ -42,6 +42,7 @@ beats.
 ## Contract (V2)
 
 - **Entry conditions:** a scroll-animated or frame-sequence site
+- **Use when:** Build a storytelling or scroll-animated website from a sequence of frames, generated with an image tool or drawn in code, with the frame speed tuned so it plays smoothly on phones. Use when someone asks for a scrollytelling page, an animated landing page, an Apple-style scroll animation, a frame-by-frame story, an image sequence on scroll, AI-generated frames for a site, or a site that animates as you scroll, even if they don't say frames.
 - **Required roles:** content-writer, designer, developer, then qa-tester and design-critic
 - **Task sequence:** story → style sheet and keyframes → frames → player → check
 - **Dependencies:** frames need approved keyframes; the player needs the frames; checks need the player

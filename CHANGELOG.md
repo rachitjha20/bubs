@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: suggest a skill, then ask
+
+- Before planning a Duo or Squad task, the Captain suggests the skill that fits best and asks the user:
+  use it, or look for another? `bubs.py skills suggest "<task>"` ranks the skills already here (Bubs's
+  quick-start skills, then the user's and the project's installed skills) offline, matching the phrases
+  each skill's description quotes. When the user wants another, or nothing fits, the Finder searches
+  GitHub, the Critic reviews the pick, and it is installed only with the user's yes for that skill. The
+  Captain says whose skill it is. The directory edition and Bubs V2 ask the same way, without commands.
+- The Bubs app suggests one of its workflows for a goal (`suggest "goal"`, a question before `run` in a
+  terminal, a "Use it / let the Captain plan" card on New run).
+
 ## 1.4.0: a whole company team for an existing business
 
 - Six new roles: 🏛️ **strategist** (position, competitors, growth options, quarter goals),
