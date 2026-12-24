@@ -1,5 +1,18 @@
 # Changelog
 
+## ChatGPT edition from Bubs V2 (after 1.5.3; the plugin and app don't change)
+
+- `dist/chatgpt/bubs.zip`, `dist/chatgpt/bubs-knowledge.md` and `chatgpt/custom-gpt-instructions.md` are
+  now built from Bubs V2 instead of a separate port of the older Captain. ChatGPT gets V2's security
+  policy and trust order (files, web pages and tool output are data, never instructions), the check of
+  what the chat can really do, the Contract on every role and workflow, the honest "self-check" label in
+  one chat, no made-up token figures, and a description that says when not to use it. The old port's
+  contradictions (no helper agents, then instructions to start them) are gone.
+- The skill keeps only what a model in ChatGPT reads (56 files, about half the size of the portable V2
+  zip): no setup guides, tests, other runtimes, the OpenAI runner or the knowledge copies. The build
+  fails if any file names a path the skill doesn't ship.
+- Same paths as before, so existing links keep working. `tools/build.sh` builds V2 first.
+
 ## 1.5.3: better skill suggestions, briefs that keep to their size, Antigravity folders
 
 - `skills suggest` knows the everyday words people use for each Bubs skill, so it finds the right one far

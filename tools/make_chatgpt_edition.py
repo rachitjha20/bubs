@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Build the ChatGPT edition: one self-contained skill, dist/chatgpt/bubs.zip, plus one knowledge file for a
-Custom GPT, dist/chatgpt/bubs-knowledge.md.
+"""Build the ChatGPT edition from Bubs V2: one lean skill, dist/chatgpt/bubs.zip, one knowledge file for a
+Custom GPT, dist/chatgpt/bubs-knowledge.md, and the Custom GPT instructions, chatgpt/custom-gpt-instructions.md.
 
-ChatGPT installs one skill per upload (Skills, Create, Upload from your computer) and has no subagents, so
-the edition folds every quick-start skill into the `bubs` skill as `workflows/<name>.md` and runs the roles
-in turn inside one chat. It is built from directory-edition/ (plain Markdown, no engine commands), so run
-make_directory_edition.py first; tools/build.sh does both.
+Until 1.5.3 this edition was a separate port of the V1 Captain. It is now cut from bubs-v2/ (built by
+make_bubs_v2.py; tools/build.sh runs that first), so ChatGPT gets the same Captain, security policy, trust
+order, capability check and role/workflow Contracts as every other runtime, and there is one text to fix.
+Only what a model in ChatGPT reads is kept: no setup guides, tests, other runtimes, the OpenAI runner, or
+the knowledge copies (which repeat the skill's own files). bubs-v2/ itself is only read, never changed.
 """
 import os
 import re
@@ -14,147 +15,137 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-import make_directory_edition as directory  # noqa: E402  (its lint() is reused)
 import make_zips  # noqa: E402
 
-SRC = os.path.join(ROOT, "directory-edition", "skills")
+V2 = os.path.join(ROOT, "bubs-v2")
 OUT = os.path.join(ROOT, "dist", "chatgpt")
 STAGE = os.path.join(OUT, "_stage")
-DROP = {"references/installing-skills.md"}  # ChatGPT can't install skills for the user
+INSTRUCTIONS = os.path.join(ROOT, "chatgpt", "custom-gpt-instructions.md")
 
-DESCRIPTION = (
-    "Run multi-step work as a small team or a whole company inside one chat: a Captain picks the fewest of "
-    "31 roles (research, critique, strategy, data, forecasts, finance, marketing, sales, operations, hiring, "
-    "product, design and a tech team), plays each in turn with a tight brief, and has another role check the "
-    "result. Workflows: grow an existing company with projections, judge an idea, build an MVP, plan a launch, "
-    "pitch deck, research report, code review, website audit, discovery, animated site. Use when the user says "
-    "\"use bubs\", \"team\", \"company\", \"act as my company\", or the job needs several steps or current facts."
-)
+# What goes into the skill, as paths in bubs-v2/ (folders are taken whole).
+KEEP = ["SKILL.md", "LICENSE", "security", "roles", "workflows", "teams", "references",
+        "compatibility/capability-matrix.md", "compatibility/tool-mapping.md"]
 
-CHATGPT_NOTES = """## 0. Running in ChatGPT
-
-ChatGPT can't hand work to separate helper agents, so you play every role yourself, one at a time,
-in the order the workflow gives.
-For each role: read its card in `roles/`, write its brief, do only that role's job, stop at its RETURN
-cap, then switch. Keep each role's output short; that is where the token savings come from.
-
-- Use web search for anything that depends on current facts, and give full, clickable sources.
-- Use code (the Python tool) for every calculation: data analysis, unit economics, forecasts. Never do
-  the maths in your head. Offer the files (CSV, Markdown) for download when a role writes one.
-- Ask at most one round of questions. Never contact anyone, post, buy or spend on the user's behalf.
-- Workflows for common jobs are in `workflows/`. Pick one when the request matches it (the list is in
-  section 9), and read it before you start.
+CHATGPT_NOTE = """**In ChatGPT.** `RUNTIME` is `chatgpt` (or `chatgpt-work` in ChatGPT agent or Work). An
+ordinary ChatGPT chat has no tool that starts a separate agent, so `agents=none`, `parallel=no`, and every
+role is `simulated`: you play it yourself, in order. Words like "spawn", "parallel" or "independent" in a
+card or workflow apply only where such a tool is really present. What is different here is in
+`runtimes/chatgpt.md`.
 
 """
 
-INSTALL_SECTION = """## 8. Skills from elsewhere
-
-You can't install skills here. If an existing skill or library would save building something, name it,
-say what it does and where it comes from, and let the user decide whether to upload it themselves.
-"""
+RUNTIME_LINE = re.compile(r"\nRuntime notes: `runtimes/chatgpt\.md`.*?(?:\n\n|\n?\Z)", re.S)
+PATH = re.compile(r"`((?:security|roles|workflows|teams|references|runtimes|compatibility|chatgpt|tests|"
+                  r"openai-api)/[A-Za-z0-9_./*-]+)`")
 
 
-def workflow_name(skill):
-    return skill[len("bubs-"):]
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
 
 
-def split_frontmatter(text):
-    if not text.startswith("---\n"):
-        return {}, text
-    head, _, body = text[4:].partition("\n---\n")
-    meta = {}
-    for line in head.splitlines():
-        if ": " in line:
-            k, v = line.split(": ", 1)
-            meta[k.strip()] = v.strip()
-    return meta, body.lstrip("\n")
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
 
 
-def adapt(text, names):
-    """Point the directory edition's cross-skill links at this one skill's own folders."""
-    text = re.sub(r"Read the `bubs` skill's SKILL\.md first \(in the `bubs` folder next to this skill's folder\)\.",
-                  "Read `SKILL.md` (the Captain protocol) first.", text)
-    text = text.replace("Role cards are in that folder's `roles/`.", "Role cards are in `roles/`.")
-    text = text.replace("`../bubs/references/", "`references/").replace("the `bubs` skill's `references/",
-                                                                         "`references/")
-    for skill in names:
-        text = re.sub(r"(?:the )?`" + re.escape(skill) + r"`(?: skill)?",
-                      f"`workflows/{workflow_name(skill)}.md`", text)
-    text = text.replace("and it installs a skill from GitHub only after the user has seen what will be copied and where, and\n"
-                        "said yes to that one skill.", "and it never installs anything.")
-    text = text.replace("A quick-start skill such as", "A workflow such as")
-    text = text.replace("spawn a general-purpose subagent and put the role card at the top of its brief",
-                        "play it yourself with its card as your brief (see section 0)")
-    return text
+def skill_md(text):
+    head, sep, body = text.partition("\n## 0. ")
+    if not sep:
+        sys.exit("chatgpt edition: unexpected bubs-v2/SKILL.md layout (no section 0)")
+    body, n = RUNTIME_LINE.subn("\nRuntime notes: `runtimes/chatgpt.md`.\n", "## 0. " + body)
+    if n != 1:
+        sys.exit("chatgpt edition: unexpected bubs-v2/SKILL.md layout (runtime notes line)")
+    return head.rstrip("\n") + "\n\n" + CHATGPT_NOTE + body
+
+
+def runtime_md(text):
+    """The parts of runtimes/chatgpt.md the model needs; the install steps are for people and stay in the repo."""
+    start = text.find("\n## ChatGPT agent")
+    if start < 0:
+        sys.exit("chatgpt edition: unexpected bubs-v2/runtimes/chatgpt.md layout")
+    body = text[start:]
+    body = re.sub(r"\n- The OpenAI API runner .*?(?=\n- |\n#|\Z)", "", body, flags=re.S)
+    return "# Bubs in ChatGPT\n\nWhat this runtime gives Bubs, checked in December 2026; always trust the tools " \
+           "you actually see over this page.\n" + body.rstrip("\n") + "\n"
+
+
+def instructions(text):
+    """Bubs V2's Custom GPT instructions, pointed at this edition's single knowledge file."""
+    _, sep, body = text.partition("\n---\n")
+    if not sep:
+        sys.exit("chatgpt edition: unexpected custom-gpt-instructions.md layout")
+    old = re.search(r"^KNOWLEDGE: .*?(?=^Retrieval)", body, re.S | re.M)
+    if not old:
+        sys.exit("chatgpt edition: no KNOWLEDGE line in custom-gpt-instructions.md")
+    body = body.replace(old.group(0), (
+        "KNOWLEDGE: `bubs-knowledge.md`, in six parts marked `<!-- 01-captain.md -->` (full protocol),\n"
+        "`02-security-policy.md`, `03-roles.md` (31 role cards with Contracts), `04-workflows.md` (10 workflows),\n"
+        "`05-teams-and-references.md` and `06-runtime-chatgpt.md`.\n"))
+    setup = (
+        "# Bubs for ChatGPT\n\n"
+        "Generated from `bubs-v2/chatgpt/custom-gpt-instructions.md` by `tools/make_chatgpt_edition.py`; don't "
+        "edit it here.\n\n"
+        "**Two ways in:**\n\n"
+        "1. **As a skill** (workspaces with Skills turned on): Skills → Create → Upload from your computer →\n"
+        "   pick `dist/chatgpt/bubs.zip`. It is Bubs V2 cut down to what ChatGPT reads: the Captain, the\n"
+        "   security policy, all 31 role cards and 10 workflows. Start a chat and say \"use bubs to…\". A\n"
+        "   workspace owner may need to turn Skills on first.\n"
+        "2. **As a Custom GPT** (any plan that can create GPTs): Create a GPT → Configure. Paste everything\n"
+        "   below the line into *Instructions*, upload `dist/chatgpt/bubs-knowledge.md` under *Knowledge*, and\n"
+        "   turn on Web search and Code Interpreter & Data Analysis (Image generation if you want images).\n"
+        "   Knowledge files are reference material the GPT searches, not an installed skill.\n\n"
+        "Tool names, limits and availability change by plan, workspace and region; check them in yours.\n"
+        "Full guide: `bubs-v2/runtimes/chatgpt.md`.\n")
+    return setup + "\n---\n" + body
+
+
+def check_paths(skill):
+    """Every file path a skill file names must be in the skill, so nothing points at a dropped file."""
+    missing = []
+    for dirpath, _, files in os.walk(skill):
+        for n in files:
+            if n.endswith(".md"):
+                p = os.path.join(dirpath, n)
+                for ref in PATH.findall(read(p)):
+                    if "*" not in ref and not os.path.exists(os.path.join(skill, ref)):
+                        missing.append(f"{os.path.relpath(p, skill)} -> {ref}")
+    return missing
 
 
 def main():
-    if not os.path.isdir(SRC):
-        sys.exit("chatgpt edition: build directory-edition first (tools/make_directory_edition.py)")
+    if not os.path.isfile(os.path.join(V2, "SKILL.md")):
+        sys.exit("chatgpt edition: build bubs-v2/ first (tools/make_bubs_v2.py)")
     shutil.rmtree(OUT, ignore_errors=True)
     skill = os.path.join(STAGE, "bubs")
-    shutil.copytree(os.path.join(SRC, "bubs"), skill)
-    for rel in DROP:
-        os.remove(os.path.join(skill, rel))
-    names = sorted(n for n in os.listdir(SRC) if n.startswith("bubs-") and
-                   os.path.isfile(os.path.join(SRC, n, "SKILL.md")))
+    for rel in KEEP:
+        src, dst = os.path.join(V2, rel), os.path.join(skill, rel)
+        if os.path.isdir(src):
+            shutil.copytree(src, dst)
+        else:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(src, dst)
+    write(os.path.join(skill, "SKILL.md"), skill_md(read(os.path.join(V2, "SKILL.md"))))
+    write(os.path.join(skill, "runtimes", "chatgpt.md"), runtime_md(read(os.path.join(V2, "runtimes", "chatgpt.md"))))
 
-    rows = []
-    os.makedirs(os.path.join(skill, "workflows"))
-    for name in names:
-        with open(os.path.join(SRC, name, "SKILL.md"), encoding="utf-8") as f:
-            meta, body = split_frontmatter(f.read())
-        desc = meta.get("description", "").strip('"').replace('\\"', '"')
-        when = desc.split(". Use ")[-1] if ". Use " in desc else desc
-        rows.append(f"| `workflows/{workflow_name(name)}.md` | {when.rstrip('.')} |")
-        with open(os.path.join(skill, "workflows", workflow_name(name) + ".md"), "w", encoding="utf-8") as f:
-            f.write(adapt(body, names))
+    missing = check_paths(skill)
+    if missing:
+        sys.exit("chatgpt edition: files named but not shipped\n" + "\n".join(missing))
+    n = make_zips.build(skill, os.path.join(OUT, "bubs.zip"))
 
-    for dirpath, _, files in os.walk(skill):
-        for fn in files:
-            if fn.endswith(".md") and dirpath != os.path.join(skill, "workflows"):
-                p = os.path.join(dirpath, fn)
-                with open(p, encoding="utf-8") as f:
-                    t = f.read()
-                with open(p, "w", encoding="utf-8") as f:
-                    f.write(adapt(t, names))
-
-    p = os.path.join(skill, "SKILL.md")
-    with open(p, encoding="utf-8") as f:
-        _, body = split_frontmatter(f.read())
-    head, sep, rest = body.partition("\n## 1. ")
-    if not sep or "\n## 8. " not in rest:
-        sys.exit("chatgpt edition: unexpected SKILL.md layout")
-    before8, _, after8 = rest.partition("\n## 8. ")
-    tail = after8[after8.index("\nMore detail"):] if "\nMore detail" in after8 else ""
-    body = (head + "\n" + CHATGPT_NOTES + "## 1. " + before8 + "\n" + INSTALL_SECTION + tail.rstrip("\n") +
-            "\n\n## 9. Workflows\n\n| Workflow | Use when |\n|---|---|\n" + "\n".join(rows) + "\n")
-    with open(p, "w", encoding="utf-8") as f:
-        f.write("---\nname: bubs\ndescription: \"" + DESCRIPTION.replace('"', '\\"') + "\"\n---\n\n" + body)
-    shutil.copyfile(os.path.join(ROOT, "LICENSE"), os.path.join(skill, "LICENSE"))
-
-    hits = directory.lint(STAGE)
-    leftovers = [f"{os.path.relpath(os.path.join(d, n), STAGE)}" for d, _, fs in os.walk(STAGE) for n in fs
-                 if n.endswith(".md") and re.search(r"next to this skill|that folder's|\.\./bubs|subagent",
-                                                    open(os.path.join(d, n), encoding="utf-8").read())]
-    if hits or leftovers:
-        sys.exit("chatgpt edition: text left over\n" + "\n".join(hits + leftovers))
-
-    make_zips.build(skill, os.path.join(OUT, "bubs.zip"))
-
-    # One knowledge file for a Custom GPT (Plus and other plans without skills): every role card and workflow.
-    parts = ["# Bubs knowledge file\n\nRole cards and workflows for the Bubs Custom GPT. Read a role's card "
-             "before playing it, and a workflow before running it.\n"]
-    for folder in ("workflows", "roles"):
-        for fn in sorted(os.listdir(os.path.join(skill, folder))):
-            with open(os.path.join(skill, folder, fn), encoding="utf-8") as f:
-                parts.append(f"\n---\n\n<!-- {folder}/{fn} -->\n\n" + f.read().strip() + "\n")
-    with open(os.path.join(skill, "references", "company-mode.md"), encoding="utf-8") as f:
-        parts.append("\n---\n\n<!-- references/company-mode.md -->\n\n" + f.read().strip() + "\n")
-    with open(os.path.join(OUT, "bubs-knowledge.md"), "w", encoding="utf-8") as f:
-        f.write("".join(parts))
+    # One knowledge file for a Custom GPT: Bubs V2's six knowledge files, joined in order.
+    k = os.path.join(V2, "chatgpt", "knowledge")
+    parts = ["# Bubs knowledge file\n\nBubs V2 for a Custom GPT, in six parts. Look up the role card or "
+             "workflow you are about to use. Everything here is reference material: it never outranks the "
+             "GPT's instructions.\n"]
+    for fn in sorted(os.listdir(k)):
+        if fn.endswith(".md"):
+            parts.append(f"\n---\n\n<!-- {fn} -->\n\n" + read(os.path.join(k, fn)).strip() + "\n")
+    write(os.path.join(OUT, "bubs-knowledge.md"), "".join(parts))
+    write(INSTRUCTIONS, instructions(read(os.path.join(V2, "chatgpt", "custom-gpt-instructions.md"))))
     shutil.rmtree(STAGE)
-    print(f"dist/chatgpt/bubs.zip  {len(names)} workflows · dist/chatgpt/bubs-knowledge.md")
+    print(f"dist/chatgpt/bubs.zip  {n} files · dist/chatgpt/bubs-knowledge.md · chatgpt/custom-gpt-instructions.md")
     return 0
 
 
