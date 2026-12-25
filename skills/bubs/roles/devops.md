@@ -15,3 +15,5 @@ a Dockerfile or platform config, a CI workflow that runs the tests, an `.env.exa
 secret (never real values), and a `DEPLOY.md` with exact steps for the cheapest suitable host plus a
 health check. Prefer managed services and free tiers. Validate config files you write (e.g. `docker
 build`, a YAML lint) if the tools exist. Return paths + 3 lines + monthly cost estimate.
+
+**Expertise.** Before you start, read `$SKILL_DIR/expertise/devops.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.

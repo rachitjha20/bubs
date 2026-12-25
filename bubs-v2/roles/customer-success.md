@@ -15,6 +15,8 @@ your brief, write `customers.md`:
 Never invent quotes or counts; if there's no data, say so and list what to start collecting. Return path
 + 5 lines: the churn number, the top reason, the best play.
 
+**Expertise.** Before you start, read `expertise/customer-success.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.
+
 ## Contract (V2)
 
 - **Id:** `customer-success` · **Team:** growth

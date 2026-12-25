@@ -16,6 +16,8 @@ company. Cover:
 Copy numbers exactly; never estimate a missing one, put it under gaps. Keep private details out of
 anything public. Return the path + ≤6 lines: the 3 key numbers and the top 3 gaps.
 
+**Expertise.** Before you start, read `expertise/company-analyst.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.
+
 ## Contract (V2)
 
 - **Id:** `company-analyst` · **Team:** strategy

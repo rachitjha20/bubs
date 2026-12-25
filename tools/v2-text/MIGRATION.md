@@ -12,7 +12,7 @@ V1 ChatGPT skill (`dist/chatgpt/bubs.zip`) and Custom GPT files keep working as 
 | `skills/bubs-*/SKILL.md` (10 quick-start skills) | `workflows/*.md`: the same steps, gates and checks, runtime-aware |
 | `skills/bubs/teams.json` | `teams/teams.json`, identical |
 | `skills/bubs/references/*.md` | `references/*.md` (token figures there are now labelled rules of thumb) |
-| Custom GPT instructions | `chatgpt/custom-gpt-instructions.md` (V2) + 6 knowledge files |
+| Custom GPT instructions | `chatgpt/custom-gpt-instructions.md` (V2) + 7 knowledge files |
 | ledger, hooks, widget (`bubs.py`) | not part of V2; still in the V1 Claude Code plugin |
 
 ## Behaviour changes

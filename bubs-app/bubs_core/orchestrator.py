@@ -364,6 +364,11 @@ class Orchestrator:
         prof = self.profile_section()
         if prof:
             secs.append(prof)
+        # The role's expertise pack: what its card tells it to read. The model can't open files here, so the
+        # pack travels with the task: optional context, trimmed before the results this task depends on.
+        pack = self.cache.get_or_build(f"expertise:{rid}", [f"role:{rid}"], lambda: self.catalog.expertise(rid))
+        if pack:
+            secs.append(context.Section(f"Expertise: expertise/{rid}.md", pack, "expertise", stable=True))
         if task.get("revision"):
             rev = task["revision"]
             secs.append(context.Section("Critic feedback", security.untrusted(f"FEEDBACK {rev['critic']}", rev["feedback"]),

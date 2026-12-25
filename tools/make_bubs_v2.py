@@ -80,6 +80,7 @@ def quick_start_description(workflow):
 
 def adapt(text):
     text = text.replace("the `bubs` skill's `references/", "`references/")
+    text = text.replace("the `bubs` skill's `expertise/", "`expertise/")
     return text
 
 
@@ -199,6 +200,12 @@ def main():
             text = text.rstrip("\n") + ("\n\nIn runtimes that can't install (ChatGPT, a Custom GPT), steps 4 and 5 "
                                         "are the user's: show them the item and let them upload it themselves.\n")
         write(rel, text)
+    # 3b. Expertise packs: one per role, read only by the role at work (or the Captain playing it)
+    packs = sorted(n[:-3] for n in os.listdir(os.path.join(V1, "expertise")) if n.endswith(".md"))
+    if packs != role_ids:
+        sys.exit(f"bubs v2: expertise packs and roles differ: {sorted(set(packs) ^ set(role_ids))}")
+    for rid in packs:
+        write(f"expertise/{rid}.md", read(os.path.join(V1, "expertise", rid + ".md")))
     shutil.copyfile(os.path.join(ROOT, "LICENSE"), os.path.join(OUT, "LICENSE"))
     # 4. ChatGPT knowledge files (a Custom GPT takes up to 20)
     def joined(folder, title):
@@ -216,6 +223,7 @@ def main():
     refs = joined("references", "Bubs V2 team presets and references")
     title, _, rest = refs.partition("\n")
     write(k + "05-teams-and-references.md", title + "\n" + teams + rest)
+    write(k + "07-expertise.md", joined("expertise", "Bubs V2 expertise packs, one per role (31)"))
     write(k + "06-runtime-chatgpt.md", read(os.path.join(OUT, "runtimes", "chatgpt.md")) + "\n\n"
           + read(os.path.join(OUT, "compatibility", "limitations.md")))
     # 5. The skill zip: one top-level folder named after the skill

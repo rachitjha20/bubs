@@ -19,3 +19,5 @@ company. Cover:
 - a **gaps** list: the facts the plan needs that you couldn't find, phrased as short questions for the owner
 Copy numbers exactly; never estimate a missing one, put it under gaps. Keep private details out of
 anything public. Return the path + ≤6 lines: the 3 key numbers and the top 3 gaps.
+
+**Expertise.** Before you start, read `$SKILL_DIR/expertise/company-analyst.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.

@@ -1,0 +1,75 @@
+"""Expertise packs: every built-in role has one (expertise/<id>.md in the skill), its card says to read it,
+and because a model behind the app can't open files, the pack travels with each of that role's tasks.
+Custom roles have none, and an odd role id never reaches the file system."""
+import json
+import os
+import shutil
+import tempfile
+import unittest
+
+import app_helpers  # noqa: F401
+from bubs_core.catalog import Catalog
+from bubs_core.db import Database
+from bubs_core.memory import MemoryStore
+from bubs_core.orchestrator import Orchestrator
+from bubs_core.providers import make
+from bubs_core.usage import Ledger
+
+BAKER = """# 🍞 Baker
+
+- **Does:** Plans tomorrow's bake from today's sales so less bread is thrown away
+- **When to invoke:** the goal is about baking quantities, waste or production
+- **Output:** a table of items and quantities
+- **Model size:** small
+
+You are 🍞 **Baker**. Read the sales in your brief, find each item's average and its worst day, and plan
+tomorrow's quantities so the shelf runs out an hour before closing. Say which numbers you assumed.
+"""
+
+
+class ExpertiseTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="bubs-expertise-")
+        os.makedirs(os.path.join(self.tmp, "roles"))
+        with open(os.path.join(self.tmp, "roles", "baker.md"), "w", encoding="utf-8") as f:
+            f.write(BAKER)
+        self.catalog = Catalog(custom=os.path.join(self.tmp, "roles"))
+        self.db = Database(os.path.join(self.tmp, "bubs.db"))
+        self.store, self.ledger = MemoryStore(self.db), Ledger(self.db)
+
+    def tearDown(self):
+        self.db.close()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_every_built_in_role_has_a_pack_and_its_card_points_at_it(self):
+        built_in = [r for r in self.catalog.roles().values() if not r.get("custom")]
+        self.assertEqual(len(built_in), 31)
+        for r in built_in:
+            pack = self.catalog.expertise(r["id"])
+            self.assertGreater(len(pack), 1000, r["id"])
+            self.assertTrue(pack.startswith("# "), r["id"])
+            self.assertIn(f"`expertise/{r['id']}.md`", r["text"], r["id"])
+
+    def test_custom_roles_and_odd_ids_have_none(self):
+        self.assertEqual(self.catalog.expertise("baker"), "")
+        for rid in ("../SKILL", "developer/../../x", "Developer", "", "x"):
+            self.assertEqual(self.catalog.expertise(rid), "", rid)
+
+    def test_the_pack_goes_with_the_roles_task_only(self):
+        seen = {}
+
+        def responder(req):
+            text = req.cache_prefix + req.system + json.dumps(req.messages, ensure_ascii=False)
+            seen[text.count("ROLE: developer") and "developer" or "baker"] = text
+            return "done"
+
+        o = Orchestrator(self.catalog, make("mock", responder=responder), self.db, self.store, self.ledger)
+        o.run({"goal": "Bake and build", "tasks": [{"id": "a", "role": "developer", "task": "fix the date bug"},
+                                                  {"id": "b", "role": "baker", "task": "plan the bake"}]})
+        self.assertIn("Expertise: expertise/developer.md", seen["developer"])
+        self.assertIn(self.catalog.expertise("developer").splitlines()[0], seen["developer"])
+        self.assertNotIn("Expertise:", seen["baker"])
+
+
+if __name__ == "__main__":
+    unittest.main()

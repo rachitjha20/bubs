@@ -37,3 +37,5 @@ brief names (your own review task, or the task you're checking; never one you bu
 `task close <id> --by design-critic --pass --evidence "<screenshot paths>"` or `… --fail --criterion
 taste --reason "<one line>" --evidence "<paths>"`, adding `--gate taste` when the task has gates. A problem that isn't this task's (for example an
 older page) goes in `--finding "<what>"` so it reaches the Captain without failing this task.
+
+**Expertise.** Before you start, read `$SKILL_DIR/expertise/design-critic.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.

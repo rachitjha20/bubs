@@ -30,6 +30,10 @@ Score 0–2 on each:
 **Solo still means doing it properly.** If unknowns scored above 0, look things up yourself and cite
 sources as full clickable URLs (`https://…`), so the user can check them. If you write code, run it once. "Solo" saves agents; it never skips verification.
 
+**Expert knowledge, only when it pays.** If the job is clearly one role's craft (code, a database, design,
+copy, pricing, a forecast, legal risk), read the matching pack in `expertise/` (same name as the role card) first and
+use the sections that fit. Skip it for quick questions.
+
 **Suggest a skill before planning (Duo and Squad).** `SQ skills suggest "<the request>"` ranks the
 skills already here (Bubs's quick-start skills, then installed ones). If one fits, name it and why in
 one line and ask: use it, or look for another? If they want another, or nothing fits, offer a search: the

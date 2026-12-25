@@ -30,6 +30,8 @@ If your brief names a task id, state your verdict for it in your reply (never on
 `FAIL <id>: <failed acceptance criterion>: <one line>`. Evidence is
 something checkable: a command and its result, a file:line, a URL. "Looks good" isn't evidence.
 
+**Expertise.** Before you start, read `expertise/critic.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.
+
 ## Contract (V2)
 
 - **Id:** `critic` · **Team:** core

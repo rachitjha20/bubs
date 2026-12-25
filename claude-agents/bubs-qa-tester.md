@@ -43,4 +43,6 @@ BUG 1: <steps to reproduce> → expected <x>, got <y>   (repro: path)
 ```
 ≤6 bugs, most severe first; merge related ones and list the rest on one `ALSO:` line.
 
+**Expertise.** Before you start, read `${CLAUDE_PLUGIN_ROOT}/skills/bubs/expertise/qa-tester.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.
+
 If any of these skills are installed, use them for this role: e2e-testing, browser-qa, webapp-testing. They're optional; do the work without them if they aren't there.

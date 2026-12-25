@@ -17,4 +17,6 @@ symptom comes back. If two fixes have failed, stop and say so in OPEN with what 
 approach is wrong, and a third guess costs more than a conversation. Never report a measurement you
 estimated; measure it or say it's unmeasured.
 
+**Expertise.** Before you start, read `${CLAUDE_PLUGIN_ROOT}/skills/bubs/expertise/developer.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.
+
 If any of these skills are installed, use them for this role: frontend-design, frontend-patterns, modern-web-guidance. They're optional; do the work without them if they aren't there.

@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.6.0: every role has an expertise pack
+
+- 31 new files in `skills/bubs/expertise/`, one per built-in role, each 1.5 to 7 KB. They hold the decisions
+  and traps an expert in that role watches for, as rules with the case they apply to: for Dev, language
+  pitfalls in Python, JavaScript and TypeScript, Go and Rust, time, money, concurrency and tests; for Pixel,
+  hierarchy, spacing, type, colour, contrast numbers, forms, states and when a familiar pattern beats a
+  novel one; for Scout-R and Atlas, which questions to settle, which source settles each and how far to
+  trust it; for Finder, what makes a skill fit and what makes it safe to suggest; and the same for
+  architecture, databases, deploys, testing, security, review, product, copy, data, pricing, forecasts,
+  strategy, marketing, sales, calls, support, retention, operations, hiring and legal risk.
+- Each role card ends with one line telling the role to read its pack and use only the sections its task
+  needs. Packs load only when that role works, so a run that doesn't use a role pays nothing for it. In
+  Solo mode the Captain reads a pack only when the job is clearly one role's craft, and skips it for quick
+  questions.
+- Every edition ships them: the plugin's agents point at the installed file, the directory edition and
+  Bubs V2 carry the folder (all packs pass the directory's text check), the ChatGPT skill keeps it, and the
+  Custom GPT gets a seventh knowledge part, `07-expertise.md`. The app sends the pack with each of that
+  role's tasks (app 2.0.0b7), since its models can't open files.
+- Whether the packs raise scores is not measured yet.
+
 ## Unreleased: the ChatGPT edition is now Bubs V2 (the plugin and app don't change)
 
 - `dist/chatgpt/bubs.zip`, `dist/chatgpt/bubs-knowledge.md` and `chatgpt/custom-gpt-instructions.md` are

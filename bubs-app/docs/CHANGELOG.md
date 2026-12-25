@@ -1,5 +1,13 @@
 # Changelog (Bubs app)
 
+## 2.0.0b7 (2026-12-25): roles bring their expertise
+
+- Each task of a built-in role now carries that role's expertise pack from the vendored skill
+  (`expertise/<role>.md`), because a model behind the app can't open files. It sits in the cacheable part of
+  the prompt. If a call runs short of room, it is trimmed after attached documents, older history and the
+  workflow text, and before the results of the tasks it depends on.
+  Custom roles have no pack and are unchanged.
+
 ## 2.0.0b6 (2026-12-25): the API refuses a bad goal
 
 - `POST /api/runs` (without a plan) and `POST /api/plan` answer 400 with a plain message when the goal is

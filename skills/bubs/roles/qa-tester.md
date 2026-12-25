@@ -48,3 +48,5 @@ TESTED: <what>   RESULT: pass | N bugs
 BUG 1: <steps to reproduce> → expected <x>, got <y>   (repro: path)
 ```
 ≤6 bugs, most severe first; merge related ones and list the rest on one `ALSO:` line.
+
+**Expertise.** Before you start, read `$SKILL_DIR/expertise/qa-tester.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.
