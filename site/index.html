@@ -1220,7 +1220,7 @@
           <dl>
             <div><dt class="mono">App</dt><dd>567 tests that ship inside the app's release zip, so you can run them yourself: the core, which uses only the standard library, and the web app, which needs FastAPI.</dd></div>
             <div><dt class="mono">Plugin and repo</dt><dd>528 more: the plugin script, the skills and their wording, both plugin editions, the ChatGPT and portable editions, doc links, media and the website's asset links.</dd></div>
-            <div><dt class="mono">CI</dt><dd>GitHub Actions on every push to main and on every pull request outside the Desktop app (which has its own checks): Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.</dd></div>
+            <div><dt class="mono">CI</dt><dd>GitHub Actions on every push to main and on every pull request (the Desktop app also has its own checks): Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.</dd></div>
             <div><dt class="mono">Each job</dt><dd>Runs the app tests, then the web app tests (the job fails if FastAPI can't load, so they can't be skipped quietly), builds the release zip and checks it from the zip, then installs from that zip with the real installer, runs <code>--version</code> and <code>doctor</code>, and uninstalls. On Linux and macOS it also does a demo run, and Linux runs the repository tests.</dd></div>
           </dl>
         </aside>

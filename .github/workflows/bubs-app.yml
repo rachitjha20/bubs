@@ -1,7 +1,6 @@
 name: bubs-app
 on:
   pull_request:
-    paths: ["bubs-app/**", "bubs-v2/**", "tools/**", "tests/**", "media/**", "skills/**", "directory-edition/**", "*.md", ".claude-plugin/**", "site/**", "docs/**", "chatgpt/**", "claude-agents/**", "evals/**", "install.sh", "gemini-extension.json", ".github/workflows/**"]
   push:
     branches: [main]
 permissions:

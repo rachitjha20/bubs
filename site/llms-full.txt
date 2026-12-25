@@ -906,7 +906,7 @@ Plugin and repo
 
 CI
 
-GitHub Actions on every push to main and on every pull request outside the Desktop app (which has its own checks): Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.
+GitHub Actions on every push to main and on every pull request (the Desktop app also has its own checks): Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.
 
 Each job
 
