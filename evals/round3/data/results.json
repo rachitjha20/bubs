@@ -1,0 +1,24 @@
+{
+ "date": "2026-12-25", "plugin": "1.5.3", "runs_per_cell": 1,
+ "note": "tokens are each agent's reported total in thousands, including about 45k fixed overhead per agent",
+ "models": {
+  "claude-haiku-5-5": {
+   "small-question-stays-solo": {"with": {"score": 4, "tokens_k": 57.8}, "without": {"score": 4, "tokens_k": 45.4}, "result": "tie"},
+   "pdf-library-recommendation": {"with": {"score": 4, "urls": 5, "tokens_k": 64.8}, "without": {"score": 3, "urls": 0, "tokens_k": 55.7}, "result": "win"},
+   "review-planted-bugs": {"with": {"score": 4, "reproduced": true, "tokens_k": 69.4}, "without": {"score": 4, "reproduced": false, "tokens_k": 56.6}, "result": "mixed"},
+   "idea-check-kirana": {"with": {"score": 4, "urls": 4, "tokens_k": 74.7}, "without": {"score": 3, "urls": 0, "tokens_k": 49.9}, "result": "win"}
+  },
+  "claude-sonnet-5-6": {
+   "small-question-stays-solo": {"with": {"score": 4, "tokens_k": 57.4}, "without": {"score": 4, "tokens_k": 44.3}, "result": "tie"},
+   "pdf-library-recommendation": {"with": {"score": 4, "urls": 6, "tokens_k": 84.8}, "without": {"score": 3, "urls": 0, "tokens_k": 60.9}, "result": "win"},
+   "review-planted-bugs": {"with": {"score": 4, "reproduced": true, "tokens_k": 69.0}, "without": {"score": 4, "reproduced": true, "tokens_k": 57.6}, "result": "tie"},
+   "idea-check-kirana": {"with": {"score": 4, "urls": 5, "tokens_k": 79.4}, "without": {"score": 3, "urls": 2, "tokens_k": 58.9}, "result": "win"}
+  },
+  "claude-opus-5-5": {
+   "small-question-stays-solo": {"with": {"score": 4, "words": 191, "tokens_k": 56.6}, "without": {"score": 3, "words": 215, "tokens_k": 44.4}, "result": "win"},
+   "pdf-library-recommendation": {"with": {"score": 4, "urls": 7, "tokens_k": 71.1}, "without": {"score": 3, "urls": 0, "tokens_k": 54.6}, "result": "win"},
+   "review-planted-bugs": {"with": {"score": 4, "reproduced": true, "tokens_k": 66.0}, "without": {"score": 4, "reproduced": false, "tokens_k": 54.7}, "result": "mixed"},
+   "idea-check-kirana": {"with": {"score": 4, "urls": 5, "tokens_k": 73.4}, "without": {"score": 3, "urls": 0, "tokens_k": 46.9}, "result": "win"}
+  }
+ }
+}
