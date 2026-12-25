@@ -110,7 +110,7 @@ def plain_role_card(text):
 # its frontmatter comes from the source). The rest is fixed by the exact replacements below, and lint() fails
 # the build on anything left.
 TEXT_DIR = os.path.join(ROOT, "tools", "directory-edition-text")
-DROP_FILES = {"bubs/references/task-options.md"}  # engine options only
+DROP_FILES = {"bubs/references/task-options.md", "bubs/references/team.md"}  # engine options; team.md: this edition has its own SKILL.md
 HEADER = ("Read `../bubs/SKILL.md` first (relative to this file; `${CLAUDE_SKILL_DIR}/../bubs/SKILL.md` in Claude\n"
           "Code). It holds")
 SANITIZE = {
