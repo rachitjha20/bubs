@@ -11,7 +11,7 @@ MEDIA = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".avif", ".bm
          ".ttf", ".otf", ".woff", ".woff2", ".eot", ".mp4", ".webm", ".mov", ".mp3", ".wav")
 ALLOWED = {".claude-plugin/icon.png", "directory-edition/.claude-plugin/icon.png",
            "preview-dark.png", "preview-light.png", "preview-company.png",
-           "media/bubs-team.svg",
+           "media/bubs-team.svg", "media/pip.svg",
            "evals/round2/fixtures/site/hero.svg"}   # README's animated team; an eval fixture page's picture. Never in directory-edition
 SITE = "site/img/"   # the website's own pictures (Cloudflare Pages); never part of either plugin edition
 # Bubs Desktop's build inputs: its app and tray icons and the page's fonts. A separate program, built into

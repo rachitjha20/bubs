@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".claude-plugin/icon.png" width="120" alt="Bubs">
+<img src="media/pip.svg" width="140" alt="Pip, the Bubs Captain: a plump coral bird in a navy captain's cap">
 
 # Bubs
 
@@ -22,9 +22,9 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 
 <br>
 
-<img src="media/bubs-team.svg" width="720" alt="The Bubs team at work, animated: the Captain plans, a researcher searches the web, a developer types, the critic checks, a writer drafts and the finance bot finishes">
+<img src="media/bubs-team.svg" width="720" alt="The Bubs team at work, animated: Pip the Captain plans, a researcher searches the web, a developer types, the critic checks, a writer drafts and the finance bot finishes">
 
-<sub>Each bot acts out what its role is doing, here and in the Bubs app's live team view.</sub>
+<sub>Pip is the Captain and the mascot; each specialist is a small bot that acts out what its role is doing, here, in Bubs Desktop and in the Bubs app's live team view.</sub>
 
 <br><br>
 
@@ -91,7 +91,7 @@ different folders can each run a Bubs job at the same time: each keeps its own `
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
 | **Bubs V2 (runtime-aware)** | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip): ChatGPT Skills or Custom GPT, the Gemini app's skills, Gemini CLI or Antigravity CLI, the OpenAI API (with a small runner), Claude Code, Codex and any other assistant that takes a skill or instructions plus files; see [`bubs-v2/README.md`](bubs-v2/README.md) | the V2 skill |
 | **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0b12.zip`](dist/bubs-app-2.0.0b12.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
-| **Bubs Desktop (Linux, beta)** | the AppImage or `.deb` from the [v2.0.0b5 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5), checked against `bubs-desktop-0.1.0-SHA256SUMS`, or build it from [`desktop/`](desktop/); see [`desktop/README.md`](desktop/README.md) | the squad as a floating, always-on-top mascot that opens into the squad panel, live from every Bubs job on this computer (Desktop 0.4.0 and plugin 1.5.7 find them by themselves, in any folder) or the Bubs app |
+| **Bubs Desktop (Linux, beta)** | the AppImage or `.deb` from the [v2.0.0b12 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b12), checked against `bubs-desktop-0.6.1-SHA256SUMS`, or build it from [`desktop/`](desktop/); see [`desktop/README.md`](desktop/README.md) | the squad as a floating, always-on-top Pip, the mascot, that opens into the squad panel, live from every Bubs job on this computer (Desktop 0.4.0 and plugin 1.5.7 find them by themselves, in any folder) or the Bubs app |
 | **ChatGPT** | Skills → Create → Upload [`dist/chatgpt/bubs.zip`](dist/chatgpt/bubs.zip) (Bubs V2 cut down to what ChatGPT reads: the Captain, security policy, every role and workflow), or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](dist/chatgpt/bubs-knowledge.md) as its knowledge file | the skill, or a GPT |
 | **Gemini app** (skills, unverified) | unzip [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip), then on the web Customize → Skills → Upload and select the `bubs` folder; see [`bubs-v2/runtimes/gemini-app.md`](bubs-v2/runtimes/gemini-app.md) | the V2 skill |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` (Antigravity IDE or CLI: copy the V2 `bubs/` folder to `~/.gemini/config/skills/` or a project's `.agents/skills/`) | skills + a context file |

@@ -15,24 +15,33 @@
 html,body{min-height:100%}
 body{margin:0;min-height:100vh;display:grid;align-content:center;padding:32px clamp(20px,6vw,80px);background:var(--paper);color:var(--ink);font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:880px;border-top:2px solid var(--ink);padding-top:20px}
-.code{margin:0;font:500 14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted)}
-.code b{color:var(--acc);font-weight:500}
+.code{margin:0;font-size:15px;color:var(--muted)}
 h1{margin:28px 0 20px;font:400 clamp(48px,10vw,120px)/.92 "Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.02em}
-h1 em{color:var(--acc)}
 p{margin:0 0 28px;max-width:32em;color:#2E3A50}
-.bot{display:block;width:44px;height:52px;margin-bottom:8px}
-.bot *{stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;fill:none}
-.bot .h{fill:var(--paper)}
-a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--ink);color:var(--ink);font:500 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-decoration:none}
+.pip{display:block;width:120px;height:120px;margin:0 0 12px -8px}
+a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--ink);color:var(--ink);font:500 15px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-decoration:none}
 a:hover{background:var(--ink);color:var(--paper)}
 a:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 </style>
 </head>
 <body>
 <main>
-  <p class="code"><b>404</b> · task not found · <b>asleep</b></p>
-  <h1>This page is <em>asleep</em>.</h1>
-  <svg class="bot" viewBox="-21 -29 42 50" aria-hidden="true"><line x1="0" y1="-17" x2="0" y2="-23"/><circle cx="0" cy="-25.5" r="2.6"/><circle class="h" cx="0" cy="0" r="17"/><line x1="-8" y1="-3" x2="-3.5" y2="-3"/><line x1="3.5" y1="-3" x2="8" y2="-3"/><path d="M-4.5 5.5 Q0 9.5 4.5 5.5"/></svg>
+  <svg class="pip" viewBox="12 16 96 96" role="img" aria-label="Pip, the Bubs Captain, asleep"><g stroke="none">
+      <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/>
+      <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/>
+      <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/>
+      <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/>
+      <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/>
+      <path d="M41.5 63 q5.5 4 11 0 M67.5 63 q5.5 4 11 0" stroke="#172B4D" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/>
+      <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/>
+      <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/>
+      <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/>
+      <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/>
+    </g></svg>
+  <p class="code">Error 404: page not found</p>
+  <h1>This page is asleep.</h1>
   <p>The link may be old, or the page has moved. Nothing else was spent looking for it.</p>
   <a href="https://bubs.getarq.in/">Back to Bubs</a>
 </main>
