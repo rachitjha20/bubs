@@ -44,6 +44,18 @@
         <div class="working-strip" id="working" aria-live="polite"></div>
         <ol class="chat" id="chat" aria-label="Team chat" aria-live="polite"></ol>
         <button type="button" class="jump" id="jump" hidden>New activity ↓</button>
+        <form class="composer" id="composer" autocomplete="off">
+          <div class="composer-row">
+            <textarea id="ask" rows="1" maxlength="4000" aria-label="Your request for the team" placeholder="Ask the team…"></textarea>
+            <button type="submit" class="send" id="send" aria-label="Send to the Captain" title="Send to the Captain">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h11M10.5 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="composer-foot">
+            <p class="ask-note" id="ask-note" aria-live="polite"></p>
+            <button type="button" class="stop" id="stop" hidden>Stop run</button>
+          </div>
+        </form>
       </div>
 
       <div class="view" id="view-squad" hidden>

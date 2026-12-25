@@ -2,7 +2,7 @@
 // Rust for changes. It holds no token and makes no network requests of its own.
 import { normalize, eventsFor, fmtTokens, KIND_LABEL, foldActivity, teamColor } from "./squad.js";
 import { bot } from "./avatars.js";
-import { buildChat, elapsed } from "./chat.js";
+import { buildChat, composerState, pendingChat, elapsed } from "./chat.js";
 
 const T = window.__TAURI__;
 const invoke = (cmd, args) => T.core.invoke(cmd, args);
@@ -14,6 +14,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const ui = {
   squad: null, conn: { state: "connecting", message: "" }, mode: "collapsed", anchor: null, settings: {},
   display: null, view: "chat", tab: "chat", agent: null, seen: new Set(), open: new Set(), chatKey: "", filter: "all", live: {}, about: {},
+  // A request sent from the message box: { goal, at, id } until the app shows that run.
+  pending: null, sending: false, askError: "", stopArmed: 0,
 };
 
 // ------------------------------------------------------------------ theme and motion
@@ -336,17 +338,22 @@ function drawChat() {
   const list = $("#chat"), strip = $("#working");
   const sq = ui.squad;
   if (!sq) {
+    drawComposer();
     strip.innerHTML = "";
     list.innerHTML = `<li class="empty-note">${offlineHelp()}</li>`;
     return;
   }
-  const { messages, working } = buildChat(sq, ui.live);
+  drawComposer();
+  if (ui.pending && ui.pending.id && sq.run && sq.run.id === ui.pending.id) ui.pending = null;
+  const { messages, working } = ui.pending
+    ? { messages: pendingChat(ui.pending.goal, ui.pending.at), working: [] }
+    : buildChat(sq, ui.live);
   strip.innerHTML = working.length
     ? `<span class="w-label">Working now</span>${working.map((w) => `<button type="button" class="w-chip" data-agent="${esc(w.agent.id)}" title="${esc(w.agent.name)}${w.task ? " · " + esc(w.task) : ""}">
         ${bot(w.agent.color, "working", { size: 18 })}<span>${esc(w.agent.name)}</span>${w.since ? `<em data-since="${w.since}">${elapsed(w.since)}</em>` : ""}</button>`).join("")}`
     : `<span class="w-label">${sq.run && sq.run.status !== "running" ? "Run finished" : "Nobody is working right now"}</span>`;
   if (!messages.length) {
-    list.innerHTML = `<li class="empty-note">${sq.kind === "app" ? "No run yet. Start one in the Bubs app and the team's conversation shows up here as it works."
+    list.innerHTML = `<li class="empty-note">${sq.kind === "app" ? "No run yet. Type a request below and the Captain starts on it. The team's conversation shows up here as it works."
       : "No job yet. Start one with Bubs and the team's conversation shows up here as it works."}</li>`;
     return;
   }
@@ -362,6 +369,82 @@ function drawChat() {
   if (atBottom || !ui.chatScrolled) { view.scrollTop = view.scrollHeight; $("#jump").hidden = true; }
   else if (fresh.length) $("#jump").hidden = false;
 }
+
+// ------------------------------------------------------------------ the message box
+function drawComposer() {
+  const c = composerState(ui.conn, ui.squad, ui.sending);
+  const ask = $("#ask"), form = $("#composer");
+  form.dataset.mode = c.mode;
+  ask.disabled = !c.enabled;
+  ask.placeholder = c.placeholder;
+  $("#send").disabled = !c.enabled || !ask.value.trim();
+  $("#ask-note").textContent = ui.askError || c.note;
+  $("#ask-note").classList.toggle("err", !!ui.askError);
+  const stop = $("#stop");
+  stop.hidden = !c.canStop;
+  const armed = c.canStop && Date.now() < ui.stopArmed;
+  stop.textContent = armed ? "Stop it? Click again" : "Stop run";
+  stop.classList.toggle("armed", armed);
+}
+
+function growAsk() {
+  const ask = $("#ask");
+  ask.style.height = "auto";
+  ask.style.height = Math.min(ask.scrollHeight, 110) + "px";
+}
+
+async function sendAsk() {
+  const ask = $("#ask"), goal = ask.value.trim();
+  if (!goal || ui.sending || !composerState(ui.conn, ui.squad).enabled) return;
+  ui.sending = true;
+  ui.askError = "";
+  ui.pending = { goal, at: Date.now(), id: null };
+  ui.chatScrolled = false;
+  ask.value = "";
+  growAsk();
+  drawChat();
+  try {
+    const id = await invoke("start_run", { goal });
+    if (ui.pending) ui.pending.id = id;
+  } catch (e) {
+    ui.pending = null;
+    ask.value = goal;                 // give the words back, so nothing typed is lost
+    growAsk();
+    ui.askError = String(e);
+  } finally {
+    ui.sending = false;
+    ui.chatKey = "";
+    drawChat();
+  }
+}
+
+$("#composer").addEventListener("submit", (e) => { e.preventDefault(); sendAsk(); });
+$("#ask").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendAsk(); }
+});
+$("#ask").addEventListener("input", () => {
+  growAsk();
+  if (ui.askError) ui.askError = "";
+  drawComposer();
+});
+$("#stop").onclick = async () => {
+  const run = ui.squad && ui.squad.run;
+  if (!run || !run.id) return;
+  if (Date.now() >= ui.stopArmed) {           // two clicks, so a stray one doesn't stop the team
+    ui.stopArmed = Date.now() + 4000;
+    drawComposer();
+    setTimeout(drawComposer, 4100);
+    return;
+  }
+  ui.stopArmed = 0;
+  try {
+    ui.askError = "";
+    $("#ask-note").textContent = await invoke("stop_run", { runId: run.id });
+  } catch (e) {
+    ui.askError = String(e);
+    drawComposer();
+  }
+};
 
 $("#view-chat").addEventListener("scroll", () => {
   const v = $("#view-chat");
