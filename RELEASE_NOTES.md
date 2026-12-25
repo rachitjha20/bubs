@@ -1,8 +1,9 @@
 # Bubs public beta 4: plugin 1.6.2, app 2.0.0b12 and Bubs Desktop 0.6.1
 
-> **Not released yet:** the main branch now has plugin 1.6.3 and Bubs Desktop 0.6.2. Both only put Pip, the
-> captain bird, in more places: the corner widget's Captain, the plugin icon, and the Desktop app and tray
-> icons. They will be in the next beta; everything below is about beta 4.
+> **Not released yet:** the main branch now has plugin 1.6.4, app 2.0.0b13 and Bubs Desktop 0.6.3. They only
+> put Pip, the captain bird, in more places and make it move like a bird: the corner widget's Captain, the
+> plugin icon, the Desktop app and tray icons, and head turns, pecks and wing flaps in Desktop, the app page
+> and the widget. They will be in the next beta; everything below is about beta 4.
 
 This is the fourth public beta of Bubs (the last one was v2.0.0b11): a Captain that plans and checks the work,
 and a team of 31 AI roles (research, strategy, finance, marketing, sales, operations, hiring, product,
@@ -28,7 +29,7 @@ this version, has been reported yet. Please tell us what breaks.
 | ChatGPT | `bubs-chatgpt.zip`, or a Custom GPT from `chatgpt/` | [Install](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/README.md#-install) |
 | The Gemini app, Gemini CLI, Codex, other assistants | `bubs-v2-skill.zip` and its `.sha256` | [Bubs V2](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/bubs-v2/README.md) |
 | Your team on your Linux desktop | `Bubs_0.6.1_amd64.AppImage` (no install) or `Bubs_0.6.1_amd64.deb`, with `bubs-desktop-0.6.1-SHA256SUMS` | [Bubs Desktop](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/desktop/README.md) |
-| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `bubs-app-2.0.0b12.zip` and its `.sha256` | [App install](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/bubs-app/docs/INSTALLATION.md) |
+| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or the release's `bubs-app-<version>.zip` and its `.sha256` | [App install](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/bubs-app/docs/INSTALLATION.md) |
 
 The app needs Python 3.10 or newer and works on macOS, Linux and Windows. Check each download against its
 `.sha256` or SHA256SUMS file first. `bubs-app-2.0.0b12.verification.md` records the tests that were run

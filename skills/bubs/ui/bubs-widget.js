@@ -83,6 +83,19 @@
   .more{align-self:center;font-size:11px;color:var(--mut);padding:0 4px;font-weight:700}
   .brand{display:inline-flex;align-items:center;gap:6px}.brand-pip svg{width:20px;height:22px;display:block}
   .demo{font-size:10px;color:var(--mut);text-align:center;margin-top:6px}
+  /* Pip in the dock moves like a bird (the same 9 s loop as the README): wing flaps, a turn of the head, pecks and a hop. */
+  .bot .pp-all,.bot .pp-squash,.bot .pp-lean,.bot .pp-breath,.bot .pp-head,.bot .pp-wing{transform-box:fill-box}
+  .bot .pp-all{transform-origin:50% 100%;animation:pp-hop 9s ease-in-out infinite}.bot .pp-squash{transform-origin:50% 100%;animation:pp-squash 9s ease-in-out infinite}
+  .bot .pp-lean{transform-origin:50% 100%;animation:pp-lean 9s ease-in-out infinite}.bot .pp-breath{transform-origin:50% 100%;animation:pp-breath 3s ease-in-out infinite}
+  .bot .pp-head{transform-origin:50% 92%;animation:pp-head 9s ease-in-out infinite}
+  .bot .pp-wl{transform-origin:95% 8%;animation:pp-flapL 9s ease-in-out infinite}.bot .pp-wr{transform-origin:5% 8%;animation:pp-flapR 9s ease-in-out infinite}
+  @keyframes pp-breath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.03)}}
+  @keyframes pp-head{0%,20%{transform:rotate(0) translateY(0)}25%,33%{transform:rotate(6deg)}38%,46%{transform:rotate(-7deg)}50%,54%{transform:rotate(0) translateY(0)}57%{transform:translateY(5px)}59%{transform:translateY(0)}62%{transform:translateY(5px)}64%,100%{transform:translateY(0) rotate(0)}}
+  @keyframes pp-lean{0%,20%{transform:rotate(0)}25%,33%{transform:rotate(3deg)}38%,46%{transform:rotate(-3deg)}50%,54%{transform:rotate(0) scaleY(1)}57%,62%{transform:scaleY(.96)}59%{transform:scaleY(1)}64%,100%{transform:rotate(0) scaleY(1)}}
+  @keyframes pp-hop{0%,74%{transform:translateY(0)}79%{transform:translateY(-12px)}84%{transform:translateY(0)}87%{transform:translateY(-4px)}90%,100%{transform:translateY(0)}}
+  @keyframes pp-squash{0%,71%{transform:scale(1,1)}74%{transform:scale(1.06,.92)}78%{transform:scale(.97,1.04)}84%{transform:scale(1.07,.92)}87%,100%{transform:scale(1,1)}}
+  @keyframes pp-flapL{0%,6%,17%,72%,90%,100%{transform:rotate(0)}8%,12%,16%{transform:rotate(38deg)}10%,14%{transform:rotate(-8deg)}75%,79%,83%{transform:rotate(42deg)}77%,81%,85%{transform:rotate(-6deg)}93%{transform:rotate(10deg)}95%{transform:rotate(0)}}
+  @keyframes pp-flapR{0%,6%,17%,72%,90%,100%{transform:rotate(0)}8%,12%,16%{transform:rotate(-38deg)}10%,14%{transform:rotate(8deg)}75%,79%,83%{transform:rotate(-42deg)}77%,81%,85%{transform:rotate(6deg)}93%{transform:rotate(-10deg)}95%{transform:rotate(0)}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
 
   // The Captain is Pip, the coral captain bird (the same drawing as Bubs Desktop and the Bubs app); the face shows the state.
@@ -99,14 +112,15 @@
     const beak = state === "working"
       ? `<path d="M53 69 q7 -3 14 0 l-7 4z" fill="#E7B94C"/><path d="M54 74.5 l6 -1.5 l6 1.5 q-6 5 -12 0z" fill="#D7A63A"/>`
       : `<path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/>`;
-    return `<svg viewBox="14 10 92 102" aria-hidden="true">
+    return `<svg viewBox="14 10 92 102" aria-hidden="true"><g class="pp-all"><g class="pp-squash">
       <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round"/>
-      <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/>
-      <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/><ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/>
-      ${eyes}${beak}
+      <g class="pp-lean"><g class="pp-wing pp-wl"><path d="M33 63 q-17 5 -14 26 q10 -2 18 -12 z" fill="#E85A30"/></g>
+      <g class="pp-wing pp-wr"><path d="M87 63 q17 5 14 26 q-10 -2 -18 -12 z" fill="#E85A30"/></g>
+      <g class="pp-breath"><ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/><ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/></g>
+      <g class="pp-head">${eyes}${beak}
       <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="${N}"/><rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/>
-      <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/><circle class="ant" cx="60" cy="31" r="3.4" fill="#E7B94C" style="color:#E7B94C"/>
-    </svg>`;
+      <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/><circle class="ant" cx="60" cy="31" r="3.4" fill="#E7B94C" style="color:#E7B94C"/></g>
+    </g></g></g></svg>`;
   };
 
   const botSVG = (color, state) => {

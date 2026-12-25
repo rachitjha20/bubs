@@ -1,6 +1,6 @@
 [package]
 name = "bubs-desktop"
-version = "0.6.2"
+version = "0.6.3"
 description = "Bubs Desktop: the Bubs squad as a floating desktop companion"
 authors = ["Bubs contributors"]
 license = "Apache-2.0"

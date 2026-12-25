@@ -1,7 +1,7 @@
 {
   "name": "bubs-desktop",
   "private": true,
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Bubs Desktop: the Bubs squad as a floating desktop companion (Tauri 2)",
   "license": "Apache-2.0",
   "type": "module",

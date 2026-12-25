@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.4: Pip moves like a bird
+
+- In the corner widget's dock, Pip the Captain now breathes, blinks, looks around, turns its head, pecks,
+  hops and flaps its wings in a slow loop. It holds still when the computer asks for reduced motion.
+- Bubs Desktop 0.6.3 and the Bubs app 2.0.0b13 page get the same bird moves among Pip's idle moves:
+  a head turn, a peck, a wing flap and a feather ruffle. Nothing else changed.
+
 ## 1.6.3: Pip is the Captain in the corner widget
 
 - The corner widget draws the Captain as Pip, the coral bird in a navy captain's cap that Bubs Desktop and

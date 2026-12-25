@@ -1,5 +1,11 @@
 # Changelog (Bubs app)
 
+## 2.0.0b13 (2026-12-25): Pip moves like a bird
+
+- On the web app page, Pip turns its head, pecks, flaps its wings and ruffles its feathers among its idle
+  moves. It holds still when the computer asks for reduced motion.
+- No change to the API, the data or the rest of the page.
+
 ## 2.0.0b12 (2026-12-25): constant-time token checks
 
 - The web app compares the API token, and a retry's preview token, in constant time
