@@ -5,33 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page not found | Bubs</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#F5F0E6">
+<meta name="theme-color" content="#FF48B0">
 <meta name="color-scheme" content="light">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <style>
-/* Self-contained, so it renders at any URL depth. Colours match style.css; system fonts only. */
-:root{--paper:#F5F0E6;--paper-2:#ECE4D4;--ink:#172B4D;--muted:#545D6E;--rule:#D5CAB6;--acc:#B8461F}
+/* Self-contained, so it renders at any URL depth. Colours match style.css (pink field, overprint ink); system fonts only. */
+:root{--paper:#FF48B0;--ink:#22103A;--muted:#22103A;--acc:#22103A}
 *{box-sizing:border-box}
 html,body{min-height:100%}
 body{margin:0;min-height:100vh;display:grid;align-content:center;padding:32px clamp(20px,6vw,80px);background:var(--paper);color:var(--ink);font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:880px;border-top:2px solid var(--ink);padding-top:20px}
+main{max-width:880px;border-top:4px dotted var(--ink);padding-top:20px}
 .code{margin:0;font:500 14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted)}
 .code b{color:var(--acc);font-weight:500}
-h1{margin:28px 0 20px;font:400 clamp(48px,10vw,120px)/.92 "Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.02em}
-h1 em{color:var(--acc)}
-p{margin:0 0 28px;max-width:32em;color:#2E3A50}
+h1{margin:28px 0 20px;font:900 clamp(44px,9vw,104px)/.95 ui-sans-serif,system-ui,sans-serif;letter-spacing:-.03em}
+p{margin:0 0 28px;max-width:32em}
 .bot{display:block;width:44px;height:52px;margin-bottom:8px}
 .bot *{stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;fill:none}
-.bot .h{fill:var(--paper)}
+.bot .h{fill:#FFE800}
 a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--ink);color:var(--ink);font:500 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-decoration:none}
-a:hover{background:var(--ink);color:var(--paper)}
+a{border-width:2px;font-weight:700}a:hover{background:var(--ink);color:var(--paper)}
 a:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 </style>
 </head>
 <body>
 <main>
-  <p class="code"><b>404</b> · task not found · <b>asleep</b></p>
-  <h1>This page is <em>asleep</em>.</h1>
+  <p class="code"><b>404</b>, page not found</p>
+  <h1>This page is asleep.</h1>
   <svg class="bot" viewBox="-21 -29 42 50" aria-hidden="true"><line x1="0" y1="-17" x2="0" y2="-23"/><circle cx="0" cy="-25.5" r="2.6"/><circle class="h" cx="0" cy="0" r="17"/><line x1="-8" y1="-3" x2="-3.5" y2="-3"/><line x1="3.5" y1="-3" x2="8" y2="-3"/><path d="M-4.5 5.5 Q0 9.5 4.5 5.5"/></svg>
   <p>The link may be old, or the page has moved. Nothing else was spent looking for it.</p>
   <a href="https://bubs.getarq.in/">Back to Bubs</a>

@@ -6,26 +6,27 @@ hosting directory.
 
 - `index.html`: the page, with its title, description, social cards and structured data (JSON-LD:
   SoftwareApplication, WebSite, FAQPage; the FAQ answers match the visible FAQ word for word).
-- `style.css`, `script.js`: styles and a deferred script (menu, scroll reveals, the hero's
-  orchestration sequence with Pause and Replay, the team tabs, the company-mode run, expanding jobs and
-  install sections, FAQ, copy buttons). The page is complete with JavaScript off, and every animation
-  shows its finished state under `prefers-reduced-motion`. `index.html` links both files with
+- `style.css`, `script.js`: styles and a small deferred script (the phone menu, copy buttons,
+  keyboard access for commands that scroll sideways, and opening an evaluation round when a link
+  points into it). The page is complete with JavaScript off, and the one load animation (the crew
+  slip and its stamp) is skipped under `prefers-reduced-motion`. `index.html` links both files with
   `?v=<first 8 hex of sha256(style.css + script.js)>`: update it when either file changes.
-- The look: warm ivory `#F5F0E6` and deep navy `#172B4D`, coral `#FF7043` for the Captain and what
-  matters most, and one colour per agent group (Core, Strategy gold `#E7B94C`, Product rose
-  `#D9A9B7`, Engineering teal `#287C78`, Growth, Operations), used for the groups only. Instrument
-  Serif (display), DM Sans (text), IBM Plex Mono (commands and labels).
-- The Evaluation section shows both 24 December 2026 rounds. Round one's figures come from
-  `evals/README.md`, round two's from `evals/round2/RESULTS.md`. Keep limits, failures and open bugs
-  next to the results, mark offline app tests as offline, and describe unfixed bugs without steps to
-  trigger them.
-- **Adding an install route:** in the Install section, copy one `<details class="inst">` block (the
-  comment above the blocks explains the parts), give it a new `id` and add a link to it in the
-  platform index. Copy buttons are wired up automatically.
+- The look is a two-ink risograph zine: white stock `#F6F7F3`, fluorescent pink `#FF48B0` fields,
+  federal blue `#2F3E8F` for text on paper, riso blue `#0078BF` for big numbers and dots, overprint
+  ink `#22103A` for text on pink, and yellow `#FFE800` as a sparing third plate. Halftone bots, dotted
+  rules, plates slightly out of register. Anybody (display, wide and heavy), Atkinson Hyperlegible
+  Next (text) and Atkinson Hyperlegible Mono (commands and file names only). No eyebrow labels,
+  section numbers, italic accent words or middle-dot strings.
+- The Evaluation section shows rounds one to three with their methods and limits, plus the test
+  suite. Figures come from `evals/README.md`, `evals/round2/RESULTS.md` and `evals/round3/RESULTS.md`.
+  Keep limits, failures and open bugs next to the results, mark offline app tests as offline, and
+  describe unfixed bugs without steps to trigger them.
+- **Adding an install route:** add a row to the "Other assistants" table in the Install section,
+  with an `id` starting `i-`. Copy buttons are wired up automatically.
 - `404.html`: self-contained not-found page (inline CSS, system fonts).
 - `img/`: icons, the social card (`og.png`) and screenshots. Site pictures must stay in `img/`.
-- `img/fonts/`: the self-hosted fonts (WOFF2, Latin subset, about 120 KB in all, from Fontsource) and
-  their SIL Open Font License texts. No font CDN is used. `og.png` is a 1200×630 capture of the hero.
+- `img/fonts/`: the self-hosted fonts (WOFF2, Latin subset, about 90 KB in all, from Google Fonts) and
+  their SIL Open Font License texts. No font CDN is used. `og.png` is a 1200×630 social card in the same style.
 - `robots.txt`, `sitemap.xml`, `llms.txt`: for search engines and AI search.
 - `_headers`: security and cache headers for Cloudflare Pages.
 - `.htaccess`: the same headers, cache rules and the 404 page for Apache (Hostinger).
