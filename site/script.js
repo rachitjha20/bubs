@@ -17,7 +17,7 @@
   var nav = $(".nav");
   var onScroll = function () { if (nav) nav.classList.toggle("scrolled", window.scrollY > 12); };
   window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+  window.requestAnimationFrame(onScroll);
 
   var toggle = $(".nav-toggle");
   var menu = document.getElementById("nav-menu");
@@ -278,6 +278,22 @@
     set(i === 0);
     btn.addEventListener("click", function () { set(btn.getAttribute("aria-expanded") !== "true"); });
   });
+
+  /* ---------------------------------------------------------------- commands that scroll sideways can be reached by keyboard */
+  var SCROLL_LABEL = "Command, scrolls sideways";
+  var markScrollers = function () {
+    each($$(".cmd pre"), function (pre) {
+      var scrolls = pre.scrollWidth > pre.clientWidth + 1;
+      var ours = pre.getAttribute("aria-label") === SCROLL_LABEL;
+      if (scrolls && !pre.hasAttribute("tabindex")) { pre.tabIndex = 0; pre.setAttribute("aria-label", SCROLL_LABEL); }
+      else if (!scrolls && ours) { pre.tabIndex = -1; }
+      else if (scrolls && ours) { pre.tabIndex = 0; }
+    });
+  };
+  window.addEventListener("load", markScrollers);
+  var resizeTimer;
+  window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(markScrollers, 200); });
+  each($$("details"), function (d) { d.addEventListener("toggle", markScrollers); });
 
   /* ---------------------------------------------------------------- copy buttons: any <button class="copy" data-copy="…"> */
   var status = document.getElementById("copy-status");
