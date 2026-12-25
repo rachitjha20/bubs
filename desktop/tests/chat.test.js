@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { normalize, foldActivity } from "../src/squad.js";
-import { buildChat, taskPhase, elapsed } from "../src/chat.js";
+import { buildChat, taskPhase, elapsed, composerState, pendingChat } from "../src/chat.js";
 
 const load = (n) => JSON.parse(readFileSync(new URL(`./fixtures/${n}.json`, import.meta.url)));
 const kinds = (c) => c.messages.map((m) => `${m.from}:${m.kind}`);
@@ -91,4 +91,25 @@ test("phases and elapsed time", () => {
   assert.equal(taskPhase("queued"), "queued");
   assert.equal(elapsed(1000, 66000), "1m 05s");
   assert.equal(elapsed(null), "");
+});
+
+test("the message box takes work only from the Bubs app, one run at a time", () => {
+  const on = (kind) => ({ state: "online", kind });
+  const idle = { run: { id: "r1", status: "succeeded" } }, busy = { run: { id: "r2", status: "running" } };
+  assert.equal(composerState(on("app"), idle).enabled, true);
+  assert.equal(composerState(on("app"), null).enabled, true);
+  const b = composerState(on("app"), busy);
+  assert.equal(b.enabled, false);
+  assert.equal(b.canStop, true);
+  const p = composerState(on("plugin"), idle);
+  assert.equal(p.enabled, false);
+  assert.match(p.note, /inside Claude/);
+  assert.equal(composerState({ state: "offline", kind: "app" }, idle).enabled, false);
+  assert.equal(composerState(on("app"), idle, true).mode, "sending");
+});
+
+test("a request just sent shows straight away, with the Captain reading it", () => {
+  const m = pendingChat("Plan a launch", 1000);
+  assert.deepEqual(m.map((x) => [x.from, x.kind, x.typing]), [["you", "request", false], ["manager", "note", true]]);
+  assert.equal(m[0].text, "Plan a launch");
 });

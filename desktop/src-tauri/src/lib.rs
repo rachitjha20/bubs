@@ -206,6 +206,21 @@ fn start_resize(window: tauri::WebviewWindow, corner: String) {
     let _ = window.as_ref().window().start_resize_dragging(d);
 }
 
+/// Give the team a request (the Bubs app only). The page sends only the words; Rust does the rest.
+#[tauri::command]
+async fn start_run(app: AppHandle, goal: String) -> Result<String, String> {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    backend::start_run(&st.backend, &s, &goal).await
+}
+
+#[tauri::command]
+async fn stop_run(app: AppHandle, run_id: String) -> Result<String, String> {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    backend::stop_run(&st.backend, &s, &run_id).await
+}
+
 #[tauri::command]
 fn quit_app(app: AppHandle) {
     quit(&app);
@@ -253,7 +268,7 @@ pub fn run() {
         )
         .manage(state)
         .invoke_handler(tauri::generate_handler![
-            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, quit_app
+            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, quit_app
         ])
         .setup(move |app| {
             let h = app.handle().clone();

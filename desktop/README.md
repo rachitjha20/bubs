@@ -20,7 +20,7 @@ It doesn't replace anything. The plugin's corner widget (`bubs.py serve`) and th
 | Backend | Start it with | What Bubs Desktop reads |
 |---|---|---|
 | The plugin's widget server | `python3 skills/bubs/scripts/bubs.py serve` in a project | `GET /status.json` once a second (no token needed) |
-| The Bubs app, 2.0.0b4 or later | `bubs-app serve` (or the background service) | `GET /api/squad` once a second with the API token, plus the running run's live events (`/api/runs/<id>/events`) |
+| The Bubs app, 2.0.0b4 or later | `bubs-app serve` (or the background service) | `GET /api/squad` once a second with the API token, plus the running run's live events (`/api/runs/<id>/events`). The message box writes too: see below |
 
 Both listen on `http://127.0.0.1:8765` by default, so leave **Type** on *Find out* and Bubs Desktop works
 out which one is there. If you run both, give one of them another port and set the address in Settings.
@@ -30,6 +30,13 @@ of Bubs Desktop and sent only in the `X-Bubs-Token` header, only to this compute
 only `localhost`, `127.0.0.1` or `::1` addresses, so the token never goes anywhere else. The page never sees
 the token: it can't make network requests at all (see `src-tauri/capabilities/main.json` and the CSP in
 `src-tauri/tauri.conf.json`).
+
+Bubs Desktop sends only two kinds of writes, both to the Bubs app, and only when you ask: `POST /api/runs`
+with the words you typed in the message box (`{"goal": …}`, nothing else), and `POST /api/runs/<id>/cancel`
+when you click *Stop run* twice. Rust builds both requests. The page passes only the words or the run id,
+which Rust checks first (no empty requests, under 4,000 characters, run ids of letters and digits only).
+It never sends an address, a header or a run plan. The run then works like any other run in the app: the
+app's own approval rules decide which tools it may use.
 
 There is no demo mode. If nothing is answering, the panel says so and keeps trying again, waiting 1, 2, 4 and
 then up to 15 seconds between tries. Data from a backend that has stopped answering is greyed out and
@@ -42,11 +49,11 @@ build them yourself, below).
 
 ```bash
 # AppImage: no install needed
-chmod +x Bubs_0.2.0_amd64.AppImage
-./Bubs_0.2.0_amd64.AppImage
+chmod +x Bubs_0.3.0_amd64.AppImage
+./Bubs_0.3.0_amd64.AppImage
 
 # or the Debian/Ubuntu package
-sudo apt install ./Bubs_0.2.0_amd64.deb
+sudo apt install ./Bubs_0.3.0_amd64.deb
 bubs-desktop
 ```
 
@@ -94,6 +101,18 @@ Every message comes from something the backend reported. Nothing is scripted, an
 
 The strip at the top lists who is working right now and for how long. If you scroll up to read, new messages
 don't pull you back down. A *New activity* button takes you there instead.
+
+### Giving the team work
+
+With the Bubs app connected, type a request in the box at the bottom of the chat and press Enter
+(Shift+Enter starts a new line). Your message shows at once, and the Captain is shown reading it while the
+app plans. Then the plan, the hand-offs and the work appear as usual. The app runs one request at a time.
+While a run is going the box waits, and *Stop run* (click it twice) asks the app to stop: nothing new starts,
+but a step already under way may still finish. If the app refuses a request, the reason is shown under the
+box and your words are put back, so nothing you typed is lost.
+
+With the plugin connected, the box is switched off and says why. The plugin's team works inside Claude, so
+it takes requests there: ask Claude with `/bubs`, and the job shows up in the chat as the team works.
 
 ### Settings
 
@@ -183,7 +202,7 @@ The page receives these events from Rust: `bubs://squad` (the backend's data), `
 `bubs://display`, `bubs://moved` and `bubs://open`. For the Bubs app, the squad data also carries
 `detail`: each finished task's output and the Captain's final answer. Rust reads these from
 `GET /api/runs/<id>` again only when a task or the run changes. It calls `snapshot`, `set_mode`, `update_settings`,
-`restart_connection`, `start_drag`, `start_resize` and `quit_app`.
+`restart_connection`, `start_drag`, `start_resize`, `start_run`, `stop_run` and `quit_app`.
 
 ## What has been tested, and what hasn't
 
@@ -192,7 +211,8 @@ compositor, against the real plugin server and the real Bubs app (with its mock 
 transparency around the mascot, always on top and no taskbar entry (checked with `xprop`), drag and
 edge snapping, click to open and collapse, the shortcut, the saved spot and mode after a restart, opening
 away from the edges, the installed `.deb`, the live events of a running app run, and reconnecting after
-the backend stopped and started again.
+the backend stopped and started again. Since 0.3.0: sending a request from the message box, a refused one
+(a run already going), stopping a run, and the switched-off box with the plugin.
 
 Not tested yet: a real GNOME or KDE session, native Wayland and XWayland, a real tray, launch at login,
 two or more real monitors (the virtual X servers here show GTK only one, so the rules for several
