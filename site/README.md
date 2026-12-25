@@ -11,12 +11,13 @@ hosting directory.
   points into it). The page is complete with JavaScript off, and the one load animation (the crew
   slip and its stamp) is skipped under `prefers-reduced-motion`. `index.html` links both files with
   `?v=<first 8 hex of sha256(style.css + script.js)>`: update it when either file changes.
-- The look is a risograph zine: white stock `#F6F7F3`, yellow `#FFE800` fields, deep blue
-  `#1A2260` for text on yellow, command blocks and the footer, federal blue `#2F3E8F` for text on
-  paper, riso blue `#0078BF` for big numbers, and fluorescent pink `#FF48B0` for dots, rules and
-  stamps. Halftone bots, dotted rules, plates slightly out of register. Anybody (display, wide and
-  heavy), Atkinson Hyperlegible Next (text) and Atkinson Hyperlegible Mono (commands and file names
-  only). No eyebrow labels, section numbers, italic accent words or middle-dot strings.
+- The look is a risograph zine: white stock `#F6F7F3`, teal `#006A72` fields with white text,
+  deep teal `#123F45` for text on paper and the roles section, near-black teal `#0B2E33` for command
+  blocks and the footer, red `#D62839` for dots, rules, stamps and the shadow on big type, and yellow
+  `#FFE800` as a sparing highlight. Halftone bots, dotted rules, plates slightly out of register.
+  Anybody (display, wide and heavy), Atkinson Hyperlegible Next (text) and Atkinson Hyperlegible Mono
+  (commands and file names only). No eyebrow labels, section numbers, italic accent words or
+  middle-dot strings.
 - The Evaluation section shows rounds one to three with their methods and limits, plus the test
   suite. Figures come from `evals/README.md`, `evals/round2/RESULTS.md` and `evals/round3/RESULTS.md`.
   Keep limits, failures and open bugs next to the results, mark offline app tests as offline, and
