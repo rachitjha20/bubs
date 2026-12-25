@@ -6,6 +6,15 @@
 
 **Your AI, with a team behind it.**
 
+[Install](#install) |
+[How a request runs](#how-a-request-runs) |
+[The team](#the-team) |
+[Bubs app](#the-bubs-app) |
+[Bubs Desktop](#bubs-desktop) |
+[Evaluation](#evaluation) |
+[What hasn't been tested](#what-hasnt-been-tested) |
+[Website](https://bubs.getarq.in)
+
 </div>
 
 Bubs turns one AI assistant into a small team. A Captain reads your request and decides whether it needs
@@ -22,15 +31,6 @@ and open source under Apache 2.0, and it is in public beta.
 <img src="media/bubs-team.svg" width="720" alt="The Bubs team at work, animated: Pip the Captain plans, a researcher searches the web, a developer types, the critic checks, a writer drafts and the finance bot finishes">
 
 </div>
-
-[Install](#install) |
-[How a request runs](#how-a-request-runs) |
-[The team](#the-team) |
-[Bubs app](#the-bubs-app) |
-[Bubs Desktop](#bubs-desktop) |
-[Evaluation](#evaluation) |
-[What hasn't been tested](#what-hasnt-been-tested) |
-[Website](https://bubs.getarq.in)
 
 ## What it does
 
