@@ -95,7 +95,8 @@ def create_app(bubs=None, token=None):
         host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
         if host not in ALLOWED_HOSTS:
             return JSONResponse({"detail": "Bubs only answers on localhost"}, status_code=403)
-        if request.url.path.startswith("/api/") and request.headers.get("x-bubs-token") != token:
+        sent = (request.headers.get("x-bubs-token") or "").encode()
+        if request.url.path.startswith("/api/") and not pysecrets.compare_digest(sent, token.encode()):
             return JSONResponse({"detail": "missing or wrong token"}, status_code=401)
         resp = await call_next(request)
         resp.headers["cache-control"] = "no-store"
@@ -365,7 +366,7 @@ def create_app(bubs=None, token=None):
             if state["running"]:
                 raise HTTPException(409, "a run is already going; cancel it or wait")
             try:
-                if recovery.retry_plan(b.db, rid)["token"] != token:
+                if not pysecrets.compare_digest(str(recovery.retry_plan(b.db, rid)["token"]).encode(), token.encode()):
                     raise HTTPException(409, "this run changed since the retry was previewed; preview it again")
             except BubsError as e:
                 raise HTTPException(409, str(e))

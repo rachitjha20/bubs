@@ -2,7 +2,7 @@
 
 > Bubs is a free, open-source (Apache 2.0) multi-agent team for AI assistants. A Captain triages each request, picks the smallest team of 31 specialist roles that can do it, briefs each one briefly, and marks work verified only after a different role checks it with evidence.
 
-- Current versions: the latest public release is v2.0.0b11 (plugin 1.6.1, app 2.0.0b11, Bubs Desktop 0.6.1).
+- Current versions: plugin 1.6.2 and app 2.0.0b12 on the main branch; the latest public release is v2.0.0b11 (plugin 1.6.1, app 2.0.0b11, Bubs Desktop 0.6.1).
 - Works in: Claude Code (tested end to end), Claude.ai, ChatGPT, the Gemini app and Gemini CLI, Agent Skills tools (Cursor, Copilot, Codex, Windsurf, Cline), and a local app for 13 AI providers.
 - Skills: idea check, build an MVP, grow a company, launch plan, pitch deck, research report, code review, website audit, animated site, discovery, setup.
 - First evaluation (24 Dec 2026): 5 tasks, one run each with and without a Bubs skill, Claude Opus 5.5 only: 2 wins, 2 ties, 1 mixed, 0 losses, for 21% more tokens. The multi-role team was not exercised. Details: https://github.com/rachitjha20/bubs/blob/main/evals/README.md

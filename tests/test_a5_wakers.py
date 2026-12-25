@@ -120,7 +120,14 @@ class ClaudeHeadless(WakerSandbox):
             self.assertIn(flag, argv)
         self.assertEqual(argv[argv.index("--permission-prompts") + 1], "none")
         self.assertEqual(argv[argv.index("--max-budget-usd") + 1], "0.5")
-        self.assertIn(BUBS, argv[argv.index("--allowedTools") + 1])
+        tools = argv[argv.index("--allowedTools") + 1].split(",")
+        self.assertIn(BUBS, ",".join(tools))
+        # An unattended Captain may update the ledger, nothing else of bubs.py.
+        self.assertIn(f"Bash(python3 {BUBS} captain *)", tools)
+        self.assertIn(f"Bash(python3 {BUBS} task *)", tools)
+        self.assertNotIn(f"Bash(python3 {BUBS} *)", tools)
+        for sub in ("check", "skills", "setup", "config", "memory", "serve", "browser", "hook"):
+            self.assertFalse([t for t in tools if f"{BUBS} {sub} " in t], sub)
         self.assertNotIn("--resume", argv)
         self.assertNotIn("--max-turns", argv)    # off by default: not in every CLI version
         self.assertEqual(call["bubs_dir"], self.state_dir)

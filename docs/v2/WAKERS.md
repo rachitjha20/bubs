@@ -43,7 +43,8 @@ those events.
 
 ```
 claude -p "<wake text>" --output-format json --max-budget-usd 0.5 \
-       --allowedTools "Read,Grep,Glob,Bash(python3 /path/to/bubs.py *)" --permission-prompts none \
+       --allowedTools "Read,Grep,Glob,Bash(python3 /path/to/bubs.py captain *),Bash(python3 /path/to/bubs.py task *),…" \
+       --permission-prompts none \
        [--resume <captain session>] [--max-turns N]
 ```
 
@@ -58,7 +59,7 @@ claude -p "<wake text>" --output-format json --max-budget-usd 0.5 \
   | `headless_timeout` | 600 s | the run is killed and the wake marked failed |
   | `headless_max_wakes_per_hour` | 2 | further requests wait for a later dispatch |
   | `headless_max_turns` | 0 (off) | `--max-turns` isn't listed by every Claude Code version, so it's only passed if you set it |
-  | `headless_allowed_tools` | Read, Grep, Glob and *this* `bubs.py` only | `--permission-prompts none` denies anything else instead of waiting for a human |
+  | `headless_allowed_tools` | Read, Grep, Glob and *this* `bubs.py`'s ledger commands only (`captain`, `task`, `event`, `events`, `report`, `brief`, `cost`, `finding`, `agent`, `dispatch`, `wake`, `recover`, `set`) | `--permission-prompts none` denies anything else instead of waiting for a human, so an unattended run can't run saved checks, install skills, change settings or approve memory notes |
 
 - **Result:** exit code, a JSON result, `is_error`, the session id, provider-reported token usage
   and cost are recorded on the wake request and in the journal (`tokens_source: provider`).
