@@ -13,13 +13,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
+<link rel="alternate" type="text/plain" href="llms.txt" title="Bubs for AI assistants">
 <link rel="preload" href="img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("has-js")</script>
-<link rel="stylesheet" href="style.css?v=1fddfad8">
-<script src="script.js?v=1fddfad8" defer></script>
+<link rel="stylesheet" href="style.css?v=6cb3c38e">
+<script src="script.js?v=6cb3c38e" defer></script>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bubs">
@@ -49,18 +50,69 @@
       "operatingSystem": "macOS, Linux, Windows",
       "license": "https://www.apache.org/licenses/LICENSE-2.0",
       "isAccessibleForFree": true,
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
       "image": "https://bubs.getarq.in/img/icon-512.png",
       "screenshot": "https://bubs.getarq.in/img/og.png",
       "codeRepository": "https://github.com/rachitjha20/bubs",
-      "author": { "@type": "Person", "name": "rachitjha20", "url": "https://github.com/rachitjha20" },
-      "sameAs": ["https://github.com/rachitjha20/bubs"]
+      "author": {
+        "@type": "Person",
+        "name": "rachitjha20",
+        "url": "https://github.com/rachitjha20"
+      },
+      "sameAs": [
+        "https://github.com/rachitjha20/bubs"
+      ],
+      "softwareVersion": "1.6.0",
+      "downloadUrl": "https://github.com/rachitjha20/bubs/releases",
+      "installUrl": "https://bubs.getarq.in/#install",
+      "featureList": [
+        "A Captain that triages each request before forming a team",
+        "31 specialist roles in six groups",
+        "Verification of each result by a different role",
+        "11 quick-start skills",
+        "Lasting project memory in a ledger",
+        "Token and cost limits per run",
+        "A local app for 13 AI services and local models"
+      ],
+      "applicationSubCategory": "AI agent framework",
+      "keywords": "multi-agent, AI agents, Claude Code plugin, subagents, ChatGPT skill, Gemini CLI extension, agent skills, open source",
+      "publisher": {
+        "@type": "Person",
+        "name": "rachitjha20",
+        "url": "https://github.com/rachitjha20"
+      }
     },
     {
       "@type": "WebSite",
       "@id": "https://bubs.getarq.in/#site",
       "name": "Bubs",
       "url": "https://bubs.getarq.in/",
+      "inLanguage": "en",
+      "publisher": {
+        "@type": "Person",
+        "name": "rachitjha20",
+        "url": "https://github.com/rachitjha20"
+      },
+      "about": {
+        "@id": "https://bubs.getarq.in/#app"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://bubs.getarq.in/#page",
+      "url": "https://bubs.getarq.in/",
+      "name": "Bubs: an open-source AI agent team for Claude, ChatGPT and Gemini",
+      "isPartOf": {
+        "@id": "https://bubs.getarq.in/#site"
+      },
+      "about": {
+        "@id": "https://bubs.getarq.in/#app"
+      },
+      "dateModified": "2026-12-25",
       "inLanguage": "en"
     },
     {
@@ -69,29 +121,69 @@
         {
           "@type": "Question",
           "name": "What is Bubs?",
-          "acceptedAnswer": { "@type": "Answer", "text": "A free, open-source plugin and skill set that turns one AI assistant into a small team. A Captain triages each request, picks the smallest team of specialist roles that can do it, and only marks work as verified after a different role checks it with evidence." }
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A free, open-source plugin and skill set that turns one AI assistant into a small team. A Captain triages each request, picks the smallest team of specialist roles that can do it, and only marks work as verified after a different role checks it with evidence."
+          }
         },
         {
           "@type": "Question",
           "name": "Which AI assistants does it work with?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Claude Code, where it has been installed and tested end to end. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet." }
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Claude Code, where it has been installed and tested end to end. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet."
+          }
         },
         {
           "@type": "Question",
           "name": "Does it cost anything?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Bubs is free under the Apache 2.0 license. You pay only for the AI service you already use." }
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Bubs is free under the Apache 2.0 license. You pay only for the AI service you already use."
+          }
         },
         {
           "@type": "Question",
           "name": "How does it save tokens?",
-          "acceptedAnswer": { "@type": "Answer", "text": "An agent starts with about 69k tokens of tool definitions and system prompt before doing any work, so Bubs saves by spawning fewer agents: small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens." }
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "An agent starts with about 69k tokens of tool definitions and system prompt before doing any work, so Bubs saves by spawning fewer agents: small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens."
+          }
         },
         {
           "@type": "Question",
           "name": "Is my data sent anywhere?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the privacy note." }
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the privacy note."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How is Bubs different from Claude Code subagents?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Bubs uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Bubs make the AI better at every task?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can Bubs run on a local model?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, through the Bubs app, which runs the same roles with Ollama, LM Studio or any OpenAI-compatible server, as well as 9 hosted AI services such as Anthropic, OpenAI and Gemini. The app hasn't had a full run with a real provider key or a real local model yet."
+          }
         }
-      ]
+      ],
+      "@id": "https://bubs.getarq.in/#faq"
     }
   ]
 }
@@ -1189,7 +1281,8 @@
     <header class="sec-head install-head reveal">
       <h2 id="install-title">Install</h2>
       <p class="sec-lede">Free under Apache 2.0. Pick where you work. The full table is in the <a href="https://github.com/rachitjha20/bubs#-install">README</a>.</p>
-      <p class="beta-note">Public beta 2: <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5">Plugin 1.5.3, app 2.0.0b5 and Bubs Desktop 0.1.0</a>: release notes, downloads and what has and hasn't been tested. Plugin 1.5.4 and app 2.0.0b6 are on the main branch but not in a release yet.</p>
+      <p class="beta-note">Public beta 2: <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5">Plugin 1.5.3, app 2.0.0b5 and Bubs Desktop 0.1.0</a>: release notes, downloads and what has and hasn't been tested. Plugin 1.6.0 and app 2.0.0b7 are on the main branch but not in a release yet.</p>
+      <p class="guide-links">Step-by-step guides: <a href="claude-code/">Claude Code</a> <a href="chatgpt/">ChatGPT</a> <a href="gemini/">Gemini</a> <a href="local-ai/">Any model or a local one</a></p>
       <nav class="inst-index" aria-label="Platforms">
         <ul>
           <li><a href="#i-claude-code">Claude Code</a> <span class="mono st-ok">tested</span></li>
@@ -1466,6 +1559,18 @@ bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div>
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a5" id="q5">Is my data sent anywhere?</button></h3>
         <div class="a" id="a5" role="region" aria-labelledby="q5"><p>Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">privacy note</a>.</p></div>
       </div>
+      <div class="qa">
+        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a6" id="q6">How is Bubs different from Claude Code subagents?</button></h3>
+        <div class="a" id="a6" role="region" aria-labelledby="q6"><p>Bubs uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done.</p></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a7" id="q7">Does Bubs make the AI better at every task?</button></h3>
+        <div class="a" id="a7" role="region" aria-labelledby="q7"><p>No. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.</p></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a8" id="q8">Can Bubs run on a local model?</button></h3>
+        <div class="a" id="a8" role="region" aria-labelledby="q8"><p>Yes, through the Bubs app, which runs the same roles with Ollama, LM Studio or any OpenAI-compatible server, as well as 9 hosted AI services such as Anthropic, OpenAI and Gemini. The app hasn't had a full run with a real provider key or a real local model yet.</p></div>
+      </div>
     </div>
   </div>
 </section>
@@ -1484,6 +1589,10 @@ bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div>
       <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
       <a href="https://github.com/rachitjha20/bubs/blob/main/SECURITY.md">Security</a>
       <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+      <a href="claude-code/">Claude Code</a>
+      <a href="chatgpt/">ChatGPT</a>
+      <a href="gemini/">Gemini</a>
+      <a href="local-ai/">Local models</a>
       <a class="to-top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
     </nav>
     <p class="colophon mono">Set in Instrument Serif, DM Sans and IBM Plex Mono, all under the SIL Open Font License.</p>

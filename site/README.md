@@ -26,12 +26,20 @@ hosting directory.
 - `img/`: icons, the social card (`og.png`) and screenshots. Site pictures must stay in `img/`.
 - `img/fonts/`: the self-hosted fonts (WOFF2, Latin subset, about 120 KB in all, from Fontsource) and
   their SIL Open Font License texts. No font CDN is used. `og.png` is a 1200×630 capture of the hero.
-- `robots.txt`, `sitemap.xml`, `llms.txt`: for search engines and AI search.
+- `claude-code/`, `chatgpt/`, `gemini/`, `local-ai/`: one guide page per assistant, each with its own title,
+  description, canonical address, breadcrumb and FAQ structured data (the FAQ text matches the page).
+  They share `style.css` and `script.js` (linked as `../style.css?v=...`, same hash as `index.html`).
+- `robots.txt` (allows every crawler, and names the AI search crawlers), `sitemap.xml` (every page),
+  `llms.txt` (a short summary for AI assistants) and `llms-full.txt` (the whole site as Markdown, built by
+  `python3 tools/site_markdown.py`: run it after changing any page). `.well-known/security.txt` says where to
+  report a security problem. `tests/test_site_assets.py` checks the hash, sitemap, canonicals, titles,
+  structured data, llms links and that `llms-full.txt` is current.
 - `_headers`: security and cache headers for Cloudflare Pages.
 - `.htaccess`: the same headers, cache rules and the 404 page for Apache (Hostinger).
 
 The site address appears in `index.html` (canonical, Open Graph, Twitter, JSON-LD), `404.html`
-(the "Back to Bubs" link), `robots.txt`, `sitemap.xml` and `llms.txt`. Update all of them together,
+(the "Back to Bubs" link), the guide pages, `robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt`,
+`.well-known/security.txt` and `tools/site_markdown.py`. Update all of them together,
 and the `lastmod` date in `sitemap.xml` when the page changes.
 
 ## Deploy

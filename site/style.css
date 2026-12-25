@@ -815,3 +815,19 @@ main #run-cap > p, main .ev > p, main .ev-r2-head > p, main .ev-parts p, main .e
 .ev-latest h3 { font: 400 clamp(24px, 2.4vw, 32px)/1.15 var(--serif); color: var(--navy); }
 .ev-latest p { margin-top: 10px; font-size: 18px; line-height: 1.55; color: var(--ink, var(--navy)); max-width: 60ch; text-wrap: pretty; }
 .ev-table-wrap + .ev-text { margin-top: 18px; }
+
+/* =========================================================== guide pages (/claude-code/, /chatgpt/, /gemini/, /local-ai/) */
+.guide h1 { font: 400 clamp(42px, 6.4vw, 88px)/1 var(--serif); letter-spacing: -.02em; text-wrap: balance; }
+.crumbs { font-size: 14px; color: var(--muted); margin-bottom: 26px; }
+.crumbs a { color: inherit; }
+.guide .guide-status { border-left: 0; border-radius: 6px; max-width: 760px; }
+.guide-part { margin-top: clamp(44px, 6vw, 72px); max-width: 760px; }
+.guide-part h2 { font: 400 clamp(30px, 3.4vw, 44px)/1.1 var(--serif); margin-bottom: 20px; }
+.guide-part > p { max-width: 64ch; }
+.guide-part .hint { margin-top: 18px; max-width: 64ch; }
+.guide-list { display: grid; gap: 10px; padding-left: 1.2em; max-width: 64ch; list-style: disc; }
+.guide-list li::marker { color: var(--coral-ink); }
+.guide .faq { border-top: 0; }
+.q-static { font: 400 clamp(22px, 2vw, 28px)/1.25 var(--serif); padding: 22px 0 10px; color: var(--navy); }
+.guide-more { margin-top: clamp(44px, 6vw, 72px); padding-top: 20px; border-top: 1px solid var(--rule); }
+.guide-links { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-weight: 500; }

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Bubs app: an AI agent team on any model, including local models</title>
+<meta name="description" content="Run Bubs&#x27; 31-role AI agent team on your own computer with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, Groq, OpenRouter, Ollama, LM Studio or any OpenAI-compatible server.">
+<link rel="canonical" href="https://bubs.getarq.in/local-ai/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F5F0E6">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="32x32" href="../img/favicon-32.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="Bubs for AI assistants">
+<link rel="preload" href="../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="../style.css?v=6cb3c38e">
+<script src="../script.js?v=6cb3c38e" defer></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="The Bubs app: an AI agent team on any model, including local models">
+<meta property="og:description" content="Run Bubs&#x27; 31-role AI agent team on your own computer with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, Groq, OpenRouter, Ollama, LM Studio or any OpenAI-compatible server.">
+<meta property="og:url" content="https://bubs.getarq.in/local-ai/">
+<meta property="og:image" content="https://bubs.getarq.in/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Bubs app: an AI agent team on any model, including local models">
+<meta name="twitter:description" content="Run Bubs&#x27; 31-role AI agent team on your own computer with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, Groq, OpenRouter, Ollama, LM Studio or any OpenAI-compatible server.">
+<meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebPage",
+   "@id": "https://bubs.getarq.in/local-ai/#page",
+   "url": "https://bubs.getarq.in/local-ai/",
+   "name": "The Bubs app: an AI agent team on any model, including local models",
+   "description": "Run Bubs' 31-role AI agent team on your own computer with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, Groq, OpenRouter, Ollama, LM Studio or any OpenAI-compatible server.",
+   "inLanguage": "en",
+   "dateModified": "2026-12-25",
+   "isPartOf": {
+    "@id": "https://bubs.getarq.in/#site"
+   },
+   "about": {
+    "@id": "https://bubs.getarq.in/#app"
+   },
+   "breadcrumb": {
+    "@id": "https://bubs.getarq.in/local-ai/#crumbs"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://bubs.getarq.in/local-ai/#crumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Bubs",
+     "item": "https://bubs.getarq.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Local AI app",
+     "item": "https://bubs.getarq.in/local-ai/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://bubs.getarq.in/local-ai/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Can Bubs run fully offline?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes, with a local model through Ollama or LM Studio. A Docker setup that runs Ollama next to Bubs is included, but it hasn't been run with a real model yet."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Where are my API keys kept?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "In your environment or your system's keyring. The app never writes them to a file and has no server of its own."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="../" aria-label="Bubs home"><span class="brand-word">Bubs</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <a href="../#how">How it works</a><a href="../#team">The team</a><a href="../#jobs">Skills</a><a href="../#evals">Evals</a><a href="../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a class="btn btn-sm nav-cta" href="../#install">Install</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="sec guide">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Bubs</a> <span aria-hidden="true">/</span> <span aria-current="page">Local AI app</span></nav>
+    <header class="sec-head">
+      <h1>An AI agent team on any model, even a local one</h1>
+      <p class="sec-lede">The Bubs app runs the same Captain and 31 roles on your own computer, with the AI service you choose or a local model through Ollama or LM Studio. It keeps local memory, shows tokens and cost, caps spending per run, and asks before a tool acts.</p>
+    </header>
+    <p class="honest guide-status">Public beta, not yet tested live. The one-command install passes automated tests on Linux, macOS and Windows, and the app has 556 offline tests, but it hasn&#x27;t had a full run with a real provider key yet.</p>
+    <section class="guide-part" aria-labelledby="get">
+      <h2 id="get">What you get</h2>
+      <ul class="guide-list"><li>13 choices: Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo.</li><li>Keys read from your environment or the system keyring, never stored in a file.</li><li>A web app on your computer, an API, Docker, and Bubs Desktop for Linux.</li></ul>
+    </section>
+    <section class="guide-part" aria-labelledby="install">
+      <h2 id="install">Install</h2>
+      <ol class="inst-steps"><li><p>Linux and macOS:</p><div class="cmd"><pre><code>curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh</code></pre><button class="copy" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh" aria-label="Copy the command">Copy</button></div></li><li><p>Windows (PowerShell):</p><div class="cmd"><pre><code>irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex</code></pre><button class="copy" type="button" data-copy="irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex" aria-label="Copy the command">Copy</button></div></li><li><p>In a new terminal, choose a provider or a local model:</p><div class="cmd"><pre><code>bubs-app setup</code></pre><button class="copy" type="button" data-copy="bubs-app setup" aria-label="Copy the command">Copy</button></div></li><li><p>Check the key without spending tokens, then open the web app:</p><div class="cmd"><pre><code>bubs-app doctor
+bubs-app open</code></pre><button class="copy" type="button" data-copy="bubs-app doctor
+bubs-app open" aria-label="Copy the command">Copy</button></div></li></ol>
+      <p class="hint">Python 3.10 or newer. The installer checks the download's SHA-256 and puts the app in its own Python environment. More in the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md">app README</a>.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="how">
+      <h2 id="how">How the team works</h2>
+      <p>The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. <a href="../#how">The six rules in full</a>.</p>
+    </section>
+    <section class="guide-part faq" aria-labelledby="faq">
+      <h2 id="faq">Questions</h2>
+      <div class="qa"><h3 class="q-static">Can Bubs run fully offline?</h3><div class="a"><p>Yes, with a local model through Ollama or LM Studio. A Docker setup that runs Ollama next to Bubs is included, but it hasn&#x27;t been run with a real model yet.</p></div></div><div class="qa"><h3 class="q-static">Where are my API keys kept?</h3><div class="a"><p>In your environment or your system&#x27;s keyring. The app never writes them to a file and has no server of its own.</p></div></div>
+    </section>
+    <p class="guide-more">Bubs on other assistants: <a href="../claude-code/">Claude Code</a>, <a href="../chatgpt/">ChatGPT</a>, <a href="../gemini/">Gemini</a>. All results, including the bad ones, are in <a href="../#evals">the evaluation</a>.</p>
+  </div>
+</article>
+</main>
+<footer class="foot dark">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="../">Home</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
