@@ -118,6 +118,12 @@ SANITIZE = {
                    "It holds"),
           ("Role cards are in `../bubs/roles/`. In Claude Code the agents are `bubs-<role>`.",
            "Role cards are in that folder's `roles/`.")],
+    "bubs-build-mvp/SKILL.md": [("🧪 tries to break it (a review task: `--review`). Each bug it confirms goes back as its own task:\n"
+                                 "   `SQ task run \"Fix: <bug>\" --agent developer --from <qa task id>`. 2 rounds max, then list what's left.",
+                                 "🧪 tries to break it. Each bug it confirms goes back to 💻 as its own fix, citing the\n"
+                                 "   tester's report. 2 rounds max, then list what's left.")],
+    "bubs-research-report/SKILL.md": [(" (more than 2 at once: raise the limit first with\n"
+                                       "`SQ config set max_agents_per_capability 4`, or run them in two waves)", "")],
     "bubs-code-review/SKILL.md": [("(`git diff`, a PR, or named files)", "(the uncommitted changes, a PR, or named files)")],
     "bubs/references/discovery-brief.md": [
         ("| Liked site | https://… |", "| Liked site | <link> |"),

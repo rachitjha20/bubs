@@ -13,6 +13,24 @@
   fails if any file names a path the skill doesn't ship.
 - Same paths as before, so existing links keep working. `tools/build.sh` builds V2 first.
 
+## 1.5.4: fixes from the round 4 skill runs, and checks before delivering
+
+- `task close` checks for `--pass` or `--fail` and `--by` before it marks the task done, so a refused close no
+  longer leaves a finished, unverified task behind.
+- `task list` shows a review's verdict as `reviewed:PASS` or `reviewed:FAIL`, and a self-check as
+  `self-checked`, instead of "verified". `init --one-agent` records every pass as a self-check (✓self) when one
+  agent plays every role.
+- `roles add` writes only its own agent file (and creates the folder), and quotes the name and summary, so a
+  summary with a colon or quotes stays valid. `setup --statusline` on a broken settings.json gives a plain
+  message and changes nothing. A saved check may start with `VAR=value`.
+- Briefings print the full path to `bubs.py`, so commands run as written from any folder. `frames check` warns
+  when the scroll is under two phone screens, `frames sheet` shows every frame up to 36, and the reference
+  player draws the still at once with reduced motion and reports `peakPerSecond`.
+- The Captain checks before delivering in any mode: code on the real input and one bad input, computed numbers
+  recomputed with code, a link for each fact that can change. One-agent runs skip the ledger. The company skill
+  puts the board report and 90-day plan in the reply, states total costs, and keeps the hire month the same
+  across files. Docs fixes in discovery, pitch deck, research report, MVP and setup.
+
 ## 1.5.3: better skill suggestions, briefs that keep to their size, Antigravity folders
 
 - `skills suggest` knows the everyday words people use for each Bubs skill, so it finds the right one far

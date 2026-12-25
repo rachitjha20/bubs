@@ -1,0 +1,15 @@
+day,shift,people
+Mon,morning,Ana;Chitra
+Mon,evening,Ben;Tomas
+Tue,morning,Ana;Dev
+Tue,evening,Ben;Tomas
+Wed,morning,Ana;Sam
+Wed,evening,Ben;Tomas
+Thu,morning,Chitra;Priya
+Thu,evening,Ana;Tomas
+Fri,morning,Chitra;Sam
+Fri,evening,Ben;Dev;Priya
+Sat,morning,Chitra;Sam
+Sat,evening,Ben;Dev;Priya
+Sun,morning,Chitra;Sam
+Sun,evening,Ana;Dev;Priya

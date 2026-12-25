@@ -74,7 +74,13 @@ def parse_card(path):
     for line in fm.strip().splitlines():
         if ":" in line:
             k, v = line.split(":", 1)
-            meta[k.strip()] = v.strip().strip('"').strip("'")
+            v = v.strip()
+            if len(v) >= 2 and v[0] == v[-1] == '"':
+                try:
+                    v = json.loads(v)            # a quoted value may hold escaped quotes or colons
+                except ValueError:
+                    v = v[1:-1]
+            meta[k.strip()] = v.strip("'") if isinstance(v, str) else v
     meta.setdefault("id", os.path.splitext(os.path.basename(path))[0])
     meta["body"] = body.strip()
     meta["path"] = path
@@ -376,11 +382,14 @@ def cmd_init(a):
             journal(st, "session_archived", path=archived, tasks=len(st["tasks"]))
         st.clear()
         st.update(fresh_state(a.goal, a.budget))
+        if getattr(a, "one_agent", False):  # one agent plays every role: its checks aren't independent
+            st["one_agent"] = True
         st["agents"]["manager"]["state"] = "thinking"
         st["agents"]["manager"]["task"] = "planning"
         log(st, f"bubs started: {a.goal}")
         journal(st, "session_started", goal=a.goal, budget=st["budget"], archived_previous=archived)
-    print(f"bubs ready · goal: {a.goal} · budget {fmt_k(st['budget'])} · state {state_path()}")
+    print(f"bubs ready · goal: {a.goal} · budget {fmt_k(st['budget'])} · state {state_path()}"
+          + (" · one-agent route: checks are recorded as self-checks (✓self)" if st.get("one_agent") else ""))
 
 
 def cmd_set(a):
@@ -617,7 +626,7 @@ def _task_action(a, st, out):
             via = next((h.get("via") for h in reversed((t.get("verification") or {}).get("history") or []) if h.get("via")), None)
             if marks and via and _vstatus(t) == "verified":
                 marks = f"via {via}"  # the gates were re-passed on the correction
-            out.append(f"{t['id']:8} {t['state']:15} {_vstatus(t):18} {t['agent']:16} "
+            out.append(f"{t['id']:8} {t['state']:15} {_vlabel(t):18} {t['agent']:16} "
                        f"{t.get('attempts', 0)}/{t.get('max_attempts', 3)}  {t['title']}" + (f"  [{marks}]" if marks else ""))
         return
     t = _find(st, a.title)
@@ -670,6 +679,10 @@ def _task_action(a, st, out):
         _verify(st, t, a, out)
         return
     if a.action == "close":  # done + verify in one call
+        if bool(a.result_pass) == bool(a.result_fail):  # check first: a refused close must not half-finish
+            raise TaskError("say exactly one of --pass or --fail", 2)
+        if not a.by:
+            raise TaskError("say who verified it: --by <agent> (or --by human)", 2)
         if t["state"] != "SUCCEEDED":
             import argparse as _ap
             mark = len(out)
@@ -737,6 +750,16 @@ VERIFY_MARK = {"verified": "✓", "rejected": "✗", "correction_pending": "↻"
 
 def _vstatus(t):
     return (t.get("verification") or {}).get("status", "unverified")
+
+
+def _vlabel(t):
+    """What `task list` shows: a review's verdict and a self-check aren't independent verification."""
+    v = t.get("verification") or {}
+    if v.get("status") == "verified" and v.get("review"):
+        return f"reviewed:{(v.get('review_verdict') or '?').upper()}"
+    if v.get("status") == "verified" and v.get("self_checked"):
+        return "self-checked"
+    return _vstatus(t)
 
 
 def _vmark(t):
@@ -979,7 +1002,7 @@ def _verify_core(st, t, a, out):
         raise TaskError(str(e), 2)
     v["history"].append(attempt)
     v.update(by=verifier, at=now, evidence=evidence, reason=reason)
-    v["self_checked"] = bool(self_check) and result == "pass"
+    v["self_checked"] = (bool(self_check) or bool(st.get("one_agent"))) and result == "pass"
     if result == "pass":
         journal(st, "verification_passed", t["id"], by=verifier, evidence=evidence, human=human)
         out.append(f"{t['id']} verified by {verifier}")
@@ -1559,7 +1582,10 @@ def cmd_check(a):
     for n in names:
         t0 = time.time()
         try:  # an argv list, no shell: what was saved is exactly what runs
-            r = subprocess.run(checks[n]["argv"], cwd=_project_root(), capture_output=True, text=True, timeout=timeout)
+            argv = checks[n]["argv"]
+            if argv and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]):  # "VAR=x cmd": no shell, so via env
+                argv = ["env"] + argv
+            r = subprocess.run(argv, cwd=_project_root(), capture_output=True, text=True, timeout=timeout)
             ok, tail = r.returncode == 0, (r.stdout + r.stderr).strip()[-400:] or f"exit {r.returncode}"
         except FileNotFoundError:
             ok, tail = False, f"command not found: {checks[n]['argv'][0]}"
@@ -1889,7 +1915,7 @@ def cmd_frames(a):
     if not files:
         sys.exit(f"bubs: no frames ({', '.join(FRAME_EXT)}) in {folder}")
     if a.action == "sheet":
-        out, shown = _contact_sheet(folder, files, a.every)
+        out, shown = _contact_sheet(folder, files, a.every or (1 if len(files) <= 36 else 6))
         print(f"contact sheet: {out} ({shown} of {len(files)} frames). Probe or screenshot it once for the "
               f"taste review instead of opening frames one by one.")
         return
@@ -1935,6 +1961,9 @@ def cmd_frames(a):
     if not 6 <= a.px_per_frame <= 30:
         warnings.append(f"{a.px_per_frame:g} px of scroll per frame is outside 6–30: it will feel "
                         + ("twitchy" if a.px_per_frame < 6 else "sluggish"))
+    if n * a.px_per_frame < 1600:
+        warnings.append(f"{n * a.px_per_frame:,.0f} px of scroll is under two phone screens: the motion is over "
+                        f"before it reads (more frames, or a higher --px-per-frame)")
     secs = n / max(a.fps, 1)
     dims = next(iter(sizes), None)
     kb = lambda b: f"{b:.0f} B" if b < 1024 else f"{b / 1024:.0f} KB" if b < 1048576 else f"{b / 1048576:.1f} MB"
@@ -2777,7 +2806,7 @@ def _tools_line(tools, browser_tools=None, image_tools=None):
     return "" if tools.lower() in ("inherit", "*", "") else f"tools: {tools}\n"
 
 
-def sync_agents(out, skill_path=None):
+def sync_agents(out, skill_path=None, only=None):
     """skill_path: how agent bodies should refer to this skill folder (default: its real path).
     Generated plugin files (--builtin-only) never depend on the local config."""
     cfg = {} if BUILTIN_ONLY else load_config()
@@ -2786,7 +2815,7 @@ def sync_agents(out, skill_path=None):
     os.makedirs(out, exist_ok=True)
     n = 0
     for rid, r in roster().items():
-        if rid == "manager":
+        if rid == "manager" or (only and rid not in only):
             continue
         body = r["body"].replace("$SKILL_DIR", skill_path or SKILL_ROOT)
         if r.get("skills"):  # hints, not dependencies: the agent works without them
@@ -2855,13 +2884,13 @@ def cmd_roles(a):
     with open(path, "w") as f:
         f.write(f"""---
 id: {rid}
-name: {a.name or rid.title()}
+name: {json.dumps(a.name or rid.title(), ensure_ascii=False)}
 emoji: "{a.emoji}"
 color: "{a.color}"
 team: {a.team}
 model: {a.model}
 tools: {a.tools}
-summary: {a.summary or body.splitlines()[0][:80]}
+summary: {json.dumps(a.summary or body.splitlines()[0][:80], ensure_ascii=False)}
 ---
 {body.strip()}
 """)
@@ -2869,9 +2898,9 @@ summary: {a.summary or body.splitlines()[0][:80]}
         _approve("role", *_role_parts(path))
     print(f"added {a.emoji} {rid} → {path}")
     agents_dir = os.path.expanduser(a.agents_dir)
-    if os.path.isdir(agents_dir):
-        sync_agents(agents_dir)
-        print(f"synced agent files → {agents_dir}")
+    sync_agents(agents_dir, only={rid})   # this role only: the built-in ones come with the plugin
+    print(f"agent file → {os.path.join(agents_dir, f'bubs-{rid}.md')} (loads in a new Claude Code session; until "
+          f"then brief a general-purpose agent with {path})")
 
 
 # ---------------------------------------------------------------- teams
@@ -2941,8 +2970,13 @@ def cmd_setup(a):
         path = os.path.expanduser(a.settings)
         settings = {}
         if os.path.exists(path):
-            with open(path) as f:
-                settings = json.load(f)
+            try:
+                with open(path) as f:
+                    settings = json.load(f)
+            except (ValueError, OSError) as e:
+                sys.exit(f"bubs: {path} isn't valid JSON ({e}); fix or move it, then run this again. Nothing was changed.")
+            if not isinstance(settings, dict):
+                sys.exit(f"bubs: {path} doesn't hold a JSON object; nothing was changed.")
             shutil.copy(path, path + ".bubs-backup")
         cmd = f'python3 "{os.path.abspath(__file__)}" statusline'
         current = settings.get("statusLine", {}).get("command", "")
@@ -3046,6 +3080,8 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("init"); s.add_argument("goal"); s.add_argument("--budget", type=int)
+    s.add_argument("--one-agent", action="store_true",
+                   help="no subagents: you play every role, so passes are recorded as self-checks, not verified")
     s.set_defaults(fn=cmd_init)
 
     s = sub.add_parser("set"); s.add_argument("agent"); s.add_argument("state"); s.add_argument("task", nargs="?")
@@ -3149,7 +3185,7 @@ def main():
 
     s = sub.add_parser("frames", help="check a frame-sequence folder: numbering, sizes, weight, speed")
     s.add_argument("action", choices=["check", "sheet"]); s.add_argument("folder")
-    s.add_argument("--every", type=int, default=6, help="sheet: show every Nth frame (default 6)")
+    s.add_argument("--every", type=int, help="sheet: show every Nth frame (default: all up to 36 frames, else every 6th)")
     s.add_argument("--fps", type=float, default=12); s.add_argument("--px-per-frame", type=float, default=12)
     s.add_argument("--budget-kb", type=int, default=4096, help="total weight allowed (default 4 MB)")
     s.add_argument("--max-frame-kb", type=int, default=300); s.set_defaults(fn=cmd_frames)

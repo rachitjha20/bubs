@@ -5,7 +5,7 @@ emoji: "⚖️"
 color: "#ff5c8a"
 team: core
 model: opus
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, WebFetch
 summary: "Finds errors, unsafe steps and weak claims; PASS or ≤6 fixes"
 capabilities: verification, review, risk-analysis
 ---

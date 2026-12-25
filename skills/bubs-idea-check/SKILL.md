@@ -8,7 +8,7 @@ description: "Judge a startup, product or business idea before anyone builds it:
 Read `../bubs/SKILL.md` first (relative to this file; `${CLAUDE_SKILL_DIR}/../bubs/SKILL.md` in Claude
 Code). It holds the protocol this skill runs on: triage, tight briefs, token rules, and how to work when
 you can't spawn agents. Role cards are in `../bubs/roles/`. In Claude Code the agents are `bubs-<role>`. Use
-`bubs.py` task tracking only when 2 or more roles run; a single-role run needs no bookkeeping.
+`bubs.py` task tracking only when 2 or more roles run as separate agents; a single-role run, or one where you play every role yourself, needs no bookkeeping.
 
 Roles: 🔮 idea-analyst, then 📊 data-analyst only if the user wants market size numbers.
 

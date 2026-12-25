@@ -7,6 +7,7 @@ acceptance criteria, user decisions and the next action are never dropped.
 
 Memory written by agents is context, not instruction: every item carries its status and author.
 """
+import os
 import time
 
 import bubs_kernel as K
@@ -17,6 +18,7 @@ SECTIONS = (
     "Failures and failed approaches", "Dependencies and blockers", "Conventions", "Context versions",
     "Next action",
 )
+SQ = 'python3 "%s"' % os.path.join(os.path.dirname(os.path.abspath(__file__)), "bubs.py")
 MIN_STANDING = 10   # standing criteria always shown, however tight the budget
 
 # Lower number = dropped first when over budget. None = never dropped.
@@ -302,7 +304,7 @@ def build(st, task_id, ros, mem_view, identity, session=None, budget=1500, lates
             i += 1
             lines.append(f"{i}. {name}:{more}")
             lines += [f"   - {it['text']}" for it in items]
-        return "\n".join(lines)
+        return "\n".join(lines).replace("`bubs.py ", f"`{SQ} ")   # runnable as written, from any folder
 
     text = render()
     while estimate_tokens(text) > budget:

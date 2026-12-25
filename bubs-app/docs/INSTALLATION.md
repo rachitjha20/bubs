@@ -53,8 +53,8 @@ bubs-app serve                 # the web app on http://127.0.0.1:8765/
 
 | Option (sh / PowerShell) | What it does |
 |---|---|
-| `--version 2.0.0b5` / `-Version 2.0.0b5` | a particular version instead of the latest |
-| `--from bubs-app-2.0.0b5.zip` / `-From ...` | install a zip you downloaded (its `.sha256` must be next to it) |
+| `--version 2.0.0b6` / `-Version 2.0.0b6` | a particular version instead of the latest |
+| `--from bubs-app-2.0.0b6.zip` / `-From ...` | install a zip you downloaded (its `.sha256` must be next to it) |
 | `--no-web` / `-NoWeb` | the command line only, without the web app's FastAPI |
 | `--keyring` / `-Keyring` | also install `keyring`, to keep keys in the OS keychain |
 | `--uninstall` / `-Uninstall` | remove the app (your data in `~/.bubs` stays) |
@@ -82,7 +82,7 @@ For a server, or to keep everything in a container. Build it from the unzipped r
 skill files the app needs):
 
 ```bash
-unzip bubs-app-2.0.0b5.zip
+unzip bubs-app-2.0.0b6.zip
 docker build -t bubs-app bubs-app/
 docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
 docker exec bubs bubs-app token            # the API token; open http://127.0.0.1:8765/
@@ -108,15 +108,15 @@ Check with `python3 --version` (Windows: `py --version`).
 folder (or a release, once there is one), or use the `bubs-app/` folder of a checkout. Check the download:
 
 ```bash
-sha256sum -c bubs-app-2.0.0b5.zip.sha256                 # macOS: shasum -a 256 -c bubs-app-2.0.0b5.zip.sha256
+sha256sum -c bubs-app-2.0.0b6.zip.sha256                 # macOS: shasum -a 256 -c bubs-app-2.0.0b6.zip.sha256
 ```
 
-On Windows PowerShell, compare `(Get-FileHash bubs-app-2.0.0b5.zip).Hash` with the first word of the `.sha256` file.
+On Windows PowerShell, compare `(Get-FileHash bubs-app-2.0.0b6.zip).Hash` with the first word of the `.sha256` file.
 
 **2. Unzip and set up.** Everything below runs inside the `bubs-app` folder.
 
 ```bash
-unzip bubs-app-2.0.0b5.zip && cd bubs-app
+unzip bubs-app-2.0.0b6.zip && cd bubs-app
 python3 -m bubs_core setup           # pick Application Mode and a provider; it names the key to set
 ```
 

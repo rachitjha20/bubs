@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: board-update-check
+expected_outcome: |
+  board-update.md uses the revenue file, not the note, where they disagree: Q4 is about $345.9k (not $412k), up about 3.7% (not 18%), best region South (not North); Q3 $334k is right; churn (14) cannot be checked from the files and is flagged.
+context:
+  scaffold_script: place-files.sh

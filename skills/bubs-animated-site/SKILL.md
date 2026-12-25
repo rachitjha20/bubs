@@ -9,7 +9,7 @@ description: "Build a storytelling or scroll-animated website from a sequence of
 Read `../bubs/SKILL.md` first (relative to this file; `${CLAUDE_SKILL_DIR}/../bubs/SKILL.md` in Claude
 Code). It holds the protocol this skill runs on: triage, tight briefs, token rules, and how to work when
 you can't spawn agents. Role cards are in `../bubs/roles/`. In Claude Code the agents are `bubs-<role>`. Use
-`bubs.py` task tracking only when 2 or more roles run; a single-role run needs no bookkeeping.
+`bubs.py` task tracking only when 2 or more roles run as separate agents; a single-role run, or one where you play every role yourself, needs no bookkeeping.
 
 Roles: ✍️ content-writer (the story), 🎨 designer (storyboard, style sheet, keyframes), 💻 developer
 (in-betweens and the player), then 🧪 qa-tester (frame speed, mobile, reduced motion) and 🪞 design-critic
@@ -36,7 +36,7 @@ Roles: ✍️ content-writer (the story), 🎨 designer (storyboard, style sheet
    loop while idle, paused off-screen, one still per beat under reduced motion, progressive loading.
    Mark it `--ui`, and save the frame-speed test as a check (`SQ check add framespeed --cmd "…"`).
 5. **Check it.** `SQ probe <url>` for the page basics, then QA scrolls fast and slow at 375 px (touch)
-   and 1440 px and reads `player.stats` (draws per second at or under the cap, `maxJump` at or under
+   and 1440 px and reads `player.stats` (`peakPerSecond` at or under the cap, `maxJump` at or under
    the step limit), and the design critic judges whether the frames look like one hand made them from
    one screenshot of `SQ frames sheet <folder>` rather than frame by frame.
    Close what a measurement settles yourself; spawn reviewers for the rest.
