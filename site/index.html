@@ -18,8 +18,8 @@
 <link rel="preload" href="img/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("has-js")</script>
-<link rel="stylesheet" href="style.css?v=80ece6a3">
-<script src="script.js?v=80ece6a3" defer></script>
+<link rel="stylesheet" href="style.css?v=dfd4ce3c">
+<script src="script.js?v=dfd4ce3c" defer></script>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bubs">
@@ -127,6 +127,7 @@
       <a href="#how">How it works</a>
       <a href="#team">The team</a>
       <a href="#jobs">Skills</a>
+      <a href="#capabilities">Features</a>
       <a href="#evals">Evals</a>
       <a href="#desktop">Desktop</a>
       <a href="#faq">FAQ</a>
@@ -678,11 +679,61 @@
   </div>
 </section>
 
+<!-- ===================================================== CAPABILITIES: what it can do today -->
+<section class="sec sec-caps" id="capabilities" aria-labelledby="caps-title">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <p class="sec-no mono"><span>05</span> What it can do</p>
+      <h2 id="caps-title">Everything it does today, <em>and where it's still unproven.</em></h2>
+      <p class="sec-lede">Bubs comes three ways: as skills inside the assistant you already use, as an app on your own computer, and as a desktop window that shows the squad. Each line says what it does. Where something hasn't been tried for real, it says so.</p>
+    </header>
+
+    <div class="cap-group reveal" style="--c:var(--lead)">
+      <div class="cap-head"><p class="mono cap-k">In your assistant</p><h3>The plugin and skills</h3><p>Claude Code gets all of it. Other assistants get the skills and the protocol.</p></div>
+      <ul class="cap-list">
+        <li><b>Triage before teams</b> Small questions get no squad. A team appears only when the steps, unknowns and risk add up to one, and the Captain picks the fewest of 31 roles.</li>
+        <li><b>Checked by someone else</b> An agent's "done" is only a claim. Verified needs a different role and evidence, and a failed check opens one bounded correction.</li>
+        <li><b>Memory that lasts</b> Decisions, findings and failed approaches survive sessions, and go stale when you change your mind. Notes that arrive inside a project folder need your approval first.</li>
+        <li><b>Small briefs, visible cost</b> Each specialist gets a short brief under a token cap. Real tokens are counted per task, and budget modes tighten at 50% and stop new agents at 85%.</li>
+        <li><b>Nothing lost</b> Atomic saves with backups, an append-only journal and crash recovery. In stress tests, 50 hard kills during writes lost no finished write.</li>
+        <li><b>11 quick-start skills</b> Idea check, MVP build, growing a company, launch plan, pitch deck, research report, code review, website audit, discovery, animated sites and setup. <a href="#jobs">See them</a>.</li>
+        <li><b>Skill suggestions</b> Offline, the plugin suggests a skill for what you asked. In plugin 1.5.3 it picks the right one for 20 of 24 requests in a held-out test.</li>
+        <li><b>Safe skill installs</b> Finder looks for an existing skill on GitHub and Judge reviews it. By default you approve each install, and it's pinned to an exact commit.</li>
+        <li><b>A squad you can watch</b> A corner widget and a status line in Claude Code show who's working, the tokens and the tasks.</li>
+      </ul>
+    </div>
+
+    <div class="cap-group reveal" style="--c:var(--eng)">
+      <div class="cap-head"><p class="mono cap-k">On your computer · beta</p><h3>The Bubs app</h3><p>The same roles, run by the app with the AI service you choose. <a href="#i-bubs-app">Install</a>.</p></div>
+      <ul class="cap-list">
+        <li><b>13 AI services</b> Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys stay in environment variables or the system keyring. <span class="cap-warn mono">a full run with a real key</span></li>
+        <li><b>A Captain that plans</b> Picks the smallest team, or follows a preset or one of the skill's workflows. A critic checks the work and can send it back once.</li>
+        <li><b>Your files</b> Text, CSV, JSON and code, or PDF, Word, Excel and PowerPoint. Each role gets the passages that match its task.</li>
+        <li><b>Cost you can cap</b> Tokens marked actual or estimated, cost from list prices, a token or dollar limit per run, and cheaper models for small roles.</li>
+        <li><b>Local memory</b> Facts and decisions in a local SQLite database with full-text search, which you can review, export and delete.</li>
+        <li><b>Tools, with permission</b> Workspace files, memory search, the provider's own web search if you turn it on, and MCP servers. Writes ask first; anything outward always asks. <span class="cap-warn mono">real MCP servers, only a stand-in so far</span></li>
+        <li><b>Keeps working</b> Each task is saved as it ends. Interrupted runs can be retried, follow-ups build on earlier answers, and empty or garbled answers are retried instead of counted as done.</li>
+        <li><b>Web app, API, service, Docker</b> A web dashboard with an animated team, an API for scripts, a background service at login, upgrade notices, backup models, and a Docker image. <span class="cap-warn mono">the service under a real systemd, launchd or Task Scheduler</span></li>
+      </ul>
+    </div>
+
+    <div class="cap-group reveal" style="--c:var(--strategy)">
+      <div class="cap-head"><p class="mono cap-k">On your desktop · Linux beta</p><h3>Bubs Desktop</h3><p>A floating window for the squad. <a href="#desktop">More and downloads</a>.</p></div>
+      <ul class="cap-list">
+        <li><b>Always on top, out of the way</b> Collapsed, it's the mascot. Click it to open the squad, drag it anywhere, and it snaps to the edges and remembers its spot.</li>
+        <li><b>Live from what you run</b> Reads the plugin's widget server or the Bubs app, only on this computer, and shows what needs you. <span class="cap-warn mono">GNOME, KDE, Wayland, the tray and several monitors</span></li>
+      </ul>
+    </div>
+
+    <p class="cap-foot reveal">How well it works is measured in <a href="#evals">the evaluation</a>, failures included.</p>
+  </div>
+</section>
+
 <!-- ===================================================== EVALUATION: the real numbers -->
 <section class="sec sec-evals" id="evals" aria-labelledby="evals-title">
   <div class="wrap">
     <header class="sec-head evals-head reveal">
-      <p class="sec-no mono"><span>05</span> Evaluation</p>
+      <p class="sec-no mono"><span>06</span> Evaluation</p>
       <h2 id="evals-title">We tested it. <em>Here are the numbers,</em> and the limits.</h2>
       <p class="sec-lede">On 24 December 2026 we ran two rounds. The first compared five tasks with and without a Bubs skill. The second tested whether the right skill starts, ran the real team, and put the plugin and the app under stress. It's a signal, not a benchmark: one or two runs each, one model family. Below them is the automated testing that runs on every change.</p>
     </header>
@@ -910,16 +961,16 @@
         <aside class="ev-method reveal" aria-labelledby="ev-tm">
           <h3 id="ev-tm">What's tested</h3>
           <dl>
-            <div><dt class="mono">App</dt><dd>542 tests that ship inside the app's release zip, so you can run them yourself: the core, which uses only the standard library, and the web app, which needs FastAPI.</dd></div>
-            <div><dt class="mono">Plugin and repo</dt><dd>461 more: the plugin script, the skills and their wording, both plugin editions, the ChatGPT and portable editions, doc links, media and the website's asset links.</dd></div>
+            <div><dt class="mono">App</dt><dd>556 tests that ship inside the app's release zip, so you can run them yourself: the core, which uses only the standard library, and the web app, which needs FastAPI.</dd></div>
+            <div><dt class="mono">Plugin and repo</dt><dd>467 more: the plugin script, the skills and their wording, both plugin editions, the ChatGPT and portable editions, doc links, media and the website's asset links.</dd></div>
             <div><dt class="mono">CI</dt><dd>GitHub Actions on every push to main and on pull requests that change code: Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.</dd></div>
             <div><dt class="mono">Each job</dt><dd>Runs the app tests, then the web app tests (the job fails if FastAPI can't load, so they can't be skipped quietly), builds the release zip and checks it from the zip, then installs from that zip with the real installer, runs <code>--version</code> and <code>doctor</code>, and uninstalls. On Linux and macOS it also does a demo run, and Linux runs the repository tests.</dd></div>
           </dl>
         </aside>
 
         <div class="ev-results reveal">
-          <p class="ev-score"><span class="ev-n">1,003</span> tests <span class="ev-n">3</span> systems <span class="ev-n">2</span> Pythons <span class="ev-cost mono">run on 24 Dec 2026 on Linux, Python 3.13 · 1,003 ran, all passed, 47 skipped</span></p>
-          <p class="ev-text">The 47 skipped here are mostly the web app tests, because FastAPI wasn't installed on that computer. With FastAPI installed, the 2.0.0b3 release check skipped 9.</p>
+          <p class="ev-score"><span class="ev-n">1,023</span> tests <span class="ev-n">3</span> systems <span class="ev-n">2</span> Pythons <span class="ev-cost mono">run on 25 Dec 2026 on Linux, Python 3.13 · 1,023 ran, all passed, 49 skipped</span></p>
+          <p class="ev-text">The 49 skipped here are mostly the web app tests, because FastAPI wasn't installed on that computer. With FastAPI installed, the 2.0.0b3 release check skipped 9.</p>
 
           <h4 class="ev-sub">Recent runs on main</h4>
           <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Recent CI runs">
@@ -971,7 +1022,7 @@
 <section class="sec sec-install" id="install" aria-labelledby="install-title">
   <div class="wrap install-grid">
     <header class="sec-head install-head reveal">
-      <p class="sec-no mono"><span>06</span> Install</p>
+      <p class="sec-no mono"><span>07</span> Install</p>
       <h2 id="install-title">Bring Bubs to your assistant.</h2>
       <p class="sec-lede">Free under Apache 2.0. Pick where you work. The full table is in the <a href="https://github.com/rachitjha20/bubs#-install">README</a>.</p>
       <p class="beta-note"><span class="mono">Public beta 2</span> <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5">Plugin 1.5.3, app 2.0.0b5 and Bubs Desktop 0.1.0</a>: release notes, downloads and what has and hasn't been tested.</p>
@@ -1178,7 +1229,7 @@ docker exec bubs bubs-app token" aria-label="Copy the Docker commands">Copy</but
 <section class="sec sec-desktop dark" id="desktop" aria-labelledby="desktop-title">
   <div class="wrap desk-grid">
     <header class="sec-head desk-head reveal">
-      <p class="sec-no mono"><span>07</span> Bubs Desktop <span class="desk-tag">Linux · beta</span></p>
+      <p class="sec-no mono"><span>08</span> Bubs Desktop <span class="desk-tag">Linux · beta</span></p>
       <h2 id="desktop-title">Your squad, <em>floating above your work.</em></h2>
       <p class="sec-lede">A small native window that stays on top of your other apps. Collapsed, it's the Captain's mascot. Click it and it opens into the squad: every agent, what each one is doing, its tokens and the run's progress. No browser tab, no extension.</p>
     </header>
@@ -1229,7 +1280,7 @@ bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div>
 <section class="sec sec-faq" id="faq" aria-labelledby="faq-title">
   <div class="wrap faq-grid">
     <header class="sec-head reveal">
-      <p class="sec-no mono"><span>08</span> FAQ</p>
+      <p class="sec-no mono"><span>09</span> FAQ</p>
       <h2 id="faq-title">Questions.</h2>
     </header>
     <div class="faq reveal">
