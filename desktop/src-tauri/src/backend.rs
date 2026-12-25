@@ -1,8 +1,9 @@
 //! The connection to a Bubs backend, kept by Rust so the page never holds the API token and no
 //! cross-origin request is needed.
 //!
-//! Two backends answer the same squad shape:
-//! - the plugin's corner-widget server, `bubs.py serve` (GET /status.json, no token), polled;
+//! Every Bubs plugin project on this computer is read from its own files (`projects.rs`), so several can
+//! run at once and none needs a server. The address in Settings adds one more source:
+//! - an old plugin corner-widget server, `bubs.py serve` (GET /status.json, no token), polled;
 //! - the Bubs app, `bubs-app serve` (GET /api/squad with the X-Bubs-Token header, read from the app's
 //!   api-token file). While a run is going, its server-sent events (/api/runs/<id>/events) are
 //!   followed as well, so a task starting or ending shows at once and running output streams in.
@@ -45,6 +46,8 @@ pub struct Shared {
     pub status: Mutex<ConnStatus>,
     pub last: Mutex<Option<Value>>,
     pub sse_run: Mutex<Option<String>>,
+    /// The last project list sent to the page (see projects.rs).
+    pub projects: Mutex<Value>,
 }
 
 impl Shared {
@@ -111,7 +114,6 @@ fn read_token(setting: &str) -> Result<String, String> {
 
 enum End {
     Restart,
-    Failed(String),
 }
 
 fn set_status(app: &AppHandle, sh: &Shared, f: impl FnOnce(&mut ConnStatus)) {
@@ -135,7 +137,7 @@ fn client(timeout: Option<Duration>) -> reqwest::Client {
 /// Describe a failed request without echoing anything private (no headers, no token).
 fn describe(e: &reqwest::Error) -> String {
     if e.is_connect() {
-        "Nothing is answering at that address. Start Bubs (`bubs.py serve` or `bubs-app serve`).".into()
+        "Nothing is answering at that address. Start the Bubs app with `bubs-app serve`.".into()
     } else if e.is_timeout() {
         "The backend took too long to answer.".into()
     } else if e.is_decode() {
@@ -273,112 +275,256 @@ pub async fn stop_run(sh: &Shared, s: &crate::settings::Settings, run_id: &str) 
 
 pub fn spawn(app: AppHandle, sh: Arc<Shared>) {
     tauri::async_runtime::spawn(async move {
-        let mut backoff = 1000u64;
         loop {
-            let ended = session(&app, &sh).await;
-            match ended {
-                End::Restart => {
-                    backoff = 1000;
-                    continue;
-                }
-                End::Failed(msg) => {
-                    let wait = backoff;
-                    set_status(&app, &sh, |s| {
-                        s.state = if s.last_ok.is_some() { "offline".into() } else { "error".into() };
-                        s.message = msg;
-                        s.retry_in_ms = Some(wait);
-                        s.live = false;
-                    });
-                    tokio::select! {
-                        _ = tokio::time::sleep(Duration::from_millis(wait)) => {}
-                        _ = sh.restart.notified() => { backoff = 1000; continue; }
-                    }
-                    backoff = (backoff * 2).min(15_000);
-                }
-            }
+            // A session ends only to start again with new settings or a new choice of project.
+            let End::Restart = session(&app, &sh).await;
         }
     });
 }
 
+/// What the address in Settings answered last: the Bubs app, an old `bubs.py serve`, or nothing.
+#[derive(Default)]
+struct Remote {
+    kind: String,
+    version: String,
+    data: Option<Value>,
+    error: Option<String>,
+    next_try: u64,
+    detail: Value,
+    detail_sig: String,
+}
+
+/// Ask the address in Settings once. Fills `r` with what it said; never fails the session, because the
+/// projects read from disk still work when nothing listens there.
+async fn poll_remote(c: &reqwest::Client, base: &str, s: &crate::settings::Settings, r: &mut Remote) {
+    if r.kind.is_empty() {
+        match s.backend_kind.as_str() {
+            "plugin" => r.kind = "plugin".into(),
+            "app" => r.kind = "app".into(),
+            _ => match detect(c, base).await {
+                Ok((k, v)) => {
+                    r.kind = k;
+                    r.version = v;
+                }
+                Err(e) => {
+                    r.data = None;
+                    r.error = Some(e);
+                    return;
+                }
+            },
+        }
+    }
+    let token = if r.kind == "app" {
+        match read_token(&s.token_file) {
+            Ok(t) => Some(t),
+            Err(e) => {
+                r.data = None;
+                r.error = Some(e);
+                return;
+            }
+        }
+    } else {
+        None
+    };
+    let path = if r.kind == "app" { "/api/squad" } else { "/status.json" };
+    let fail = |r: &mut Remote, msg: String| {
+        r.data = None;
+        r.error = Some(msg);
+        if s.backend_kind == "auto" {
+            r.kind.clear(); // look again next time: the app may have been swapped for the plugin's server
+        }
+    };
+    match get_json(c, &format!("{base}{path}"), token.as_deref()).await {
+        Ok((200, Some(mut v))) => {
+            if let (Some(rid), Some(tok)) = (v.pointer("/run/id").and_then(Value::as_str).map(str::to_string), token.as_ref()) {
+                // The agents' own words for the chat: each finished task's output and the Captain's final
+                // answer, from GET /api/runs/<id>. Fetched again only when a task or the run changes.
+                let sig = run_signature(&v);
+                if r.detail_sig != sig {
+                    if let Ok((200, Some(run))) = get_json(c, &format!("{base}/api/runs/{rid}"), Some(tok)).await {
+                        r.detail = run_detail(&run);
+                        r.detail_sig = sig;
+                    }
+                }
+                if let Value::Object(ref mut m) = v {
+                    m.insert("detail".into(), r.detail.clone());
+                }
+            }
+            r.data = Some(v);
+            r.error = None;
+        }
+        Ok((401, _)) => fail(r, "The Bubs app refused the API token. Check the token file in Settings; `bubs-app token` prints the current one's place.".into()),
+        Ok((403, _)) => fail(r, "The backend refused the request (it only answers on localhost).".into()),
+        Ok((404, _)) if r.kind == "app" => fail(r, "This Bubs app has no squad view. Update it to 2.0.0b4 or later.".into()),
+        Ok((code, _)) => fail(r, format!("The backend answered with HTTP {code}.")),
+        Err(e) => fail(r, e),
+    }
+}
+
+/// Milliseconds since the epoch from Unix seconds, milliseconds, or the app's ISO times (UTC).
+pub fn time_ms(v: Option<&Value>) -> Option<u64> {
+    let v = v?;
+    if let Some(f) = v.as_f64() {
+        return if f <= 0.0 { None } else if f > 1e12 { Some(f as u64) } else { Some((f * 1000.0) as u64) };
+    }
+    let s = v.as_str()?.trim();
+    let b = s.as_bytes();
+    if b.len() < 19 || b[4] != b'-' || b[7] != b'-' || (b[10] != b'T' && b[10] != b' ') {
+        return None;
+    }
+    let n = |a: usize, z: usize| s.get(a..z)?.parse::<i64>().ok();
+    let (y, mo, d, h, mi, se) = (n(0, 4)?, n(5, 7)?, n(8, 10)?, n(11, 13)?, n(14, 16)?, n(17, 19)?);
+    // days from civil (Howard Hinnant's algorithm)
+    let y2 = if mo <= 2 { y - 1 } else { y };
+    let era = y2.div_euclid(400);
+    let yoe = y2 - era * 400;
+    let doy = (153 * (if mo > 2 { mo - 3 } else { mo + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146097 + doe - 719468;
+    let mut secs = days * 86400 + h * 3600 + mi * 60 + se;
+    // an explicit offset such as +05:30
+    if let Some(pos) = s[19..].find(|c| c == '+' || c == '-').map(|p| p + 19) {
+        if let (Some(oh), Some(om)) = (n(pos + 1, pos + 3), n(pos + 4, pos + 6)) {
+            let off = oh * 3600 + om * 60;
+            secs -= if &s[pos..pos + 1] == "+" { off } else { -off };
+        }
+    }
+    if secs <= 0 { None } else { Some(secs as u64 * 1000) }
+}
+
+/// The Bubs app's latest run as one line of the project list.
+pub fn app_summary(v: &Value) -> Value {
+    let run = v.get("run").cloned().unwrap_or(Value::Null);
+    let status = run.get("status").and_then(Value::as_str).unwrap_or("");
+    let pending = v.pointer("/attention/pending_approvals").and_then(Value::as_u64).unwrap_or(0);
+    let state = if pending > 0 { "needs_you" } else if status == "running" { "running" }
+        else if run.is_null() { "idle" } else { "finished" };
+    let tasks = v.get("tasks").and_then(Value::as_array).cloned().unwrap_or_default();
+    let done = tasks.iter().filter(|t| matches!(t.get("status").and_then(Value::as_str), Some("done" | "succeeded"))).count();
+    let working = v.get("agents").and_then(Value::as_object)
+        .map(|m| m.values().filter(|a| matches!(a.get("state").and_then(Value::as_str), Some("working" | "thinking"))).count()).unwrap_or(0);
+    let ended = if state == "finished" { time_ms(run.get("ended_at")) } else { None };
+    let updated = time_ms(run.get("ended_at")).or_else(|| time_ms(run.get("started_at"))).unwrap_or(0);
+    json!({"id": "app", "name": "Bubs app", "path": "", "kind": "app",
+           "goal": v.get("goal").and_then(Value::as_str).unwrap_or(""), "state": state, "working": working,
+           "tasks_done": done, "tasks_total": tasks.len(), "pending_approvals": pending,
+           "ended_at": ended, "updated_at": updated})
+}
+
+/// An old `bubs.py serve` (plugin 1.5.6 or earlier, which doesn't list its projects) as one line.
+pub fn serve_summary(v: &Value, base: &str) -> Value {
+    let now = crate::projects::now_ms();
+    let (state, working, ended) = crate::projects::project_state(v, now);
+    let m = v.get("metrics").cloned().unwrap_or(Value::Null);
+    json!({"id": "serve", "name": "Plugin widget server", "path": base, "kind": "plugin",
+           "goal": v.get("goal").and_then(Value::as_str).unwrap_or(""), "state": state, "working": working,
+           "tasks_done": m.get("tasks_done").cloned().unwrap_or(json!(0)),
+           "tasks_total": m.get("tasks_total").cloned().unwrap_or(json!(0)),
+           "pending_approvals": 0, "ended_at": ended, "updated_at": now})
+}
+
+pub const NOTHING_FOUND: &str = "No Bubs project found yet. Start a job with /bubs in Claude Code (plugin 1.5.7 or later) and it shows up here by itself, from any folder. The Bubs app shows up while `bubs-app serve` is running.";
+
 async fn session(app: &AppHandle, sh: &Arc<Shared>) -> End {
     let gen = sh.generation.load(Ordering::SeqCst);
     let s = app.state::<AppState>().settings.lock().unwrap().clone();
-    let base = match base_url(&s.backend_url) {
-        Ok(b) => b,
-        Err(e) => {
-            set_status(app, sh, |st| { st.url = s.backend_url.clone(); st.kind.clear(); });
-            return End::Failed(e);
-        }
-    };
+    let base = base_url(&s.backend_url);
     set_status(app, sh, |st| {
         st.state = "connecting".into();
-        st.url = base.clone();
+        st.url = s.backend_url.clone();
         st.retry_in_ms = None;
-        st.message = "Connecting…".into();
+        st.message = "Looking for Bubs projects…".into();
     });
     let c = client(Some(Duration::from_secs(5)));
-    let (kind, version) = match s.backend_kind.as_str() {
-        "plugin" => ("plugin".to_string(), String::new()),
-        "app" => ("app".to_string(), String::new()),
-        _ => match detect(&c, &base).await {
-            Ok(k) => k,
-            Err(e) => return End::Failed(e),
-        },
-    };
-    let (path, token) = if kind == "app" {
-        match read_token(&s.token_file) {
-            Ok(t) => ("/api/squad", Some(t)),
-            Err(e) => return End::Failed(e),
-        }
-    } else {
-        ("/status.json", None)
-    };
-    let url = format!("{base}{path}");
-    let (mut detail, mut detail_sig) = (Value::Null, String::new());
+    let registry = crate::projects::registry_path();
+    let mut scanner = crate::projects::Scanner::default();
+    let mut remote = Remote::default();
+    let mut last_list = String::new();
     loop {
         if sh.generation.load(Ordering::SeqCst) != gen {
             return End::Restart;
         }
-        match get_json(&c, &url, token.as_deref()).await {
-            Ok((200, Some(mut v))) => {
-                let running = v.pointer("/run/status").and_then(Value::as_str) == Some("running");
-                let run_id = v.pointer("/run/id").and_then(Value::as_str).map(str::to_string);
-                if let (Some(rid), Some(tok)) = (run_id.as_ref(), token.as_ref()) {
-                    // The agents' own words for the chat: each finished task's output and the Captain's final
-                    // answer, from GET /api/runs/<id>. Fetched again only when a task or the run changes.
-                    let sig = run_signature(&v);
-                    if detail_sig != sig {
-                        if let Ok((200, Some(run))) = get_json(&c, &format!("{base}/api/runs/{rid}"), Some(tok)).await {
-                            detail = run_detail(&run);
-                            detail_sig = sig;
-                        }
-                    }
-                    if let Value::Object(ref mut m) = v {
-                        m.insert("detail".into(), detail.clone());
-                    }
-                }
-                *sh.last.lock().unwrap() = Some(json!({"kind": kind, "data": v.clone()}));
-                let _ = app.emit("bubs://squad", json!({"kind": kind, "data": v}));
-                let live = sh.sse_run.lock().unwrap().is_some();
-                set_status(app, sh, |st| {
-                    st.state = "online".into();
-                    st.kind = kind.clone();
-                    st.version = version.clone();
-                    st.message = String::new();
-                    st.last_ok = Some(now());
-                    st.retry_in_ms = None;
-                    st.live = live;
-                });
-                if let (true, Some(rid), Some(tok)) = (running && kind == "app", run_id, token.as_ref()) {
-                    follow_run(app, sh, gen, &base, &rid, tok);
+        // 1. Every plugin project on this computer, from its own files.
+        let found = if s.backend_kind == "app" { Vec::new() } else { scanner.scan(&registry) };
+        // 2. The address in Settings: the Bubs app, or an old widget server. Tried every 5 s while silent.
+        let t = now() * 1000;
+        if let Ok(b) = &base {
+            if remote.data.is_some() || t >= remote.next_try {
+                poll_remote(&c, b, &s, &mut remote).await;
+                if remote.data.is_none() {
+                    remote.next_try = t + 5000;
                 }
             }
-            Ok((401, _)) => return End::Failed("The Bubs app refused the API token. Check the token file in Settings; `bubs-app token` prints the current one's place.".into()),
-            Ok((403, _)) => return End::Failed("The backend refused the request (it only answers on localhost).".into()),
-            Ok((404, _)) if kind == "app" => return End::Failed("This Bubs app has no squad view. Update it to 2.0.0b4 or later.".into()),
-            Ok((code, _)) => return End::Failed(format!("The backend answered with HTTP {code}.")),
-            Err(e) => return End::Failed(e),
         }
+        // 3. One list. An old widget server is listed only when no project lists itself, since it shows
+        //    one of them and Desktop couldn't tell which.
+        let mut list: Vec<(Value, String, Value)> = found.iter()
+            .map(|f| (f.summary.clone(), "plugin".to_string(), Value::Null)).collect();
+        if let Some(v) = &remote.data {
+            if remote.kind == "app" {
+                list.push((app_summary(v), "app".into(), v.clone()));
+            } else if found.is_empty() {
+                list.push((serve_summary(v, base.as_deref().unwrap_or("")), "plugin".into(), v.clone()));
+            }
+        }
+        list.sort_by(|a, b| crate::projects::rank(&b.0).cmp(&crate::projects::rank(&a.0)));
+        let ids: Vec<String> = list.iter().map(|(sm, _, _)| sm["id"].as_str().unwrap_or("").to_string()).collect();
+        let chosen = app.state::<AppState>().settings.lock().unwrap().project.clone();
+        let selected = crate::projects::pick(&chosen, &ids).cloned();
+        let summaries: Vec<Value> = list.iter().map(|(sm, _, _)| sm.clone()).collect();
+        let projects = json!({"selected": selected, "auto": chosen.is_empty() || !ids.contains(&chosen), "projects": summaries});
+        let sig = projects.to_string();
+        if sig != last_list {
+            last_list = sig;
+            *sh.projects.lock().unwrap() = projects.clone();
+            let _ = app.emit("bubs://projects", projects);
+        }
+        // 4. The squad of the project the panel follows, in the shape it always had.
+        let mut kind = String::new();
+        if let Some(id) = &selected {
+            let i = ids.iter().position(|x| x == id).unwrap_or(0);
+            let (_, k, data) = &list[i];
+            kind = k.clone();
+            let data = if data.is_null() {
+                let f = found.iter().find(|f| &f.entry.id == id).expect("listed project");
+                crate::projects::status(&f.state, crate::projects::read_roster(&f.entry.state_dir))
+            } else {
+                data.clone()
+            };
+            let msg = json!({"kind": kind, "project": id, "data": data});
+            *sh.last.lock().unwrap() = Some(msg.clone());
+            let _ = app.emit("bubs://squad", msg);
+            if kind == "app" {
+                let running = data.pointer("/run/status").and_then(Value::as_str) == Some("running");
+                let rid = data.pointer("/run/id").and_then(Value::as_str).map(str::to_string);
+                if let (true, Some(rid), Ok(b), Ok(tok)) = (running, rid, &base, read_token(&s.token_file)) {
+                    follow_run(app, sh, gen, b, &rid, &tok);
+                }
+            }
+        } else {
+            *sh.last.lock().unwrap() = None;
+        }
+        let live = sh.sse_run.lock().unwrap().is_some();
+        let message = if selected.is_some() {
+            String::new()
+        } else if s.backend_kind == "app" {
+            remote.error.clone().or_else(|| base.clone().err()).unwrap_or_default()
+        } else {
+            NOTHING_FOUND.to_string()
+        };
+        set_status(app, sh, |st| {
+            if selected.is_some() {
+                st.state = "online".into();
+                st.last_ok = Some(now());
+            } else {
+                st.state = if st.last_ok.is_some() { "offline".into() } else { "error".into() };
+            }
+            st.kind = kind.clone();
+            st.version = if kind == "app" { remote.version.clone() } else { String::new() };
+            st.message = message.clone();
+            st.retry_in_ms = None;
+            st.live = live;
+        });
         tokio::select! {
             _ = tokio::time::sleep(Duration::from_millis(s.poll_ms)) => {}
             _ = sh.kick.notified() => {}
@@ -623,5 +769,37 @@ mod tests {
         assert!(!e.contains("short"));
         std::fs::write(&p, "abcdefghijklmnopqrstuvwxyz0123456789_-\n").unwrap();
         assert_eq!(read_token(p.to_str().unwrap()).unwrap(), "abcdefghijklmnopqrstuvwxyz0123456789_-");
+    }
+
+    #[test]
+    fn app_times_become_milliseconds() {
+        assert_eq!(time_ms(Some(&json!("1970-01-02T00:00:00+00:00"))), Some(86_400_000));
+        assert_eq!(time_ms(Some(&json!("1970-01-02T05:30:00+05:30"))), Some(86_400_000));
+        assert_eq!(time_ms(Some(&json!("2026-12-25T11:00:00Z"))), Some(1_798_196_400_000));
+        assert_eq!(time_ms(Some(&json!(1_798_196_400.5))), Some(1_798_196_400_500));
+        assert_eq!(time_ms(Some(&json!("yesterday"))), None);
+        assert_eq!(time_ms(None), None);
+    }
+
+    #[test]
+    fn the_app_is_one_line_of_the_project_list() {
+        let v = json!({"goal": "Plan the launch", "run": {"id": "r1", "status": "running", "started_at": "2026-12-25T11:00:00+00:00", "ended_at": null},
+                       "agents": {"manager": {"state": "thinking"}, "researcher": {"state": "working"}, "critic": {"state": "idle"}},
+                       "tasks": [{"id": "T1", "status": "done"}, {"id": "T2", "status": "running"}], "attention": {"pending_approvals": 0}});
+        let s = app_summary(&v);
+        assert_eq!(s["id"], "app");
+        assert_eq!(s["state"], "running");
+        assert_eq!(s["working"], 2);
+        assert_eq!(s["tasks_done"], 1);
+        assert_eq!(s["tasks_total"], 2);
+        assert_eq!(s["ended_at"], Value::Null);
+        let mut done = v.clone();
+        done["run"]["status"] = json!("done");
+        done["run"]["ended_at"] = json!("2026-12-25T11:00:00+00:00");
+        assert_eq!(app_summary(&done)["state"], "finished");
+        assert_eq!(app_summary(&done)["ended_at"], 1_798_196_400_000u64);
+        done["attention"]["pending_approvals"] = json!(2);
+        assert_eq!(app_summary(&done)["state"], "needs_you");
+        assert_eq!(app_summary(&json!({"run": null, "agents": {}}))["state"], "idle");
     }
 }

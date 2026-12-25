@@ -57,6 +57,9 @@ pub struct Settings {
     /// Logical size of the expanded panel after the user resized it.
     pub expanded_w: Option<f64>,
     pub expanded_h: Option<f64>,
+    /// The project the panel follows: an id from the project list, or empty to follow whichever was
+    /// active last.
+    pub project: String,
 }
 
 impl Default for Settings {
@@ -79,6 +82,7 @@ impl Default for Settings {
             position: None,
             expanded_w: None,
             expanded_h: None,
+            project: String::new(),
         }
     }
 }
@@ -100,6 +104,9 @@ impl Settings {
         self.display_backend = pick(&self.display_backend, &["auto", "x11", "wayland"], "auto");
         self.mode = pick(&self.mode, &["collapsed", "expanded", "hidden"], "collapsed");
         self.poll_ms = self.poll_ms.clamp(250, 10_000);
+        if !crate::projects::valid_choice(&self.project) {
+            self.project.clear();
+        }
         if self.backend_url.trim().is_empty() {
             self.backend_url = d.backend_url;
         }
