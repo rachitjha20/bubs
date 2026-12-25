@@ -63,8 +63,9 @@
   };
   const squad = (scenes[scene] || scenes.live)();
   const n = Number(q.get("projects") || 0);
+  if (squad && n) squad.project = "p1";
   const projects = n ? {
-    selected: "p1", auto: true,
+    selected: null, auto: true,
     projects: [
       { id: "p1", name: "bakery-launch-job", path: "~/Downloads/BUBS_RELEASE/bakery-launch-job", kind: "plugin", goal: "Plan the opening week for Crumb & Co", state: "running", tasks_done: 2, tasks_total: 6, pending_approvals: 0, working: 1, ended_at: null, updated_at: now - 4000 },
       { id: "p2", name: "whatsapp-store", path: "~/work/whatsapp-store", kind: "plugin", goal: "Set up a WhatsApp order flow for a kirana store", state: "needs_you", tasks_done: 3, tasks_total: 5, pending_approvals: 1, working: 0, ended_at: null, updated_at: now - 60000 },
@@ -83,7 +84,7 @@
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
       connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects }),
     list_projects: () => projects,
-    select_project: () => null,
+    select_project: (a) => { if (projects) { projects.selected = a.id; projects.auto = a.id == null; } return null; },
     start_run: () => ({ id: "new-run" }), stop_run: () => "Stop requested.", update_settings: (a) => Object.assign(settings, a.patch || {}),
   };
   window.__TAURI__ = {

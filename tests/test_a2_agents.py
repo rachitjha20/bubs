@@ -251,6 +251,7 @@ class HostHooks(AgentSandbox):
         self.assertEqual(len(self.events("agent_over_limit")), 1)
 
     def test_unknown_subagent_types_are_ignored(self):
+        self.run_bubs("init", "g")  # 1.5.6: hooks write only where a Bubs job exists
         self.pre("u", agent="some-other-plugin:helper")
         self.assertEqual(self.sessions(), {})
 

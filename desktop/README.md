@@ -13,17 +13,38 @@ It is a native app built with [Tauri 2](https://tauri.app) and Rust. Linux comes
 written so Windows and macOS builds can follow, but those haven't been built or tested yet.
 
 It doesn't replace anything. The plugin's corner widget (`bubs.py serve`) and the Bubs app's web dashboard
-(`bubs-app serve`) keep working as before, and Bubs Desktop reads from either of them.
+(`bubs-app serve`) keep working as before.
 
 ## What it connects to
 
-| Backend | Start it with | What Bubs Desktop reads |
+| Source | What you start | What Bubs Desktop reads |
 |---|---|---|
-| The plugin's widget server | `python3 skills/bubs/scripts/bubs.py serve` in a project | `GET /status.json` once a second (no token needed) |
+| **Every Bubs plugin job on this computer** (plugin 1.5.7 or later) | Nothing. Install the plugin and Bubs Desktop once; every job you start with `/bubs`, in any folder, shows up by itself | The list of jobs in `~/.bubs/projects.json`, then each job's own `.bubs/state.json` and `.bubs/roster.json`, read from disk once a second (a file that hasn't changed isn't read again) |
 | The Bubs app, 2.0.0b4 or later | `bubs-app serve` (or the background service) | `GET /api/squad` once a second with the API token, plus the running run's live events (`/api/runs/<id>/events`). The message box writes too: see below |
+| An older plugin's widget server (1.5.6 or earlier) | `python3 skills/bubs/scripts/bubs.py serve` in a project | `GET /status.json` once a second (no token needed). Listed only while no job lists itself |
 
-Both listen on `http://127.0.0.1:8765` by default, so leave **Type** on *Find out* and Bubs Desktop works
-out which one is there. If you run both, give one of them another port and set the address in Settings.
+### Several projects at once
+
+Two or three Claude Code sessions can each run a Bubs job in its own folder at the same time. Each job keeps
+its own state in its own `.bubs` folder, so they don't mix tasks or tokens. The button next to the mascot
+in the title bar names the project on screen. Once Bubs Desktop finds two or more, it also shows how many
+others there are (+2), and clicking it opens the project list. Each entry shows the folder's name, its goal,
+and whether it is running (with tasks done), needs you or has finished. By default the panel follows whichever
+project is working: a project that needs you comes first, then a running one, then the most recently active.
+Pick one to stay on it (the choice is saved). Ticking "Follow whichever project is working" goes back to
+automatic. The mascot shows when any project is working, and its badge counts every project that needs you,
+not only the one on screen.
+
+The Bubs app runs one job at a time. A second request while one is going is refused with "a run is already
+going".
+
+Reading the job files is read-only. Bubs Desktop reads only `state.json` and `roster.json` inside a folder
+named `.bubs` (or the older `.squad`), caps each file's size, and skips any list entry that points anywhere
+else. The plugin writes the list only for real jobs (a goal or a task), never for every folder Claude was
+opened in. `bubs.py projects` shows the same list, and `bubs.py projects forget <id>` takes a job off it.
+
+The Bubs app and an older widget server both listen on `http://127.0.0.1:8765` by default, so leave
+**Type** on *Find out* and Bubs Desktop works out which one is there.
 
 The app's API token is read from `$BUBS_HOME/api-token` (by default `~/.bubs/api-token`) by the Rust side
 of Bubs Desktop and sent only in the `X-Bubs-Token` header, only to this computer. Bubs Desktop accepts
@@ -38,9 +59,9 @@ which Rust checks first (no empty requests, under 4,000 characters, run ids of l
 It never sends an address, a header or a run plan. The run then works like any other run in the app: the
 app's own approval rules decide which tools it may use.
 
-There is no demo mode. If nothing is answering, the panel says so and keeps trying again, waiting 1, 2, 4 and
-then up to 15 seconds between tries. Data from a backend that has stopped answering is greyed out and
-marked as not live.
+There is no demo mode. If no job is found and nothing answers at the address, the panel says so and keeps
+looking: job files once a second, the address every 5 seconds. Data from a backend that has stopped
+answering is greyed out and marked as not live.
 
 ## Install (Linux)
 
@@ -49,11 +70,11 @@ build them yourself, below).
 
 ```bash
 # AppImage: no install needed
-chmod +x Bubs_0.3.0_amd64.AppImage
-./Bubs_0.3.0_amd64.AppImage
+chmod +x Bubs_0.5.0_amd64.AppImage
+./Bubs_0.5.0_amd64.AppImage
 
 # or the Debian/Ubuntu package
-sudo apt install ./Bubs_0.3.0_amd64.deb
+sudo apt install ./Bubs_0.5.0_amd64.deb
 bubs-desktop
 ```
 
@@ -90,17 +111,18 @@ Every message comes from something the backend reported. Nothing is scripted, an
 | Message | Comes from |
 |---|---|
 | Your request | the run's goal (the app) or the job's goal (the plugin) |
-| Captain: "Got it…", then the plan | the run starting; the planned tasks and who has each |
-| Captain: → @teammate | one hand-off per task |
-| Teammate: "On it." | the task's start time |
+| Captain: "Got it…", then the plan | the run starting; the planned tasks and who has each. The plan is a checklist that ticks itself off as tasks end, with who has each task and how long it took |
+| "Started …" (a short line) | the task's start time |
 | Teammate typing | the task is running. From the Bubs app you also see the text it is writing as it streams, the tool it is using, and how long it has been going |
-| Teammate: "✓ Done" | the task ended. From the Bubs app it includes the task's own output (*Show more* opens it in full), plus its tokens |
-| Teammate: "✗ …" | the task failed, with the reason the backend gave |
-| Captain: needs your OK | approvals waiting in the Bubs app, or a blocked task or one waiting for approval in the plugin |
+| Teammate: "Done" | the task ended. From the Bubs app it includes the task's own output, cut short; *Show work* opens it in full. Its tokens are shown under it |
+| Teammate: failed | the task failed, with the reason the backend gave |
+| Teammate: waiting for your OK | the task waits for an approval (in the Bubs app, under Approvals) or is blocked |
 | Captain: wrap-up | the run ended. From the Bubs app this is the Captain's final answer; otherwise tasks done and tokens |
 
-The strip at the top lists who is working right now and for how long. If you scroll up to read, new messages
-don't pull you back down. A *New activity* button takes you there instead.
+The row of faces under the title bar is the team on this run, the Captain first. A turning ring means that
+one is working, a tick means done, and a coral mark means they need you. Click a face to see that teammate's
+work. Next to them: tasks done, the time so far and the tokens used. If you scroll up to read, new messages
+don't pull you back down. A *Show new activity* button takes you there instead.
 
 ### Giving the team work
 
@@ -160,17 +182,27 @@ cd desktop
 npm install
 npm run dev        # runs the app with the page reloading as you edit src/
 npm test           # the page's squad model (node --test), against fixtures from both real backends
-(cd src-tauri && cargo test)   # settings, placement, the backend address and SSE parsing
+(cd src-tauri && cargo test)   # settings, placement, the project list, the backend address and SSE parsing
 npm run build      # release build plus AppImage and .deb in src-tauri/target/release/bundle/
 ```
 
-To try it against real data without an AI key, start the plugin's server in any folder:
+To try it against real data without an AI key, start a job or two with the plugin (1.5.7 or later) in any
+folders. Bubs Desktop finds them by itself:
 
 ```bash
 python3 ../skills/bubs/scripts/bubs.py init "Try Bubs Desktop"
 python3 ../skills/bubs/scripts/bubs.py set researcher working "Scan competitor pricing" --tokens 1200
-python3 ../skills/bubs/scripts/bubs.py serve
+python3 ../skills/bubs/scripts/bubs.py projects      # the jobs Bubs Desktop lists
 ```
+
+To look at the page in any browser, with made-up data and no Rust build:
+
+```bash
+python3 tests/preview/serve.py      # then open http://127.0.0.1:8790/?scene=live&projects=3
+```
+
+Scenes: `live`, `approval`, `done`, `empty`, `plugin`, `offline`; add `&theme=dark`. The fake data is only for
+looking at the page and never ships in the app.
 
 Or run the Bubs app with its built-in `mock` provider (`bubs-app setup`, choose mock), start `bubs-app serve`,
 and start a run from its web page.
@@ -190,6 +222,7 @@ desktop/
     src/lib.rs          app setup, commands, settings changes, single instance, shortcut
     src/window.rs       collapsed and expanded placement, edges, snapping, monitors, saving the spot
     src/backend.rs      connection, detection, polling, live events, reconnection, token handling
+    src/projects.rs     every plugin job on this computer, read from its own files (read-only, size-capped)
     src/tray.rs         tray icon and menu
     src/display.rs      X11 / Wayland detection, the XWayland choice, the features report
     src/settings.rs     the settings file (atomic writes, safe defaults)
@@ -197,12 +230,15 @@ desktop/
   icons-src/            the icon and tray icon as SVG (npm run icons regenerates the PNGs)
 ```
 
-The page receives these events from Rust: `bubs://squad` (the backend's data), `bubs://connection`,
+The page receives these events from Rust: `bubs://squad` (the followed project's data, with its `project` id),
+`bubs://projects` (every project found: id, name, path, kind, goal, state, working, tasks done and total,
+pending approvals, when it ended and was last active, plus which one is followed), `bubs://connection`,
 `bubs://activity` (live run events from the Bubs app), `bubs://mode`, `bubs://settings`,
 `bubs://display`, `bubs://moved` and `bubs://open`. For the Bubs app, the squad data also carries
 `detail`: each finished task's output and the Captain's final answer. Rust reads these from
 `GET /api/runs/<id>` again only when a task or the run changes. It calls `snapshot`, `set_mode`, `update_settings`,
-`restart_connection`, `start_drag`, `start_resize`, `start_run`, `stop_run` and `quit_app`.
+`restart_connection`, `start_drag`, `start_resize`, `start_run`, `stop_run`, `list_projects`,
+`select_project` (an id, or `null` to follow the latest) and `quit_app`.
 
 ## What has been tested, and what hasn't
 
@@ -212,7 +248,10 @@ transparency around the mascot, always on top and no taskbar entry (checked with
 edge snapping, click to open and collapse, the shortcut, the saved spot and mode after a restart, opening
 away from the edges, the installed `.deb`, the live events of a running app run, and reconnecting after
 the backend stopped and started again. Since 0.3.0: sending a request from the message box, a refused one
-(a run already going), stopping a run, and the switched-off box with the plugin.
+(a run already going), stopping a run, and the switched-off box with the plugin. Since 0.4.0: three plugin
+jobs in three folders at once (one running, one waiting for an approval, one finished), found from their
+files with no server, following the one that needs you first, switching with the Project menu (saved after a
+restart), and a job's change showing within a second.
 
 Not tested yet: a real GNOME or KDE session, native Wayland and XWayland, a real tray, launch at login,
 two or more real monitors (the virtual X servers here show GTK only one, so the rules for several

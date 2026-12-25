@@ -13,6 +13,21 @@
   fails if any file names a path the skill doesn't ship.
 - Same paths as before, so existing links keep working. `tools/build.sh` builds V2 first.
 
+## 1.5.6: hooks show only what really ran
+
+- A new Claude Code session no longer counts as a finished builder run. Only an Agent or Task call files an
+  agent run now; other hook events can't.
+- A turn that ends on an API error (a failed sign-in, a rate limit) now shows the Captain as stopped with the
+  error, instead of "planning" for good. A turn you interrupt, a closed session, or a new one also clears a
+  Captain left "planning" or "delegating". The plugin and `install.sh` now register the `StopFailure`,
+  `Interrupt` and `SessionEnd` hooks for this.
+- A Claude session that isn't running Bubs no longer leaves a `.bubs` folder behind. Hooks write to the ledger
+  only where a Bubs job exists (`init`, or a Bubs agent being started). A ledger with no goal and no tasks, left
+  by older hooks, no longer shows the Captain planning and delivering on every prompt.
+- The default budget is 400k, as the README says. Saving any setting before 1.3 copied the old 60k default into
+  config.json, where it stayed. That saved 60k is now ignored unless you set it yourself (`config set budget`),
+  and saving a setting keeps only what differs from the defaults.
+
 ## 1.5.5: solo runs read less
 
 - The main skill file is down from about 2,080 words to 1,210. The roster, planning, task tracking and brief

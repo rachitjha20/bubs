@@ -15,7 +15,8 @@ test("plugin status.json: every roster agent, Captain first, real numbers", () =
   const r = sq.agents.find((a) => a.id === "researcher");
   assert.equal(r.state, raw.agents.researcher.state);
   assert.equal(r.tokens, raw.agents.researcher.tokens);
-  assert.equal(r.color, raw.roster.researcher.color);
+  assert.equal(r.color, teamColor(raw.roster.researcher.team));
+  assert.equal(sq.agents[0].color, "#FF7043");
   assert.equal(sq.metrics.tokensUsed, raw.metrics.tokens_used);
   assert.equal(sq.metrics.budget, raw.metrics.budget);
   assert.ok(sq.categories.includes("core"));

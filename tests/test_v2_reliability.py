@@ -326,7 +326,10 @@ class Migration(Sandbox):
         self.assertEqual(json.loads(self.run_bubs("config", env=env).stdout)["install_mode"], "ask")
         self.run_bubs("config", "set", "budget", "5000", env=env)  # writes go to the new place
         with open(os.path.join(self.home, ".bubs", "config.json")) as f:
-            self.assertEqual(json.load(f), {**K_DEFAULTS(), "install_mode": "ask", "budget": 5000})
+            saved = json.load(f)  # 1.5.6: only what differs from the defaults is saved
+        self.assertEqual(saved, {"budget": 5000, "budget_set": True})
+        merged = json.loads(self.run_bubs("config", env=env).stdout)
+        self.assertEqual(merged, {**K_DEFAULTS(), "install_mode": "ask", "budget": 5000, "budget_set": True})
 
 
 def K_DEFAULTS():
@@ -371,7 +374,7 @@ class Concurrency(Sandbox):
         self.assertEqual(ev["data"]["tokens_source"], "unmeasured")
 
     def test_lock_timeout_cli_and_hook(self):
-        os.makedirs(self.state_dir)
+        self.run_bubs("init", "g")  # 1.5.6: hooks write only where a Bubs job exists
         env = {**self.env, "BUBS_LOCK_TIMEOUT": "0.5"}
         with K.FileLock(self.state_dir):
             # another process holds the lock (we do, in this process; the CLI is a separate process)

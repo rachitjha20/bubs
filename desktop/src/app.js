@@ -12,12 +12,12 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const ui = {
-  squad: null, conn: { state: "connecting", message: "" }, mode: "collapsed", anchor: null, settings: {},
+  squad: null, project: null, conn: { state: "connecting", message: "" }, mode: "collapsed", anchor: null, settings: {},
   display: null, view: "chat", tab: "chat", agent: null, seen: new Set(), open: new Set(), chatKey: "", filter: "all", live: {}, about: {},
   // A request sent from the message box: { goal, at, id } until the app shows that run.
   pending: null, sending: false, askError: "", stopArmed: 0,
-  // Every Bubs project found on this computer, when Rust reports them: { selected, auto, projects: [...] }.
-  projects: null, menuOpen: false,
+  // Every Bubs project found on this computer, as Rust reports them: { selected, auto, projects: [...] }.
+  projects: { selected: null, auto: true, projects: [] }, menuOpen: false,
 };
 
 // ------------------------------------------------------------------ theme and motion
@@ -37,16 +37,21 @@ function drawMascot() {
   const cap = sq && sq.agents.find((a) => a.id === "manager");
   const st = ui.conn.state !== "online" ? "idle" : sq && sq.working ? "working" : cap ? cap.state : "idle";
   mascot.querySelector(".mascot-bot").innerHTML = bot("#FF7043", st === "done" ? "idle" : st, { size: 64 });
-  mascot.classList.toggle("busy", !!(sq && sq.working && ui.conn.state === "online"));
+  // Other projects count too: the mascot works while any of them runs, and its badge counts any that need you.
+  const others = ((ui.projects && ui.projects.projects) || []).filter((p) => p.id !== ui.project);
+  const busyElsewhere = others.filter((p) => p.state === "running").length;
+  const waitingElsewhere = others.filter((p) => p.state === "needs_you").length;
+  mascot.classList.toggle("busy", !!(ui.conn.state === "online" && ((sq && sq.working) || busyElsewhere)));
   for (const c of ["online", "offline", "error", "connecting"]) mascot.classList.toggle(c, ui.conn.state === c);
   const badge = mascot.querySelector(".badge");
-  const n = sq ? sq.attention.count : 0;
+  const n = (sq ? sq.attention.count : 0) + waitingElsewhere;
   badge.hidden = !n;
   badge.textContent = n > 9 ? "9+" : String(n);
   const status = ui.conn.state !== "online" ? ui.conn.message || "not connected"
     : sq && sq.working ? `${sq.working} agent${sq.working === 1 ? "" : "s"} working` : "squad idle";
-  mascot.setAttribute("aria-label", `Open the Bubs squad (${status}${n ? `, ${n} need attention` : ""})`);
-  mascot.title = `Bubs: ${status}${n ? `, ${n} need${n === 1 ? "s" : ""} you` : ""}`;
+  const more = busyElsewhere ? `, ${busyElsewhere} more project${busyElsewhere === 1 ? "" : "s"} running` : "";
+  mascot.setAttribute("aria-label", `Open the Bubs squad (${status}${more}${n ? `, ${n} need attention` : ""})`);
+  mascot.title = `Bubs: ${status}${more}${n ? `, ${n} need${n === 1 ? "s" : ""} you` : ""}`;
 }
 
 // Drag to move, click to open. Once a drag starts the window manager takes the pointer, and WebKitGTK
@@ -147,7 +152,8 @@ const PROJECT_STATE = { running: ["run", "Running"], needs_you: ["wait", "Needs 
 function projectList() { return (ui.projects && Array.isArray(ui.projects.projects)) ? ui.projects.projects : []; }
 function currentProject() {
   const list = projectList();
-  return list.find((p) => p.id === ui.projects.selected) || list[0] || null;
+  const id = ui.projects.selected || ui.project;
+  return list.find((p) => p.id === id) || list[0] || null;
 }
 function drawConn() {
   const c = ui.conn, el = $("#conn");
@@ -164,7 +170,7 @@ function drawConn() {
   el.querySelector(".chev").style.display = others > 0 ? "" : "none";
   el.setAttribute("aria-expanded", String(ui.menuOpen));
   const state = c.state === "online" ? (c.live ? "connected, live" : "connected") : c.state;
-  el.title = [proj && proj.path, `${kind}: ${state}`, c.url, c.version && `version ${c.version}`, c.message].filter(Boolean).join("\n");
+  el.title = [proj && proj.path, `${kind}: ${state}`, c.kind === "app" && c.url, c.version && `version ${c.version}`, c.message].filter(Boolean).join("\n");
   el.setAttribute("aria-label", `${text}, ${state}${others > 0 ? `, ${others} more project${others === 1 ? "" : "s"}` : ""}`);
 }
 function drawProjectMenu() {
@@ -332,9 +338,9 @@ function clock(t) {
 
 function offlineHelp() {
   const c = ui.conn;
-  return `${esc(c.message || "Looking for Bubs…")}<br><br>Bubs Desktop shows a squad that is running on this computer:
-    the plugin's widget server (<code>bubs.py serve</code>) or the Bubs app (<code>bubs-app serve</code>).
-    It is looking at <code>${esc(c.url || ui.settings.backend_url || "")}</code>. Change that in Settings.`;
+  return `${esc(c.message || "Looking for Bubs…")}<br><br>Bubs Desktop finds every Bubs plugin job on this computer by itself,
+    in any folder, with nothing to start. It also shows the Bubs app (<code>bubs-app serve</code>) at
+    <code>${esc(c.url || ui.settings.backend_url || "")}</code>. Change that address in Settings.`;
 }
 
 $("#chips").addEventListener("click", (e) => {
@@ -690,6 +696,11 @@ function drawAll() {
   drawPanel();
 }
 
+function takeSquad(p) {
+  if (p.project !== ui.project) { ui.live = {}; ui.open = new Set(); ui.project = p.project; }
+  ui.squad = normalize(p.kind, p.data);
+}
+
 // ------------------------------------------------------------------ wiring
 async function start() {
   const snap = await invoke("snapshot");
@@ -697,15 +708,15 @@ async function start() {
   ui.display = snap.display;
   ui.about = { version: snap.version, token_file_default: snap.token_file_default, settings_file: snap.settings_file };
   if (snap.connection && snap.connection.state) ui.conn = snap.connection;
-  if (snap.squad) ui.squad = normalize(snap.squad.kind, snap.squad.data);
-  if (snap.projects) ui.projects = snap.projects;
+  if (snap.squad) takeSquad(snap.squad);
+  if (snap.projects && Array.isArray(snap.projects.projects)) ui.projects = snap.projects;
   if (window.__BUBS_COMPOSITED__ === false || (snap.display && snap.display.composited === false)) document.body.classList.add("opaque");
   applyLook();
   applyMode({ mode: snap.mode, anchor: snap.anchor });
   drawAll();
 
-  listen("bubs://projects", (p) => { ui.projects = p; if (!projectList().length) ui.menuOpen = false; drawPanel(); });
-  listen("bubs://squad", (p) => { ui.squad = normalize(p.kind, p.data); drawAll(); });
+  listen("bubs://projects", (p) => { ui.projects = p; if (!projectList().length) ui.menuOpen = false; drawPanel(); drawMascot(); });
+  listen("bubs://squad", (p) => { takeSquad(p); drawAll(); });
   listen("bubs://connection", (c) => {
     ui.conn = c;
     if (c.state !== "online" && c.state !== "connecting") ui.live = {};

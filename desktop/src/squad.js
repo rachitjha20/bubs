@@ -47,7 +47,8 @@ export function normalize(kind, d) {
       id,
       name: r.name || id,
       emoji: r.emoji || "",
-      color: r.color || teamColor(team),
+      // The group colour wins, so the plugin and the app draw a role the same way; a roster colour is kept for its own groups.
+      color: TEAM_COLORS[team] || r.color || teamColor(team),
       team,
       summary: r.summary || "",
       state: state(a.state),
