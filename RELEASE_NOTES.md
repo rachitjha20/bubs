@@ -1,6 +1,6 @@
-# Bubs public beta 3: plugin 1.6.2, app 2.0.0b12 and Bubs Desktop 0.6.1
+# Bubs public beta 4: plugin 1.6.2, app 2.0.0b12 and Bubs Desktop 0.6.1
 
-This is the third public beta of Bubs (the last one was v2.0.0b5): a Captain that plans and checks the work,
+This is the fourth public beta of Bubs (the last one was v2.0.0b11): a Captain that plans and checks the work,
 and a team of 31 AI roles (research, strategy, finance, marketing, sales, operations, hiring, product,
 design, engineering, QA and security). It comes in three parts:
 
@@ -30,6 +30,16 @@ The app needs Python 3.10 or newer and works on macOS, Linux and Windows. Check 
 `.sha256` or SHA256SUMS file first. `bubs-app-2.0.0b12.verification.md` records the tests that were run
 from that exact zip. If you have an earlier app installed, `bubs-app upgrade` moves you to this one.
 
+## What's new since v2.0.0b11
+
+Two security fixes, and nothing else changed. If you have v2.0.0b11, update the plugin and run
+`bubs-app upgrade`.
+
+- The app's web API now checks its token in a way that doesn't leak timing information (app 2.0.0b12).
+- An unattended Captain started by the opt-in headless waker can use only Bubs' own task-tracking commands.
+  It can no longer run saved checks, install skills, or change setup, settings or memory approvals (plugin
+  1.6.2).
+
 ## What's new since v2.0.0b5
 
 **Every role has its own expertise (plugin 1.6.0, app 2.0.0b7).** Each of the 31 roles has a short pack
@@ -57,9 +67,6 @@ what's running and what needs you, and a run page that reads as a team chat, wit
 off beside it. Pip is the Captain here too.
 
 **Fixes.**
-- The app's web API compares its token in constant time (2.0.0b12).
-- An unattended Captain woken by the opt-in headless waker may run only the ledger commands of `bubs.py`,
-  not saved checks, skill installs, setup, settings or memory approvals (1.6.2).
 - The corner widget (`bubs.py serve`) answers only this computer: other web pages you open can no longer
   read your goal and tasks from it. Embedding it on a page at another address now needs that address
   allowed first (1.6.1).
