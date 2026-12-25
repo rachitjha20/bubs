@@ -16,6 +16,11 @@
   needs. Packs load only when that role works, so a run that doesn't use a role pays nothing for it. In
   Solo mode the Captain reads a pack only when the job is clearly one role's craft, and skips it for quick
   questions.
+- A Laravel pack for Dev, `expertise/developer-laravel.md`, read only in a Laravel project: the current
+  versions and their PHP and support dates (Laravel 13, checked against the official docs in December
+  2026), the slim layout since Laravel 11, Form Requests and Policies, config() over env(), mass
+  assignment, N+1 queries, safe jobs, and the checks before handing back (Pest or PHPUnit, Pint, migrations
+  up and down). Topic packs are named `<role>-<topic>.md`; the role's main pack says when to read one.
 - Every edition ships them: the plugin's agents point at the installed file, the directory edition and
   Bubs V2 carry the folder (all packs pass the directory's text check), the ChatGPT skill keeps it, and the
   Custom GPT gets a seventh knowledge part, `07-expertise.md`. The app sends the pack with each of that

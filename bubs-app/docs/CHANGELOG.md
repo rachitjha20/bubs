@@ -6,6 +6,7 @@
   (`expertise/<role>.md`), because a model behind the app can't open files. It sits in the cacheable part of
   the prompt. If a call runs short of room, it is trimmed after attached documents, older history and the
   workflow text, and before the results of the tasks it depends on.
+  A topic pack (`developer-laravel.md`) comes along only when the goal or the task names its topic.
   Custom roles have no pack and are unchanged.
 
 ## 2.0.0b6 (2026-12-25): the API refuses a bad goal

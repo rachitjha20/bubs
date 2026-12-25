@@ -369,6 +369,13 @@ class Orchestrator:
         pack = self.cache.get_or_build(f"expertise:{rid}", [f"role:{rid}"], lambda: self.catalog.expertise(rid))
         if pack:
             secs.append(context.Section(f"Expertise: expertise/{rid}.md", pack, "expertise", stable=True))
+            # A topic pack (developer-laravel) only when the goal or the task names its topic.
+            words = set(re.findall(r"[a-z0-9]+", (plan.get("goal", "") + " " + task["task"]).lower()))
+            extras = self.cache.get_or_build(f"expertise-extras:{rid}", [f"role:{rid}"],
+                                             lambda: self.catalog.expertise_extras(rid))
+            for topic, text in extras.items():
+                if set(topic.split("-")) <= words:
+                    secs.append(context.Section(f"Expertise: expertise/{rid}-{topic}.md", text, "expertise", stable=True))
         if task.get("revision"):
             rev = task["revision"]
             secs.append(context.Section("Critic feedback", security.untrusted(f"FEEDBACK {rev['critic']}", rev["feedback"]),

@@ -28,3 +28,7 @@ the checks before you hand back, and which approach to pick when.
   16 px; contrast 4.5:1. Measure these, don't eyeball them.
 - CHECKED holds the exact command and the line of output that shows it passed. Anything you didn't run
   is labelled unverified.
+
+## Framework packs
+- Laravel project (an artisan file, laravel/framework in composer.json): also read
+  `expertise/developer-laravel.md` before you start.

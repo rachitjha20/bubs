@@ -69,6 +69,19 @@ class ExpertiseTest(unittest.TestCase):
         self.assertIn("Expertise: expertise/developer.md", seen["developer"])
         self.assertIn(self.catalog.expertise("developer").splitlines()[0], seen["developer"])
         self.assertNotIn("Expertise:", seen["baker"])
+        self.assertNotIn("Expertise: expertise/developer-laravel.md", seen["developer"])  # only when Laravel is named
+
+    def test_the_laravel_pack_comes_only_for_laravel_work(self):
+        self.assertIn("laravel", self.catalog.expertise_extras("developer"))
+        self.assertEqual(self.catalog.expertise_extras("baker"), {})
+        prompts = []
+        o = Orchestrator(self.catalog, make("mock", responder=lambda req: prompts.append(
+            req.cache_prefix + req.system + json.dumps(req.messages, ensure_ascii=False)) or "done"),
+            self.db, self.store, self.ledger)
+        o.run({"goal": "Fix the invoice page in our Laravel app", "tasks": [
+            {"id": "a", "role": "developer", "task": "fix the total"}]})
+        self.assertIn("Expertise: expertise/developer-laravel.md", prompts[-1])
+        self.assertIn("Laravel 13", prompts[-1])
 
 
 if __name__ == "__main__":
