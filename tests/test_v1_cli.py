@@ -87,6 +87,7 @@ class AgentsAndHooks(Sandbox):
         self.assertEqual(self.state()["agents"]["critic"]["state"], "working")
 
     def test_hook_prompt_and_stop(self):
+        self.run_bubs("init", "g")  # 1.5.6: hooks write only where a Bubs job exists
         self.hook({"hook_event_name": "UserPromptSubmit"})
         self.assertEqual(self.state()["agents"]["manager"]["state"], "thinking")
         self.hook({"hook_event_name": "Stop"})
