@@ -73,11 +73,11 @@ build them yourself, below).
 
 ```bash
 # AppImage: no install needed
-chmod +x Bubs_0.6.0_amd64.AppImage
-./Bubs_0.6.0_amd64.AppImage
+chmod +x Bubs_0.6.1_amd64.AppImage
+./Bubs_0.6.1_amd64.AppImage
 
 # or the Debian/Ubuntu package
-sudo apt install ./Bubs_0.6.0_amd64.deb
+sudo apt install ./Bubs_0.6.1_amd64.deb
 bubs-desktop
 ```
 
