@@ -214,6 +214,22 @@ other agents. [Details](evals/README.md)
 | D. Plugin stress | 3 of 5 passed. The two fails (an oversized brief, crashes and raw control codes on messy input) are fixed in 1.5.2 and 1.5.3 |
 | E. App stress, **offline with a stand-in AI service** | 6 of 6 held up: no crash, hang or damaged database. Raw error messages and empty answers counted as success are fixed in 2.0.0b5; the run timeout is only partly fixed |
 
+**Round three, by model** (25 Dec 2026, plugin 1.5.3; 4 cases, one run each with and without Bubs, on every
+Claude model this environment could start; criteria committed before any run):
+
+| Model | Wins | Ties | Mixed | Losses | Tokens with / without |
+|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 2 | 1 | 1 | 0 | 267k / 208k (+28%) |
+| Claude Sonnet 5.6 | 2 | 2 | 0 | 0 | 291k / 222k (+31%) |
+| Claude Opus 5.5 | 3 | 0 | 1 | 0 | 267k / 201k (+33%) |
+
+Bubs never scored lower on any case, on any model. The wins came from source links (the PDF and idea tasks, on
+every model) and from reproducing review findings (Haiku and Opus without Bubs only read the code; Sonnet did
+that checking on its own). Haiku 5.5 and Sonnet 5.6 are smaller tiers, not older generations: Claude 4.x and
+earlier couldn't be run here (no API key, and Sonnet 4.5 was retired on 30 November 2026). One run per cell, the
+agents were told to use the skill, Bubs ran in its one-agent mode, and rounds 1 and 2 used older plugin versions,
+so compare models within this round only.
+
 Limits: 1 or 2 runs per condition and one model family; in part B the agent was handed the skill;
 the team was tested once, on one small file; the app tests never touched a real AI service; some graders
 reward the skill's own format.
