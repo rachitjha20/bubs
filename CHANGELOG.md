@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.1: the corner widget answers only this computer
+
+- `bubs.py serve` (the corner widget and status page) used to let any web page you opened read
+  `status.json`, which holds your goal and task list. It now answers only requests addressed to
+  `localhost`, `127.0.0.1` or `[::1]`, and lets only pages served from this computer read the status.
+  To embed the widget on a page at another address, allow that address yourself:
+  `bubs.py config set widget_origins https://your-page.example` (that page can then read your goal and tasks).
+- The README, the website and the setup skill now say where the embed works.
+- Corrected claims: the full Claude Code edition has 31 subagents (it said 25); the 85% budget stop is an
+  instruction to the Captain, not a hard block; Bubs uses more tokens than one plain assistant in every
+  evaluation round so far (the site and README called it "token-frugal").
+
 ## 1.6.0: every role has an expertise pack
 
 - 31 new files in `skills/bubs/expertise/`, one per built-in role, about 1.1 to 2 KB each (50 KB in all).

@@ -1,5 +1,17 @@
 # Changelog (Bubs app)
 
+## 2.0.0b11 (2026-12-25): installs and updates come from published releases
+
+- The one-command installers (`install.sh`, `install.ps1`) now install the newest published GitHub
+  release, or the release named by `--version` / `-Version`. Before, they installed whatever version was
+  on the main branch, including work that wasn't released yet. A version that isn't a published release
+  installs nothing and says so. Testers can still install main's build with `--main` / `-Main`.
+- The once-a-day update check reads GitHub's list of published releases instead of the version on main,
+  so `doctor` and the web page only offer a version you can actually download. `upgrade` downloads the
+  zip and its checksum from that release and still installs nothing if the checksum doesn't match. An
+  update notice saved by an older version is ignored until the next check.
+- No change to the API, the data or the page.
+
 ## 2.0.0b10 (2026-12-25): the right licence in the package
 
 - The app's package metadata (`pyproject.toml`) said MIT, while the zip ships the repository's Apache-2.0
