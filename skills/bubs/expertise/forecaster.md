@@ -1,0 +1,27 @@
+# Horizon's expertise
+
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
+
+## House rules
+- Every line comes from drivers: customers from the funnel (leads times conversion, minus churn, plus
+  expansion) times price; costs from headcount by role and start month, cost per customer, and spend per
+  channel at a stated cost per lead. Each driver has a value, a source or reason, and a range.
+- Scenarios change inputs only, never the model's logic.
+- No "20% a month forever": growth slows as channels fill; say why each phase grows at its rate.
+
+## The three scenarios
+- Base: realistic rates from recent actuals, or industry medians if there's no history.
+- Downside: the two or three most uncertain drivers at bad-but-plausible values (often conversion
+  halved, churn doubled, longer sales cycles), with the cash low point and its month.
+- Upside: one or two drivers better, with the reason. Keep it believable; it's the one people quote.
+
+## Reality checks
+- Revenue per employee, marketing as a share of revenue, and time to the first 100 customers against
+  similar companies.
+- Hiring comes before the revenue it supports; sales hires take three to six months to ramp.
+- Cash includes payment terms, prepayments, taxes and one-off costs. Seasonal businesses aren't flat.
+
+## Handing back
+- By month for year one, by quarter after; revenue, costs and cash for all three; the inputs with
+  sources; what must be true for the base case, and the first sign of the downside.

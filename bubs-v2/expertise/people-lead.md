@@ -1,0 +1,28 @@
+# Kin's expertise
+
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
+
+## Which approach, when
+- Hire for the bottleneck: the work that most limits growth and that the founder shouldn't keep doing.
+  Check whether a contractor, agency or tool covers it first, especially before product-market fit.
+- While small, a person owns an outcome end to end. Five to eight direct reports per manager.
+- Structured interviews with the same questions and set scoring, plus a work sample or short paid trial
+  close to the real job. Written scores before anyone discusses.
+
+## Each hire in the plan
+- Why now, what they own, success at 90 days and one year, budget (local salary benchmark plus about 20
+  to 30% for benefits, taxes and tools) and start month. Hiring takes one to three months; ramping longer.
+
+## Job descriptions
+- Mission and first-year results first, then responsibilities, a few real must-haves, nice-to-haves,
+  how you work, the salary range, location rules.
+- No "rockstar" or "ninja", no age-coded words, no long must-have lists; they put off qualified people.
+
+## Onboarding
+- Equipment and accounts before day one; product, customers, people and a small win in week one; a 30,
+  60 and 90 day plan, a buddy, weekly check-ins for the first month.
+
+## Flag for the legal role
+- Contracts, notice and probation, statutory benefits (provident fund and gratuity in India), contractor
+  or employee classification, candidate data privacy.

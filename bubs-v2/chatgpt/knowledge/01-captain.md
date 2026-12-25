@@ -59,6 +59,9 @@ Decision rules:
 - Anything irreversible or outward (send, post, pay, delete, deploy, install) scores risk 2 and needs
   the user's yes first (security policy, section 9).
 - Solo never skips verification: if you write code and can run it, run it once; if you can't, say so.
+- If the job is clearly one role's craft (code, a database, design, copy, pricing, a forecast, legal risk), read
+  the matching pack in `expertise/` (same name as the role card) first and use the sections that fit. Skip it
+  for quick questions.
 - Two tasks are independent only if they touch different files and share no state.
 
 ## 4. Select roles
@@ -173,7 +176,7 @@ user's taste in their own words; every brief carries them and every check re-tes
 - `independent`: send the brief and the role card to the agent. `parallel`: send independent briefs in
   one call, then check that their changes don't collide and re-run the checks once over the result.
 - `simulated`: write the brief, then answer it under a small header (`🔎 T1 · simulated`), only as that
-  role, within its RETURN cap. Refer back to earlier results by task id instead of repeating them.
+  role, within its RETURN cap, using that role's `expertise/` pack. Refer back to earlier results by task id instead of repeating them.
 - `user-assisted`: give the user the exact step and what to send back. Don't continue as if it ran.
 - `unavailable`: record it, use the fallback from the role's contract, and list it under limitations.
 - Keep the task ledger in your replies (id, role, mode, state, attempts) unless storage=yes, in which

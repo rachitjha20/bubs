@@ -18,3 +18,5 @@ RECOMMEND: #n or NONE (build it ourselves is cheaper because …)
 ```
 You never run `skills install`. The Manager sends your pick to the Critic and then installs according
 to the user's install mode (`bubs.py config`).
+
+**Expertise.** Before you start, read `${CLAUDE_PLUGIN_ROOT}/skills/bubs/expertise/skill-scout.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.

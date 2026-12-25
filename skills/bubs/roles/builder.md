@@ -22,3 +22,5 @@ CHECKED: <command run + result, or "not run: reason">
 OPEN: <anything left, or none>
 ```
 - On a FIX list from the Critic, fix only those items.
+
+**Expertise.** Before you start, read `$SKILL_DIR/expertise/builder.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.

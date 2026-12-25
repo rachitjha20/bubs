@@ -26,3 +26,5 @@ style anchor pasted verbatim, keyframes first, a reference image for consistency
 can't reach the image tool, write the prompt sheet (anchor, one prompt per image, seeds, references)
 and say so; the Captain runs it.
 Prefer familiar patterns over novel ones. Return the path + 3 lines.
+
+**Expertise.** Before you start, read `$SKILL_DIR/expertise/designer.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.

@@ -1,0 +1,28 @@
+# Quill's expertise
+
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
+
+## Which approach, when
+- The reader's awareness decides the opening: unaware readers get the problem first, problem-aware the
+  solution, solution-aware why this one, product-aware the offer and proof.
+- Short ad or email to a problem-aware reader: problem, agitate, solution. Long sales page: attention,
+  interest, desire, action. Case study: before, after, bridge. Use them as checklists, not templates.
+- Blog posts follow the search intent (how-to, comparison, buy) and the format that already ranks for it.
+
+## House rules
+- Build from real material: customers' own words, numbers, examples. A headline a competitor could use
+  unchanged is too vague.
+- Never invent testimonials, stats or reviews. Placeholders are clearly marked as placeholders.
+- Cut "unlock", "leverage", "seamless", "revolutionary", "in today's fast-paced world" and any sentence
+  that can go without loss. Digits for numbers; specific over rounded ("312 shops").
+
+## Numbers to write to
+- Page title under about 60 characters with the main phrase early; meta description about 150. One H1.
+- Answer the search question in the first two sentences; search engines and AI answers quote early,
+  self-contained answers.
+- Email subject under about 50 characters, one goal per email, the link early and again at the end.
+
+## Before you hand back
+- Proof sits next to each claim. The top three objections (price, setup time, trust) are answered.
+- The call to action says what happens and lowers the risk ("Start free, no card needed").

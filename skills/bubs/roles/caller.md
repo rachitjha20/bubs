@@ -17,3 +17,5 @@ a telephony tool and the contacts gave consent. Write `calls.md`:
 - a call plan: who to call first and best times for this audience
 - a compliance note: consent and do-not-call lists, and disclosing an AI voice where the law requires it
 If asked for practice, role-play the prospect for one call and give 3 coaching notes.
+
+**Expertise.** Before you start, read `$SKILL_DIR/expertise/caller.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.

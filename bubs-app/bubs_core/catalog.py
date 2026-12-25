@@ -140,6 +140,21 @@ class Catalog:
                 self.custom_errors[name] = str(e)
         return out
 
+    def expertise(self, rid):
+        """A built-in role's expertise pack (expertise/<rid>.md), or "" for custom roles and older skill folders."""
+        path = os.path.join(self.root, "expertise", rid + ".md")
+        if not re.fullmatch(r"[a-z][a-z0-9-]{1,39}", rid) or not os.path.isfile(path):
+            return ""
+        return self.read("expertise", rid + ".md")
+
+    def expertise_extras(self, rid):
+        """A built-in role's topic packs (expertise/<rid>-<topic>.md, such as developer-laravel) as {topic: text}."""
+        folder = os.path.join(self.root, "expertise")
+        if not self.expertise(rid) or not os.path.isdir(folder):
+            return {}
+        return {n[len(rid) + 1:-3]: self.read("expertise", n) for n in sorted(os.listdir(folder))
+                if n.startswith(rid + "-") and n.endswith(".md") and re.fullmatch(r"[a-z0-9-]+", n[len(rid) + 1:-3])}
+
     def role(self, rid):
         try:
             return self.roles()[rid]

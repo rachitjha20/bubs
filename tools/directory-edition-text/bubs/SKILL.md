@@ -26,6 +26,10 @@ Score 0–2 on each:
 each source as a full, clickable link, so the user can check it. If you write code, run it once.
 "Solo" saves agents; it never skips verification.
 
+**Expert knowledge, only when it pays.** If the job is clearly one role's craft (code, a database, design,
+copy, pricing, a forecast, legal risk), read the matching pack in `expertise/` (same name as the role card) first and
+use the sections that fit. Skip it for quick questions.
+
 **Suggest a skill before planning (Duo and Squad).** Compare the request with the skills already here:
 Bubs's quick-start skills (their descriptions say when each one fits) and any other skills the session
 lists. If one fits, name it and why in one line and ask the user: use it, or look for another? If they

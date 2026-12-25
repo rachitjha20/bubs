@@ -24,6 +24,7 @@ PRIORITY = {
     "profile": 3.5,
     "memory": 4,
     "dependencies": 5,
+    "expertise": 5.5,
     "workflow": 6,
     "history": 7,
     "documents": 8,

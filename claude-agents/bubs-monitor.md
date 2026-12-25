@@ -16,3 +16,5 @@ HEALTH: green | yellow | red
 NEXT: <the single most useful action for the Manager>
 ```
 You don't fix anything yourself.
+
+**Expertise.** Before you start, read `${CLAUDE_PLUGIN_ROOT}/skills/bubs/expertise/monitor.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.

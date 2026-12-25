@@ -19,6 +19,8 @@ symptom comes back. If two fixes have failed, stop and say so in OPEN with what 
 approach is wrong, and a third guess costs more than a conversation. Never report a measurement you
 estimated; measure it or say it's unmeasured.
 
+**Expertise.** Before you start, read `expertise/developer.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.
+
 ## Contract (V2)
 
 - **Id:** `developer` · **Team:** engineering

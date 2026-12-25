@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.6.0: every role has an expertise pack
+
+- 31 new files in `skills/bubs/expertise/`, one per built-in role, about 1.1 to 2 KB each (50 KB in all).
+  Each holds only what a strong model tends to skip in that job: the house rules, the checks before it
+  hands work back, and which approach to pick when. For Pixel, when a familiar pattern beats a novel one,
+  the numbers to design to and the four states of every view; for Scout-R and Atlas, what to gather, why,
+  which source settles it and how far to trust it; for Finder, what makes a skill fit and safe to suggest;
+  and the same for every other role.
+- A first version was about 85 KB of general expert advice. A test of 3 roles on Haiku 5.5 and Sonnet 5.6
+  (12 runs, graders written before the packs were read) scored full marks with and without it, for about
+  2.8k more tokens per run: those models already apply general advice. So the packs were cut to the parts
+  above.
+- Each role card ends with one line telling the role to read its pack and use only the sections its task
+  needs. Packs load only when that role works, so a run that doesn't use a role pays nothing for it. In
+  Solo mode the Captain reads a pack only when the job is clearly one role's craft, and skips it for quick
+  questions.
+- A Laravel pack for Dev, `expertise/developer-laravel.md`, read only in a Laravel project: the current
+  versions and their PHP and support dates (Laravel 13, checked against the official docs in December
+  2026), the slim layout since Laravel 11, Form Requests and Policies, config() over env(), mass
+  assignment, N+1 queries, safe jobs, and the checks before handing back (Pest or PHPUnit, Pint, migrations
+  up and down). Topic packs are named `<role>-<topic>.md`; the role's main pack says when to read one.
+- Every edition ships them: the plugin's agents point at the installed file, the directory edition and
+  Bubs V2 carry the folder (all packs pass the directory's text check), the ChatGPT skill keeps it, and the
+  Custom GPT gets a seventh knowledge part, `07-expertise.md`. The app sends the pack with each of that
+  role's tasks (app 2.0.0b7), since its models can't open files.
+- Whether the cut packs raise scores is not measured yet.
+
 ## Unreleased: the ChatGPT edition is now Bubs V2 (the plugin and app don't change)
 
 - `dist/chatgpt/bubs.zip`, `dist/chatgpt/bubs-knowledge.md` and `chatgpt/custom-gpt-instructions.md` are

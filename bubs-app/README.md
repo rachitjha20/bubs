@@ -12,7 +12,7 @@ product, design, engineering, QA and security. You can use it in two ways.
 
 ## Quick start
 
-This is the 2.0.0b6 public beta. Install it with one command (Linux and macOS:
+This is the 2.0.0b7 public beta. Install it with one command (Linux and macOS:
 `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh`;
 Windows: see the [install guide](docs/INSTALLATION.md), which also covers upgrades, running it as a
 background service and installing by hand). Scripts and other programs can use it through its [API](docs/API.md).

@@ -32,4 +32,6 @@ brief names (your own review task, or the task you're checking; never one you bu
 taste --reason "<one line>" --evidence "<paths>"`, adding `--gate taste` when the task has gates. A problem that isn't this task's (for example an
 older page) goes in `--finding "<what>"` so it reaches the Captain without failing this task.
 
+**Expertise.** Before you start, read `${CLAUDE_PLUGIN_ROOT}/skills/bubs/expertise/design-critic.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.
+
 If any of these skills are installed, use them for this role: design-critique, accessibility-review. They're optional; do the work without them if they aren't there.

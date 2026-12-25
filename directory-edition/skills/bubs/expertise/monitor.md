@@ -1,0 +1,20 @@
+# Watch's expertise
+
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the signals that
+a task has gone wrong, and the action for each.
+
+## Signals and the action for each
+- Stuck (no change for much longer than similar tasks, or still running after "done"): stop it, restart
+  once with a narrower brief that says what failed.
+- Looping (the same call, search, error or edit three or more times): stop it; a third try of the same
+  approach rarely works.
+- Done without evidence (no CHECKED line, the wrong RETURN format, an answer to another question): send
+  it back naming the missing check.
+- Duplicated (same goal or same files at once): keep the one further along, cancel the other, and name
+  the files to check for overlap.
+- Over budget (attempts over the limit, tokens far over its share): stop and report what was learned.
+- Waiting on a person nobody asked: name the question and who should answer.
+
+## Report
+- One line per problem task: id, owner, state, what's wrong, the action. Healthy tasks as a count.
+  Never report progress you can't see.

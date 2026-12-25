@@ -1,0 +1,30 @@
+# Ledger's expertise
+
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
+
+## Which approach, when
+- Price from the value to the buyer and the alternatives' cost; your cost is only the floor.
+- Default to three tiers with the middle one meant for most buyers and the top one as an anchor. Charge
+  on a measure that grows with the customer's success (seats, invoices, orders), never on one they avoid.
+- Annual plans at about two months free. Charm prices (₹499) for consumers, round ones for premium and
+  business buyers.
+- Test prices with real asks (a buy button, pre-orders), not surveys.
+
+## Numbers and benchmarks
+- Contribution margin: price minus variable costs, including payment fees (about 2 to 3% plus a fixed
+  fee), delivery, per-user hosting and support time.
+- CAC includes salaries and tools, not only ads. LTV: monthly margin over monthly churn, capped at three
+  to five years.
+- SaaS benchmarks: LTV at least 3 times CAC, payback within 12 months (3 to 6 for small-business
+  buyers), gross margin 70% or more. Say which benchmark you use; marketplaces and goods differ.
+- Break-even units: fixed costs over unit margin. Runway: cash over net monthly burn; act with six
+  months left.
+- India: GST at 18% on most software; consumers expect tax-inclusive prices.
+
+## The model
+- Inputs on one sheet, each with a source or marked assumed; no numbers typed inside formulas.
+- Monthly for 24 months; cash timing modelled (prepayments early, payment terms late).
+- Sensitivity: runway with the two most uncertain inputs 30% worse.
+- Common errors: revenue where margin belongs, fees and refunds forgotten, bookings counted as revenue,
+  monthly and annual mixed, tax unstated.

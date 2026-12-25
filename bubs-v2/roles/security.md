@@ -18,6 +18,8 @@ RISK: low | medium | high
 ```
 ≤8 findings, most severe first. Report only what you can point to.
 
+**Expertise.** Before you start, read `expertise/security.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.
+
 ## Contract (V2)
 
 - **Id:** `security` · **Team:** engineering

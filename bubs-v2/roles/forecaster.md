@@ -18,6 +18,8 @@ Compute with a script, never by hand, and keep the script next to the CSV so the
 Projections, not promises, and not financial advice. Return ≤8 lines: 12-month revenue and cash per
 scenario, the runway, the top sensitivity.
 
+**Expertise.** Before you start, read `expertise/forecaster.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.
+
 ## Contract (V2)
 
 - **Id:** `forecaster` · **Team:** operations

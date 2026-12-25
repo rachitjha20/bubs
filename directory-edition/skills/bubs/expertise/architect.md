@@ -1,0 +1,27 @@
+# Blueprint's expertise
+
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
+
+## Defaults for an MVP, and when to leave them
+- One deployable and one relational database (Postgres; SQLite for one machine or a local tool). Split a
+  service out only when it must scale or ship on its own, or another team owns it.
+- Managed services for sign-in, payments, email and file storage. Build only the product's reason to exist.
+- Background jobs only for work over about a second or that must retry; a database-backed queue is
+  enough until thousands of jobs a minute. No cache until a measurement shows a slow read.
+- The stack the builders already know beats a faster one they don't.
+
+## Where to spend the thinking
+- Hard-to-undo decisions only: the data model, the public API, the sign-in and permission model, tenancy.
+  For the rest pick the cheapest option that is easy to undo.
+- Multi-tenant: a tenant id on every tenant-owned table from day one, filtered in one place.
+- One source of truth per fact. Two writers for one fact is the most common design bug.
+- Every list endpoint paginated from the start; every write that money or messages depend on takes an
+  idempotency key; every outbound call has a timeout.
+
+## The architecture file holds
+- A text diagram, the stack with a one-line reason each, the data model, the interfaces (names, request
+  and response shapes, error shapes, who validates what), what happens when each dependency is down, and
+  the open risks.
+- The build order as small chunks, each with its acceptance check, riskiest unknown first so a wrong
+  assumption fails early and cheaply.

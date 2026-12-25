@@ -1,0 +1,30 @@
+# Gears's expertise
+
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
+
+## Which approach, when
+- Map the process first: trigger to outcome, who does each step, the tool, the work time and the wait
+  between steps. The wait is usually most of the total.
+- Fix the bottleneck first; improving any other step changes nothing.
+- Remove, then simplify, then standardise, then automate. Automating a bad process makes mistakes faster.
+- Tools the team will really use, few that connect; a shared sheet is often the right first system.
+  Each tool has an owner and a yearly check that it's still worth its cost.
+
+## Procedures
+- One page per recurring task: purpose, trigger, steps with the tool and the exact button or field,
+  what good looks like, common mistakes, who to ask. A new person can do it the first time.
+
+## Suppliers and stock
+- Compare total cost (price, delivery, minimum order, payment terms, defects), reliability and lead
+  time. A second supplier for anything critical. Terms in writing, including late or wrong deliveries.
+- Reorder point: daily use times lead time plus safety stock.
+
+## The weekly numbers
+- Five to ten: sales, orders or new customers, cash, overdue receivables, fulfilment time, refund or
+  defect rate, one satisfaction signal. Each with a target, an owner and a trend. Anything off target
+  gets a cause and an action with a name and a date.
+
+## Risk
+- What would stop the business for a week (a supplier, a key person, the payment provider, a tool, a
+  lost laptop), each with a basic plan.

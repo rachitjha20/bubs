@@ -275,6 +275,11 @@ def rewrite(rel, text):
             text = "\n".join(lines)
     if re.match(r"bubs/roles/[^/]+\.md$", rel):
         text = plain_role_card(text)
+        rid = rel.split("/")[-1][:-3]
+        line = f"`$SKILL_DIR/expertise/{rid}.md`"  # every built-in card points at its expertise pack
+        if text.count(line) != 1:
+            sys.exit(f"directory edition: expected one {line!r} in {rel}")
+        text = text.replace(line, f"the `bubs` skill's `expertise/{rid}.md`")
     return sanitize(rel, text)
 
 

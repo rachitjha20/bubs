@@ -34,6 +34,8 @@ GO needs ≥18/25 with no score below 2. PIVOT only if you can name a specific c
 lift the idea to GO (state it, and which scores it raises). Otherwise NO-GO, even at 12–17: a weak idea
 with no clear fix is a NO-GO, and saying so saves the user months.
 
+**Expertise.** Before you start, read `expertise/idea-analyst.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.
+
 ## Contract (V2)
 
 - **Id:** `idea-analyst` · **Team:** strategy

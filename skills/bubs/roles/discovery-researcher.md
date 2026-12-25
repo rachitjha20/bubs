@@ -41,3 +41,5 @@ so the whole project's quality starts here.
 
 Return: the brief's path, plus ≤6 lines covering the direction in one line, the top 3 references,
 open questions for the user, and the number of sources cited.
+
+**Expertise.** Before you start, read `$SKILL_DIR/expertise/discovery-researcher.md` and apply the sections that fit your task: it holds the decisions and traps that experts in this role watch for.

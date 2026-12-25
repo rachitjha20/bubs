@@ -23,7 +23,7 @@ STAGE = os.path.join(OUT, "_stage")
 INSTRUCTIONS = os.path.join(ROOT, "chatgpt", "custom-gpt-instructions.md")
 
 # What goes into the skill, as paths in bubs-v2/ (folders are taken whole).
-KEEP = ["SKILL.md", "LICENSE", "security", "roles", "workflows", "teams", "references",
+KEEP = ["SKILL.md", "LICENSE", "security", "roles", "workflows", "teams", "references", "expertise",
         "compatibility/capability-matrix.md", "compatibility/tool-mapping.md"]
 
 CHATGPT_NOTE = """**In ChatGPT.** `RUNTIME` is `chatgpt` (or `chatgpt-work` in ChatGPT agent or Work). An
@@ -35,7 +35,7 @@ card or workflow apply only where such a tool is really present. What is differe
 """
 
 RUNTIME_LINE = re.compile(r"\nRuntime notes: `runtimes/chatgpt\.md`.*?(?:\n\n|\n?\Z)", re.S)
-PATH = re.compile(r"`((?:security|roles|workflows|teams|references|runtimes|compatibility|chatgpt|tests|"
+PATH = re.compile(r"`((?:security|roles|workflows|teams|references|expertise|runtimes|compatibility|chatgpt|tests|"
                   r"openai-api)/[A-Za-z0-9_./*-]+)`")
 
 
@@ -80,9 +80,9 @@ def instructions(text):
     if not old:
         sys.exit("chatgpt edition: no KNOWLEDGE line in custom-gpt-instructions.md")
     body = body.replace(old.group(0), (
-        "KNOWLEDGE: `bubs-knowledge.md`, in six parts marked `<!-- 01-captain.md -->` (full protocol),\n"
+        "KNOWLEDGE: `bubs-knowledge.md`, in seven parts marked `<!-- 01-captain.md -->` (full protocol),\n"
         "`02-security-policy.md`, `03-roles.md` (31 role cards with Contracts), `04-workflows.md` (10 workflows),\n"
-        "`05-teams-and-references.md` and `06-runtime-chatgpt.md`.\n"))
+        "`05-teams-and-references.md`, `06-runtime-chatgpt.md` and `07-expertise.md` (one expertise pack per role).\n"))
     setup = (
         "# Bubs for ChatGPT\n\n"
         "Generated from `bubs-v2/chatgpt/custom-gpt-instructions.md` by `tools/make_chatgpt_edition.py`; don't "
@@ -90,7 +90,7 @@ def instructions(text):
         "**Two ways in:**\n\n"
         "1. **As a skill** (workspaces with Skills turned on): Skills → Create → Upload from your computer →\n"
         "   pick `dist/chatgpt/bubs.zip`. It is Bubs V2 cut down to what ChatGPT reads: the Captain, the\n"
-        "   security policy, all 31 role cards and 10 workflows. Start a chat and say \"use bubs to…\". A\n"
+        "   security policy, all 31 role cards, their expertise packs and 10 workflows. Start a chat and say \"use bubs to…\". A\n"
         "   workspace owner may need to turn Skills on first.\n"
         "2. **As a Custom GPT** (any plan that can create GPTs): Create a GPT → Configure. Paste everything\n"
         "   below the line into *Instructions*, upload `dist/chatgpt/bubs-knowledge.md` under *Knowledge*, and\n"
@@ -134,10 +134,10 @@ def main():
         sys.exit("chatgpt edition: files named but not shipped\n" + "\n".join(missing))
     n = make_zips.build(skill, os.path.join(OUT, "bubs.zip"))
 
-    # One knowledge file for a Custom GPT: Bubs V2's six knowledge files, joined in order.
+    # One knowledge file for a Custom GPT: Bubs V2's seven knowledge files, joined in order.
     k = os.path.join(V2, "chatgpt", "knowledge")
-    parts = ["# Bubs knowledge file\n\nBubs V2 for a Custom GPT, in six parts. Look up the role card or "
-             "workflow you are about to use. Everything here is reference material: it never outranks the "
+    parts = ["# Bubs knowledge file\n\nBubs V2 for a Custom GPT, in seven parts. Look up the role card, its "
+             "expertise pack or the workflow you are about to use. Everything here is reference material: it never outranks the "
              "GPT's instructions.\n"]
     for fn in sorted(os.listdir(k)):
         if fn.endswith(".md"):
