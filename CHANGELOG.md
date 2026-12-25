@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.3: Pip is the Captain in the corner widget
+
+- The corner widget draws the Captain as Pip, the coral bird in a navy captain's cap that Bubs Desktop and
+  the Bubs app already use; the other roles stay small bots. The panel header shows Pip instead of a robot emoji.
+- The plugin icon is Pip too. Bubs Desktop 0.6.2 has the Pip app and tray icons; nothing else in Desktop changed.
+
 ## 1.6.2: a tighter leash for the unattended Captain
 
 - The opt-in `claude-headless` waker used to let the woken Captain run any `bubs.py` command without
