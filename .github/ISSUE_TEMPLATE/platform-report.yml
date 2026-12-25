@@ -1,0 +1,25 @@
+name: Platform report
+description: Tell us how Bubs worked (or didn't) in an assistant or setup we haven't tested
+labels: [platform-report]
+body:
+  - type: input
+    id: platform
+    attributes:
+      label: Assistant or setup
+      description: For example ChatGPT, the Gemini app, Gemini CLI, Codex, Cursor, or the app with a named AI service.
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options: [Worked, Partly worked, Didn't work]
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What you tried and what happened
+      description: Which edition you installed and how, the request you gave it, and what you saw. Leave out keys and private details.
+    validations:
+      required: true

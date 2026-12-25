@@ -532,7 +532,11 @@ code { font-size: .86em; background: rgba(23, 43, 77, .07); padding: .08em .35em
 .st::before { content: "● "; color: var(--gc); }
 .ledger tr:last-child .st { color: var(--teal-ink); font-weight: 500; }
 .ledger tr:last-child .st::before { content: "✓ "; color: var(--eng); }
-.anim-run .ledger tr:not(.reached) td { opacity: .18; }
+/* Rows the demo hasn't reached yet stay readable (muted text passes 4.5:1); only the group bar fades. */
+.anim-run .ledger tr:not(.reached) td, .anim-run .ledger tr:not(.reached) td :is(b, strong) { color: var(--muted); }
+.anim-run .ledger tr:not(.reached) td:first-child::before { opacity: .25; }
+.ledger td, .ledger td :is(b, strong) { transition: color .5s var(--ease), background .4s; }
+.ledger td:first-child::before { transition: opacity .5s var(--ease); }
 .anim-run .ledger tr.cur td { background: color-mix(in srgb, var(--gc) 13%, transparent); }
 .anim-run .ledger tr:not(.reached) .st { visibility: hidden; }
 .rl-foot { padding: 14px 20px; font-size: 12.5px; color: var(--muted); display: flex; justify-content: flex-end; }
@@ -547,11 +551,8 @@ code { font-size: .86em; background: rgba(23, 43, 77, .07); padding: .08em .35em
   .ledger td:first-child::before { left: 0; top: 0; bottom: 0; }
   .ledger td:nth-child(3) { grid-column: 2 / -1; grid-row: 2; margin-top: 4px; font-size: 14.5px; color: var(--muted); }
   .ledger td:last-child { grid-column: 3; grid-row: 1; }
-  .anim-run .ledger tr:not(.reached) { opacity: .18; }
-  .anim-run .ledger tr:not(.reached) td { opacity: 1; }
   .anim-run .ledger tr.cur { background: color-mix(in srgb, var(--gc) 13%, transparent); }
   .anim-run .ledger tr.cur td { background: none; }
-  .ledger tr { transition: opacity .5s var(--ease); }
 }
 
 

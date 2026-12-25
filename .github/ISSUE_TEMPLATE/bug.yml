@@ -1,0 +1,25 @@
+name: Bug
+description: Something in Bubs doesn't work as it should
+labels: [bug]
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options: [Plugin or skills (Claude Code), Portable skill (ChatGPT, Gemini, other), Bubs app, Bubs Desktop, Website]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Plugin, app or Desktop version, your assistant or AI service, and your operating system.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What you did, what you expected, and what happened
+      description: Leave out API keys, tokens and private project details.
+    validations:
+      required: true
