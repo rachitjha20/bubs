@@ -1,6 +1,6 @@
 // The mascot, alive: it breathes, blinks at its own pace, glances around, follows the pointer, and shows
 // how the team is doing (reading while they work, bouncing when it needs you, a happy hop when a run
-// ends, dozing after a long quiet spell). Drawn once; moods change attributes and CSS does the rest.
+// ends, doing little moves of its own, dozing after a long quiet spell). Drawn once; moods change attributes and CSS does the rest.
 // Animation settings: "off" stops everything, "reduced" keeps blinks and mood faces but no movement.
 
 const FACE = "#FBF8F2";
@@ -49,7 +49,7 @@ export function moodFor({ online, working, needs, justDone, quietFor }) {
   if (needs) return "alert";
   if (working) return "work";
   if (justDone) return "cheer";
-  if (quietFor > 5 * 60 * 1000) return "sleep";
+  if (quietFor > 20 * 60 * 1000) return "sleep";
   return "idle";
 }
 
@@ -86,8 +86,35 @@ export function animate(el, motion = () => "full") {
     }
     setTimeout(glance, mood === "work" ? rand(500, 900) : rand(1800, 4200));
   };
+  // Little things it does by itself, every few seconds, so it never just sits there. Each move is a
+  // CSS class for its length; moods pick which moves fit (no spinning while you're needed).
+  const MOVES = {
+    idle: [["hop", 700], ["spin", 900], ["wave", 1300], ["stretch", 1100], ["wiggle", 900], ["wink", 500], ["tilt", 1400], ["bounce3", 1100], ["peek", 1200], ["look", 1600]],
+    work: [["nod", 900], ["typing", 1400], ["wiggle", 900], ["hop", 700], ["look", 1600]],
+    cheer: [["spin", 900], ["bounce3", 1100], ["hop", 700]],
+    alert: [["wave", 1300], ["bounce3", 1100]],
+  };
+  let last = "";
+  const act = () => {
+    const list = MOVES[mood];
+    if (list && !hovering && motion() === "full" && !svg.classList.contains("poked")) {
+      let pick = list[Math.floor(Math.random() * list.length)];
+      if (pick[0] === last && list.length > 1) pick = list[(list.indexOf(pick) + 1) % list.length];
+      last = pick[0];
+      if (pick[0] === "look") {
+        look(-2.6, -0.6, 300);
+        setTimeout(() => look(2.6, -0.6, 400), 550);
+        setTimeout(() => !hovering && look(0, 0, 400), 1200);
+      } else {
+        svg.classList.add("act-" + pick[0]);
+        setTimeout(() => svg.classList.remove("act-" + pick[0]), pick[1]);
+      }
+    }
+    setTimeout(act, mood === "work" ? rand(2500, 5000) : rand(3000, 6500));
+  };
   setTimeout(blink, 1200);
   setTimeout(glance, 1600);
+  setTimeout(act, 2000);
 
   // It follows the pointer while you're over it, and perks up.
   el.addEventListener("pointermove", (e) => {

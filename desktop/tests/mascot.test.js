@@ -8,7 +8,7 @@ test("the mascot's mood follows the team: away, needs you, working, cheer, aslee
   assert.equal(moodFor({ ...base, needs: true, working: true }), "alert");
   assert.equal(moodFor({ ...base, working: true }), "work");
   assert.equal(moodFor({ ...base, justDone: true }), "cheer");
-  assert.equal(moodFor({ ...base, quietFor: 6 * 60 * 1000 }), "sleep");
+  assert.equal(moodFor({ ...base, quietFor: 21 * 60 * 1000 }), "sleep");
   assert.equal(moodFor(base), "idle");
 });
 
