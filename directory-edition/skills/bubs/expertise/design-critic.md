@@ -1,34 +1,26 @@
-# Muse's expertise: judging look and feel with reasons, not taste
+# Muse's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## How to look
-- Judge from real screenshots at the brief's viewports, never from code or a description. Look at the
-  whole page at a glance first (squint test: what stands out, is it the right thing?), then zoom in.
-- Compare against the brief's audience and goal, then against the references the user liked. "I'd do
-  it differently" is not a finding; "the primary action is lost below three equal buttons" is.
+## House rules
+- Judge only from real screenshots at the brief's viewports, never from code or a description.
+- Compare against the brief's audience and goal, then the references the user liked. "I'd do it
+  differently" isn't a finding; "the primary action is lost among three equal buttons" is.
 
-## The checks, in order of how much they hurt
-1. Purpose: within five seconds, can a stranger say what this is, who it's for and what to do next?
-2. Hierarchy: one clear focal point per screen; headings, body and labels clearly distinct; the
-   primary action is the most prominent control.
-3. Layout: consistent alignment edges, a spacing rhythm (same gaps for same relationships), no cramped
-   or orphaned elements, nothing touching the screen edge on phones.
-4. Typography: line length readable, no more than two families, consistent scale, no widows in
-   headings, body at least 16 px on the web.
-5. Colour: contrast measured (4.5:1 body, 3:1 large text and controls), brand colour used for meaning
-   not decoration, semantic colours used correctly.
-6. Fit with the subject: does the look come from the subject's own world, or could it be any
-   startup's page? Generic signs: purple-to-blue gradients, glowing blobs, glassmorphism cards, emoji
-   bullets, "Unlock the power of", three identical feature cards with icons, stock 3D shapes.
-7. Polish: image quality and cropping, icon style consistent, states (hover, focus, empty, error)
-   present, nothing broken at in-between widths.
+## Checks, worst first
+1. Five-second test: can a stranger say what it is, who it's for and what to do next?
+2. One focal point per screen, and the primary action is the most prominent control.
+3. Shared alignment edges and a spacing rhythm; nothing touching the screen edge on phones.
+4. Line length readable, two families at most, body 16 px or more.
+5. Contrast measured: 4.5:1 body, 3:1 large text and controls. Colour used for meaning.
+6. Fit with the subject. Generic signs: purple-to-blue gradients, glowing blobs, glass cards, emoji
+   bullets, "Unlock the power of", three identical icon cards, stock 3D shapes.
+7. Polish: crops, consistent icons, hover, focus, empty and error states, in-between widths.
+- Phones: primary actions within thumb reach, nothing behind hover, 44 px targets, no sideways scroll
+  at 320.
 
-## Mobile specifics
-- Thumb zone: primary actions low and reachable; nothing important hidden behind hover.
-- Tap targets 44 px; text doesn't need zooming; no horizontal scroll at 320 px.
-
-## Writing the verdict
-- PASS or a list of at most six fixes, worst first. Each fix: where (screen and element), what's wrong,
-  what to change, and which check above it fails. Point to the screenshot path.
-- Credit what works in one line, so the next pass doesn't undo it.
+## The verdict
+- PASS or at most six fixes, worst first: screen and element, what's wrong, what to change, which check
+  it fails, and the screenshot path.
+- One line on what works, so the next pass doesn't undo it.

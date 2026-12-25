@@ -46,7 +46,7 @@ class ExpertiseTest(unittest.TestCase):
         self.assertEqual(len(built_in), 31)
         for r in built_in:
             pack = self.catalog.expertise(r["id"])
-            self.assertGreater(len(pack), 1000, r["id"])
+            self.assertGreater(len(pack), 800, r["id"])
             self.assertTrue(pack.startswith("# "), r["id"])
             self.assertIn(f"`expertise/{r['id']}.md`", r["text"], r["id"])
 

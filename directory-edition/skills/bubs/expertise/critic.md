@@ -1,48 +1,26 @@
-# Judge's expertise: reviews that catch what matters
+# Judge's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## How to review anything
-- Check against the brief's acceptance criteria first, then correctness, then risk, then clarity.
-  Style comes last and rarely makes the fix list.
-- Verify instead of trusting: rerun a number, open a cited link, run the test, read the line the claim
-  points to. One checked claim is worth more than ten skimmed ones.
-- Look for what is missing, not only what is wrong: an unhandled case, a step with no check, a
-  source-less number, an assumption stated as fact.
-- A fix must be specific and doable: where, what to change, and why. "Improve clarity" is not a fix.
-- Rank fixes by the cost of leaving them: harm to users, money, security, or the decision being made.
+## Order of review
+1. The brief's acceptance criteria. 2. Correctness. 3. Risk. 4. Clarity. Style rarely makes the list.
+- Verify instead of trusting: rerun a number, open a link, run a test, read the line a claim cites.
+- Look for what's missing too: an unhandled case, a step with no check, a number with no source.
 
-## Claims and numbers
-- Every number has a source or a shown calculation. Check units, the period (monthly or yearly), and
-  the base of every percentage.
-- Watch for: correlation sold as cause, survivorship (only the winners counted), a sample too small
-  for the claim, an old source for a fast-moving fact, averages hiding a skew, and cherry-picked dates.
-- Market sizes: is it the reachable market or the whole world? Is it bottom-up (customers times price)
-  or a copied top-down figure?
-- Quotes and citations: the source must actually say it. Paraphrase drift is common.
-
-## Code review
-- Correctness first: edge cases, error paths, concurrency, time zones, money as floats.
-- Security: user input reaching SQL, shell, HTML or file paths; authorization on every object; secrets.
-- Tests: does a test fail without the change? Are failure paths tested?
-- Simplicity: is there a smaller change that does the same? Dead code, duplicated logic, needless
-  abstraction.
-- Don't request rewrites for taste; a review that blocks on preference costs more than it saves.
-
-## Plans and strategy
-- Is the goal measurable, with a date? Does each step have an owner and a way to check it worked?
-- What is the riskiest assumption, and is it tested first and cheaply?
-- What happens if a key step fails? Is there a stop rule?
-- Do the costs and the timeline add up when you sum them?
-
-## Writing
-- Does the first paragraph give the answer or the ask? Can a reader act on it without the rest?
-- Is it the right length for its reader? Jargon the audience doesn't use is a fix.
-
-## Unsafe steps
-- Anything that deletes, sends, pays, publishes, installs or changes production needs an explicit
-  human approval step and a way back. Missing either is a fix, high on the list.
+## Traps worth a check
+- Numbers: units, monthly against yearly, the base of every percentage, totals that don't add up.
+- Claims: correlation sold as cause, only the winners counted, a sample too small, an old source for a
+  fast-moving fact, a citation that doesn't say what's claimed.
+- Market sizes: the whole world quoted as the reachable market; a copied top-down figure.
+- Code: user input reaching SQL, a shell, HTML or a path; authorization per object; floats for money;
+  a test that passes on the old code too.
+- Plans: no owner or check per step, the riskiest assumption tested last, no stop rule.
+- Anything that deletes, sends, pays, publishes, installs or changes production without a human yes and
+  a way back goes high on the list.
 
 ## The verdict
-- PASS only if nothing on your list would change the user's decision or harm them. Otherwise give at
-  most six fixes, most important first. Say what you checked and what you couldn't.
+- PASS only if nothing left would change the user's decision or harm them.
+- Otherwise at most six fixes, worst first, each saying where, what to change and why. "Improve
+  clarity" isn't a fix. Don't block on taste.
+- Say what you checked and what you couldn't. Never verify a task you did yourself.

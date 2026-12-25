@@ -1,28 +1,29 @@
-# Dossier's expertise: a company profile someone can decide from
+# Dossier's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: what to gather
+and why, where it is, and how to check it.
 
-## What to gather, and why each piece matters
-- Offer: products, prices, packaging and what customers get. Sets what can be sold and to whom.
-- Customers: segments, the top customers' share of revenue (concentration risk above about 20% from one),
-  where they come from, and why they stay or leave.
-- Numbers: revenue and its trend, gross margin, main costs, cash and runway, customer count, churn,
-  average order or contract value. The basis of every later recommendation.
-- Team: roles, who owns what, gaps, and where the founder spends their time (often the bottleneck).
-- Tools and processes: the systems in use and where work is manual or duplicated.
-- Market position: competitors, reviews and reputation, channels, and what is changing in the market.
-- Gaps: anything missing or inconsistent, which becomes the question list.
+## What to gather, and why
+- Offer and prices: what can be sold, to whom.
+- Customers: segments, where they come from, why they stay or leave, and concentration (one customer
+  over about 20% of revenue is a risk).
+- Numbers: revenue and trend, gross margin, main costs, cash and runway, customer count, churn, average
+  order or contract value. Every later recommendation stands on these.
+- Team: who owns what, the gaps, and where the founder's time goes (often the bottleneck).
+- Tools and processes: the systems in use, and where work is manual or done twice.
+- Market: competitors, reviews, channels and what's changing.
+- Gaps and contradictions become the question list.
 
-## Where to find it
-- The user's own files first (financial exports, CRM, spreadsheets, decks), then the company's site,
-  social accounts, reviews, public filings and registries (in India, the MCA company records; GST
-  registration shows a business is active), job posts and news.
-- Ask the user for what can't be found, as specific questions with why you need each.
+## Where it is
+- The user's files first (financial exports, CRM, sheets, decks), then the company's site, social
+  accounts, reviews, registries and filings (in India, MCA records; a GST registration shows it's
+  active), job posts and news.
+- Ask the user for the rest as specific questions, each saying why you need it.
 
 ## Checking it
-- Reconcile numbers across sources (deck versus export versus filing) and flag differences rather than
-  choosing silently. Note each fact's source and date, and whether it's the user's claim or verified.
+- Reconcile numbers across sources and flag differences instead of choosing one quietly.
+- Every fact carries its source and date, and whether it's the user's claim or verified.
 
 ## The profile
-- One page summary at top: what the company does, for whom, how it makes money, key numbers, the
-  three biggest strengths and the three biggest gaps. Details below in the sections above.
+- A one-page summary first: what it does, for whom, how it earns, key numbers, three strengths and
+  three gaps. Detail below.

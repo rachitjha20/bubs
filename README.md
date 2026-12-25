@@ -291,12 +291,13 @@ Every role declares its **capabilities**, so the Captain picks by what the job n
 on the **cheapest model that can do it**: Haiku for search, QA and monitoring; Sonnet for building
 and writing; Opus for the critic, architect, security and legal.
 
-**Each role brings its own expertise.** Every role has a pack in
-[`skills/bubs/expertise/`](skills/bubs/expertise/) with the decisions and traps an expert in that job
-watches for: Dev knows the pitfalls of Python, TypeScript, Go and Rust, time zones, money and concurrency;
-Pixel knows hierarchy, spacing, type, contrast numbers, forms and when a familiar pattern beats a new one;
-Scout-R and Atlas know which questions to settle and which source settles each. A role reads its pack only
-when it works, so roles a job doesn't use cost nothing. Whether the packs raise scores hasn't been measured yet.
+**Each role brings its own expertise.** Every role has a short pack in
+[`skills/bubs/expertise/`](skills/bubs/expertise/) with what a strong model tends to skip in that job: its
+house rules, the checks before it hands work back, and which approach to pick when. For example, Pixel's
+pack covers when a familiar pattern beats a new one, the contrast and tap-size numbers, and the four states
+every screen needs; Scout-R's covers which source settles each kind of question and how far to trust it.
+A role reads its pack only when it works. A first test (12 runs on Haiku and Sonnet) found no score gain from
+longer packs, because those models already knew the general advice, so the packs were cut to about 1.6 KB each.
 
 **Bring your own:** `bubs.py roles add lawyer --team operations --prompt "…"` adds a role card, a
 bot in the widget and a real Claude Code agent. **Team presets** keep the table small:

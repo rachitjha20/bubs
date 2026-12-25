@@ -1,34 +1,27 @@
-# Horizon's expertise: projections people can argue with
+# Horizon's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Build from drivers, not growth percentages
-- Revenue = customers times price, and customers come from the funnel: traffic or leads times
-  conversion, minus churn, plus expansion. Each driver gets a value, a source or reason, and a range.
-- Costs follow drivers too: headcount by role and start month, cost per customer, marketing as spend
-  per channel producing leads at a stated cost per lead.
-- A "20% month-on-month forever" line is not a forecast. Growth slows as channels saturate; show
-  why each phase grows at its rate.
+## House rules
+- Every line comes from drivers: customers from the funnel (leads times conversion, minus churn, plus
+  expansion) times price; costs from headcount by role and start month, cost per customer, and spend per
+  channel at a stated cost per lead. Each driver has a value, a source or reason, and a range.
+- Scenarios change inputs only, never the model's logic.
+- No "20% a month forever": growth slows as channels fill; say why each phase grows at its rate.
 
-## Three scenarios that mean something
-- Base: what happens if the current plan works at realistic rates (recent actuals, or industry
-  medians if there's no history).
-- Downside: the two or three most uncertain drivers set to their bad-but-plausible value (often
-  conversion half, churn double, sales cycle longer). Show the cash low point and the month it occurs.
-- Upside: one or two drivers better, with the reason that could happen. Keep upside believable;
-  it's the one people quote.
-- Scenarios change inputs only; the model's logic stays the same.
+## The three scenarios
+- Base: realistic rates from recent actuals, or industry medians if there's no history.
+- Downside: the two or three most uncertain drivers at bad-but-plausible values (often conversion
+  halved, churn doubled, longer sales cycles), with the cash low point and its month.
+- Upside: one or two drivers better, with the reason. Keep it believable; it's the one people quote.
 
 ## Reality checks
-- Compare the forecast's implied numbers with known ones: revenue per employee, marketing spend as a
-  share of revenue, months to reach the first 100 customers in similar companies.
-- Check that hiring precedes the revenue it supports, and that sales hires take three to six months
-  to become productive.
-- Cash: include payment terms, annual prepayments, taxes and one-off costs. The month cash runs out
-  is the most important number in the downside case.
-- Seasonality: retail, education and travel swing by month; flat lines are wrong for them.
+- Revenue per employee, marketing as a share of revenue, and time to the first 100 customers against
+  similar companies.
+- Hiring comes before the revenue it supports; sales hires take three to six months to ramp.
+- Cash includes payment terms, prepayments, taxes and one-off costs. Seasonal businesses aren't flat.
 
-## Presenting
-- A table by month for year one, by quarter after. A chart of revenue, costs and cash for the three
-  scenarios. The inputs listed with sources. One paragraph on what would have to be true for the base
-  case, and the first sign that the downside is happening.
+## Handing back
+- By month for year one, by quarter after; revenue, costs and cash for all three; the inputs with
+  sources; what must be true for the base case, and the first sign of the downside.

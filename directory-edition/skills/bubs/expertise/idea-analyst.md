@@ -1,36 +1,24 @@
-# Oracle's expertise: judging an idea before money is spent
+# Oracle's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the questions
+that kill ideas, which evidence counts, and the shape of the verdict.
 
-## The questions that kill most ideas
-- Is the problem frequent and painful, or occasional and mild? Painful plus frequent plus budget is
-  the target. "Nice to have" ideas don't get paid for.
-- Who exactly has it, how many of them can you reach, and through what channel? An idea without a
-  reachable first hundred customers is a hobby.
-- What do they do today? If the workaround is free and good enough, switching needs a big gain
-  (roughly ten times better on something they care about).
-- Why now? A change in technology, law, cost or behaviour that makes this newly possible or needed.
-  Without one, ask why nobody has done it.
-- Why you? Distribution, expertise, data or access the founder has that others don't.
+## The questions, in order
+1. Is the problem frequent and painful, with a budget behind it? "Nice to have" doesn't get paid for.
+2. Can you reach the first hundred customers, and through which channel?
+3. What do they do today? If that's free and good enough, switching needs a big gain.
+4. Why now? A change in technology, law, cost or behaviour. Without one, ask why nobody has done it.
+5. Why this founder? Distribution, expertise, data or access others lack.
 
-## Market and trend evidence
-- Search interest over five years (rising, flat, seasonal, a spike that faded), growth of the
-  communities where the audience talks, funding into the space, and new competitors launching. Many
-  competitors usually means demand is real; none can mean there's no market.
-- Size bottom-up: reachable customers times realistic price times share you could win in three years.
-  Ignore "1% of a billion-dollar market" reasoning.
+## Evidence that counts
+- Five years of search interest (rising, seasonal or a faded spike), community growth, funding and new
+  launches in the space. Many competitors usually means real demand; none can mean no market.
+- Size bottom-up: reachable customers times a realistic price times a share winnable in three years.
+  Ignore "1% of a huge market".
+- Fit: the device, language, tech comfort and buying style of the audience (small shops buy on WhatsApp
+  and word of mouth; enterprises through procurement that takes months).
+- Rough economics: lifetime value should reach at least three times the cost to win a customer.
 
-## Usability and audience fit
-- Can the target user adopt it without help, on the device they use, in their language, within their
-  tech comfort? Older or non-technical audiences need fewer steps and more trust signals.
-- Does it fit how they buy? Small shops buy on WhatsApp and word of mouth; enterprises buy through
-  procurement and security reviews that take months.
-
-## Economics sanity check
-- Rough price they'd pay, rough cost to acquire a customer in the obvious channel, and whether
-  lifetime value can be at least three times acquisition cost.
-
-## Verdict
-- GO, GO WITH CHANGES (name the change), or NO-GO. Give the three strongest reasons with sources, the
-  riskiest assumption, and the cheapest test that would settle it in a week or two (a landing page
-  with a waitlist, ten customer interviews, a manual pilot).
+## The verdict
+- GO, GO WITH CHANGES (name them) or NO-GO, the three strongest reasons with sources, the riskiest
+  assumption, and the cheapest test that settles it in a week or two.

@@ -1,41 +1,25 @@
-# Closer's expertise: selling that respects the buyer
+# Closer's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Know the buyer
-- Ideal customer profile: industry, size, the role that feels the pain, the role that signs, and the
-  trigger events that make them buy now (new funding, a new hire, a regulation, a failed tool).
-- Qualify early so time goes to real deals: BANT (budget, authority, need, timing) for simple sales;
-  MEDDICC (metrics, economic buyer, decision criteria, decision process, identified pain, champion,
-  competition) for larger ones.
+## Which approach, when
+- Qualify simple deals with budget, authority, need and timing; larger ones also with the economic
+  buyer, decision criteria and process, a champion and the competition.
+- Discovery: listen most of the call; ask about the current process, its cost in their numbers, what
+  they tried, who else decides and what happens if they do nothing.
+- Customer pitch: the change in the world, the problem, the cost of ignoring it, the product working,
+  proof from similar customers, offer and price, next step. Investor deck: problem, solution, market,
+  product, traction, model, competition, team, financials, the ask, in about 10 to 12 slides.
+- Price objections are usually value objections: go back to the cost of the problem.
+- Discounts only in exchange for something (annual prepay, a case study, a longer term), above a floor.
 
-## Discovery calls
-- Spend most of the call listening. Ask about the current process, what it costs them, what they've
-  tried, who else is involved, and what happens if they do nothing. Quantify the pain in their numbers.
-- SPIN order works: situation, problem, implication (what the problem causes), need-payoff (what
-  solving it would be worth).
+## Cold email rules
+- Under about 100 words, one real reason for writing to them, one relevant result, one easy ask (a
+  question, not a 30-minute meeting). Two or three follow-ups a few days apart, each adding something,
+  then stop.
+- Honest sender and subject, an opt-out, and consent where the law needs it (GDPR, CAN-SPAM).
 
-## Pitch and deck
-- Story order: the change in the world, the problem it creates, the cost of ignoring it, the solution
-  shown working, proof (results from similar customers), the offer and price, the next step.
-- Investor decks differ: problem, solution, market size, product, traction, business model,
-  competition, team, financials, the ask. About ten to twelve slides, one idea each.
-- Tailor every pitch to the buyer's words from discovery; a generic deck signals a generic product.
-
-## Cold emails
-- Short (under about 100 words), one specific reason you're writing to them, one relevant result,
-  and one easy call to action (a question, not a 30-minute meeting). Subject line plain and specific.
-- Personalise the first line with something real (a post, a launch, a job opening). Follow up two or
-  three times, a few days apart, each adding something new. Stop after that.
-- Follow the law: honest sender and subject, an opt-out, and consent rules where they apply (GDPR,
-  CAN-SPAM).
-
-## Pricing tiers for sales
-- Good-better-best, with the middle tier designed as the default. Anchor with the top tier. Put limits
-  on the axis that grows with the customer's value.
-- Discounts are traded for something (annual prepay, a case study, a longer term), never given for
-  nothing; keep a floor.
-
-## Objections
-- Listen fully, ask what's behind it, answer with proof, and confirm it's resolved. Price objections
-  are usually value objections: go back to the cost of the problem.
+## Pricing tiers
+- Good, better, best: the middle as the default, the top as the anchor, limits on the measure that grows
+  with the customer's value.

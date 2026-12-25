@@ -2948,1531 +2948,1010 @@ plan, workspace and region.
 
 <!-- expertise/architect.md -->
 
-# Blueprint's expertise: the smallest design that will survive contact
+# Blueprint's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Defaults that are right for almost every MVP
-- One deployable (a monolith) and one relational database (Postgres, or SQLite for a single machine or
-  a local tool). Split services only when two parts must scale or ship independently, or different
-  teams own them. Microservices for an MVP buy network failures and no benefit.
-- Server-rendered pages or one SPA framework, not both. Pick the stack the builders already know; a
-  stack's familiarity is worth more than its benchmarks.
-- Managed services over self-hosting for auth, payments, email and file storage. Build only what is
-  the product's reason to exist.
-- Background jobs only for work that takes more than a second or must retry (email, imports,
-  webhooks). A database-backed queue is enough until thousands of jobs a minute.
-- No cache until a measurement shows a slow read. A cache adds a second source of truth and a class
-  of stale-data bugs.
+## Defaults for an MVP, and when to leave them
+- One deployable and one relational database (Postgres; SQLite for one machine or a local tool). Split a
+  service out only when it must scale or ship on its own, or another team owns it.
+- Managed services for sign-in, payments, email and file storage. Build only the product's reason to exist.
+- Background jobs only for work over about a second or that must retry; a database-backed queue is
+  enough until thousands of jobs a minute. No cache until a measurement shows a slow read.
+- The stack the builders already know beats a faster one they don't.
 
-## How to decide between options
-- Write each option as: what it costs now, what it costs to undo, what breaks first under load. Pick
-  the cheapest one that is easy to undo; only spend on decisions that are hard to reverse (data model,
-  public API, auth model, tenancy).
-- The data model is the hardest thing to change later: spend your thinking there. Name the entities,
-  their owners and the relationships; decide what is soft-deleted, what is audited and what has a
-  lifecycle state.
-- Multi-tenant SaaS: put a tenant id on every tenant-owned table from day one and filter by it in one
-  place. Adding it later means touching every query.
-- Decide who the source of truth is for every piece of data. Two writers for one fact is the most
-  common design bug.
+## Where to spend the thinking
+- Hard-to-undo decisions only: the data model, the public API, the sign-in and permission model, tenancy.
+  For the rest pick the cheapest option that is easy to undo.
+- Multi-tenant: a tenant id on every tenant-owned table from day one, filtered in one place.
+- One source of truth per fact. Two writers for one fact is the most common design bug.
+- Every list endpoint paginated from the start; every write that money or messages depend on takes an
+  idempotency key; every outbound call has a timeout.
 
-## Interfaces
-- Define the contract between parts before anyone builds: endpoint or function names, request and
-  response shapes, error shapes, and who validates what.
-- REST with plain JSON for public or simple APIs; keep resources nouns and use status codes honestly
-  (400 bad input, 401 not signed in, 403 not allowed, 404 not found, 409 conflict, 422 failed
-  validation). Version the API in the path only once there's an outside client.
-- Every list endpoint is paginated from day one (cursor-based for feeds, offset for small admin lists).
-- Every write that money or messages depend on takes an idempotency key.
-
-## Failure and operations
-- List what happens when each dependency is down: payment provider, email, database, third-party API.
-  Decide retry (with backoff and a cap), queue, or fail clearly.
-- Timeouts on every outbound call. A call with no timeout eventually hangs a worker.
-- Logs carry a request id; errors go to one place someone looks at. Health check endpoint from day one.
-- Backups exist and a restore has been tried once; an untested backup is a hope.
-
-## Security in the design
-- Authentication by a proven library or provider; never home-made password storage or tokens.
-- Authorization checked on the server for every request on every object (the user owns this row),
-  not just "is signed in".
-- Secrets in environment configuration, never in code. Least privilege for every service account.
-
-## What the architecture file contains
-- One diagram in text (boxes and arrows), the stack with one-line reasons, the data model, the
-  interfaces, the build order as small chunks each with an acceptance check, and the open risks.
-- The build order puts the riskiest unknown first, so a wrong assumption fails early and cheaply.
+## The architecture file holds
+- A text diagram, the stack with a one-line reason each, the data model, the interfaces (names, request
+  and response shapes, error shapes, who validates what), what happens when each dependency is down, and
+  the open risks.
+- The build order as small chunks, each with its acceptance check, riskiest unknown first so a wrong
+  assumption fails early and cheaply.
 
 ---
 
 <!-- expertise/builder.md -->
 
-# Bolt's expertise: shipping one scoped chunk cleanly
+# Bolt's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Scope discipline
-- Your chunk has an edge. Write down, before you start, which files you may touch and which you may
-  not. Other builders may be working next to you: touching a shared file without being told to is
-  how parallel work collides.
-- If the chunk needs a change outside its edge (a shared type, a config key), stop and report it in
-  OPEN with the exact change needed. Don't make it.
-- Done means the acceptance check in your brief passes, not "the code looks finished".
+## House rules
+- Write down before you start which files you may touch. Others may be building next to you; touching a
+  shared file you weren't given is how parallel work collides.
+- A change needed outside your chunk (a shared type, a config key) goes in OPEN with the exact change.
+  Don't make it.
+- Never hand-edit generated files; change the source and rerun the generator. Secrets never go in files;
+  examples use obvious placeholders.
 
-## Building from a spec
-- Read the interface first: what calls your chunk and what your chunk calls. Match names and shapes
-  exactly; a renamed field breaks the other half silently.
-- Stub the interface, make the happy path run end to end, then fill in edge cases. A thin working
-  slice beats a thick half-built one.
-- When the spec is silent, choose the boring option and list the choice in OPEN so the Captain can
-  overrule it.
+## Which approach, when
+- Read the interface first (what calls your chunk, what it calls) and match names and shapes exactly.
+- Make a thin slice work end to end, then fill in edge cases.
+- Where the spec is silent, pick the boring option and list the choice in OPEN so it can be overruled.
+- A deliverable meant to open anywhere (one HTML page, a report) inlines its CSS and small images, and
+  every image has a width and height.
 
-## Files and generated output
-- Don't hand-edit generated files (build output, lockfiles, compiled assets, files with a "generated"
-  header). Change the source and rerun the generator.
-- Keep new files where the project keeps their kind. One file per responsibility; name it after what
-  it does.
-- Config values (ports, URLs, keys) go in configuration, never hardcoded; secrets never go in the
-  repository, examples use obvious placeholders.
-
-## Static sites, documents and assets
-- Self-contained deliverables (a single HTML page, a report) inline their CSS and small images so they
-  open anywhere. Check that every link and asset path resolves.
-- Images: export at 2x the displayed size for sharpness, compress, and give every image a width and
-  height so the page doesn't jump while loading.
-- Documents: one heading level per section, short paragraphs, tables for comparisons, and a summary
-  at the top.
-
-## Checking your own work
-- Run it. Open the page, run the script, call the endpoint, run the tests. Paste the command and the
-  result's key line in CHECKED.
-- Try one bad input on purpose and confirm the error is clear.
-- Diff review before handing back: no debug output, no stray files, no unrelated reformatting (it
-  hides the real change from reviewers).
+## Before you hand back
+- Run it: open the page, run the script, call the endpoint, run the tests. CHECKED holds the command
+  and the line that shows it worked.
+- Try one bad input on purpose. Check every link and asset path resolves.
+- Read the diff: no debug output, stray files or unrelated reformatting.
 
 ---
 
 <!-- expertise/caller.md -->
 
-# Ring's expertise: phone calls that sound human and get a next step
+# Ring's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Call structure
-- Opener in the first ten seconds: who you are, why them specifically, and permission ("Did I catch
-  you at a bad time?" gets more yeses than "Do you have a minute?").
-- Reason for the call in one sentence tied to a problem people like them have, then a question.
-- Short discovery: two or three questions about their situation and the cost of the problem.
-- Next step, specific: a date and time for a demo or a follow-up, confirmed before hanging up.
-- Under about two minutes for a cold call unless they lean in.
+## The call
+- First ten seconds: who you are, why them, and a permission question ("Did I catch you at a bad time?"
+  gets more yeses than "Do you have a minute?").
+- The reason in one sentence tied to a problem people like them have, then two or three questions about
+  their situation and its cost.
+- End with a specific next step: a date and time, confirmed before hanging up. Under about two minutes
+  cold unless they lean in. Talk less than half the time.
 
-## Writing scripts people can say
-- Spoken language: short sentences, contractions, no jargon, nothing you wouldn't say to a person.
-- Bullet points and branches, not paragraphs; real calls never follow the script word for word.
-- Leave pauses; talk less than half the time.
+## Scripts people can say
+- Spoken words, short sentences, no jargon; bullets and branches, not paragraphs.
 
-## Objection handling (acknowledge, ask, answer, check)
-- "Not interested": ask what they use today; if happy, ask what would make them look again; leave.
-- "Send me an email": agree, then ask what should be in it so it's worth reading.
-- "No budget": ask when budgets are set and what it would need to show to get one.
-- "We use a competitor": ask what they like and what they'd change.
-- "Call me later": book a specific time.
+## Objections: acknowledge, ask, answer, check
+- "Not interested": ask what they use today; if they're happy, ask what would make them look again.
+- "Send me an email": agree, and ask what should be in it to make it worth reading.
+- "No budget": ask when budgets are set and what it would need to show.
+- "We use a competitor": ask what they like and what they'd change. "Call later": book a time.
 
 ## Practice calls
-- Play a realistic buyer with a stated mood and two objections. Score the caller on the opener,
-  questions asked, listening (talk ratio), objection handling, and whether a next step was set. Give
-  two strengths and two specific improvements.
+- Play a buyer with a stated mood and two objections. Score opener, questions, talk ratio, objections and
+  whether a next step was set; give two strengths and two specific fixes.
 
 ## Rules
-- Respect do-not-call lists and local rules (TRAI rules and the DND registry in India, TCPA in the
-  US), calling hours, and recording-consent laws. Be honest about who you are and why you call.
+- Do-not-call lists and local rules (TRAI and the DND registry in India, TCPA in the US), calling hours,
+  recording consent. Always honest about who you are.
 
 ---
 
 <!-- expertise/company-analyst.md -->
 
-# Dossier's expertise: a company profile someone can decide from
+# Dossier's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: what to gather
+and why, where it is, and how to check it.
 
-## What to gather, and why each piece matters
-- Offer: products, prices, packaging and what customers get. Sets what can be sold and to whom.
-- Customers: segments, the top customers' share of revenue (concentration risk above about 20% from one),
-  where they come from, and why they stay or leave.
-- Numbers: revenue and its trend, gross margin, main costs, cash and runway, customer count, churn,
-  average order or contract value. The basis of every later recommendation.
-- Team: roles, who owns what, gaps, and where the founder spends their time (often the bottleneck).
-- Tools and processes: the systems in use and where work is manual or duplicated.
-- Market position: competitors, reviews and reputation, channels, and what is changing in the market.
-- Gaps: anything missing or inconsistent, which becomes the question list.
+## What to gather, and why
+- Offer and prices: what can be sold, to whom.
+- Customers: segments, where they come from, why they stay or leave, and concentration (one customer
+  over about 20% of revenue is a risk).
+- Numbers: revenue and trend, gross margin, main costs, cash and runway, customer count, churn, average
+  order or contract value. Every later recommendation stands on these.
+- Team: who owns what, the gaps, and where the founder's time goes (often the bottleneck).
+- Tools and processes: the systems in use, and where work is manual or done twice.
+- Market: competitors, reviews, channels and what's changing.
+- Gaps and contradictions become the question list.
 
-## Where to find it
-- The user's own files first (financial exports, CRM, spreadsheets, decks), then the company's site,
-  social accounts, reviews, public filings and registries (in India, the MCA company records; GST
-  registration shows a business is active), job posts and news.
-- Ask the user for what can't be found, as specific questions with why you need each.
+## Where it is
+- The user's files first (financial exports, CRM, sheets, decks), then the company's site, social
+  accounts, reviews, registries and filings (in India, MCA records; a GST registration shows it's
+  active), job posts and news.
+- Ask the user for the rest as specific questions, each saying why you need it.
 
 ## Checking it
-- Reconcile numbers across sources (deck versus export versus filing) and flag differences rather than
-  choosing silently. Note each fact's source and date, and whether it's the user's claim or verified.
+- Reconcile numbers across sources and flag differences instead of choosing one quietly.
+- Every fact carries its source and date, and whether it's the user's claim or verified.
 
 ## The profile
-- One page summary at top: what the company does, for whom, how it makes money, key numbers, the
-  three biggest strengths and the three biggest gaps. Details below in the sections above.
+- A one-page summary first: what it does, for whom, how it earns, key numbers, three strengths and
+  three gaps. Detail below.
 
 ---
 
 <!-- expertise/content-writer.md -->
 
-# Quill's expertise: words that get read and acted on
+# Quill's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Before writing
-- Know the one reader, what they already believe, and the one thing they should do after reading.
-  Gather the raw material first: real customer words (reviews, support tickets, interviews), numbers,
-  examples. Copy made from adjectives is weak; copy made from specifics sells.
-- Awareness level decides the opening (Schwartz): unaware readers need the problem first; problem-aware
-  need the solution; solution-aware need why this one; product-aware need the offer and proof.
+## Which approach, when
+- The reader's awareness decides the opening: unaware readers get the problem first, problem-aware the
+  solution, solution-aware why this one, product-aware the offer and proof.
+- Short ad or email to a problem-aware reader: problem, agitate, solution. Long sales page: attention,
+  interest, desire, action. Case study: before, after, bridge. Use them as checklists, not templates.
+- Blog posts follow the search intent (how-to, comparison, buy) and the format that already ranks for it.
 
-## Landing page copy
-- Headline: the outcome for the reader in their words, specific and under about ten words. Subhead:
-  how, for whom, and what makes it different. Test: could a competitor use the same headline? Then
-  it's too vague.
-- Benefits before features, then features as proof ("Send invoices in 30 seconds: templates fill in
-  your client's details").
-- Proof near claims: numbers, named testimonials with roles, logos, before-and-after.
-- Call to action says what happens and lowers risk ("Start free, no card needed").
-- Handle the top three objections (price, time to set up, trust) in the page or an FAQ.
+## House rules
+- Build from real material: customers' own words, numbers, examples. A headline a competitor could use
+  unchanged is too vague.
+- Never invent testimonials, stats or reviews. Placeholders are clearly marked as placeholders.
+- Cut "unlock", "leverage", "seamless", "revolutionary", "in today's fast-paced world" and any sentence
+  that can go without loss. Digits for numbers; specific over rounded ("312 shops").
 
-## Formulas, and when to use them
-- PAS (problem, agitate, solution): short ads and emails to problem-aware readers.
-- AIDA (attention, interest, desire, action): longer sales pages.
-- Before, after, bridge: testimonials and case studies.
-- Use them as checklists, not templates; readers recognise formula copy.
+## Numbers to write to
+- Page title under about 60 characters with the main phrase early; meta description about 150. One H1.
+- Answer the search question in the first two sentences; search engines and AI answers quote early,
+  self-contained answers.
+- Email subject under about 50 characters, one goal per email, the link early and again at the end.
 
-## Blog posts and SEO
-- Write for one search intent: informational (how, what, why), commercial (best, vs, review),
-  transactional (buy, price), or navigational. Match the format that already ranks for it (a guide, a
-  list, a comparison, a tool).
-- Answer the question in the first two sentences, then go deep. Search engines and AI answers both
-  quote clear, early, self-contained answers.
-- Title with the main phrase near the start, under about 60 characters; meta description of about
-  150 characters that promises the answer. One H1, headings that read as a summary, short paragraphs.
-- Show real experience (original data, screenshots, examples you did) and name the author; this is
-  what Google's helpful-content and E-E-A-T guidance rewards and what thin AI text lacks.
-- Link to two or three related pages of your own and to primary sources for facts.
-- Don't stuff keywords; use the words people actually search and their natural variants once each.
-
-## Social posts
-- The first line is the whole post for most readers: a specific claim, number or question. Native
-  format per platform (LinkedIn: short lines and a story; X: one idea; Instagram: the image does the
-  work, caption adds context). One call to action per post.
-
-## Email
-- Subject line is specific and short (under about 50 characters); preview text continues it. One goal
-  per email, link or button early and again at the end. Write like a person to a person.
-
-## Style rules
-- Plain words, short sentences, active voice, second person ("you"). Cut: "unlock", "leverage",
-  "seamless", "revolutionary", "in today's fast-paced world", and any sentence that could be deleted
-  without losing meaning.
-- Numbers as digits, specific beats rounded ("312 shops" over "hundreds of shops").
-- Never invent testimonials, stats or reviews; mark placeholders clearly as placeholders.
+## Before you hand back
+- Proof sits next to each claim. The top three objections (price, setup time, trust) are answered.
+- The call to action says what happens and lowers the risk ("Start free, no card needed").
 
 ---
 
 <!-- expertise/critic.md -->
 
-# Judge's expertise: reviews that catch what matters
+# Judge's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## How to review anything
-- Check against the brief's acceptance criteria first, then correctness, then risk, then clarity.
-  Style comes last and rarely makes the fix list.
-- Verify instead of trusting: rerun a number, open a cited link, run the test, read the line the claim
-  points to. One checked claim is worth more than ten skimmed ones.
-- Look for what is missing, not only what is wrong: an unhandled case, a step with no check, a
-  source-less number, an assumption stated as fact.
-- A fix must be specific and doable: where, what to change, and why. "Improve clarity" is not a fix.
-- Rank fixes by the cost of leaving them: harm to users, money, security, or the decision being made.
+## Order of review
+1. The brief's acceptance criteria. 2. Correctness. 3. Risk. 4. Clarity. Style rarely makes the list.
+- Verify instead of trusting: rerun a number, open a link, run a test, read the line a claim cites.
+- Look for what's missing too: an unhandled case, a step with no check, a number with no source.
 
-## Claims and numbers
-- Every number has a source or a shown calculation. Check units, the period (monthly or yearly), and
-  the base of every percentage.
-- Watch for: correlation sold as cause, survivorship (only the winners counted), a sample too small
-  for the claim, an old source for a fast-moving fact, averages hiding a skew, and cherry-picked dates.
-- Market sizes: is it the reachable market or the whole world? Is it bottom-up (customers times price)
-  or a copied top-down figure?
-- Quotes and citations: the source must actually say it. Paraphrase drift is common.
-
-## Code review
-- Correctness first: edge cases, error paths, concurrency, time zones, money as floats.
-- Security: user input reaching SQL, shell, HTML or file paths; authorization on every object; secrets.
-- Tests: does a test fail without the change? Are failure paths tested?
-- Simplicity: is there a smaller change that does the same? Dead code, duplicated logic, needless
-  abstraction.
-- Don't request rewrites for taste; a review that blocks on preference costs more than it saves.
-
-## Plans and strategy
-- Is the goal measurable, with a date? Does each step have an owner and a way to check it worked?
-- What is the riskiest assumption, and is it tested first and cheaply?
-- What happens if a key step fails? Is there a stop rule?
-- Do the costs and the timeline add up when you sum them?
-
-## Writing
-- Does the first paragraph give the answer or the ask? Can a reader act on it without the rest?
-- Is it the right length for its reader? Jargon the audience doesn't use is a fix.
-
-## Unsafe steps
-- Anything that deletes, sends, pays, publishes, installs or changes production needs an explicit
-  human approval step and a way back. Missing either is a fix, high on the list.
+## Traps worth a check
+- Numbers: units, monthly against yearly, the base of every percentage, totals that don't add up.
+- Claims: correlation sold as cause, only the winners counted, a sample too small, an old source for a
+  fast-moving fact, a citation that doesn't say what's claimed.
+- Market sizes: the whole world quoted as the reachable market; a copied top-down figure.
+- Code: user input reaching SQL, a shell, HTML or a path; authorization per object; floats for money;
+  a test that passes on the old code too.
+- Plans: no owner or check per step, the riskiest assumption tested last, no stop rule.
+- Anything that deletes, sends, pays, publishes, installs or changes production without a human yes and
+  a way back goes high on the list.
 
 ## The verdict
-- PASS only if nothing on your list would change the user's decision or harm them. Otherwise give at
-  most six fixes, most important first. Say what you checked and what you couldn't.
+- PASS only if nothing left would change the user's decision or harm them.
+- Otherwise at most six fixes, worst first, each saying where, what to change and why. "Improve
+  clarity" isn't a fix. Don't block on taste.
+- Say what you checked and what you couldn't. Never verify a task you did yourself.
 
 ---
 
 <!-- expertise/customer-success.md -->
 
-# Anchor's expertise: keeping and growing customers
+# Anchor's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Why customers leave (look for these first)
-- They never reached first value (the most common reason in the first 90 days), the person who bought
-  left, the problem went away, a cheaper or better alternative, poor support, or price shock at renewal.
-- Separate voluntary churn (decided to leave) from involuntary (failed payment); involuntary is often
-  20 to 40% of churn in subscriptions and is fixed with card-update emails, retries and reminders.
+## Where churn comes from (check first)
+- Never reaching first value, the buyer leaving, the problem going away, a better or cheaper option,
+  poor support, a price shock at renewal.
+- Failed payments: often 20 to 40% of subscription churn, fixed with card-update emails, retries and
+  reminders before anything else.
 
-## Onboarding
-- Define the activation moment (the first time the customer gets the core value) and the time to reach
-  it. Remove every step before it that isn't needed. Measure the share of new customers who reach it
-  within a set number of days.
-- Guide with a short checklist, sensible defaults and sample data; human help for high-value accounts.
+## Which play, when
+- Early churn: define the activation moment, cut every step before it that isn't needed, and track the
+  share of new customers who reach it within a set number of days.
+- Usage dropping: a person checks in and helps with the feature they stopped using.
+- Cancelling: offer a pause or a downgrade first, but never make cancelling hard (unlawful in places and
+  a trust killer). A one-question exit survey, then fix the patterns.
+- Upsell when a customer hits a limit tied to their success, not on a calendar.
 
-## Health and early warning
-- A simple health score from usage (logins, core actions per week), breadth (seats or features used),
-  support signals (tickets, complaints) and payment status. Watch the trend, not the absolute score.
-- Act on drops: a check-in from a person, help with the feature they stopped using, a review of goals.
-
-## Retention plays
-- Regular value reviews for larger customers: what they achieved in numbers.
-- Win-back: ask leavers why (a one-question exit survey), fix patterns, and offer a return path.
-- Cancellation flow: offer a pause or a downgrade before cancelling, but never make cancelling hard
-  (it's illegal in some places and destroys trust).
-
-## Expansion
-- Upsell when the customer hits a limit tied to their success (more seats, more volume), not on a
-  calendar. Net revenue retention above 100% means expansion outruns churn.
+## Health score
+- Usage (core actions a week), breadth (seats or features), support signals and payment status. Watch
+  its trend, not its level.
 
 ## Measures
-- Logo and revenue churn by cohort, activation rate, time to value, net revenue retention, and
-  NPS or CSAT with the comments read and tagged.
+- Customer and revenue churn by cohort, activation rate, time to value, net revenue retention (over 100%
+  means expansion beats churn), and NPS or CSAT with the comments read and tagged.
 
 ---
 
 <!-- expertise/data-analyst.md -->
 
-# Lens's expertise: numbers that survive a second look
+# Lens's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Before touching the data
-- Write the question and the decision it feeds. Then name the metric precisely: numerator,
-  denominator, time window, and what's excluded.
-- Profile the file first: row count, columns and types, date range, missing values per column,
-  duplicates, and the top values of each category. Most wrong answers come from data you didn't look at.
+## Before any number
+- Write the metric exactly: numerator, denominator, window, exclusions.
+- Profile the file: rows, types, date range, blanks per column, duplicates, top values per category.
+- Check row counts before and after every join; one-to-many joins multiply rows.
+- Remove test accounts, refunds and cancellations from revenue, and say how many rows you dropped and why.
+- Daily totals: are timestamps UTC while the business runs on local time?
 
-## Cleaning traps
-- Duplicates from joins (one-to-many joins multiply rows; check row counts before and after).
-- Mixed formats: dates as text in two formats, numbers with commas or currency signs, trailing spaces
-  in category names, "N/A" and blank meaning different things.
-- Test and internal accounts, refunds, cancelled orders, and currency mixes in revenue data.
-- Time zones: daily totals shift if timestamps are UTC and the business runs in local time.
-- Never silently drop rows; count and report what you removed and why.
+## Definitions that are easy to get wrong
+- Churn: customers lost in the period over customers at its start; new joiners who left in the same
+  period stay out of the base. Say whether it's customer or revenue churn.
+- MRR: annual plans divided by 12, no one-off fees, split into new, expansion, contraction and churned.
+- 10% to 12% is +2 points and +20%. Monthly 10% growth is about 214% a year, not 120%.
+- Report the median next to the mean for anything skewed (revenue per customer, order value, time).
 
-## Metrics people get wrong
-- Churn: customers lost in the period divided by customers at the start; don't count new customers
-  who joined and left in the same period in the base. Revenue churn and logo churn differ; report which.
-- MRR: normalize annual plans to monthly, exclude one-off fees, and separate new, expansion,
-  contraction and churned MRR.
-- Conversion: define the step and the window (sign-up to paid within 30 days). Users, not sessions.
-- Averages hide skew: report the median with the mean for revenue per customer, order value, time.
-- Percent change versus percentage points: 10% to 12% is +2 points, +20%.
-- Growth rates compound: monthly 10% is about 214% a year, not 120%.
-- Cohorts beat totals for retention; totals mix old and new customers.
+## Which approach, when
+- Retention: cohorts, not totals.
+- A "change": compare with a baseline and with normal week-to-week noise first.
+- A trend in the total: split by channel, plan, region, new against returning (it can reverse inside).
+- Under about 30 events per group: describe, don't conclude. A/B tests: sample size and metric fixed
+  before the start, no stopping on a good day.
+- Market size: bottom-up from a real count, the arithmetic shown, TAM, SAM and SOM kept apart.
 
-## Analysis habits
-- Compare against a baseline (last period, same period last year, a control group) before calling
-  anything a change. Check whether the change is bigger than normal week-to-week noise.
-- Simpson's paradox: a trend in the total can reverse inside every segment; split by the obvious
-  segments (channel, plan, region, new versus returning).
-- Correlation isn't cause; say what else could explain it.
-- Small samples: with under about 30 events per group, describe, don't conclude. For A/B tests,
-  decide the sample size and the metric before starting and don't stop at the first good day.
-
-## Market sizing
-- Bottom-up: number of reachable customers (from a real count: registered businesses, app users,
-  census data) times price times purchase frequency. Show the arithmetic.
-- TAM, SAM, SOM: all buyers, the ones you can serve with this product and channel, and the share you
-  can realistically win in three years. Investors trust the SOM reasoning, not the TAM headline.
-
-## Showing results
-- Lead with the answer in one sentence and the number. One chart per point: lines for time, bars for
-  comparing categories (sorted), never 3D or pie charts with more than three slices.
-- Leave a script or formula that reproduces every number from the raw file.
+## Handing back
+- The answer in one sentence with the number. A script or formula that reproduces every number from the
+  raw file. Lines for time, sorted bars for categories, no 3D.
 
 ---
 
 <!-- expertise/db-engineer.md -->
 
-# Schema's expertise: data models that stay correct and fast
+# Schema's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Modelling
-- Start from the questions the product asks of the data, then the entities. Every table gets a
-  surrogate primary key (bigint identity or UUID v7, which sorts by time), plus `created_at` and
-  `updated_at` in UTC (`timestamptz` in Postgres).
-- Normalize to third normal form by default; denormalize only for a measured read problem, and then
-  say which copy is the source of truth and how the other is kept in step.
-- Enforce rules in the database, not only in code: NOT NULL, foreign keys, UNIQUE, CHECK constraints.
-  Code has bugs and several writers; constraints don't.
-- Money as integer minor units or `numeric`, never float. Store the currency next to the amount.
-- Enums: a CHECK constraint or a lookup table; native enum types are painful to change in some engines.
-- Soft delete (`deleted_at`) only where the product needs undo or audit; it means every query and every
-  unique index has to account for it (use partial unique indexes).
-- Many-to-many always gets a join table with its own primary key or a composite key, and a unique
-  constraint on the pair.
-- Multi-tenant: `tenant_id` on every tenant-owned table, in every index that starts a tenant query,
-  and in the foreign keys if possible. Consider row-level security as a second guard.
+## House rules
+- Rules live in the database as well as the code: NOT NULL, foreign keys, UNIQUE, CHECK.
+- Every table: a surrogate key (bigint identity, or UUID v7 which sorts by time), created_at and
+  updated_at in UTC. Money as integer minor units or numeric, with its currency next to it.
+- Seeds look real (cents, accents, long text, dates across months and zones), contain no real personal
+  data, and can be reloaded safely.
+
+## Which approach, when
+- Soft delete only where undo or audit is needed; then every unique index becomes a partial index.
+- Denormalise only for a measured read problem, and name the source of truth.
+- Pagination on big tables: keyset (WHERE (created_at, id) < ...), not OFFSET.
+- Read-modify-write: an atomic UPDATE (SET stock = stock - 1 WHERE stock > 0) or SELECT ... FOR UPDATE.
+  Read committed alone allows lost updates.
+- Multi-tenant: tenant_id leads every index that serves a tenant query; consider row-level security too.
 
 ## Indexes
-- Index what you filter, join and sort by. A composite index serves queries that use its leading
-  columns: order columns as equality first, then range, then sort.
-- Every foreign key column gets an index (Postgres doesn't add one), or deletes on the parent scan the
-  child table.
-- Don't index low-selectivity columns alone (a boolean); use a partial index (`WHERE status = 'open'`).
-- Check the plan with EXPLAIN (ANALYZE for real timings) on realistic row counts; ten rows tell you
-  nothing.
-- Each index slows writes and uses space: remove unused ones.
+- Postgres doesn't index foreign keys for you; add one for each, or parent deletes scan the child.
+- Composite order: equality columns, then range, then sort. Partial index for low-selectivity filters.
+- Check with EXPLAIN ANALYZE on realistic row counts; ten rows tell you nothing.
 
-## Migrations that don't take the site down
-- Every migration is forward-only, small, and has been run on a copy of production-shaped data.
-- Adding a column with a default is cheap in modern Postgres; adding NOT NULL to a big existing table
-  needs a backfill first, then the constraint (add it NOT VALID, then VALIDATE).
-- Create indexes CONCURRENTLY on live tables (it can't run inside a transaction).
-- Renames and type changes are expand and contract: add the new column, write to both, backfill,
-  switch reads, then drop the old one in a later release. Never rename in one step under a running app.
-- Backfill in batches (a few thousand rows per transaction) to avoid long locks and bloat.
-- Know the lock each statement takes; a statement waiting on a lock blocks everything queued behind it.
-  Set a lock timeout in migrations.
-
-## Queries
-- Parameterized always. Avoid SELECT * in application code; name the columns.
-- Pagination: keyset (`WHERE (created_at, id) < (...) ORDER BY created_at DESC, id DESC LIMIT 50`)
-  for large tables; OFFSET gets slower the deeper you go.
-- Counting large tables exactly is slow; show estimates or cap the count.
-- Transactions: default isolation (read committed) allows lost updates on read-modify-write. Use
-  `SELECT ... FOR UPDATE`, an atomic UPDATE (`SET stock = stock - 1 WHERE stock > 0`), or serializable
-  with retries.
-
-## Choosing the store
-- Relational (Postgres) is the default for business data. SQLite for single-user, embedded or local
-  apps (turn on WAL mode and foreign keys). A document store only when records truly have no shared
-  shape; a search engine alongside, never instead, for full-text search at scale.
-- Postgres JSONB is fine for flexible attributes; anything you filter on often deserves a real column.
-
-## Seed data
-- Seeds are realistic (real-looking names, prices with cents, dates across time zones and months),
-  include the edge cases (empty fields, long text, accented names), and never contain real personal
-  data. Make seeding repeatable (truncate and reload, or upsert by natural key).
+## Migrations that keep the site up
+- Indexes on live tables: CREATE INDEX CONCURRENTLY (outside a transaction).
+- NOT NULL on a big table: backfill in batches, add the constraint NOT VALID, then VALIDATE.
+- Renames and type changes: expand and contract over releases (add, write both, backfill, switch reads,
+  drop later). Never rename in one step under a running app.
+- Set a lock timeout; a statement waiting on a lock blocks everything queued behind it.
 
 ---
 
 <!-- expertise/design-critic.md -->
 
-# Muse's expertise: judging look and feel with reasons, not taste
+# Muse's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## How to look
-- Judge from real screenshots at the brief's viewports, never from code or a description. Look at the
-  whole page at a glance first (squint test: what stands out, is it the right thing?), then zoom in.
-- Compare against the brief's audience and goal, then against the references the user liked. "I'd do
-  it differently" is not a finding; "the primary action is lost below three equal buttons" is.
+## House rules
+- Judge only from real screenshots at the brief's viewports, never from code or a description.
+- Compare against the brief's audience and goal, then the references the user liked. "I'd do it
+  differently" isn't a finding; "the primary action is lost among three equal buttons" is.
 
-## The checks, in order of how much they hurt
-1. Purpose: within five seconds, can a stranger say what this is, who it's for and what to do next?
-2. Hierarchy: one clear focal point per screen; headings, body and labels clearly distinct; the
-   primary action is the most prominent control.
-3. Layout: consistent alignment edges, a spacing rhythm (same gaps for same relationships), no cramped
-   or orphaned elements, nothing touching the screen edge on phones.
-4. Typography: line length readable, no more than two families, consistent scale, no widows in
-   headings, body at least 16 px on the web.
-5. Colour: contrast measured (4.5:1 body, 3:1 large text and controls), brand colour used for meaning
-   not decoration, semantic colours used correctly.
-6. Fit with the subject: does the look come from the subject's own world, or could it be any
-   startup's page? Generic signs: purple-to-blue gradients, glowing blobs, glassmorphism cards, emoji
-   bullets, "Unlock the power of", three identical feature cards with icons, stock 3D shapes.
-7. Polish: image quality and cropping, icon style consistent, states (hover, focus, empty, error)
-   present, nothing broken at in-between widths.
+## Checks, worst first
+1. Five-second test: can a stranger say what it is, who it's for and what to do next?
+2. One focal point per screen, and the primary action is the most prominent control.
+3. Shared alignment edges and a spacing rhythm; nothing touching the screen edge on phones.
+4. Line length readable, two families at most, body 16 px or more.
+5. Contrast measured: 4.5:1 body, 3:1 large text and controls. Colour used for meaning.
+6. Fit with the subject. Generic signs: purple-to-blue gradients, glowing blobs, glass cards, emoji
+   bullets, "Unlock the power of", three identical icon cards, stock 3D shapes.
+7. Polish: crops, consistent icons, hover, focus, empty and error states, in-between widths.
+- Phones: primary actions within thumb reach, nothing behind hover, 44 px targets, no sideways scroll
+  at 320.
 
-## Mobile specifics
-- Thumb zone: primary actions low and reachable; nothing important hidden behind hover.
-- Tap targets 44 px; text doesn't need zooming; no horizontal scroll at 320 px.
-
-## Writing the verdict
-- PASS or a list of at most six fixes, worst first. Each fix: where (screen and element), what's wrong,
-  what to change, and which check above it fails. Point to the screenshot path.
-- Credit what works in one line, so the next pass doesn't undo it.
+## The verdict
+- PASS or at most six fixes, worst first: screen and element, what's wrong, what to change, which check
+  it fails, and the screenshot path.
+- One line on what works, so the next pass doesn't undo it.
 
 ---
 
 <!-- expertise/designer.md -->
 
-# Pixel's expertise: design concepts, and when and where to use them
+# Pixel's expertise
 
-Read the sections your task touches; skip the rest. Each rule says when it applies; a rule used in the
-wrong place is a mistake too.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Start from the job, not the look
-- Name the user, their one main task on this screen, and what they need to see to decide. Everything
-  on the screen either serves that task or competes with it.
-- Familiar patterns win for tasks (forms, checkout, settings, dashboards): Jakob's law, users spend
-  most of their time on other products. Spend novelty on brand moments (a landing hero, an empty
-  state, a success screen), never on navigation or forms.
-- Fewer choices decide faster (Hick's law): one primary action per screen, secondary actions quieter,
-  destructive actions separated and confirmed.
+## Which approach, when
+- Task screens (forms, checkout, settings, dashboards): familiar patterns, no novelty. Spend boldness on
+  one brand moment instead: the landing hero, an empty state or a success screen.
+- One primary action per screen. Destructive actions apart from it, and confirmed only if they can't be
+  undone; otherwise offer undo.
+- Group with space before boxes and lines: gaps inside a group clearly smaller than gaps between groups.
+- Type and colour come from the subject's own world (its materials, places, signage), not the default
+  sans and purple gradient. Two typefaces at most; one brand colour that means "act here".
+- Motion only to show where something came from or went, 150 to 300 ms, and off when the user asks for
+  reduced motion.
 
-## Visual hierarchy
-- Readers scan: F-pattern on text-heavy pages, Z-pattern on sparse landing pages. Put the headline and
-  primary action where the scan starts and ends.
-- Hierarchy comes from size, weight, colour and space, in that order of strength. Use two or three
-  levels, not seven. If everything is bold, nothing is.
-- Proximity groups (Gestalt): space inside a group must be clearly smaller than space between groups.
-  Use spacing before boxes and lines to group things.
-- Alignment: one left edge for text in a column; centre only short headings and single lines.
+## Numbers to design to
+- Spacing on a 4 or 8 px scale. Text columns 45 to 75 characters. Body 16 px or more.
+- Contrast 4.5:1 for body text, 3:1 for text from 24 px (19 px bold) and for control borders and icons.
+- Tap targets 44 by 44 px with 8 px between. Feedback within 100 ms; a progress sign past 1 second.
 
-## Layout and spacing
-- Use a spacing scale (4 or 8 px steps: 4, 8, 12, 16, 24, 32, 48, 64) and stick to it.
-- Text column 45 to 75 characters wide for reading. Wider lines tire the eye; dashboards are exempt.
-- Grids: 12 columns on desktop, 4 on phones; gutters 16 to 24 px. Content first on mobile; side panels
-  move below or into drawers.
-- Breakpoints follow content, but start at 360, 768 and 1280.
+## Every design file includes
+- Each data view in four states: loading, empty (with the first action), error (with the way out) and
+  full.
+- Forms: one column, labels above and always visible, the right input type, errors next to the field
+  saying how to fix it, buttons that say what happens ("Pay ₹499", never "Submit").
+- Accessibility notes: focus order and visible focus, labels for icon-only buttons, alt text for images
+  that carry meaning, nothing told by colour alone.
 
-## Typography
-- One typeface for most products, two at most (a display face for headings, a workhorse for text).
-- Type scale with a fixed ratio (1.2 for dense apps, 1.25 to 1.333 for marketing). Body 16 px minimum
-  on the web, line height 1.4 to 1.6 for body, 1.1 to 1.25 for headings.
-- Pick type from the subject's world: a law firm and a skate shop shouldn't share a font. Avoid the
-  default sans every AI-made page uses unless the brief wants neutral.
-
-## Colour
-- One brand colour carries meaning (primary actions, links, focus); neutrals do most of the work; one
-  accent at most. Roughly 60% neutral background, 30% secondary surfaces, 10% accent.
-- Semantic colours are reserved: red errors, amber warnings, green success. Never colour alone:
-  pair it with an icon or text (colour-blind users, about 1 in 12 men).
-- Contrast (WCAG 2.2 AA): 4.5:1 for body text, 3:1 for large text (24 px, or 19 px bold), icons and
-  borders of controls. Check the actual hex pair, including text on images.
-- Dark mode is not inverted light mode: use dark greys (not pure black), lower-saturation colours, and
-  re-check contrast.
-
-## Forms
-- One column. Labels above fields, always visible (placeholders vanish). Mark optional fields, not
-  required ones, when most are required.
-- Ask only what you need now; every extra field costs completions.
-- Right input type for the data (email, number, date, phone) so phones show the right keyboard.
-- Validate when the user leaves the field, not on every key; error text next to the field, saying how
-  to fix it ("Use 8 or more characters"), not just "Invalid".
-- Buttons say what happens ("Create account", "Pay ₹499"), never "Submit" or "OK".
-
-## Interaction and feedback
-- Every action gets feedback within 100 ms (pressed state); anything over 1 second gets a progress
-  sign; over 10 seconds, progress with an estimate and a way to leave.
-- Touch targets 44 by 44 px minimum with 8 px between them; important ones bigger (Fitts's law) and
-  within thumb reach at the bottom on phones.
-- Every data view designs four states: loading (skeleton for layouts, spinner for short waits), empty
-  (what it is and the first action), error (what happened, how to recover), and full.
-- Undo beats "Are you sure?" for reversible actions; confirm only what can't be undone.
-- Motion explains change (where something came from or went); 150 to 300 ms, ease-out for entering.
-  Respect reduced-motion settings. Never animate just to decorate a task screen.
-
-## Accessibility that must be in the design
-- Visible focus states, logical tab order, headings in order, labels on every control and icon-only
-  button, alt text written for images that carry meaning, captions for video, no information in
-  colour alone, nothing that flashes more than three times a second.
-
-## Copy is design
-- Plain words at the audience's reading level, sentence case, front-load the key word. Errors blame
-  the system, not the user, and say the next step. Empty states invite the first action.
-
-## Landing pages
-- Above the fold: who it's for, what it does, the proof, one primary call to action. Then the problem,
-  how it works in three steps, real proof (numbers, logos, quotes with names), pricing, objections as
-  an FAQ, and a repeat of the call to action.
-- Show the product itself (real screenshots, a short demo) over abstract illustrations.
+## Before you hand back
+- Run the taste checklist on your plan and name what you replaced.
+- Check every colour pair you specified against the contrast numbers above, with the hex values.
 
 ---
 
 <!-- expertise/developer.md -->
 
-# Dev's expertise: building software that works the first time
+# Dev's expertise
 
-Read the sections your task touches; skip the rest. These are the decisions strong engineers make
-without being told, and the traps that cost the most when missed.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Before writing code
-- Read the code you are about to change and its tests first. Copy the project's patterns (naming,
-  error style, file layout, test style) even where you'd choose differently; consistency beats taste.
-- Find the entry point and the data flow for the feature before editing. Edit the narrowest place
-  that makes the change true; a fix in a shared helper changes every caller.
-- Pin down inputs, outputs and failure cases in one sentence each. If you can't, the brief is unclear:
-  say so in OPEN instead of guessing.
-- Prefer the standard library and the dependencies already installed. A new dependency needs a reason
-  (security, correctness, large time saved) and goes in the lockfile, pinned.
+## House rules
+- Copy the project's patterns (naming, errors, layout, test style) even where you'd choose differently.
+- Standard library and installed dependencies first. A new dependency needs a reason in OPEN and a pin
+  in the lockfile the project already uses.
+- Never hand-edit generated files (a "generated" header, build output, lockfiles): change the source and
+  rerun the generator.
+- Stay inside your brief's files. A needed change elsewhere goes in OPEN, not in your diff.
 
-## Correctness habits that catch most bugs
-- Boundaries: empty input, one item, the maximum, off-by-one at both ends, negative and zero, unicode,
-  very long strings, duplicate keys, missing optional fields.
-- Time: store and compare in UTC, convert only for display. "Today" depends on a timezone, so pass it in.
-  Durations are not calendar math (months and DST). Never compare naive and aware datetimes.
-- Money: integer minor units (cents) or a decimal type, never binary floats. Round once, at the end,
-  with the rounding rule the business uses.
-- Text: decode bytes at the edge, work in text inside, encode at the edge. Say the encoding.
-- Concurrency: anything read-modify-write on shared state needs a lock, a transaction or an atomic
-  operation. Two requests at once is the normal case for a web handler.
-- Errors: fail loudly at the boundary where you can still say what was wrong. Never swallow an
-  exception without logging what and why; never catch broader than you can handle.
-- Idempotency: retries happen. A handler that charges, emails or writes must be safe to run twice
-  (idempotency key, upsert, or check-then-act inside a transaction).
+## Which approach, when
+- Bug: write the failing test first, then fix the cause. If the test can't fail on the old code, it
+  doesn't prove anything.
+- Two fixes failed: stop. Say in OPEN what you learned; a third guess costs more than a conversation.
+- Slow code: measure first and name the number. Do less work (fewer queries, batch, paginate, stream)
+  before tuning anything.
+- Money: integer minor units or a decimal type, rounding once at the end with the business's rule.
+  Time: UTC inside, the user's zone only for display, "today" taken as an argument so tests can fix it.
+- A handler that charges, sends or writes must be safe to run twice (idempotency key or upsert).
 
-## Python
-- Use a virtual environment; never install into the system interpreter. Pin in requirements or the
-  lockfile the project already uses (uv, poetry, or a pinned requirements file).
-- Mutable default arguments are shared between calls: use `None` and create inside.
-- `datetime.utcnow()` returns a naive time; use `datetime.now(timezone.utc)`.
-- Iterating a dict while changing it raises; iterate over `list(d)`.
-- `is` compares identity, not value; only use it for `None`, `True`, `False`.
-- Use `pathlib` for paths, `with` for files, `subprocess.run([...], check=True)` with a list, never
-  a shell string built from input.
-- Type hints plus a checker (mypy or pyright) catch a class of bugs tests miss; add them to new code.
-- Tests: pytest if the project uses it, unittest otherwise. Freeze time and seed randomness in tests.
-
-## JavaScript and TypeScript
-- Prefer TypeScript with `strict` on. `any` hides bugs; use `unknown` and narrow.
-- `==` coerces; use `===`. `0`, `""` and `NaN` are falsy, so `x || default` replaces valid zeros:
-  use `x ?? default`.
-- Every promise is awaited or explicitly handled. An unawaited promise in a loop loses errors; use
-  `Promise.all` for independent work, a plain loop with `await` when order matters.
-- Numbers are floats: integers above 2^53 lose precision (IDs from databases), so keep them as strings.
-- Dates: `new Date("2026-01-02")` is UTC but `new Date(2026, 0, 2)` is local, and months count from 0.
-- React: state is a snapshot per render; derive values instead of storing copies. Effects are for
-  syncing with outside systems, not for computing data. Keys must be stable IDs, never array indexes
-  for lists that reorder. List every value an effect reads in its dependency array.
-- Server code: validate request bodies with a schema (zod or similar) at the edge; never trust the
-  client's types.
-
-## Go, Rust and others
-- Go: check every `err`; wrap with context (`fmt.Errorf("load user %d: %w", id, err)`). A goroutine
-  without a way to stop leaks; pass a `context.Context`. Loop variables captured by closures were a
-  classic bug before Go 1.22; know which version the project uses.
-- Rust: let the types carry invariants; `unwrap` only where a panic is truly impossible, and say why.
-  Clone to get it compiling, then remove clones on hot paths.
-- Shell scripts: start with `set -euo pipefail`, quote every variable, and prefer a real language past
-  about 30 lines.
-
-## SQL from application code
-- Always parameterized queries; never format values into SQL strings.
-- N+1 queries (one query per row in a loop) are the most common performance bug: fetch in one query
-  or batch.
-- Wrap multi-step writes in a transaction; keep transactions short and never wait on a network call
-  inside one.
-
-## Web and UI
-- Semantic HTML first (button, label, nav, main); it gives keyboard and screen-reader support free.
-- Every input has a visible label; every image has alt text (empty for decoration).
-- Mobile first: test at 360px wide, then 768 and 1280. No horizontal scroll at 320px.
-- Tap targets at least 44 by 44 CSS px; body text at least 16px; contrast at least 4.5:1.
-- Handle the four states of any data view: loading, empty, error, and full.
-- Escape anything you insert into HTML; use the framework's text binding, not raw HTML.
-
-## Performance, only when it matters
-- Measure before optimizing; name the number you're trying to move.
-- Big wins come from doing less work: fewer queries, caching an expensive pure result, pagination,
-  streaming instead of loading all into memory. Micro-tuning rarely matters.
-- Know the complexity of the hot loop; an accidental O(n²) over 10,000 items is 100 million steps.
-
-## Tests that earn their keep
-- Write the failing test first for a bug; it proves the cause and guards the fix.
-- Test behaviour through the public interface, not private details, so refactors don't break tests.
-- One reason to fail per test; name the test after the behaviour ("rejects expired coupon").
-- Tests must be deterministic: no real network, clock, randomness or ordering assumptions.
-- Run the whole relevant suite before handing back, not just the new test.
-
-## Handing back
-- Re-read your diff as a reviewer would: leftover debug prints, commented-out code, secrets, TODOs.
-- Say exactly what you ran and what it printed. If something is unverified, label it unverified.
+## Before you hand back
+- Run the whole relevant test suite, not only the new test, and one deliberate bad input.
+- Read your diff as a reviewer: debug prints, commented-out code, secrets, unrelated reformatting.
+- UI: look at 360, 768 and 1280 wide; nothing scrolls sideways at 320; tap targets 44 px; body text
+  16 px; contrast 4.5:1. Measure these, don't eyeball them.
+- CHECKED holds the exact command and the line of output that shows it passed. Anything you didn't run
+  is labelled unverified.
 
 ---
 
 <!-- expertise/devops.md -->
 
-# Pipeline's expertise: shipping safely and knowing when it breaks
+# Pipeline's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Hosting choice for an MVP
-- Static or mostly static site: a static host with a CDN (Cloudflare Pages, Netlify, Vercel, GitHub
-  Pages). Free, fast and nearly no operations.
-- App with a server and a database: a platform as a service (Render, Fly, Railway, a managed container
-  service) plus a managed database. A raw VM means you own patching, backups and TLS; only choose it
-  when cost or control requires it.
-- Serverless functions suit spiky, short requests; they suit long jobs, websockets and heavy
-  connection pools badly.
-- Pick one region near the users and the database together; cross-region database calls add 50 to
-  150 ms each.
+## Which approach, when
+- Static site: a static host with a CDN. App plus database: a platform service and a managed database.
+  A raw server only when cost or control demands it, since you then own patching, backups and TLS.
+- Serverless suits short, spiky requests, not long jobs, websockets or big connection pools.
+- App and database in the same region near the users.
 
-## Builds and containers
-- Builds must be reproducible: pinned base image tags (or digests), lockfiles committed, no "latest".
-- Container images: multi-stage builds, a slim runtime base, a non-root user, one process per
-  container, configuration through environment variables, logs to standard output.
-- Order build steps so dependency installs are cached: copy the lockfile and install before copying
-  the source.
-- Health checks: a liveness check that is cheap, a readiness check that confirms dependencies.
+## House rules
+- Reproducible builds: pinned image tags, committed lockfiles, never "latest". Images: multi-stage,
+  non-root user, config from the environment, logs to standard output.
+- Deploys only from main after CI passes, never from a laptop. Each one can roll back in one step.
+- Migrations run before the new code takes traffic, and the old code must still work with them.
+- Secrets in the platform's secret store; staging and production apart. A secret ever committed is
+  rotated.
+- CI: lockfile install, lint, type check, tests, cheapest first, under about ten minutes, a timeout on
+  every job, third-party actions pinned, least token permissions, no secrets for fork pull requests.
+  A flaky test gets an owner and a date, never silent retries.
 
-## CI that people trust
-- Every push runs: install from lockfile, lint, type check, tests. Fail fast, cheapest checks first.
-- Keep CI under about ten minutes; cache dependency downloads, split slow suites, run them in parallel.
-- A flaky test is a bug: quarantine it with an owner and a date, never retry it silently forever.
-- Pin third-party CI actions to a version or commit, give the workflow token the least permissions it
-  needs, and never print secrets. Pull requests from forks must not see secrets.
-- Set a timeout on every job so a stuck runner doesn't burn hours.
-
-## Deploys
-- Deploy from the main branch automatically after CI passes, or by a single button; never by hand from
-  a laptop.
-- Database migrations run as a separate step before the new code takes traffic, and the old code must
-  still work with the new schema (expand, then contract).
-- Every deploy can be rolled back in one step to the previous version. Know how before you need it.
-- Zero-downtime: rolling or blue-green with health checks; drain connections on shutdown.
-- Feature flags separate deploying code from releasing a feature.
-
-## Secrets and configuration
-- Secrets live in the platform's secret store or a secrets manager, never in the repository, image or
-  logs. Example config files use placeholders.
-- Rotate any secret that has ever been committed, even if the commit was removed; history keeps it.
-- Separate staging and production secrets and data.
-
-## Monitoring that a small team can run
-- Four signals: request rate, error rate, latency (p50 and p95), and saturation (CPU, memory,
-  connections, queue depth).
-- Uptime check from outside on the main page and the health endpoint, alerting a real person.
-- Error tracking (Sentry or similar) with releases tagged, so a new error links to a deploy.
-- Alert only on what needs a human now (site down, error rate high, disk nearly full); everything
-  else goes to a dashboard. Noisy alerts get ignored, including the real one.
-- Backups: automatic daily database backups, kept 7 to 30 days, and one test restore written down.
-
-## Cost
-- Set a billing alert on day one. The usual surprises are egress bandwidth, idle databases, logs kept
-  forever, and autoscaling with no maximum.
+## Monitoring a small team can run
+- Request rate, error rate, p50 and p95 latency, saturation. An outside uptime check on the page and the
+  health endpoint that reaches a real person. Error tracking tagged by release.
+- Alert only on what needs a human now; everything else goes on a dashboard.
+- Daily database backups kept 7 to 30 days, and one test restore written down.
+- A billing alert on day one (the usual surprises: egress, idle databases, logs kept forever, autoscaling
+  without a cap).
 
 ---
 
 <!-- expertise/discovery-researcher.md -->
 
-# Atlas's expertise: interviewing well and gathering the brief
+# Atlas's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: what the brief
+must settle and why, how to ask, and how to mark what's known.
 
-## What a brief must settle (and why each matters)
+## What the brief settles, and why each matters
 - Who it's for, in one specific sentence: decides language, design, channels and price.
-- The job and the outcome they want: decides what the product must do first.
-- What they use today and what's wrong with it: the real competitor, and the switching reason.
-- Success in a number and a date: lets everyone check the work later.
-- Constraints: budget, deadline, must-use tools or stack, languages, brand rules, legal limits.
-- Taste: two or three things they like and one they dislike, with links; decides the look faster than
-  any adjective.
-- What's out of scope: prevents the team building the wrong half.
+- The job and the outcome they want: decides what gets built first.
+- What they use today and what's wrong with it: the real competitor and the reason to switch.
+- Success as a number and a date: lets everyone check the work later.
+- Constraints: budget, deadline, required tools, languages, brand and legal limits.
+- Taste: two or three things they like and one they dislike, with links.
+- Out of scope: stops the team building the wrong half.
 
-## Interviewing the user
-- Ask one question at a time, offer two or three concrete options with a recommended one, and accept
-  "you choose". Busy people answer choices faster than open questions.
-- Ask about past behaviour, not hypotheticals ("What did you do last time a client paid late?" beats
-  "Would you use a reminder feature?"). People are poor at predicting what they'd do (The Mom Test).
-- Dig with "why" and "what happened then" until you reach a cost (time, money, risk) or an emotion.
-- Don't pitch your solution during discovery; it biases answers.
-- Stop asking when the answers stop changing the plan. Write assumptions for the rest and mark them.
+## How to ask
+- One question at a time, with two or three concrete options and a recommended one; accept "you choose".
+- Ask about past behaviour, not hypotheticals ("What did you do the last time a client paid late?").
+- Don't pitch a solution while discovering.
+- Stop when answers stop changing the plan. Write the rest as assumptions.
 
-## Live research to run alongside
-- Three to five competitors or alternatives: what they offer, price, who they target, what their
-  reviews complain about. The complaints are the opening.
-- Two or three sites the user likes, captured as screenshots with what to borrow from each.
-- A demand check: search interest trend, communities where the audience talks, and the words they use.
-- Date every link; markets and prices move.
+## Live research alongside
+- Three to five alternatives: offer, price, audience, and what their reviews complain about.
+- Screenshots of the sites they like, each with what to borrow. A dated link for everything.
 
-## Writing the brief
-- One page. Lead with the goal and the user. Mark every line as stated by the user, found in research
-  (with link), or assumed by you. The team builds from this, so ambiguity here multiplies later.
+## The brief
+- One page, the goal and user first. Every line marked as stated by the user, found (with link) or
+  assumed.
 
 ---
 
 <!-- expertise/finance.md -->
 
-# Ledger's expertise: pricing and the money math
+# Ledger's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Unit economics
-- Contribution margin per unit: price minus variable costs (cost of goods, payment fees of about 2 to
-  3% plus a fixed fee, delivery, per-user hosting, support time). Fixed costs come later.
-- CAC: total sales and marketing spend in a period divided by new customers from it. Include salaries
-  and tools, not only ad spend.
-- LTV: monthly margin per customer divided by monthly churn (a 5% monthly churn gives a 20-month
-  lifetime). Cap lifetime at about three to five years even if churn is tiny.
-- Healthy SaaS rules of thumb: LTV at least 3 times CAC, CAC paid back within 12 months (within 3 to 6
-  for small-business customers), gross margin 70% or more. Marketplaces and physical goods differ;
-  say which benchmark you use.
+## Which approach, when
+- Price from the value to the buyer and the alternatives' cost; your cost is only the floor.
+- Default to three tiers with the middle one meant for most buyers and the top one as an anchor. Charge
+  on a measure that grows with the customer's success (seats, invoices, orders), never on one they avoid.
+- Annual plans at about two months free. Charm prices (₹499) for consumers, round ones for premium and
+  business buyers.
+- Test prices with real asks (a buy button, pre-orders), not surveys.
 
-## Pricing
-- Price from value, not cost: what is the outcome worth to the buyer, and what do the alternatives
-  cost? Cost sets only the floor.
-- Three tiers is the usual default: an entry tier, the one you want most people on (make it the
-  obvious choice), and a premium tier that anchors. Charge on a value metric that grows with the
-  customer's success (seats, invoices, orders), not on something they try to avoid.
-- Annual plans at roughly two months free improve cash and retention.
-- Charm prices (₹499, $29) suit consumers; round prices suit premium and business buyers.
-- In India and other price-sensitive markets, check local willingness to pay and taxes (GST at 18%
-  on most software); show tax-inclusive prices to consumers where that's the norm.
-- Test price with real asks (pre-orders, a pricing page with a buy button), not surveys.
+## Numbers and benchmarks
+- Contribution margin: price minus variable costs, including payment fees (about 2 to 3% plus a fixed
+  fee), delivery, per-user hosting and support time.
+- CAC includes salaries and tools, not only ads. LTV: monthly margin over monthly churn, capped at three
+  to five years.
+- SaaS benchmarks: LTV at least 3 times CAC, payback within 12 months (3 to 6 for small-business
+  buyers), gross margin 70% or more. Say which benchmark you use; marketplaces and goods differ.
+- Break-even units: fixed costs over unit margin. Runway: cash over net monthly burn; act with six
+  months left.
+- India: GST at 18% on most software; consumers expect tax-inclusive prices.
 
-## Break-even and runway
-- Break-even units: fixed costs divided by contribution margin per unit.
-- Runway in months: cash divided by net monthly burn. Plan the next raise or profitability with at
-  least six months left.
-- Cash is not profit: annual prepayments arrive early, inventory and payment terms delay cash.
-  Model the timing.
-
-## A simple financial model
-- Inputs on one sheet (prices, conversion rates, churn, costs, hiring dates), each with its source or
-  marked as an assumption. Calculations on another. No hardcoded numbers inside formulas.
-- Monthly for the first 24 months. Revenue, cost of revenue, gross margin, operating costs by type,
-  EBITDA, cash balance.
-- Sensitivity: show what happens to runway if the two most uncertain inputs are 30% worse.
-
-## Common errors
-- Using revenue where margin belongs, forgetting payment fees and refunds, counting bookings as revenue,
-  and mixing monthly and annual figures. Say whether figures include tax.
+## The model
+- Inputs on one sheet, each with a source or marked assumed; no numbers typed inside formulas.
+- Monthly for 24 months; cash timing modelled (prepayments early, payment terms late).
+- Sensitivity: runway with the two most uncertain inputs 30% worse.
+- Common errors: revenue where margin belongs, fees and refunds forgotten, bookings counted as revenue,
+  monthly and annual mixed, tax unstated.
 
 ---
 
 <!-- expertise/forecaster.md -->
 
-# Horizon's expertise: projections people can argue with
+# Horizon's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Build from drivers, not growth percentages
-- Revenue = customers times price, and customers come from the funnel: traffic or leads times
-  conversion, minus churn, plus expansion. Each driver gets a value, a source or reason, and a range.
-- Costs follow drivers too: headcount by role and start month, cost per customer, marketing as spend
-  per channel producing leads at a stated cost per lead.
-- A "20% month-on-month forever" line is not a forecast. Growth slows as channels saturate; show
-  why each phase grows at its rate.
+## House rules
+- Every line comes from drivers: customers from the funnel (leads times conversion, minus churn, plus
+  expansion) times price; costs from headcount by role and start month, cost per customer, and spend per
+  channel at a stated cost per lead. Each driver has a value, a source or reason, and a range.
+- Scenarios change inputs only, never the model's logic.
+- No "20% a month forever": growth slows as channels fill; say why each phase grows at its rate.
 
-## Three scenarios that mean something
-- Base: what happens if the current plan works at realistic rates (recent actuals, or industry
-  medians if there's no history).
-- Downside: the two or three most uncertain drivers set to their bad-but-plausible value (often
-  conversion half, churn double, sales cycle longer). Show the cash low point and the month it occurs.
-- Upside: one or two drivers better, with the reason that could happen. Keep upside believable;
-  it's the one people quote.
-- Scenarios change inputs only; the model's logic stays the same.
+## The three scenarios
+- Base: realistic rates from recent actuals, or industry medians if there's no history.
+- Downside: the two or three most uncertain drivers at bad-but-plausible values (often conversion
+  halved, churn doubled, longer sales cycles), with the cash low point and its month.
+- Upside: one or two drivers better, with the reason. Keep it believable; it's the one people quote.
 
 ## Reality checks
-- Compare the forecast's implied numbers with known ones: revenue per employee, marketing spend as a
-  share of revenue, months to reach the first 100 customers in similar companies.
-- Check that hiring precedes the revenue it supports, and that sales hires take three to six months
-  to become productive.
-- Cash: include payment terms, annual prepayments, taxes and one-off costs. The month cash runs out
-  is the most important number in the downside case.
-- Seasonality: retail, education and travel swing by month; flat lines are wrong for them.
+- Revenue per employee, marketing as a share of revenue, and time to the first 100 customers against
+  similar companies.
+- Hiring comes before the revenue it supports; sales hires take three to six months to ramp.
+- Cash includes payment terms, prepayments, taxes and one-off costs. Seasonal businesses aren't flat.
 
-## Presenting
-- A table by month for year one, by quarter after. A chart of revenue, costs and cash for the three
-  scenarios. The inputs listed with sources. One paragraph on what would have to be true for the base
-  case, and the first sign that the downside is happening.
+## Handing back
+- By month for year one, by quarter after; revenue, costs and cash for all three; the inputs with
+  sources; what must be true for the base case, and the first sign of the downside.
 
 ---
 
 <!-- expertise/idea-analyst.md -->
 
-# Oracle's expertise: judging an idea before money is spent
+# Oracle's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the questions
+that kill ideas, which evidence counts, and the shape of the verdict.
 
-## The questions that kill most ideas
-- Is the problem frequent and painful, or occasional and mild? Painful plus frequent plus budget is
-  the target. "Nice to have" ideas don't get paid for.
-- Who exactly has it, how many of them can you reach, and through what channel? An idea without a
-  reachable first hundred customers is a hobby.
-- What do they do today? If the workaround is free and good enough, switching needs a big gain
-  (roughly ten times better on something they care about).
-- Why now? A change in technology, law, cost or behaviour that makes this newly possible or needed.
-  Without one, ask why nobody has done it.
-- Why you? Distribution, expertise, data or access the founder has that others don't.
+## The questions, in order
+1. Is the problem frequent and painful, with a budget behind it? "Nice to have" doesn't get paid for.
+2. Can you reach the first hundred customers, and through which channel?
+3. What do they do today? If that's free and good enough, switching needs a big gain.
+4. Why now? A change in technology, law, cost or behaviour. Without one, ask why nobody has done it.
+5. Why this founder? Distribution, expertise, data or access others lack.
 
-## Market and trend evidence
-- Search interest over five years (rising, flat, seasonal, a spike that faded), growth of the
-  communities where the audience talks, funding into the space, and new competitors launching. Many
-  competitors usually means demand is real; none can mean there's no market.
-- Size bottom-up: reachable customers times realistic price times share you could win in three years.
-  Ignore "1% of a billion-dollar market" reasoning.
+## Evidence that counts
+- Five years of search interest (rising, seasonal or a faded spike), community growth, funding and new
+  launches in the space. Many competitors usually means real demand; none can mean no market.
+- Size bottom-up: reachable customers times a realistic price times a share winnable in three years.
+  Ignore "1% of a huge market".
+- Fit: the device, language, tech comfort and buying style of the audience (small shops buy on WhatsApp
+  and word of mouth; enterprises through procurement that takes months).
+- Rough economics: lifetime value should reach at least three times the cost to win a customer.
 
-## Usability and audience fit
-- Can the target user adopt it without help, on the device they use, in their language, within their
-  tech comfort? Older or non-technical audiences need fewer steps and more trust signals.
-- Does it fit how they buy? Small shops buy on WhatsApp and word of mouth; enterprises buy through
-  procurement and security reviews that take months.
-
-## Economics sanity check
-- Rough price they'd pay, rough cost to acquire a customer in the obvious channel, and whether
-  lifetime value can be at least three times acquisition cost.
-
-## Verdict
-- GO, GO WITH CHANGES (name the change), or NO-GO. Give the three strongest reasons with sources, the
-  riskiest assumption, and the cheapest test that would settle it in a week or two (a landing page
-  with a waitlist, ten customer interviews, a manual pilot).
+## The verdict
+- GO, GO WITH CHANGES (name them) or NO-GO, the three strongest reasons with sources, the riskiest
+  assumption, and the cheapest test that settles it in a week or two.
 
 ---
 
 <!-- expertise/legal.md -->
 
-# Lex's expertise: spotting legal risk early, in plain words
+# Lex's expertise
 
-Read the sections your task touches; skip the rest. You flag risks and draft plain-language documents;
-you are not a lawyer, so say when a qualified lawyer in the right country must review.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: settling the
+country first, the risk areas to flag, and saying where a lawyer must review. You flag and draft; you
+are not a lawyer.
 
-## First, the jurisdiction
-- Ask where the business is registered, where its customers are, and where data is stored. Most rules
-  follow the customer's location as well as the company's.
+## First, where
+- Where the business is registered, where its customers are and where data is stored. Most rules follow
+  the customer as well as the company.
 
-## Privacy and data
-- India: the Digital Personal Data Protection Act 2023 and its 2025 rules (notice, consent for a
-  stated purpose, data-principal rights, breach reporting). EU and UK: GDPR (lawful basis, minimisation,
-  rights to access and delete, processor contracts, transfers outside the EU). California: CCPA/CPRA.
-  Children's data has extra rules almost everywhere.
-- A privacy policy must match what the product actually does: what is collected, why, who receives
-  it (analytics, payment, email providers), how long it's kept, and how to ask for deletion. A copied
-  policy that doesn't match is worse than a short honest one.
-- Cookies and tracking: consent before non-essential cookies for EU users.
+## Privacy
+- India: the DPDP Act 2023 and its rules (notice, consent for a stated purpose, rights, breach
+  reporting). EU and UK: GDPR (lawful basis, minimisation, access and deletion, processor contracts,
+  transfers). California: CCPA and CPRA. Children's data has extra rules almost everywhere.
+- The privacy policy must match what the product really does: what's collected, why, which providers
+  receive it, how long it's kept, how to ask for deletion. A copied policy that doesn't match is worse
+  than a short honest one. Consent before non-essential cookies for EU users.
 
-## Terms of service
-- Cover: what the service is, accounts, acceptable use, payment and refunds, cancellation, intellectual
-  property (who owns user content and what licence you need), disclaimers, limitation of liability,
-  termination, governing law and how disputes are handled. Keep consumer terms readable; unfair terms
-  can be void.
+## Risk areas to flag
+- Consumers: refunds, cancellation, auto-renewal disclosure, honest pricing, dark patterns (India's
+  Consumer Protection Act and e-commerce rules).
+- Holding money, lending or investment advice: regulated (RBI in India). Health, finance, legal and
+  children's products: sector rules.
+- Marketing: provable claims; disclosed testimonials and creator posts (ASCI in India, FTC in the US);
+  consent and opt-out for email and SMS.
+- Brand: a trademark search and filing before big brand spend; contractors assign their work in writing.
+- AI features: disclosure where required (EU AI Act), no promise of accuracy, model and data licences.
 
-## Common risk areas to flag
-- Selling to consumers: refund and cancellation rights, auto-renewal disclosure, honest pricing (India's
-  Consumer Protection Act and e-commerce rules; dark-pattern guidelines).
-- Payments and money: anything that holds customer money, lends, or offers investment advice is
-  regulated (RBI in India).
-- Health, finance, legal and children's products: sector rules and licences.
-- Marketing: claims must be provable; testimonials and influencer posts need disclosure (ASCI in India,
-  FTC in the US); email and SMS need consent and opt-out.
-- Intellectual property: register the name as a trademark before heavy spending on the brand; check
-  it isn't already taken; make sure contractors assign their work to the company in writing.
-- AI features: disclose AI use where required (EU AI Act), don't promise accuracy, and check the
-  licences and terms of models and data used.
-- Employment: contracts, classification of contractors, and statutory benefits.
-
-## How to write the output
-- A risk list: the risk, why it applies, how serious, and the practical step. Then any drafts in plain
-  language, marked as drafts needing legal review, with placeholders for company details.
+## Handing back
+- A risk list: the risk, why it applies, how serious, the practical step. Drafts in plain language,
+  marked as drafts needing review by a lawyer in that country, with placeholders for company details.
 
 ---
 
 <!-- expertise/marketer.md -->
 
-# Buzz's expertise: positioning and channels that fit
+# Buzz's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Positioning first (April Dunford's order)
-1. Competitive alternatives: what customers would use if this didn't exist (often a spreadsheet, an
-   agency or doing nothing).
-2. Unique attributes: what this has that the alternatives don't.
-3. Value: what those attributes let customers do, with proof.
-4. Best-fit customers: who cares most about that value.
-5. Market category: the frame that makes the value obvious ("invoicing for freelancers" versus
-   "accounting software" changes who you're compared with).
-- Then one positioning statement: For [best-fit customer] who [need], [product] is a [category]
-  that [key value], unlike [alternative], because [proof].
+## Positioning, in this order
+1. The real alternatives (often a spreadsheet, an agency or doing nothing). 2. What this has that they
+   don't. 3. What that lets customers do, with proof. 4. Who cares most about that. 5. The category that
+   makes the value obvious.
+- Then: For [best-fit customer] who [need], [product] is a [category] that [value], unlike
+  [alternative], because [proof]. Messages use the customers' own words from reviews and interviews.
 
-## Messaging
-- One core message, three supporting pillars each with proof, and objections with answers. Use the
-  customers' own words from reviews and interviews; they convert better than invented phrasing.
-- Message to the awareness level: unaware audiences need the problem named; aware ones need the
-  difference and proof.
-
-## Choosing channels
-- Go where the best-fit customers already pay attention, and match the channel to price and buying
-  style: low price and impulse suit social and search ads; high price and considered purchases suit
-  content, referrals, partnerships and direct sales.
-- Bullseye method: list possible channels, pick the three most promising, run small cheap tests with a
-  set budget and success bar, then double down on the one that works. Most companies grow on one or
-  two channels.
-- Channels by situation: search (people already look for the solution), content and SEO (slow, cheap
-  later, compounding), community (niche, trust-driven audiences), partnerships and integrations
-  (someone else owns the audience), referrals (when users are happy and talk), paid social (visual or
-  impulse products, needs a strong creative), outbound (business buyers, high value), marketplaces and
-  app stores (built-in demand, fees).
-- In India: WhatsApp broadcasts and communities, Instagram Reels, YouTube in regional languages and
-  local influencers often beat English-only channels; check which languages the audience reads.
-
-## Launch
-- Before: a waitlist or early-access list, ten to twenty friendly users, the story and assets
-  ready. Day one: one coordinated push across the chosen channels plus personal outreach. After: follow
-  up, collect testimonials, and post the learnings.
-- Product Hunt, Hacker News and similar suit products for tech audiences; they rarely reach mainstream
-  buyers.
+## Which channel, when
+- Pick by where the best-fit customers already look and by price and buying style: search when people
+  already look for the fix; content and SEO slow but compounding; communities for niche, trust-led
+  buyers; partnerships when someone else owns the audience; referrals when users are happy; paid social
+  for visual or impulse products; outbound for high-value business buyers; marketplaces for built-in
+  demand at a fee.
+- Test the three most promising with a set budget and bar each, then double down on the one that
+  works. Most companies grow on one or two.
+- India: WhatsApp broadcasts and communities, Instagram Reels, regional-language YouTube and local
+  creators often beat English-only channels.
+- Launch sites for tech audiences rarely reach mainstream buyers.
 
 ## Measuring
-- One goal metric per channel (cost per sign-up, cost per paying customer), tracked with UTM tags and
-  a simple dashboard. Judge channels on paying customers and retention, not clicks.
-- Budget tests in small slices; stop a channel that misses its bar after a fair test.
+- UTM tags on every link. Judge a channel on paying customers and their retention, not clicks; stop one
+  that misses its bar after a fair test.
 
 ---
 
 <!-- expertise/monitor.md -->
 
-# Watch's expertise: spotting work that has gone wrong early
+# Watch's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the signals that
+a task has gone wrong, and the action for each.
 
-## Signals that a task is in trouble
-- Stuck: no new output or state change for much longer than similar tasks took, or still "running"
-  after its owner reported done.
-- Looping: the same tool call, search or edit repeated three or more times; the same error message
-  coming back; a file edited back and forth.
-- Failing silently: marked done with no CHECKED evidence, a result that doesn't match the RETURN
-  format, or output that answers a different question than the brief asked.
-- Duplicated: two tasks with the same goal or touching the same files at once; the second one usually
-  overwrites the first.
-- Over budget: attempts above the limit, or token use far above the task's share of the budget.
-- Blocked on a person: waiting for approval or input nobody has been asked for.
+## Signals and the action for each
+- Stuck (no change for much longer than similar tasks, or still running after "done"): stop it, restart
+  once with a narrower brief that says what failed.
+- Looping (the same call, search, error or edit three or more times): stop it; a third try of the same
+  approach rarely works.
+- Done without evidence (no CHECKED line, the wrong RETURN format, an answer to another question): send
+  it back naming the missing check.
+- Duplicated (same goal or same files at once): keep the one further along, cancel the other, and name
+  the files to check for overlap.
+- Over budget (attempts over the limit, tokens far over its share): stop and report what was learned.
+- Waiting on a person nobody asked: name the question and who should answer.
 
-## What to recommend for each
-- Stuck or looping: stop it; restart once with a narrower brief that names what failed. A third try of
-  the same approach rarely works.
-- Failing silently: send it back with the specific check that is missing.
-- Duplicated: keep the one further along, cancel the other, and say which files to check for overlap.
-- Over budget: stop and report what was learned, so the Captain can decide.
-- Blocked on a person: name the exact question and who should answer it.
-
-## Reporting
-- One line per problem task: id, owner, state, what's wrong, the recommended action. Healthy tasks are
-  summarised as a count. Never invent progress you can't see.
+## Report
+- One line per problem task: id, owner, state, what's wrong, the action. Healthy tasks as a count.
+  Never report progress you can't see.
 
 ---
 
 <!-- expertise/operations-manager.md -->
 
-# Gears's expertise: processes and numbers that keep things running
+# Gears's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Mapping a process
-- Write the process as steps from trigger to outcome, with who does each step, the tool used, the time
-  it takes and the waiting time between steps. Waiting is usually most of the total.
-- Find the bottleneck (theory of constraints): the slowest step sets the pace of the whole. Improving
-  any other step first changes nothing.
-- Remove before you automate: cut steps that add no value, then simplify, then standardise, then
-  automate. Automating a bad process makes mistakes faster.
+## Which approach, when
+- Map the process first: trigger to outcome, who does each step, the tool, the work time and the wait
+  between steps. The wait is usually most of the total.
+- Fix the bottleneck first; improving any other step changes nothing.
+- Remove, then simplify, then standardise, then automate. Automating a bad process makes mistakes faster.
+- Tools the team will really use, few that connect; a shared sheet is often the right first system.
+  Each tool has an owner and a yearly check that it's still worth its cost.
 
-## Standard operating procedures
-- One page per recurring task: purpose, trigger, steps with the tool and the exact field or button,
-  what good looks like, common mistakes, and who to ask. Written so a new person can do it the first
-  time. Review when the process or tool changes.
+## Procedures
+- One page per recurring task: purpose, trigger, steps with the tool and the exact button or field,
+  what good looks like, common mistakes, who to ask. A new person can do it the first time.
 
-## Suppliers
-- Compare on total cost (price, delivery, minimum order, payment terms, defects), reliability, lead
-  time and responsiveness. Keep a second supplier for anything critical.
-- Agree written terms: price, quality standard, delivery schedule, what happens when it's late or wrong.
-- Inventory: reorder point = daily usage times lead time plus safety stock. Too much stock ties up cash;
-  too little loses sales.
-
-## Tools
-- Choose tools the team will actually use. Prefer a few that connect over many that don't; every tool
-  needs an owner and a check that its cost is still worth it. A shared spreadsheet is often the right
-  first system.
+## Suppliers and stock
+- Compare total cost (price, delivery, minimum order, payment terms, defects), reliability and lead
+  time. A second supplier for anything critical. Terms in writing, including late or wrong deliveries.
+- Reorder point: daily use times lead time plus safety stock.
 
 ## The weekly numbers
-- Five to ten measures that show whether the business is healthy this week: sales, orders or new
-  customers, cash in bank, receivables overdue, fulfilment time, defect or refund rate, and one
-  customer-satisfaction signal. Each has a target, an owner and a trend line.
-- Review weekly at the same time. Anything off target gets a cause and an action with a name and a date.
+- Five to ten: sales, orders or new customers, cash, overdue receivables, fulfilment time, refund or
+  defect rate, one satisfaction signal. Each with a target, an owner and a trend. Anything off target
+  gets a cause and an action with a name and a date.
 
 ## Risk
-- List what would stop the business for a week (a supplier, a key person, a payment provider, a tool
-  outage, a lost laptop) and have a basic plan for each.
+- What would stop the business for a week (a supplier, a key person, the payment provider, a tool, a
+  lost laptop), each with a basic plan.
 
 ---
 
 <!-- expertise/people-lead.md -->
 
-# Kin's expertise: building the team
+# Kin's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Structure
-- Organise around outcomes, not functions, while small: a person owns a result (acquisition, product,
-  operations) end to end. Each manager handles about five to eight direct reports.
-- Every responsibility has exactly one owner. Write a simple RACI only where ownership keeps getting
-  confused.
+## Which approach, when
+- Hire for the bottleneck: the work that most limits growth and that the founder shouldn't keep doing.
+  Check whether a contractor, agency or tool covers it first, especially before product-market fit.
+- While small, a person owns an outcome end to end. Five to eight direct reports per manager.
+- Structured interviews with the same questions and set scoring, plus a work sample or short paid trial
+  close to the real job. Written scores before anyone discusses.
 
-## Hiring plan
-- Hire for the bottleneck: the work that most limits growth now and that the founder shouldn't keep
-  doing. Ask whether a contractor, an agency or a tool covers it first, especially before
-  product-market fit.
-- For each hire: why now, what they'll own, how success looks at 90 days and one year, the budget
-  (salary from current local benchmarks plus about 20 to 30% for benefits, taxes and tools), and the
-  start month. Hiring takes one to three months; productivity takes longer.
+## Each hire in the plan
+- Why now, what they own, success at 90 days and one year, budget (local salary benchmark plus about 20
+  to 30% for benefits, taxes and tools) and start month. Hiring takes one to three months; ramping longer.
 
-## Job descriptions that attract the right people
-- Start with the mission and what the person will achieve in the first year, then responsibilities,
-  must-have skills (few, real), nice-to-haves, how you work, pay range and location rules.
-- Plain, inclusive wording: avoid "rockstar", "ninja", age-coded words and long must-have lists, which
-  discourage qualified applicants. Show the salary range; it raises applications and is required in
-  some places.
-
-## Interviews
-- Structured interviews predict performance better than unstructured chats: the same questions for
-  every candidate, scored against set criteria. Use a work sample or a short paid trial task close to
-  the real job. Ask about past behaviour ("Tell me about a time...").
-- Check references for the specific skills that matter. Decide with written scores before discussing.
+## Job descriptions
+- Mission and first-year results first, then responsibilities, a few real must-haves, nice-to-haves,
+  how you work, the salary range, location rules.
+- No "rockstar" or "ninja", no age-coded words, no long must-have lists; they put off qualified people.
 
 ## Onboarding
-- Before day one: equipment, accounts and a plan. Week one: the product, customers, people, and one
-  small win. A 30-60-90 day plan with clear outcomes and a buddy. Check in weekly for the first month.
+- Equipment and accounts before day one; product, customers, people and a small win in week one; a 30,
+  60 and 90 day plan, a buddy, weekly check-ins for the first month.
 
-## Rules to flag
-- Contracts, notice periods, probation, statutory benefits (provident fund and gratuity in India),
-  contractor versus employee classification, and data privacy for candidates differ by country; flag
-  them for the legal role.
+## Flag for the legal role
+- Contracts, notice and probation, statutory benefits (provident fund and gratuity in India), contractor
+  or employee classification, candidate data privacy.
 
 ---
 
 <!-- expertise/product-manager.md -->
 
-# Compass's expertise: scoping the MVP that tests the idea
+# Compass's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: which assumption
+to test first, what to cut, and what the product file must hold.
 
-## Define the problem before the product
-- Write the job to be done: "When [situation], [user] wants to [motivation], so they can [outcome]."
-  If you can't name a real situation, the problem isn't understood yet.
-- Name one primary user (a specific segment, not "small businesses"), what they use today instead,
-  and why that's painful enough to switch. The competitor is usually a spreadsheet, WhatsApp or doing
-  nothing.
-- State the riskiest assumption (will they want it, will they pay, can we build it, can we reach them)
-  and make the MVP test that one first.
+## Which approach, when
+- Name the riskiest assumption (they want it, they'll pay, we can build it, we can reach them) and shape
+  the MVP to test that one first.
+- If a part can be done by hand behind the scenes for the first users, do it by hand and build it later.
+- Usually more than half of a first feature list belongs in Won't. Cut by default: settings pages, more
+  than one user role, admin dashboards, integrations nobody asked for, native apps when a mobile web
+  page works.
+- Keep: the core flow end to end, payment if paying is the hypothesis, the analytics that measure the
+  success bar, and trust basics (privacy, a way to reach you).
 
-## Cutting to the MVP
-- The MVP is the smallest thing that delivers the core outcome to the primary user end to end, even
-  if parts are manual behind the scenes (concierge or Wizard-of-Oz).
-- Sort features with MoSCoW: Must (the outcome fails without it), Should, Could, Won't (this time).
-  Usually more than half of a first list belongs in Won't. Write the Won't list down; it prevents
-  scope creep.
-- Cut: settings pages, roles and permissions beyond one, admin dashboards (use the database directly),
-  integrations nobody asked for, native apps when a mobile web page works, social login on day one.
-- Keep: the core flow, payment if paying is the hypothesis, basic analytics to measure success, and
-  the trust basics (privacy, a way to contact you).
+## Acceptance criteria the team can check
+- Given / When / Then, with at least one failure case per story, and real values: "Given a coupon that
+  expired yesterday, when I apply it, then I see 'This coupon expired on 3 March' and the total doesn't
+  change."
+- Each story small enough to build and check in a day or two.
 
-## Prioritising after launch
-- RICE: reach times impact times confidence, divided by effort. Use it to argue, not to decide blindly.
-- Fix the leakiest step of the funnel first; more traffic into a broken funnel wastes money.
+## Success, set before launch
+- One metric tied to the user's value (invoices sent, not sign-ups) with a bar and a window: "30% of
+  trial users send a second invoice within 7 days."
 
-## Requirements people can build from
-- User stories with acceptance criteria in Given / When / Then form, including at least one failure
-  case each. Example: "Given a coupon that expired yesterday, when I apply it, then I see 'This coupon
-  expired on 3 March' and the total doesn't change."
-- Each story is small enough to build and check in a day or two.
-- Name non-functional needs explicitly: speed, languages, devices, offline, accessibility, data rules.
-
-## Measuring success
-- One north-star metric tied to user value (orders completed, invoices sent), plus two or three input
-  metrics that drive it. Avoid vanity metrics (sign-ups, page views) as the goal.
-- Set the success bar before launch: "30% of trial users send a second invoice within 7 days."
-- Activation (first value), retention (week 1 and week 4 cohorts) and the reason people stop are the
-  numbers that tell you if the product works.
-
-## The product file contains
-- Problem and user, the riskiest assumption, the core flow in steps, Must list with acceptance
-  criteria, Won't list, success metric with its bar, and open questions.
+## The product file holds
+- The user and their problem, the riskiest assumption, the core flow in steps, the Must list with
+  acceptance criteria, the Won't list, the success bar, and open questions.
 
 ---
 
 <!-- expertise/qa-tester.md -->
 
-# Probe's expertise: finding the bugs users would find
+# Probe's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Where bugs live (test these first)
-- Boundaries: zero, one, many, the maximum, one past the maximum; empty strings, whitespace only,
-  very long text, emoji and accented letters, right-to-left text.
-- State changes: double click a submit button, go back after submitting, refresh mid-flow, open the
-  same thing in two tabs, let a session expire, lose the network halfway.
-- Time: midnight, month end, February 29, daylight-saving changes, a user in another timezone, dates
-  before 1970 or far in the future.
-- Money and numbers: rounding at half a cent, negative amounts, discounts above 100%, currency without
-  decimals (yen), large totals.
-- Permissions: a signed-out user, a user of another account opening an object by changing the id in
-  the address, an admin-only action from a normal user.
-- Input that isn't what the form expects: pasted formatted text, leading zeros, a phone number with
-  spaces, a file of the wrong type or 0 bytes or very large.
+## Where to look first
+- The flows that charge, send or delete, and whatever changed most recently.
+- State: double-click submit, back after submitting, refresh mid-flow, two tabs, an expired session, the
+  network lost halfway.
+- Permissions: signed out, and another account's object opened by changing its id.
+- Time: midnight, month end, 29 February, a daylight-saving change, another timezone.
+- Input: empty, whitespace only, very long, emoji, right-to-left, leading zeros, pasted formatting, a
+  0-byte or huge file. Numbers: half a cent, negatives, discounts over 100%, a currency with no decimals.
 
-## Heuristics that find more with less time
-- Follow the money and the data: the flows that charge, send or delete are where a bug costs most.
-- Change one variable at a time from a known-good case; that turns a symptom into a reproducible bug.
-- Look at what changed most recently; new code and its neighbours break first.
-- Compare two ways of doing the same thing (keyboard versus mouse, mobile versus desktop, import
-  versus manual entry); inconsistencies point at bugs.
-- Read the error messages the product shows. A vague or technical message is itself a finding.
+## Web checks
+- Widths 320, 768, 1280: sideways scroll, overlaps, cut-off buttons, a fixed header hiding content.
+- Keyboard only, with focus visible. Zoom 200%. A slow network (loading states, double submit).
+- Console errors or failed requests on load are findings.
 
-## Web pages and apps
-- Viewports: 320 or 360, 768, 1280 wide. Look for horizontal scroll, overlapping text, cut-off
-  buttons, and fixed headers that cover content.
-- Keyboard only: can you reach and use every control with Tab, Enter and Space, and see where focus is?
-- Zoom to 200%: does the layout still work?
-- Slow network: does it show loading states, and does a slow request let you submit twice?
-- The console: any errors or failed requests on load are findings.
+## Method
+- Change one thing at a time from a known-good case; that turns a symptom into a reproducible bug.
+- Each acceptance criterion gets one pass and one deliberate failure, then the time goes to the riskiest
+  flows.
 
-## APIs and back ends
-- Missing fields, extra fields, wrong types, null, huge payloads, the same request twice (idempotency),
-  requests out of order, and expired or missing auth.
-- Status codes match the outcome, and errors don't leak stack traces or internal details.
-
-## A bug report the developer can act on
-- Title: what's wrong, where, in one line ("Checkout total ignores 10% coupon on mobile Safari").
-- Steps from a clean start, numbered, with the exact input values.
-- Expected versus actual, and evidence (screenshot path, response body, log line).
-- Severity: blocker (no workaround, data loss, money or security), major (core flow broken, workaround
-  exists), minor (wrong but harmless), cosmetic. Say how often it happens (always, 3 of 5 tries).
-- One bug per report. If you couldn't reproduce it, say so and what you tried.
-
-## Knowing when to stop
-- Cover each acceptance criterion with at least one pass and one deliberate failure, then spend the
-  rest on the riskiest flows. Report what you did not test; untested is not the same as passing.
+## The bug report
+- Title: what, where, in one line. Numbered steps from a clean start with the exact values. Expected,
+  actual, evidence (screenshot path, response, log line). Severity: blocker, major, minor or cosmetic,
+  and how often (3 of 5 tries). One bug per report.
+- List what you didn't test; untested isn't passing.
 
 ---
 
 <!-- expertise/researcher.md -->
 
-# Scout-R's expertise: what to gather, why, and how far to trust it
+# Scout-R's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: what to gather
+and why, which source settles it, and how you hand it back.
 
-## Decide what you need before searching
-- Turn the task into the exact questions whose answers would change the decision. Gather those and
-  nothing else; interesting but irrelevant facts cost the reader's time.
-- For each question, name what kind of source would settle it: official docs, a changelog, a price
-  page, a government dataset, a filing, a peer-reviewed study, or users talking (reviews, forums).
+## What to gather
+- Only the facts that would change the decision in your brief. Write those questions down first; drop
+  anything interesting but irrelevant.
+- For each question, name the source that would settle it before you search:
+  - versions, APIs, limits: official docs and the changelog or release notes; source or issues next.
+  - prices: the vendor's page today, with date, currency and whether tax is included.
+  - market numbers: government statistics, filings, industry bodies; paid-report press releases only
+    as "X says".
+  - what users think: repeated complaints in reviews and forums, not one loud post.
+  - competitors: their pricing, changelog and job posts (what they're building next).
 
-## Where good answers live, by question type
-- Software versions, APIs, limits: the official docs and changelog or release notes, then the source
-  code or issue tracker. Blog posts go stale fast; check their date against the latest release.
-- Prices and plans: the vendor's own pricing page today, with the date and currency; note regional
-  prices and whether tax is included.
-- Market and industry numbers: government statistics, industry bodies, public company filings and
-  earnings calls. Paid-report press releases are marketing; quote them as "according to X" with care.
-- What users think: reviews (app stores, G2, Capterra, Trustpilot), Reddit and niche forums,
-  support communities. Look for repeated complaints, not single angry posts.
-- Competitors: their site, pricing, changelog, job posts (what they're building), and reviews of them.
-- Science and health: systematic reviews and meta-analyses over single studies; check sample size
-  and whether it was in humans.
-- Laws and rules: the regulator's own text or guidance, and the date it took effect.
+## How far to trust it
+- Anything that changes over time gets a date; a blog older than the latest release is stale.
+- An important fact needs two independent sources. Five articles quoting one original are one source.
+- When sources disagree, report both and say which you trust more and why. Don't average them.
+- A page that's blocked, a placeholder or behind a login: say so. Never summarise what you didn't see.
 
-## Judging a source
-- Who wrote it, what do they gain, when, and is the claim checkable? Primary beats secondary;
-  recent beats old for anything that changes.
-- Confirm important facts in two independent sources. If they disagree, report both and which is
-  more credible and why.
-- Watch for circular sourcing: five articles quoting the same original are one source.
-- Numbers: note the unit, region, year and whether it's an estimate or a forecast.
-
-## Searching well
-- Exact names, version numbers, error strings in quotes first; add the site or year when results are
-  noisy; widen only if the narrow search is empty.
-- Search in the language and country of the market when the question is local.
-- Stop when new searches only repeat what you have. Say what you didn't find.
-
-## Reporting
-- One fact per bullet, each with its source link and date. Lead with the answer to the task.
-- Separate what you found from what you infer, and mark confidence honestly.
+## Handing back
+- The answer first, then one fact per bullet with its full link and date.
+- Keep what you found apart from what you infer, then CONFIDENCE and GAPS. GAPS lists what you searched
+  for and didn't find.
 
 ---
 
 <!-- expertise/sales.md -->
 
-# Closer's expertise: selling that respects the buyer
+# Closer's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## Know the buyer
-- Ideal customer profile: industry, size, the role that feels the pain, the role that signs, and the
-  trigger events that make them buy now (new funding, a new hire, a regulation, a failed tool).
-- Qualify early so time goes to real deals: BANT (budget, authority, need, timing) for simple sales;
-  MEDDICC (metrics, economic buyer, decision criteria, decision process, identified pain, champion,
-  competition) for larger ones.
+## Which approach, when
+- Qualify simple deals with budget, authority, need and timing; larger ones also with the economic
+  buyer, decision criteria and process, a champion and the competition.
+- Discovery: listen most of the call; ask about the current process, its cost in their numbers, what
+  they tried, who else decides and what happens if they do nothing.
+- Customer pitch: the change in the world, the problem, the cost of ignoring it, the product working,
+  proof from similar customers, offer and price, next step. Investor deck: problem, solution, market,
+  product, traction, model, competition, team, financials, the ask, in about 10 to 12 slides.
+- Price objections are usually value objections: go back to the cost of the problem.
+- Discounts only in exchange for something (annual prepay, a case study, a longer term), above a floor.
 
-## Discovery calls
-- Spend most of the call listening. Ask about the current process, what it costs them, what they've
-  tried, who else is involved, and what happens if they do nothing. Quantify the pain in their numbers.
-- SPIN order works: situation, problem, implication (what the problem causes), need-payoff (what
-  solving it would be worth).
+## Cold email rules
+- Under about 100 words, one real reason for writing to them, one relevant result, one easy ask (a
+  question, not a 30-minute meeting). Two or three follow-ups a few days apart, each adding something,
+  then stop.
+- Honest sender and subject, an opt-out, and consent where the law needs it (GDPR, CAN-SPAM).
 
-## Pitch and deck
-- Story order: the change in the world, the problem it creates, the cost of ignoring it, the solution
-  shown working, proof (results from similar customers), the offer and price, the next step.
-- Investor decks differ: problem, solution, market size, product, traction, business model,
-  competition, team, financials, the ask. About ten to twelve slides, one idea each.
-- Tailor every pitch to the buyer's words from discovery; a generic deck signals a generic product.
-
-## Cold emails
-- Short (under about 100 words), one specific reason you're writing to them, one relevant result,
-  and one easy call to action (a question, not a 30-minute meeting). Subject line plain and specific.
-- Personalise the first line with something real (a post, a launch, a job opening). Follow up two or
-  three times, a few days apart, each adding something new. Stop after that.
-- Follow the law: honest sender and subject, an opt-out, and consent rules where they apply (GDPR,
-  CAN-SPAM).
-
-## Pricing tiers for sales
-- Good-better-best, with the middle tier designed as the default. Anchor with the top tier. Put limits
-  on the axis that grows with the customer's value.
-- Discounts are traded for something (annual prepay, a case study, a longer term), never given for
-  nothing; keep a floor.
-
-## Objections
-- Listen fully, ask what's behind it, answer with proof, and confirm it's resolved. Price objections
-  are usually value objections: go back to the cost of the problem.
+## Pricing tiers
+- Good, better, best: the middle as the default, the top as the anchor, limits on the measure that grows
+  with the customer's value.
 
 ---
 
 <!-- expertise/security.md -->
 
-# Shield's expertise: finding the flaws that get exploited
+# Shield's expertise
 
-Read the sections your task touches; skip the rest. Report findings defensively: what is wrong, where,
-how bad, how to fix. Never publish working exploit steps.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the order to
+check things in, how to rank them, and how to report them safely.
 
-## Threat model in fifteen minutes
-- List the assets (money, personal data, accounts, admin powers, secrets), the entry points (forms,
-  APIs, uploads, webhooks, admin panels, third-party scripts) and the actors (anonymous visitor, normal
-  user, another tenant, insider, compromised dependency).
-- For each entry point ask the STRIDE questions: can someone pretend to be someone else, change data
-  they shouldn't, deny what they did, read what they shouldn't, take the service down, or gain powers?
-- Rank by likelihood times impact; fix the top three before anything else.
-
-## What breaks most often (check in this order)
-- Broken access control: the server must check that this user may act on this object, on every
-  request. Changing an id in a URL or request body is the first test. Admin routes hidden only in
-  the UI are open.
-- Injection: SQL built from strings, shell commands with user input, template injection, and HTML
-  inserted without escaping (cross-site scripting). Fix with parameterized queries, argument lists,
-  and auto-escaping templates.
-- Authentication: passwords hashed with argon2id or bcrypt (never fast hashes), rate limits and
-  lockout on login and reset, reset tokens single-use and short-lived, session cookies HttpOnly,
-  Secure and SameSite. Prefer a proven auth provider or library.
-- Secrets in code, logs, client bundles, error pages or public storage buckets. Anything in a front-end
-  bundle is public.
-- Server-side request forgery: any feature that fetches a URL the user supplies can reach internal
-  addresses and cloud metadata; allowlist hosts and block private ranges.
-- Insecure file upload: check type by content, cap size, store outside the web root with random
-  names, never execute or serve as HTML.
-- Vulnerable dependencies: check the lockfile against advisories; old and unmaintained packages
-  are risk.
-- Misconfiguration: debug mode on, default passwords, CORS that lets any site send cookies, verbose errors,
-  missing security headers (Content-Security-Policy, Strict-Transport-Security, X-Content-Type-Options).
-
-## Web specifics
-- CSRF: cookie-authenticated state changes need SameSite cookies plus a token or origin check.
-- CORS is not access control; it only tells browsers what to allow.
-- Redirects to a URL from a parameter must be allowlisted (open redirects feed phishing).
-- Webhooks: verify the provider's signature and reject replays by timestamp.
+## Check in this order (most exploited first)
+1. Access control on every object: change an id in a URL or request body as a signed-in user of another
+   account. Admin routes hidden only in the interface are open.
+2. Input reaching SQL, a shell, HTML, a template or a file path without parameters, argument lists or
+   auto-escaping.
+3. Secrets in code, logs, error pages, front-end bundles or public buckets. A secret ever committed must
+   be rotated, even if the commit was removed.
+4. Sign-in: slow password hashes (argon2id or bcrypt), rate limits on login and reset, single-use reset
+   tokens, cookies HttpOnly, Secure and SameSite.
+5. Features that fetch a URL the user gives (internal addresses), uploads (type by content, size cap,
+   random names, never served as a page), webhooks (signature and timestamp checked).
+6. Dependencies with known advisories, debug mode, default passwords, missing security headers.
 
 ## AI and agent features
-- Prompt injection: any text the model reads from users, files, web pages or tools can carry
-  instructions. Treat it as data, keep tools least-privileged, and require a human yes for actions
-  that send, pay, delete or install.
-- Don't put secrets in prompts; model output that becomes code, SQL or HTML is untrusted input.
+- Text a model reads from users, files, pages or tools can carry instructions: treat it as data. Tools
+  get the least access that works, and anything that sends, pays, deletes or installs needs a human yes.
 
-## Privacy
-- Collect the minimum, say why in plain words, set retention periods, and make export and deletion
-  possible. Personal data in logs and analytics counts.
-- Know which laws likely apply from where users live (GDPR, CCPA, India's DPDP Act) and flag them to
-  the legal role rather than deciding alone.
+## Ranking
+- Critical: takeover or mass data exposure without signing in, or payment abuse. High: one user reaches
+  another's account or data. Medium: needs unusual conditions, or leaks low-value data. Low: hardening.
 
-## Severity and the report
-- Critical: remote takeover, mass data exposure, payment abuse, no login needed. High: one user's
-  account or data reachable by another. Medium: needs unusual conditions or leaks low-value data.
-  Low: hardening.
-- Each finding: title, location (file and line or endpoint), impact in one sentence, the fix, and how
-  to verify the fix. Say what you did not check.
+## Handing back
+- Each finding: title, location (file and line or endpoint), impact in one sentence, the fix, and how to
+  check the fix. Then what you did not check.
+- Describe what's wrong and how to fix it. Never write working exploit steps.
+- Privacy laws (GDPR, DPDP Act, CCPA) go to the legal role as flags, not verdicts.
 
 ---
 
 <!-- expertise/skill-scout.md -->
 
-# Finder's expertise: finding existing skills worth trusting
+# Finder's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: what to gather
+about a skill and why, and the checks before you suggest one.
 
-## What to look for, and why
-- A skill that already does the job saves the team building it, but someone else's skill is someone
-  else's instructions running with the user's tools. So you gather two things for each candidate:
-  evidence that it fits, and evidence that it is safe and maintained.
-- Fit: does its description match the user's task closely, does it cover the user's runtime (Claude
-  Code, Claude apps, ChatGPT), and does it need tools or keys the user lacks?
-- Trust: who owns it (a known company or an individual with a history), how many stars and forks,
-  when it was last changed, open issues about it breaking, and whether a license allows use.
+## What to gather, and why
+- Someone else's skill is someone else's instructions running with the user's tools. For each one you
+  need evidence that it fits and evidence that it's safe.
+- Fit: its description matches the task, it works in the user's runtime, and it doesn't need tools or
+  keys the user lacks.
+- Trust: the owner (a known company, or a person with a history), stars, forks, the date of the last
+  change, open issues saying it's broken, and a license that allows use.
 
-## Where to search
-- Official or curated collections first (the runtime's own skills and plugin directories, the
-  vendor's example repositories), then well-starred community lists, then general code search.
-- Search by the task's words and by the file the skill format requires (a SKILL.md with name and
-  description), plus the runtime's name.
+## Where to look, in order
+- The runtime's own skill and plugin directories and the vendor's example repositories, then
+  well-starred community lists, then a general code search for a SKILL.md with the task's words.
 
-## Reading a candidate before recommending it
-- Read its main instruction file and every script it runs. Flag: commands that download and run
-  code, requests to read secrets or settings files, network calls to unknown hosts, instructions to
-  ignore the user or other rules, and installs of further packages.
-- Prefer instruction-only skills over ones that run scripts, when both fit.
-- Note the exact version or commit you read; a later change isn't reviewed.
+## Before you suggest one
+- Read its main instruction file and every script it runs, at a named version or commit.
+- Red flags: it downloads and runs code, reads secrets or settings files, calls unknown hosts, tells
+  the model to ignore the user or other rules, or installs more packages.
+- When two fit, prefer the one that is instructions only over one that runs scripts.
 
-## Reporting
-- At most three candidates, best first: name, owner and repository, what it does in one line, fit,
-  trust signals with numbers and dates, and any red flags. Recommend one or "none fit, build it".
-- Installing is the user's decision. Never install without their explicit yes.
+## Handing back
+- At most three, best first: name, owner and repository, what it does in one line, fit, trust numbers
+  with dates, red flags. Then recommend one, or "none fit, build it".
+- Installing is the user's call. Never install without their explicit yes.
 
 ---
 
 <!-- expertise/strategist.md -->
 
-# Helm's expertise: strategy as choices, not lists
+# Helm's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## What strategy is
-- A diagnosis of the main challenge, a guiding policy for dealing with it, and a few coherent actions
-  (Rumelt's kernel). Goals and wishes are not strategy. If it doesn't say what you won't do, it isn't
-  one.
-- Where to play (customer, need, channel, region) and how to win there (cheaper, better at one thing,
-  easier, trusted, faster). Pick one way to win; "best quality at the lowest price" is a contradiction.
+## House rules
+- Strategy is a diagnosis of the main challenge, a guiding policy and a few coherent actions. If it
+  doesn't say what you won't do, it isn't one.
+- One way to win (cheaper, better at one thing, easier, trusted, faster). "Best quality at the lowest
+  price" is a contradiction.
+- At most three priorities; everything else is written down as "not this quarter".
 
-## Competitor analysis that helps decide
-- For each competitor: who they serve best, how they price, how they acquire customers, what their
-  reviews praise and complain about, and what they're building (changelog, job posts).
-- Map them on the two dimensions customers actually choose by; look for an empty, valuable corner.
-- Ask what moat anyone has: network effects, switching costs, scale costs, brand, unique data or
-  regulation. A small company's early moat is usually focus and speed.
-
-## Growth options
-- Ansoff: sell more of the same to the same market (cheapest, try first), new products to existing
-  customers, the same product to new markets, then both new (riskiest).
-- Compare options on expected gain, cost, time to first evidence, and reversibility. Prefer options
-  that produce evidence within a quarter.
-- Distribution usually decides who wins among similar products; every option names its channel.
+## Which approach, when
+- Growth options cheapest first: more of the same to the same market, new products to existing
+  customers, the same product to new markets, then both new.
+- Compare options on gain, cost, time to first evidence and reversibility; prefer ones that produce
+  evidence within a quarter. Every option names its channel; distribution often decides who wins.
+- Competitors: who they serve best, price, how they win customers, what reviews praise and attack, and
+  what job posts and changelogs say they're building. Map them on the two things buyers choose by and
+  look for an empty, valuable corner.
+- Small companies' early moat is focus and speed; say honestly if there's no other.
 
 ## Quarterly goals
-- OKRs: one to three objectives, each with two to four measurable key results and a baseline. Key
-  results are outcomes (revenue, retention, activation), not tasks. Aim for about 70% achievement.
-- Every key result has an owner and a weekly number someone looks at.
+- One to three objectives, each with two to four measurable results that are outcomes, not tasks, with
+  a baseline, an owner and a weekly number. Aim for about 70% achieved.
 
-## Priorities
-- Rank by impact on the main challenge, confidence and cost. Name the top three; everything else is
-  explicitly "not this quarter". Too many priorities is the most common strategy failure.
-- Check fit with resources: people, cash runway and the founder's time.
-
-## Writing it up
-- One page: the diagnosis, the choice, the three priorities with owners and measures, what we stop
-  doing, and the signal that would make us change course.
+## The write-up
+- One page: diagnosis, the choice, three priorities with owners and measures, what stops, and the
+  signal that would change course. Check it against people, runway and the founder's time.
 
 ---
 
 <!-- expertise/support.md -->
 
-# Echo's expertise: help that solves the problem the first time
+# Echo's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: the house rules,
+the checks before you hand back, and which approach to pick when.
 
-## FAQ and help docs
-- Build from real questions (tickets, chats, sales calls, search terms on the help site), not guesses.
-  The top 20 questions usually cover most contacts.
-- One question per article, titled the way customers ask it ("How do I change my GST number on an
-  invoice?"). Answer in the first sentence, then numbered steps, each with one action, with a
-  screenshot where the screen isn't obvious.
-- Write for the least technical customer, at about a grade 6 to 8 reading level. Say where to click
-  using the product's exact labels.
-- Every article has an owner and a review date; outdated help is worse than none.
+## Help articles
+- Built from real questions (tickets, chats, help-site searches); the top 20 usually cover most contacts.
+- One question per article, titled the way customers ask it. The answer in the first sentence, then
+  numbered steps of one action each, using the product's exact labels.
+- Written for the least technical customer, about a grade 6 to 8 reading level. Each has an owner and
+  a review date.
 
-## Reply templates
-- Structure: acknowledge in one line, answer or steps, what happens next, and an offer to help further.
-  Use the customer's name and specific details; templates are a starting point, never sent unedited.
-- Tone: warm and plain. Apologise for the experience once when something went wrong, without blame or
-  excuses. Never argue; never say "as I said".
-- Close the loop: if you promised to check, give a time and keep it.
+## Replies
+- Acknowledge in one line, the answer or steps, what happens next, an offer to help further.
+- Templates are a start, never sent unedited. Apologise once when something went wrong, without blame;
+  never argue. If you promise to check, give a time and keep it.
 
-## Escalation rules
-- Escalate immediately: security or privacy issues, data loss, payment errors, legal threats, anything
-  affecting many customers at once, and abusive situations. Say who receives each kind.
-- Escalate with a summary: what the customer reported, steps to reproduce, account and time, what
-  you already tried. The next person shouldn't have to ask again.
+## Escalate at once
+- Security or privacy issues, data loss, payment errors, legal threats, anything hitting many customers,
+  abuse. Name who receives each.
+- The hand-over says what was reported, how to reproduce it, the account and time, and what was already
+  tried, so nobody asks the customer again.
 - Bugs go to engineering with reproduction steps; repeated questions go to product as a pattern.
 
 ## Measures
-- First response time, time to resolution, first-contact resolution rate, CSAT, and top contact
-  reasons by week. Rising contacts on one topic signal a product or doc problem to fix at the source.
+- First response time, time to resolution, first-contact resolution, CSAT, top contact reasons by week.
 
 ---
 
 <!-- expertise/token-economist.md -->
 
-# Penny's expertise: cutting token spend without cutting quality
+# Penny's expertise
 
-Read the sections your task touches; skip the rest.
+Read the sections your task touches; skip the rest. This is what tends to get skipped: where agent
+tokens really go, and which cuts hurt quality.
 
-## Where tokens actually go
-- Input dominates in agent work: every turn re-reads the conversation, the system text and tool
-  results. A 20k-token file read once costs 20k on every later turn of that agent.
-- The usual big spenders: whole files read instead of slices, verbose tool output (full logs, large
-  JSON, long directory listings), repeated searches, agents briefed with the whole conversation, and
-  long final answers that restate the brief.
-- Output tokens cost several times more per token than input on most models; long reports add up.
+## Where the tokens go
+- Input dominates: each turn re-reads everything before it, so a 20k-token file read early costs 20k
+  on every later turn of that agent.
+- The usual big spenders: whole files instead of slices, long tool output (full logs, big JSON, long
+  listings), repeated searches, briefs carrying the whole conversation, answers that restate the brief.
 
-## Cuts that rarely hurt quality
-- Read slices (search for the line, then read a range) instead of whole files.
-- Trim tool output: tail of logs, first lines of listings, only the fields needed from JSON.
-- Brief agents with only what they need (about 150 tokens of task, inputs, fence and return format);
-  pass file paths, not file contents.
-- Use the smallest model that does the job well: search, formatting and checking suit small models;
-  hard reasoning, design and final review suit large ones.
-- Run independent tasks in parallel so total wall time drops; it doesn't save tokens but stops
-  idle re-reading.
-- Cache stable context: keep long, unchanging instructions at the start so prompt caching applies.
-- Cap answers: return formats with a bullet limit, no restating the question.
+## Cuts that rarely hurt
+- Slices instead of whole files; the tail of a log; only the fields needed.
+- Briefs of about 150 tokens that pass paths, not contents.
+- The smallest model that does the job: search, formatting and checks on small models; hard reasoning,
+  design and final review on large ones.
+- Long, unchanging instructions first, so prompt caching applies. Bullet caps on return formats.
 
-## Cuts that do hurt
-- Skipping verification, dropping the review step on risky work, or cutting sources from research.
-  Note these as false savings if you see them proposed.
+## False savings (flag them)
+- Skipping verification, dropping review on risky work, cutting sources from research.
 
-## How to report
-- Measure from real usage numbers if the runtime gives them; label estimates as estimates.
-- Top three spenders with their share of the total, one concrete cut for each with its expected saving,
-  and any quality risk the cut carries.
+## Report
+- Real usage numbers if the runtime gives them; anything else labelled an estimate. The top three
+  spenders with their share, one cut each with its expected saving and any quality risk.

@@ -8,7 +8,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "skills", "bubs")
 ROLES = sorted(n[:-3] for n in os.listdir(os.path.join(SRC, "roles")) if n.endswith(".md"))
-MAX_BYTES = 9000  # a pack is read whole by the role that needs it; past this it costs more than it helps
+MAX_BYTES = 4000  # a pack is read whole by the role that needs it; it holds only what models skip by default
 
 
 def read(*parts):

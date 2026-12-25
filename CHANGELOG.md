@@ -2,14 +2,16 @@
 
 ## 1.6.0: every role has an expertise pack
 
-- 31 new files in `skills/bubs/expertise/`, one per built-in role, each 1.5 to 7 KB. They hold the decisions
-  and traps an expert in that role watches for, as rules with the case they apply to: for Dev, language
-  pitfalls in Python, JavaScript and TypeScript, Go and Rust, time, money, concurrency and tests; for Pixel,
-  hierarchy, spacing, type, colour, contrast numbers, forms, states and when a familiar pattern beats a
-  novel one; for Scout-R and Atlas, which questions to settle, which source settles each and how far to
-  trust it; for Finder, what makes a skill fit and what makes it safe to suggest; and the same for
-  architecture, databases, deploys, testing, security, review, product, copy, data, pricing, forecasts,
-  strategy, marketing, sales, calls, support, retention, operations, hiring and legal risk.
+- 31 new files in `skills/bubs/expertise/`, one per built-in role, about 1.1 to 2 KB each (50 KB in all).
+  Each holds only what a strong model tends to skip in that job: the house rules, the checks before it
+  hands work back, and which approach to pick when. For Pixel, when a familiar pattern beats a novel one,
+  the numbers to design to and the four states of every view; for Scout-R and Atlas, what to gather, why,
+  which source settles it and how far to trust it; for Finder, what makes a skill fit and safe to suggest;
+  and the same for every other role.
+- A first version was about 85 KB of general expert advice. A test of 3 roles on Haiku 5.5 and Sonnet 5.6
+  (12 runs, graders written before the packs were read) scored full marks with and without it, for about
+  2.8k more tokens per run: those models already apply general advice. So the packs were cut to the parts
+  above.
 - Each role card ends with one line telling the role to read its pack and use only the sections its task
   needs. Packs load only when that role works, so a run that doesn't use a role pays nothing for it. In
   Solo mode the Captain reads a pack only when the job is clearly one role's craft, and skips it for quick
@@ -18,7 +20,7 @@
   Bubs V2 carry the folder (all packs pass the directory's text check), the ChatGPT skill keeps it, and the
   Custom GPT gets a seventh knowledge part, `07-expertise.md`. The app sends the pack with each of that
   role's tasks (app 2.0.0b7), since its models can't open files.
-- Whether the packs raise scores is not measured yet.
+- Whether the cut packs raise scores is not measured yet.
 
 ## Unreleased: the ChatGPT edition is now Bubs V2 (the plugin and app don't change)
 
