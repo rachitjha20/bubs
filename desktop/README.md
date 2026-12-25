@@ -26,12 +26,14 @@ It doesn't replace anything. The plugin's corner widget (`bubs.py serve`) and th
 ### Several projects at once
 
 Two or three Claude Code sessions can each run a Bubs job in its own folder at the same time. Each job keeps
-its own state in its own `.bubs` folder, so they don't mix tasks or tokens. Once Bubs Desktop finds two or
-more, a **Project** menu appears under the title bar. Each entry shows the folder's name, whether it is
-running, needs you or has finished, and its tasks done. By default the panel follows the latest one:
-a project that needs you comes first, then a running one, then the most recently active. Pick one to stay
-on it (the choice is saved). Picking "Follow the latest" goes back to automatic. The mascot shows when any
-project is working, and its badge counts every project that needs you, not only the one on screen.
+its own state in its own `.bubs` folder, so they don't mix tasks or tokens. The button next to the mascot
+in the title bar names the project on screen. Once Bubs Desktop finds two or more, it also shows how many
+others there are (+2), and clicking it opens the project list. Each entry shows the folder's name, its goal,
+and whether it is running (with tasks done), needs you or has finished. By default the panel follows whichever
+project is working: a project that needs you comes first, then a running one, then the most recently active.
+Pick one to stay on it (the choice is saved). Ticking "Follow whichever project is working" goes back to
+automatic. The mascot shows when any project is working, and its badge counts every project that needs you,
+not only the one on screen.
 
 The Bubs app runs one job at a time. A second request while one is going is refused with "a run is already
 going".
@@ -68,11 +70,11 @@ build them yourself, below).
 
 ```bash
 # AppImage: no install needed
-chmod +x Bubs_0.4.0_amd64.AppImage
-./Bubs_0.4.0_amd64.AppImage
+chmod +x Bubs_0.5.0_amd64.AppImage
+./Bubs_0.5.0_amd64.AppImage
 
 # or the Debian/Ubuntu package
-sudo apt install ./Bubs_0.4.0_amd64.deb
+sudo apt install ./Bubs_0.5.0_amd64.deb
 bubs-desktop
 ```
 
@@ -109,17 +111,18 @@ Every message comes from something the backend reported. Nothing is scripted, an
 | Message | Comes from |
 |---|---|
 | Your request | the run's goal (the app) or the job's goal (the plugin) |
-| Captain: "Got it…", then the plan | the run starting; the planned tasks and who has each |
-| Captain: → @teammate | one hand-off per task |
-| Teammate: "On it." | the task's start time |
+| Captain: "Got it…", then the plan | the run starting; the planned tasks and who has each. The plan is a checklist that ticks itself off as tasks end, with who has each task and how long it took |
+| "Started …" (a short line) | the task's start time |
 | Teammate typing | the task is running. From the Bubs app you also see the text it is writing as it streams, the tool it is using, and how long it has been going |
-| Teammate: "✓ Done" | the task ended. From the Bubs app it includes the task's own output (*Show more* opens it in full), plus its tokens |
-| Teammate: "✗ …" | the task failed, with the reason the backend gave |
-| Captain: needs your OK | approvals waiting in the Bubs app, or a blocked task or one waiting for approval in the plugin |
+| Teammate: "Done" | the task ended. From the Bubs app it includes the task's own output, cut short; *Show work* opens it in full. Its tokens are shown under it |
+| Teammate: failed | the task failed, with the reason the backend gave |
+| Teammate: waiting for your OK | the task waits for an approval (in the Bubs app, under Approvals) or is blocked |
 | Captain: wrap-up | the run ended. From the Bubs app this is the Captain's final answer; otherwise tasks done and tokens |
 
-The strip at the top lists who is working right now and for how long. If you scroll up to read, new messages
-don't pull you back down. A *New activity* button takes you there instead.
+The row of faces under the title bar is the team on this run, the Captain first. A turning ring means that
+one is working, a tick means done, and a coral mark means they need you. Click a face to see that teammate's
+work. Next to them: tasks done, the time so far and the tokens used. If you scroll up to read, new messages
+don't pull you back down. A *Show new activity* button takes you there instead.
 
 ### Giving the team work
 
@@ -191,6 +194,15 @@ python3 ../skills/bubs/scripts/bubs.py init "Try Bubs Desktop"
 python3 ../skills/bubs/scripts/bubs.py set researcher working "Scan competitor pricing" --tokens 1200
 python3 ../skills/bubs/scripts/bubs.py projects      # the jobs Bubs Desktop lists
 ```
+
+To look at the page in any browser, with made-up data and no Rust build:
+
+```bash
+python3 tests/preview/serve.py      # then open http://127.0.0.1:8790/?scene=live&projects=3
+```
+
+Scenes: `live`, `approval`, `done`, `empty`, `plugin`, `offline`; add `&theme=dark`. The fake data is only for
+looking at the page and never ships in the app.
 
 Or run the Bubs app with its built-in `mock` provider (`bubs-app setup`, choose mock), start `bubs-app serve`,
 and start a run from its web page.

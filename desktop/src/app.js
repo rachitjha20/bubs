@@ -2,7 +2,7 @@
 // Rust for changes. It holds no token and makes no network requests of its own.
 import { normalize, eventsFor, fmtTokens, KIND_LABEL, foldActivity, teamColor } from "./squad.js";
 import { bot } from "./avatars.js";
-import { buildChat, composerState, pendingChat, elapsed } from "./chat.js";
+import { buildChat, composerState, pendingChat, elapsed, taskPhase } from "./chat.js";
 
 const T = window.__TAURI__;
 const invoke = (cmd, args) => T.core.invoke(cmd, args);
@@ -12,10 +12,12 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const ui = {
-  squad: null, projects: { selected: null, auto: true, projects: [] }, project: null, conn: { state: "connecting", message: "" }, mode: "collapsed", anchor: null, settings: {},
+  squad: null, project: null, conn: { state: "connecting", message: "" }, mode: "collapsed", anchor: null, settings: {},
   display: null, view: "chat", tab: "chat", agent: null, seen: new Set(), open: new Set(), chatKey: "", filter: "all", live: {}, about: {},
   // A request sent from the message box: { goal, at, id } until the app shows that run.
   pending: null, sending: false, askError: "", stopArmed: 0,
+  // Every Bubs project found on this computer, as Rust reports them: { selected, auto, projects: [...] }.
+  projects: { selected: null, auto: true, projects: [] }, menuOpen: false,
 };
 
 // ------------------------------------------------------------------ theme and motion
@@ -49,7 +51,7 @@ function drawMascot() {
     : sq && sq.working ? `${sq.working} agent${sq.working === 1 ? "" : "s"} working` : "squad idle";
   const more = busyElsewhere ? `, ${busyElsewhere} more project${busyElsewhere === 1 ? "" : "s"} running` : "";
   mascot.setAttribute("aria-label", `Open the Bubs squad (${status}${more}${n ? `, ${n} need attention` : ""})`);
-  mascot.title = `Bubs: ${status}${more}${n ? ` · ${n} need${n === 1 ? "s" : ""} you` : ""}`;
+  mascot.title = `Bubs: ${status}${more}${n ? `, ${n} need${n === 1 ? "s" : ""} you` : ""}`;
 }
 
 // Drag to move, click to open. Once a drag starts the window manager takes the pointer, and WebKitGTK
@@ -89,7 +91,7 @@ $("#drag-handle").addEventListener("pointerdown", (e) => {
 $("#btn-collapse").onclick = () => setMode("collapsed");
 $("#btn-hide").onclick = () => setMode("hidden");
 $("#btn-settings").onclick = () => show(ui.view === "settings" ? "back" : "settings");
-$("#conn").onclick = () => show("settings");
+$("#conn").onclick = () => (projectList().length > 1 ? setMenu(!ui.menuOpen) : show("settings"));
 document.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => show("back")));
 document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => show(b.dataset.tab)));
 $("#grip").addEventListener("pointerdown", (e) => {
@@ -143,16 +145,108 @@ function show(view, agentId) {
   drawPanel();
 }
 
-// ------------------------------------------------------------------ connection pill
+// ------------------------------------------------------------------ connection and projects
+// The header button names the project the panel follows, with a dot for the connection. With more than
+// one project on this computer it opens the list; otherwise it opens Settings.
+const PROJECT_STATE = { running: ["run", "Running"], needs_you: ["wait", "Needs you"], finished: ["ok", "Finished"], idle: ["idle", "Idle"] };
+function projectList() { return (ui.projects && Array.isArray(ui.projects.projects)) ? ui.projects.projects : []; }
+function currentProject() {
+  const list = projectList();
+  const id = ui.projects.selected || ui.project;
+  return list.find((p) => p.id === id) || list[0] || null;
+}
 function drawConn() {
   const c = ui.conn, el = $("#conn");
   el.className = "conn " + c.state + (c.live ? " live" : "");
-  const kind = c.kind === "app" ? "Bubs app" : c.kind === "plugin" ? "plugin" : "";
-  const text = c.state === "online" ? (c.live ? `Live · ${kind}` : `Connected · ${kind}`)
+  const kind = c.kind === "app" ? "Bubs app" : c.kind === "plugin" ? "Bubs plugin" : "Bubs";
+  const proj = currentProject(), others = projectList().length - 1;
+  const text = c.state === "online" ? (proj ? proj.name : kind)
     : c.state === "connecting" ? "Connecting…"
-    : c.retry_in_ms ? `Offline · retrying in ${Math.round(c.retry_in_ms / 1000)}s` : "Offline";
-  el.querySelector("span").textContent = text;
-  el.title = [c.url, c.version && `version ${c.version}`, c.message].filter(Boolean).join("\n");
+    : c.retry_in_ms ? `Offline, retrying in ${Math.round(c.retry_in_ms / 1000)} s` : "Offline";
+  el.querySelector(".pn").textContent = text;
+  const more = el.querySelector(".pm-count");
+  more.hidden = !(others > 0);
+  more.textContent = `+${others}`;
+  el.querySelector(".chev").style.display = others > 0 ? "" : "none";
+  el.setAttribute("aria-expanded", String(ui.menuOpen));
+  const state = c.state === "online" ? (c.live ? "connected, live" : "connected") : c.state;
+  el.title = [proj && proj.path, `${kind}: ${state}`, c.kind === "app" && c.url, c.version && `version ${c.version}`, c.message].filter(Boolean).join("\n");
+  el.setAttribute("aria-label", `${text}, ${state}${others > 0 ? `, ${others} more project${others === 1 ? "" : "s"}` : ""}`);
+}
+function drawProjectMenu() {
+  const menu = $("#proj-menu"), list = projectList();
+  menu.hidden = !ui.menuOpen;
+  if (!ui.menuOpen) return;
+  const sel = currentProject();
+  const item = (p) => {
+    const [cls, word] = PROJECT_STATE[p.state] || PROJECT_STATE.idle;
+    const label = p.state === "running" && p.tasks_total ? `${p.tasks_done} of ${p.tasks_total}` : word;
+    const sub = p.state === "finished" && p.ended_at ? `Finished ${ago(p.ended_at)}` : p.goal || p.path || "";
+    return `<button type="button" role="menuitemradio" aria-checked="${sel && sel.id === p.id}" class="pm-item${sel && sel.id === p.id ? " on" : ""}" data-project="${esc(p.id)}">
+      <b>${esc(p.name)}</b><small>${esc(sub)}</small><span class="st ${cls}">${esc(label)}</span></button>`;
+  };
+  const live = list.filter((p) => p.state !== "finished" && p.state !== "idle"), rest = list.filter((p) => !live.includes(p));
+  menu.innerHTML = live.map(item).join("") + (live.length && rest.length ? `<hr>` : "") + rest.map(item).join("")
+    + `<label class="pm-auto"><input type="checkbox" data-auto ${ui.projects.auto ? "checked" : ""}><span>Follow whichever project is working</span></label>`;
+}
+function ago(ms) {
+  const s = Math.max(0, (Date.now() - ms) / 1000);
+  return s < 90 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(ms).toLocaleDateString();
+}
+function setMenu(open) { ui.menuOpen = open && projectList().length > 1; drawConn(); drawProjectMenu(); }
+$("#proj-menu").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-project]");
+  if (b) {
+    ui.projects = { ...ui.projects, selected: b.dataset.project, auto: false };
+    ui.chatKey = ""; ui.seen = new Set(); ui.live = {};
+    setMenu(false);
+    try { await invoke("select_project", { id: b.dataset.project }); } catch (err) { ui.askError = String(err); }
+    drawAll();
+  }
+});
+$("#proj-menu").addEventListener("change", async (e) => {
+  if (!e.target.matches("[data-auto]")) return;
+  const auto = e.target.checked;
+  ui.projects = { ...ui.projects, auto };
+  try { await invoke("select_project", { id: auto ? null : (currentProject() || {}).id ?? null }); } catch (err) { ui.askError = String(err); }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.menuOpen) { setMenu(false); $("#conn").focus(); } });
+document.addEventListener("pointerdown", (e) => { if (ui.menuOpen && !e.target.closest("#proj-menu, #conn")) setMenu(false); });
+
+// ------------------------------------------------------------------ the crew
+// Everyone on this run (the Captain, then each task's owner, in plan order), with their state on the
+// avatar: a turning ring while they work, a tick when done, a coral mark when they need you.
+const CHECK = `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5.2 4.1 7.3 8 3" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const BANG = `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 2.2v3.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="5" cy="7.7" r=".95" fill="#fff"/></svg>`;
+const CROSS = `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 3l4 4M7 3 3 7" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+const PHASE_FACE = { active: "working", done: "done", failed: "error", waiting: "thinking", queued: "idle", stopped: "idle" };
+function avatar(a, phase, size = 26) {
+  const mark = phase === "done" ? `<span class="tick">${CHECK}</span>` : phase === "waiting" ? `<span class="tick wait">${BANG}</span>`
+    : phase === "failed" ? `<span class="tick bad">${CROSS}</span>` : "";
+  return `<span class="av" data-phase="${phase}" style="--c:${esc(a.color)}">${bot(a.color, PHASE_FACE[phase] || "idle", { size })}${mark}</span>`;
+}
+function agentPhase(a, sq) {
+  const mine = sq.tasks.filter((t) => t.agent === a.id).map((t) => taskPhase(t.status));
+  for (const p of ["active", "waiting", "failed", "queued", "done"]) if (mine.includes(p)) return p === "queued" && mine.includes("done") ? "active" : p;
+  return a.state === "working" || a.state === "thinking" ? "active" : a.state === "done" ? "done" : a.state === "error" ? "failed" : "queued";
+}
+function drawCrew() {
+  const el = $("#crew"), sq = ui.squad;
+  if (!sq || ui.conn.state === "offline" || ui.conn.state === "error") { el.innerHTML = ""; el.hidden = true; return; }
+  const ids = ["manager", ...new Set(sq.tasks.map((t) => t.agent))];
+  for (const a of sq.agents) if (!ids.includes(a.id) && (a.state === "working" || a.state === "thinking")) ids.push(a.id);
+  const crew = ids.map((id) => sq.agents.find((a) => a.id === id)).filter(Boolean);
+  const runOver = sq.run ? !["running", "starting"].includes(sq.run.status) : !sq.working;
+  if (!sq.goal && !sq.tasks.length) { el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  const m = sq.metrics;
+  const started = sq.run && sq.run.started_at ? Date.parse(sq.run.started_at) : null;
+  const ended = sq.run && sq.run.ended_at ? Date.parse(sq.run.ended_at) : null;
+  const head = m.tasksTotal ? `${m.tasksDone} of ${m.tasksTotal} done` : runOver ? "Finished" : "Planning";
+  const time = started ? (runOver && ended ? `took ${elapsed(started, ended)}` : `<span data-since="${started}">${elapsed(started)}</span>`) : "";
+  const shown = crew.slice(0, 8), extra = crew.length - shown.length;
+  el.innerHTML = `<div class="avs">${shown.map((a) => `<button type="button" class="crew-av" data-agent="${esc(a.id)}" title="${esc(a.name)}: ${esc(a.task || a.state)}" aria-label="${esc(a.name)}, ${esc(a.state)}">${avatar(a, a.id === "manager" ? (runOver ? "done" : "active") : agentPhase(a, sq), 22)}</button>`).join("")}${extra > 0 ? `<span class="crew-more">+${extra}</span>` : ""}</div>
+    <div class="crew-sum"><b>${esc(head)}</b><span>${time}${time ? ", " : ""}<span class="num">${fmtTokens(m.tokensUsed)}</span> tokens</span></div>`;
 }
 
 // ------------------------------------------------------------------ squad view
@@ -187,7 +281,7 @@ function drawSquad() {
     note.hidden = !stale;
     note.textContent = stale ? `Not live: showing what Bubs reported${ui.conn.last_ok ? " at " + clock(ui.conn.last_ok) : ""}. ${ui.conn.message || ""}` : "";
   }
-  runLine.textContent = sq.run ? `Run ${sq.run.id} · ${sq.run.status}${sq.run.model ? " · " + sq.run.model : ""}`
+  runLine.textContent = sq.run ? `Run ${sq.run.id}, ${sq.run.status}${sq.run.model ? ", " + sq.run.model : ""}`
     : sq.kind === "plugin" ? "Plugin squad" : "Squad";
   goal.className = "goal" + (sq.goal ? "" : " empty");
   goal.textContent = sq.goal || (sq.kind === "app" ? "No run yet. Start one in the Bubs app." : "No goal yet. Start a job with Bubs.");
@@ -199,11 +293,11 @@ function drawSquad() {
   $("#stats").innerHTML = stat("Tokens", fmtTokens(m.tokensUsed), tokSub)
     + stat("Tasks", `${m.tasksDone}/${m.tasksTotal}`, "done")
     + stat("Efficiency", m.efficiency.toFixed(2), "tasks / 10k tok")
-    + (pct == null ? "" : `<div class="budget ${esc(m.mode || "")}" title="${m.budgetPct}% of the budget${m.mode ? " · mode " + esc(m.mode) : ""}"><i style="width:${pct}%"></i></div>`);
+    + (pct == null ? "" : `<div class="budget ${esc(m.mode || "")}" title="${m.budgetPct}% of the budget${m.mode ? ", mode " + esc(m.mode) : ""}"><i style="width:${pct}%"></i></div>`);
 
   const att = $("#attention");
   att.hidden = !sq.attention.count;
-  att.innerHTML = sq.attention.count ? `<b>Needs you:</b> ${sq.attention.reasons.slice(0, 3).map(esc).join(" · ")}` : "";
+  att.innerHTML = sq.attention.count ? `<b>Needs you:</b> ${sq.attention.reasons.slice(0, 3).map(esc).join("; ")}` : "";
 
   const counts = {};
   for (const a of sq.agents) counts[a.team] = (counts[a.team] || 0) + 1;
@@ -224,7 +318,7 @@ function drawSquad() {
     }
     html += `<li class="agent ${a.state}" tabindex="0" data-agent="${esc(a.id)}">
       <span class="av">${bot(a.color, a.state, { size: 26 })}</span>
-      <span class="who"><b>${esc(a.emoji ? a.emoji + " " : "")}${esc(a.name)}</b><small>${esc(a.summary)}</small></span>
+      <span class="who"><b>${esc(a.name)}</b><small>${esc(a.summary)}</small></span>
       <span class="task">${esc(a.task) || (a.state === "idle" ? "Idle" : "—")}</span>
       <span class="meta"><span class="pill ${a.state}">${a.state}</span><span class="tok" title="${esc(KIND_LABEL[a.tokensKind] || "")}">${fmtTokens(a.tokens)} tok</span></span>
     </li>`;
@@ -266,17 +360,18 @@ $("#agents").addEventListener("keydown", (e) => {
 function drawTabMeta() {
   const sq = ui.squad, el = $("#tab-meta");
   if (!sq) { el.textContent = ""; return; }
-  const m = sq.metrics;
   const busy = sq.agents.filter((a) => a.state === "working").length;
-  el.textContent = `${busy ? busy + " working · " : ""}${m.tasksTotal ? `${m.tasksDone}/${m.tasksTotal} done` : ""}`;
+  const needs = sq.attention.count;
+  el.innerHTML = needs ? `<span class="needs-count">${needs} need${needs === 1 ? "s" : ""} you</span>` : busy ? `${busy} working` : "";
 }
 
 function timeOf(at) {
   return at ? new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : "";
 }
 
-const PHASE_LABEL = { active: "working", done: "done", failed: "failed", waiting: "needs you", queued: "waiting", stopped: "stopped" };
-const PHASE_PILL = { active: "working", done: "done", failed: "error", waiting: "thinking", queued: "idle", stopped: "idle" };
+const TEAM_LABEL = { lead: "Lead", core: "Core", strategy: "Strategy", product: "Product", engineering: "Engineering",
+  growth: "Growth", operations: "Operations", ops: "Operations", custom: "Your role" };
+const roleLabel = (a) => TEAM_LABEL[a.team] || (a.team ? a.team[0].toUpperCase() + a.team.slice(1) : "");
 
 // A little Markdown, escaped first: headings, bullets, **bold** and `code`. Nothing else is interpreted.
 function md(text) {
@@ -290,87 +385,108 @@ function md(text) {
   }).join("\n");
 }
 
-function clampBlock(id, text, cls, lines) {
+// A result shows its first lines; "Show work" opens the rest.
+function clampBlock(id, text, cls, lines, label = "Show work") {
   const open = ui.open.has(id);
   const long = text.length > lines * 52 || text.split("\n").length > lines;
-  return `<div class="${cls}${long && !open ? " clamped" : ""}" style="--lines:${lines}">${md(text)}</div>`
-    + (long ? `<button type="button" class="more" data-more="${esc(id)}">${open ? "Show less" : "Show more"}</button>` : "");
+  return `<div class="${cls}${long && !open ? " clamped" : ""}" style="--lines:${lines}">${md(text.trim())}</div>`
+    + (long ? `<button type="button" class="more" data-more="${esc(id)}" aria-expanded="${open}">${open ? "Show less" : label}</button>` : "");
 }
 
+const agentOf = (id) => (ui.squad.agents.find((x) => x.id === id)) || { id, name: id, color: "#9C9381", state: "idle", team: "custom" };
+const mention = (a) => `<button type="button" class="at" data-agent="${esc(a.id)}" style="--c:${esc(a.color)}">@${esc(a.name)}</button>`;
+const tokText = (n, soFar) => (n ? `<span class="num">${fmtTokens(n)}</span> tokens${soFar ? " so far" : ""}` : "");
+function foot(...parts) {
+  const p = parts.filter(Boolean);
+  return p.length ? `<div class="m-foot">${p.map((x) => `<span>${x}</span>`).join("")}</div>` : "";
+}
+
+function planBody(m) {
+  const done = m.items.filter((it) => it.phase === "done").length;
+  const owners = [...new Map(m.items.map((it) => [it.agent.id, it.agent])).values()];
+  const right = (it) => {
+    const t = ui.squad.tasks.find((x) => x.id === it.id) || {};
+    if (it.phase === "done" && t.started && t.ended) return `<span class="num">${elapsed(t.started, t.ended)}</span>`;
+    if (it.phase === "active" && t.started) return `<span class="num" data-since="${t.started}">${elapsed(t.started)}</span>`;
+    return { waiting: "needs you", failed: "failed", stopped: "stopped", queued: "next" }[it.phase] || "";
+  };
+  return `<p>${esc(m.text)} Handing out to ${owners.map(mention).join(" ")}.</p>
+    <div class="plan"><div class="plan-head"><span>Plan</span><span>${done} of ${m.items.length} done</span></div>
+    <ol>${m.items.map((it) => `<li class="${it.phase}"><span class="mark" aria-label="${PHASE_LABEL[it.phase]}">${it.phase === "done" ? CHECK : it.phase === "waiting" ? BANG : it.phase === "failed" ? CROSS : ""}</span>
+      <span class="p-title">${esc(it.title || it.id)}</span>
+      <button type="button" class="p-who" data-agent="${esc(it.agent.id)}" title="${esc(it.agent.name)}" aria-label="${esc(it.agent.name)}">${bot(it.agent.color, PHASE_FACE[it.phase], { size: 16 })}</button>
+      <span class="p-r">${right(it)}</span></li>`).join("")}</ol></div>`;
+}
+
+const PHASE_LABEL = { active: "working", done: "done", failed: "failed", waiting: "needs you", queued: "waiting", stopped: "stopped" };
+
 function msgBody(m) {
-  const tok = m.tokens ? `<span class="m-tok">${fmtTokens(m.tokens)} tok</span>` : "";
   switch (m.kind) {
     case "request": return `<div class="bubble">${esc(m.text)}</div>`;
-    case "plan": return `<p>${esc(m.text)}</p><ul class="plan">${m.items.map((it) => `<li>
-        <span class="p-av">${bot(it.agent.color, it.phase === "active" ? "working" : it.phase === "done" ? "done" : it.phase === "failed" ? "error" : "idle", { size: 16 })}</span>
-        <b>${esc(it.agent.name)}</b><span class="p-title">${esc(it.title)}</span>
-        <span class="pill ${PHASE_PILL[it.phase]}">${PHASE_LABEL[it.phase]}</span></li>`).join("")}</ul>`;
-    case "assign": return `<p><span class="handoff">→ <button type="button" class="at" data-agent="${esc(m.to.id)}">@${esc(m.to.name)}</button></span> ${esc(m.text)} <code>${esc(m.task)}</code></p>`;
-    case "start": return `<p>${esc(m.text)} <code>${esc(m.task)}</code></p>`;
-    case "progress": return `<div class="typing" aria-label="working"><i></i><i></i><i></i></div>
-        ${m.tool ? `<p class="tool">Using <code>${esc(m.tool)}</code></p>` : ""}
+    case "plan": return planBody(m);
+    case "start": return `<p class="event">Started <span class="task-ref">${esc(taskTitle(m.task))}</span>${/attempt/.test(m.text) ? `, ${esc(m.text.match(/attempt \d+/)[0])}` : ""}</p>`;
+    case "progress": return `${m.tool ? `<p class="tool">Using ${esc(m.tool)}</p>` : ""}
         ${m.note ? `<p class="note">${esc(m.note)}</p>` : ""}
-        ${m.text ? `<pre class="stream">${esc(m.text.slice(-420))}<span class="caret"></span></pre>` : ""}
-        <div class="m-foot">${m.since ? `<span class="m-time" data-since="${m.since}">${elapsed(m.since)}</span>` : ""}${tok}</div>`;
-    case "done": return `<p class="ok">✓ Done${m.title && !m.text ? `: ${esc(m.title)}` : ""}</p>
-        ${m.text ? clampBlock(m.id, m.text, "output", 5) : ""}<div class="m-foot">${tok}</div>`;
-    case "failed": return `<p class="bad">✗ ${esc(m.text)}</p><div class="m-foot">${tok}</div>`;
-    case "attention": return `<p class="needs">${esc(m.text)}</p>`;
+        ${m.text ? `<p class="stream">${esc(m.text.slice(-360))}<span class="caret"></span></p>` : `<div class="typing" aria-label="working"><i></i><i></i><i></i></div>`}
+        ${foot(m.since ? `Working for <span data-since="${m.since}">${elapsed(m.since)}</span>` : "", tokText(m.tokens, true))}`;
+    case "done": return `<p><span class="ok">Done</span>${m.title && !m.text ? `: ${esc(m.title)}` : ""}</p>
+        ${m.text ? clampBlock(m.id, m.text, "work", 4) : ""}${foot(tokText(m.tokens))}`;
+    case "failed": return `<p class="bad">${esc(m.text)}</p>${foot(tokText(m.tokens))}`;
+    case "attention": return `<div class="ask"><p>${esc(m.text)}</p></div>`;
     case "stopped": return `<p class="muted">${esc(m.text)}</p>`;
     case "final": return `<div class="final-card ${esc(m.status)}"><p class="summary">${esc(m.summary)}</p>
-        ${m.text ? clampBlock(m.id, m.text, "output", 8) : m.reason ? `<p class="muted">${esc(m.reason)}</p>` : ""}</div>`;
+        ${m.text ? clampBlock(m.id, m.text, "work", 10, "Show the whole answer") : m.reason ? `<p class="muted">${esc(m.reason)}</p>` : ""}</div>`;
     default: return `<p>${esc(m.text)}${m.typing ? ` <span class="typing inline"><i></i><i></i><i></i></span>` : ""}</p>`;
   }
+}
+function taskTitle(id) {
+  const t = ui.squad && ui.squad.tasks.find((x) => x.id === id);
+  return t && t.title ? t.title : id;
 }
 
 function msgHTML(m, prev) {
   if (m.from === "you") {
-    return `<li class="msg you" data-id="${esc(m.id)}">${msgBody(m)}<div class="m-meta">You${m.at ? " · " + timeOf(m.at) : ""}</div></li>`;
+    return `<li class="msg you" data-id="${esc(m.id)}">${msgBody(m)}<div class="m-meta"><span class="num">${timeOf(m.at)}</span></div></li>`;
   }
-  const a = (ui.squad.agents.find((x) => x.id === m.from)) || { id: m.from, name: m.from, color: "#9C9381", state: "idle", team: "" };
+  const a = agentOf(m.from);
   const cont = prev && prev.from === m.from && prev.kind !== "request";
-  const face = m.kind === "progress" ? "working" : m.kind === "failed" ? "error" : m.kind === "done" ? "done" : a.state === "idle" ? "idle" : a.state;
+  const phase = m.kind === "progress" ? "active" : m.kind === "failed" ? "failed" : m.kind === "done" ? "done"
+    : m.kind === "attention" ? "waiting" : m.kind === "start" ? "active" : "queued";
   return `<li class="msg ${m.from === "manager" ? "captain" : "agent"} k-${m.kind}${cont ? " cont" : ""}" data-id="${esc(m.id)}">
-    <button type="button" class="m-av" data-agent="${esc(a.id)}" aria-label="${esc(a.name)}" tabindex="-1">${cont ? "" : bot(a.color, face, { size: 26 })}</button>
+    <button type="button" class="m-av" data-agent="${esc(a.id)}" aria-label="${esc(a.name)}" tabindex="-1">${cont ? "" : avatar(a, m.kind === "progress" ? "active" : m.kind === "done" ? "done" : m.kind === "failed" ? "failed" : "queued")}</button>
     <div class="m-main">
-      ${cont ? "" : `<div class="m-head"><button type="button" class="m-name" data-agent="${esc(a.id)}">${esc(a.emoji ? a.emoji + " " : "")}${esc(a.name)}</button>
-        <span class="m-role">${esc(a.id === "manager" ? "lead" : a.team)}</span><span class="m-at">${timeOf(m.at)}</span></div>`}
+      ${cont ? "" : `<div class="m-head"><button type="button" class="m-name" data-agent="${esc(a.id)}">${esc(a.name)}</button>
+        <span class="m-role">${esc(roleLabel(a))}</span><span class="m-at num">${timeOf(m.at)}</span></div>`}
       ${msgBody(m)}
     </div></li>`;
 }
 
 function drawChat() {
-  const list = $("#chat"), strip = $("#working");
+  const list = $("#chat");
   const sq = ui.squad;
-  if (!sq) {
-    drawComposer();
-    strip.innerHTML = "";
-    list.innerHTML = `<li class="empty-note">${offlineHelp()}</li>`;
-    return;
-  }
   drawComposer();
+  if (!sq) { list.innerHTML = `<li class="empty-note">${offlineHelp()}</li>`; ui.chatKey = ""; return; }
   if (ui.pending && ui.pending.id && sq.run && sq.run.id === ui.pending.id) ui.pending = null;
-  const { messages, working } = ui.pending
-    ? { messages: pendingChat(ui.pending.goal, ui.pending.at), working: [] }
+  const { messages } = ui.pending
+    ? { messages: pendingChat(ui.pending.goal, ui.pending.at) }
     : buildChat(sq, ui.live);
-  strip.innerHTML = working.length
-    ? `<span class="w-label">Working now</span>${working.map((w) => `<button type="button" class="w-chip" data-agent="${esc(w.agent.id)}" title="${esc(w.agent.name)}${w.task ? " · " + esc(w.task) : ""}">
-        ${bot(w.agent.color, "working", { size: 18 })}<span>${esc(w.agent.name)}</span>${w.since ? `<em data-since="${w.since}">${elapsed(w.since)}</em>` : ""}</button>`).join("")}`
-    : `<span class="w-label">${sq.run && sq.run.status !== "running" ? "Run finished" : "Nobody is working right now"}</span>`;
-  if (!messages.length) {
-    list.innerHTML = `<li class="empty-note">${sq.kind === "app" ? "No run yet. Type a request below and the Captain starts on it. The team's conversation shows up here as it works."
-      : "No job yet. Start one with Bubs and the team's conversation shows up here as it works."}</li>`;
+  // The plan lists who has each task, so the Captain's one-by-one hand-offs aren't repeated.
+  const shown = messages.filter((m) => m.kind !== "assign");
+  if (!shown.length) {
+    ui.chatKey = "";
+    list.innerHTML = `<li class="empty-note"><b>Nothing to show yet.</b>${sq.kind === "app" ? "Type a request below. The Captain reads it, makes a plan and hands the tasks out, and the team's work shows up here as it happens."
+      : "Ask Claude with /bubs and the team's conversation shows up here as it works."}</li>`;
     return;
   }
-  const key = JSON.stringify(messages.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status])) + [...ui.open].join();
+  const key = JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join();
   if (key === ui.chatKey) return;          // nothing new: leave the DOM (and any text selection) alone
   ui.chatKey = key;
   const view = $("#view-chat");
   const atBottom = view.scrollHeight - view.scrollTop - view.clientHeight < 40;
-  const fresh = messages.filter((m) => !ui.seen.has(m.id));
-  list.innerHTML = messages.map((m, i) => msgHTML(m, messages[i - 1])).join("");
+  const fresh = shown.filter((m) => !ui.seen.has(m.id));
+  list.innerHTML = shown.map((m, i) => msgHTML(m, shown[i - 1])).join("");
   if (ui.seen.size) for (const m of fresh) list.querySelector(`[data-id="${CSS.escape(m.id)}"]`)?.classList.add("enter");
-  for (const m of messages) ui.seen.add(m.id);
+  for (const m of shown) ui.seen.add(m.id);
   if (atBottom || !ui.chatScrolled) { view.scrollTop = view.scrollHeight; $("#jump").hidden = true; }
   else if (fresh.length) $("#jump").hidden = false;
 }
@@ -467,7 +583,7 @@ $("#panel").addEventListener("click", (e) => {
     drawChat();
     return;
   }
-  const ag = e.target.closest("#view-chat [data-agent], #working [data-agent]");
+  const ag = e.target.closest("#view-chat [data-agent], #crew [data-agent]");
   if (ag) show("agent", ag.dataset.agent);
 });
 // Elapsed times tick without redrawing the chat.
@@ -487,7 +603,7 @@ function drawAgent() {
   const live = Object.entries(ui.live).filter(([, v]) => v.role === a.id && v.text);
   box.innerHTML = `
     <div class="detail-head">${bot(a.color, a.state, { size: 48, label: a.name })}
-      <div><h2>${esc(a.emoji ? a.emoji + " " : "")}${esc(a.name)}</h2><p>${esc(a.summary || a.id)}</p></div></div>
+      <div><h2>${esc(a.name)}</h2><p>${esc(a.summary || a.id)}</p></div></div>
     <dl class="kv">
       <dt>Status</dt><dd><span class="pill ${a.state}">${a.state}</span></dd>
       <dt>Current task</dt><dd>${esc(a.task) || "—"}</dd>
@@ -497,11 +613,11 @@ function drawAgent() {
       <dt>Role id</dt><dd class="mono">${esc(a.id)}</dd>
       ${a.updated ? `<dt>Updated</dt><dd class="mono">${esc(clock(a.updated))}</dd>` : ""}
     </dl>
-    ${live.length ? `<div class="eyebrow section-title">Live output</div>${live.map(([id, v]) => `<pre class="live" aria-label="${esc(id)}">${esc(v.text)}</pre>`).join("")}` : ""}
-    <div class="eyebrow section-title">Tasks</div>
+    ${live.length ? `<div class="sub">Live output</div>${live.map(([id, v]) => `<pre class="live" aria-label="${esc(id)}">${esc(v.text)}</pre>`).join("")}` : ""}
+    <div class="sub">Tasks</div>
     ${tasks.length ? `<ul class="tasks">${tasks.map((t) => `<li><code>${esc(t.id)}</code><span>${esc(t.title) || "—"}</span><span class="pill ${pillFor(t.status)}">${esc(t.status || "?")}</span>${t.reason ? `<span class="why">${esc(t.reason)}</span>` : ""}</li>`).join("")}</ul>`
       : `<p class="empty-note">No tasks for ${esc(a.name)} in this ${sq.kind === "app" ? "run" : "job"}.</p>`}
-    <div class="eyebrow section-title">Activity</div>
+    <div class="sub">Activity</div>
     ${evs.length ? `<div class="feed" style="margin:0;border:0;padding:0"><ol>${evs.map((e) => `<li><time>${esc(clock(e.t))}</time><span title="${esc(e.msg)}">${esc(e.msg)}</span></li>`).join("")}</ol></div>`
       : `<p class="empty-note">Nothing recorded for ${esc(a.name)} yet.</p>`}`;
 }
@@ -525,9 +641,9 @@ function fillSettings() {
   }
   form.elements.token_file.placeholder = ui.about.token_file_default || "";
   const feats = (ui.display && ui.display.features) || [];
-  $("#features").innerHTML = (ui.display ? `<li class="ok"><i style="background:transparent"></i><div><b>Session</b><p>${esc(ui.display.session)}${ui.display.desktop ? " · " + esc(ui.display.desktop) : ""} · window via ${esc(ui.display.backend)}${ui.display.xwayland ? " (XWayland)" : ""}</p></div></li>` : "")
-    + feats.map((f) => `<li class="${esc(f.status)}"><i></i><div><b>${esc(f.name)}</b> · ${esc(f.status)}<p>${esc(f.note)}</p></div></li>`).join("");
-  $("#about").textContent = `Bubs Desktop ${ui.about.version || ""} · settings in ${ui.about.settings_file || ""}`;
+  $("#features").innerHTML = (ui.display ? `<li class="ok"><i style="background:transparent"></i><div><b>Session</b><p>${esc(ui.display.session)}${ui.display.desktop ? ", " + esc(ui.display.desktop) : ""}, window via ${esc(ui.display.backend)}${ui.display.xwayland ? " (XWayland)" : ""}</p></div></li>` : "")
+    + feats.map((f) => `<li class="${esc(f.status)}"><i></i><div><b>${esc(f.name)}</b>: ${esc(f.status)}<p>${esc(f.note)}</p></div></li>`).join("");
+  $("#about").textContent = `Bubs Desktop ${ui.about.version || ""}. Settings in ${ui.about.settings_file || ""}`;
 }
 
 async function save(patch) {
@@ -565,6 +681,8 @@ function drawPanel() {
     drawConn();
     $("#panel .brand-bot").innerHTML = bot("#FF7043", ui.squad && ui.squad.working ? "working" : "idle", { size: 20 });
     if (ui.mode !== "expanded") return;
+    drawCrew();
+    drawProjectMenu();
     drawTabMeta();
     if (ui.view === "chat") drawChat();
     else if (ui.view === "squad") drawSquad();
@@ -574,35 +692,9 @@ function drawPanel() {
 }
 
 function drawAll() {
-  drawProjects();
   drawMascot();
   drawPanel();
 }
-
-// ------------------------------------------------------------------ project switcher
-const PROJECT_STATE = { running: "running", needs_you: "needs you", finished: "finished", idle: "idle" };
-
-function projectLabel(p) {
-  const tasks = p.tasks_total ? ` · ${p.tasks_done}/${p.tasks_total}` : "";
-  return `${p.name} · ${PROJECT_STATE[p.state] || p.state}${tasks}`;
-}
-
-function drawProjects() {
-  const list = (ui.projects && ui.projects.projects) || [];
-  const box = $("#projects"), pick = $("#project-pick");
-  box.hidden = list.length < 2;
-  if (box.hidden) return;
-  const auto = `Follow the latest (${list[0] ? list[0].name : "none"})`;
-  const opts = [`<option value="">${esc(auto)}</option>`].concat(list.map((p) =>
-    `<option value="${esc(p.id)}" title="${esc([p.path, p.goal].filter(Boolean).join("\n"))}">${esc(projectLabel(p))}</option>`));
-  const html = opts.join("");
-  if (pick.dataset.html !== html) { pick.innerHTML = html; pick.dataset.html = html; }
-  pick.value = ui.projects.auto ? "" : (ui.projects.selected || "");
-}
-
-$("#project-pick").addEventListener("change", (e) => {
-  invoke("select_project", { id: e.target.value || null }).catch(() => {});
-});
 
 function takeSquad(p) {
   if (p.project !== ui.project) { ui.live = {}; ui.open = new Set(); ui.project = p.project; }
@@ -623,8 +715,8 @@ async function start() {
   applyMode({ mode: snap.mode, anchor: snap.anchor });
   drawAll();
 
+  listen("bubs://projects", (p) => { ui.projects = p; if (!projectList().length) ui.menuOpen = false; drawPanel(); drawMascot(); });
   listen("bubs://squad", (p) => { takeSquad(p); drawAll(); });
-  listen("bubs://projects", (p) => { ui.projects = p; drawProjects(); drawMascot(); });
   listen("bubs://connection", (c) => {
     ui.conn = c;
     if (c.state !== "online" && c.state !== "connecting") ui.live = {};
