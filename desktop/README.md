@@ -26,14 +26,17 @@ It doesn't replace anything. The plugin's corner widget (`bubs.py serve`) and th
 ### Several projects at once
 
 Two or three Claude Code sessions can each run a Bubs job in its own folder at the same time. Each job keeps
-its own state in its own `.bubs` folder, so they don't mix tasks or tokens. The button next to the mascot
-in the title bar names the project on screen. Once Bubs Desktop finds two or more, it also shows how many
-others there are (+2), and clicking it opens the project list. Each entry shows the folder's name, its goal,
-and whether it is running (with tasks done), needs you or has finished. By default the panel follows whichever
-project is working: a project that needs you comes first, then a running one, then the most recently active.
-Pick one to stay on it (the choice is saved). Ticking "Follow whichever project is working" goes back to
-automatic. The mascot shows when any project is working, and its badge counts every project that needs you,
-not only the one on screen.
+its own state in its own `.bubs` folder, so they don't mix tasks or tokens. Once Bubs Desktop finds two or
+more, opening the mascot starts on **Projects**: every project at once, the ones that need you first, then
+the running ones, then the finished ones. Each row shows the folder's name, its goal, how far it has got
+(tasks done, who is working) and its state. Click a row to follow that project in the team chat. A finished
+project opens on its result. The button in the title bar names the project on screen and also opens the
+list.
+
+By default the panel follows whichever project is working: a project that needs you comes first, then a
+running one, then the most recently active. Picking one keeps it on screen (the choice is saved). Ticking
+"Follow whichever project is working" goes back to automatic. The mascot shows when any project is working,
+and its badge counts every project that needs you, not only the one on screen.
 
 The Bubs app runs one job at a time. A second request while one is going is refused with "a run is already
 going".
@@ -70,11 +73,11 @@ build them yourself, below).
 
 ```bash
 # AppImage: no install needed
-chmod +x Bubs_0.5.0_amd64.AppImage
-./Bubs_0.5.0_amd64.AppImage
+chmod +x Bubs_0.6.0_amd64.AppImage
+./Bubs_0.6.0_amd64.AppImage
 
 # or the Debian/Ubuntu package
-sudo apt install ./Bubs_0.5.0_amd64.deb
+sudo apt install ./Bubs_0.6.0_amd64.deb
 bubs-desktop
 ```
 
@@ -94,6 +97,29 @@ Support* extension, or use the shortcut and the commands below instead.
   the shortcut, or by running `bubs-desktop` again.
 - The ring around the mascot turns while agents are working. A coral badge counts what needs you: approvals
   waiting in the Bubs app, blocked tasks, and agents that hit an error.
+- The mascot is alive. It breathes, blinks at its own pace, glances around and follows your pointer, and
+  squishes when you click it. Its face shows how the team is doing: it reads along while the team works,
+  bounces and waves its antenna when something needs you, hops when a run ends well, dozes after five quiet
+  minutes, and goes grey when Bubs isn't connected. Settings, Look, Animation: *Reduced* keeps the faces
+  and blinks without the movement; *Off* stops it all.
+
+### When something needs you
+
+A task or a tool call in the Bubs app that needs your yes shows **Allow once** and **Skip it** right where
+you see it: in the team chat, on the project's row in Projects, and, while the panel is closed, in a note
+that opens beside the mascot. The note shows each new request once. *Open* takes you to that project, and
+the × closes the note (the badge stays until it is answered). Allow once lets that one request through.
+Skip it says no, and the team carries on without it. An unanswered request is turned down by the app after
+10 minutes, as before.
+
+A plugin job asks for its yes inside Claude, where it runs, so for those Bubs Desktop shows that it is
+waiting and doesn't offer buttons.
+
+### A finished run
+
+A finished project opens on its result: the Captain's answer, who did what, and **Copy**. With the Bubs app,
+**Open in the Bubs app** opens the run's page in your browser for the full report. *See the team chat* goes
+back to how the work happened. The chat's last message has a *Read the result* button too.
 
 From a terminal, or a desktop shortcut you make yourself:
 
@@ -201,7 +227,8 @@ To look at the page in any browser, with made-up data and no Rust build:
 python3 tests/preview/serve.py      # then open http://127.0.0.1:8790/?scene=live&projects=3
 ```
 
-Scenes: `live`, `approval`, `done`, `empty`, `plugin`, `offline`; add `&theme=dark`. The fake data is only for
+Scenes: `live`, `approval`, `done`, `empty`, `plugin`, `offline`; add `&theme=dark`, `&approvals=1` (a request
+waiting in the Bubs app) and `&mode=collapsed` (the mascot, and its note when something needs you). The fake data is only for
 looking at the page and never ships in the app.
 
 Or run the Bubs app with its built-in `mock` provider (`bubs-app setup`, choose mock), start `bubs-app serve`,
@@ -238,7 +265,10 @@ pending approvals, when it ended and was last active, plus which one is followed
 `detail`: each finished task's output and the Captain's final answer. Rust reads these from
 `GET /api/runs/<id>` again only when a task or the run changes. It calls `snapshot`, `set_mode`, `update_settings`,
 `restart_connection`, `start_drag`, `start_resize`, `start_run`, `stop_run`, `list_projects`,
-`select_project` (an id, or `null` to follow the latest) and `quit_app`.
+`select_project` (an id, or `null` to follow the latest), `list_approvals` (id, kind, summary and time only,
+never the request's details), `answer_approval` (an id and yes or no), `open_app_page` (the Bubs app's page
+in the browser, at the saved address, which is always this computer) and `quit_app`. `set_mode` also takes
+`peek`: the mascot with a note beside it.
 
 ## What has been tested, and what hasn't
 
@@ -251,7 +281,9 @@ the backend stopped and started again. Since 0.3.0: sending a request from the m
 (a run already going), stopping a run, and the switched-off box with the plugin. Since 0.4.0: three plugin
 jobs in three folders at once (one running, one waiting for an approval, one finished), found from their
 files with no server, following the one that needs you first, switching with the Project menu (saved after a
-restart), and a job's change showing within a second.
+restart), and a job's change showing within a second. Since 0.6.0: a real Bubs app run with a task that
+needed a yes, the note opening beside the closed mascot, *Allow once* letting the task run, and the panel
+opening on Projects with the app run and three plugin jobs.
 
 Not tested yet: a real GNOME or KDE session, native Wayland and XWayland, a real tray, launch at login,
 two or more real monitors (the virtual X servers here show GTK only one, so the rules for several

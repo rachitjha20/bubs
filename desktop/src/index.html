@@ -14,6 +14,8 @@
     <span class="badge" hidden></span>
     <span class="conn-dot" aria-hidden="true"></span>
   </div>
+  <!-- Beside the mascot, when something new needs you while the panel is closed. -->
+  <div class="note" id="note" role="alertdialog" aria-label="Bubs needs you" aria-live="assertive"></div>
 
   <!-- Expanded: the squad panel. -->
   <section id="panel" aria-label="Bubs squad" hidden>
@@ -38,12 +40,12 @@
       </div>
       <div class="crew" id="crew" aria-label="Who is on this run"></div>
       <nav class="tabs" id="tabs" aria-label="View">
+        <button type="button" class="tab" data-tab="home" id="tab-home" aria-pressed="false" hidden>Projects<span class="cnt"></span></button>
         <button type="button" class="tab on" data-tab="chat" aria-pressed="true">Team chat</button>
         <button type="button" class="tab" data-tab="squad" aria-pressed="false">Squad</button>
         <span class="tab-meta" id="tab-meta"></span>
       </nav>
     </header>
-    <div class="proj-menu" id="proj-menu" role="menu" aria-label="Projects" hidden></div>
 
     <div class="views">
       <div class="view chat-view" id="view-chat">
@@ -61,6 +63,23 @@
             <button type="button" class="stop" id="stop" hidden>Stop run</button>
           </div>
         </form>
+      </div>
+
+      <div class="view home-view" id="view-home" hidden>
+        <p class="home-sum" id="home-sum"></p>
+        <ol class="home-list" id="home-list" aria-label="Projects on this computer"></ol>
+        <label class="home-auto"><input type="checkbox" id="home-auto"><span>Follow whichever project is working</span></label>
+      </div>
+
+      <div class="view result-view" id="view-result" hidden>
+        <button type="button" class="back" data-back><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 3 4.5 6l3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button>
+        <div id="result"></div>
+        <p class="hint" id="result-note" aria-live="polite"></p>
+        <div class="result-acts">
+          <button type="button" class="btn primary" id="btn-copy">Copy</button>
+          <button type="button" class="btn" id="btn-open-app">Open in the Bubs app</button>
+          <button type="button" class="btn quiet" id="btn-see-chat">See the team chat</button>
+        </div>
       </div>
 
       <div class="view" id="view-squad" hidden>

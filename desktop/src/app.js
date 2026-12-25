@@ -3,6 +3,8 @@
 import { normalize, eventsFor, fmtTokens, KIND_LABEL, foldActivity, teamColor } from "./squad.js";
 import { bot } from "./avatars.js";
 import { buildChat, composerState, pendingChat, elapsed, taskPhase } from "./chat.js";
+import { readApproval, homeRows, progressText, ago, nextNote, whoDidWhat } from "./home.js";
+import { animate, moodFor } from "./mascot.js";
 
 const T = window.__TAURI__;
 const invoke = (cmd, args) => T.core.invoke(cmd, args);
@@ -17,7 +19,9 @@ const ui = {
   // A request sent from the message box: { goal, at, id } until the app shows that run.
   pending: null, sending: false, askError: "", stopArmed: 0,
   // Every Bubs project found on this computer, as Rust reports them: { selected, auto, projects: [...] }.
-  projects: { selected: null, auto: true, projects: [] }, menuOpen: false,
+  projects: { selected: null, auto: true, projects: [] },
+  // What waits for a yes in the Bubs app, and what the mascot has already said.
+  approvals: [], answering: new Set(), noted: new Set(), note: null, lastBusy: Date.now(), doneUntil: 0, wasWorking: false,
 };
 
 // ------------------------------------------------------------------ theme and motion
@@ -27,16 +31,33 @@ function applyLook() {
   const dark = s.theme === "dark" || (s.theme !== "light" && media.matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.dataset.motion = s.animations || "full";
+  // The mascot's size, as Rust sizes its window (settings.rs mascot_size), for the note layout.
+  document.documentElement.style.setProperty("--ms", ({ compact: 64, large: 80 }[s.widget_size] || 72) + "px");
 }
 media.addEventListener("change", applyLook);
 
 // ------------------------------------------------------------------ mascot
 const mascot = $("#mascot");
+const life = animate(mascot, () => ui.settings.animations || "full");
+// Moods that depend on time (a quiet spell, the end of a cheer) need a look now and then.
+setInterval(() => drawMascot(), 15000);
+function needsCount() {
+  const sq = ui.squad;
+  const here = sq ? sq.attention.count : 0;
+  const elsewhere = projectList().filter((p) => p.id !== ui.project && p.state === "needs_you").length;
+  return Math.max(here, ui.approvals.length) + elsewhere;
+}
 function drawMascot() {
   const sq = ui.squad;
   const cap = sq && sq.agents.find((a) => a.id === "manager");
   const st = ui.conn.state !== "online" ? "idle" : sq && sq.working ? "working" : cap ? cap.state : "idle";
-  mascot.querySelector(".mascot-bot").innerHTML = bot("#FF7043", st === "done" ? "idle" : st, { size: 64 });
+  const online = ui.conn.state === "online";
+  const busyAnywhere = !!((sq && sq.working) || projectList().some((p) => p.state === "running" && p.id !== ui.project));
+  if (busyAnywhere) ui.lastBusy = Date.now();
+  if (ui.wasWorking && !busyAnywhere && sq && sq.run && /ok|done|finished/.test(String(sq.run.status || ""))) ui.doneUntil = Date.now() + 4000;
+  ui.wasWorking = busyAnywhere;
+  life.setMood(moodFor({ online, working: busyAnywhere, needs: needsCount() > 0, justDone: Date.now() < ui.doneUntil, quietFor: Date.now() - ui.lastBusy }));
+  void st;
   // Other projects count too: the mascot works while any of them runs, and its badge counts any that need you.
   const others = ((ui.projects && ui.projects.projects) || []).filter((p) => p.id !== ui.project);
   const busyElsewhere = others.filter((p) => p.state === "running").length;
@@ -44,7 +65,7 @@ function drawMascot() {
   mascot.classList.toggle("busy", !!(ui.conn.state === "online" && ((sq && sq.working) || busyElsewhere)));
   for (const c of ["online", "offline", "error", "connecting"]) mascot.classList.toggle(c, ui.conn.state === c);
   const badge = mascot.querySelector(".badge");
-  const n = (sq ? sq.attention.count : 0) + waitingElsewhere;
+  const n = Math.max((sq ? sq.attention.count : 0), ui.approvals.length) + waitingElsewhere;
   badge.hidden = !n;
   badge.textContent = n > 9 ? "9+" : String(n);
   const status = ui.conn.state !== "online" ? ui.conn.message || "not connected"
@@ -91,7 +112,7 @@ $("#drag-handle").addEventListener("pointerdown", (e) => {
 $("#btn-collapse").onclick = () => setMode("collapsed");
 $("#btn-hide").onclick = () => setMode("hidden");
 $("#btn-settings").onclick = () => show(ui.view === "settings" ? "back" : "settings");
-$("#conn").onclick = () => (projectList().length > 1 ? setMenu(!ui.menuOpen) : show("settings"));
+$("#conn").onclick = () => (projectList().length > 1 ? show(ui.view === "home" ? "chat" : "home") : show("settings"));
 document.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => show("back")));
 document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => show(b.dataset.tab)));
 $("#grip").addEventListener("pointerdown", (e) => {
@@ -110,10 +131,18 @@ function setMode(mode) {
   }
 }
 
+let prevMode = "collapsed";
 function applyMode(info) {
   ui.mode = info.mode;
   ui.anchor = info.anchor || null;
   const expanded = info.mode === "expanded";
+  const opening = expanded && prevMode !== "expanded";
+  prevMode = info.mode;
+  if (info.mode === "peek") {
+    const a = ui.anchor || { right: true, bottom: true };
+    document.body.dataset.side = (a.right ? "r" : "l") + (a.bottom ? "b" : "t");
+    drawNote();
+  }
   document.body.className = document.body.className.replace(/\bmode-\w+/g, "").trim() + " mode-" + info.mode;
   panel.classList.remove("closing");
   panel.hidden = !expanded;
@@ -123,16 +152,21 @@ function applyMode(info) {
     // The resize grip goes in the corner away from the screen edges the panel is anchored to.
     $("#grip").dataset.corner = (a.bottom ? "n" : "s") + (a.right ? "w" : "e");
     panel.style.animation = "none"; void panel.offsetWidth; panel.style.animation = "";
-    drawPanel();
+    // With several projects, opening starts on all of them at once.
+    maybeNote();
+    if (opening && projectList().length > 1 && ui.view !== "settings") show("home"); else drawPanel();
+  } else if (info.mode === "collapsed") {
+    setTimeout(maybeNote, 400);
   }
 }
 
 function show(view, agentId) {
-  if (view === "squad" || view === "chat") ui.tab = view;
+  if (view === "squad" || view === "chat" || view === "home") ui.tab = view;
   if (view === "back") view = ui.tab;
   ui.view = view;
   if (agentId) ui.agent = agentId;
-  $("#tabs").hidden = view !== "chat" && view !== "squad";
+  $("#tabs").hidden = !["chat", "squad", "home"].includes(view);
+  $("#tab-home").hidden = projectList().length < 2;
   for (const b of document.querySelectorAll("[data-tab]")) {
     b.classList.toggle("on", b.dataset.tab === view);
     b.setAttribute("aria-pressed", String(b.dataset.tab === view));
@@ -141,6 +175,8 @@ function show(view, agentId) {
   $("#view-squad").hidden = view !== "squad";
   $("#view-agent").hidden = view !== "agent";
   $("#view-settings").hidden = view !== "settings";
+  $("#view-home").hidden = view !== "home";
+  $("#view-result").hidden = view !== "result";
   if (view === "settings") fillSettings();
   drawPanel();
 }
@@ -168,50 +204,174 @@ function drawConn() {
   more.hidden = !(others > 0);
   more.textContent = `+${others}`;
   el.querySelector(".chev").style.display = others > 0 ? "" : "none";
-  el.setAttribute("aria-expanded", String(ui.menuOpen));
+  el.setAttribute("aria-expanded", String(ui.view === "home"));
   const state = c.state === "online" ? (c.live ? "connected, live" : "connected") : c.state;
   el.title = [proj && proj.path, `${kind}: ${state}`, c.kind === "app" && c.url, c.version && `version ${c.version}`, c.message].filter(Boolean).join("\n");
   el.setAttribute("aria-label", `${text}, ${state}${others > 0 ? `, ${others} more project${others === 1 ? "" : "s"}` : ""}`);
 }
-function drawProjectMenu() {
-  const menu = $("#proj-menu"), list = projectList();
-  menu.hidden = !ui.menuOpen;
-  if (!ui.menuOpen) return;
-  const sel = currentProject();
-  const item = (p) => {
+// ------------------------------------------------------------------ home: every project at once
+function drawHome() {
+  const list = $("#home-list");
+  const rows = homeRows(projectList(), ui.approvals);
+  const agents = ui.squad ? ui.squad.agents : [];
+  const running = rows.filter((r) => r.state === "running").length, needs = rows.filter((r) => r.state === "needs_you").length;
+  $("#home-sum").textContent = [running && `${running} running`, needs && `${needs} need${needs === 1 ? "s" : ""} you`].filter(Boolean).join(", ") || "Nothing running";
+  const html = rows.map((p) => {
     const [cls, word] = PROJECT_STATE[p.state] || PROJECT_STATE.idle;
-    const label = p.state === "running" && p.tasks_total ? `${p.tasks_done} of ${p.tasks_total}` : word;
-    const sub = p.state === "finished" && p.ended_at ? `Finished ${ago(p.ended_at)}` : p.goal || p.path || "";
-    return `<button type="button" role="menuitemradio" aria-checked="${sel && sel.id === p.id}" class="pm-item${sel && sel.id === p.id ? " on" : ""}" data-project="${esc(p.id)}">
-      <b>${esc(p.name)}</b><small>${esc(sub)}</small><span class="st ${cls}">${esc(label)}</span></button>`;
-  };
-  const live = list.filter((p) => p.state !== "finished" && p.state !== "idle"), rest = list.filter((p) => !live.includes(p));
-  menu.innerHTML = live.map(item).join("") + (live.length && rest.length ? `<hr>` : "") + rest.map(item).join("")
-    + `<label class="pm-auto"><input type="checkbox" data-auto ${ui.projects.auto ? "checked" : ""}><span>Follow whichever project is working</span></label>`;
+    const label = p.state === "running" && p.tasks_total ? `${p.tasks_done} of ${p.tasks_total}` : p.state === "finished" ? "Ready" : word;
+    const pct = p.tasks_total ? Math.round((100 * p.tasks_done) / p.tasks_total) : 0;
+    const on = p.id === (currentProject() || {}).id;
+    const asks = p.asks.map((a) => approvalHTML(readApproval(a, agents))).join("");
+    return `<li class="hrow ${esc(p.state)}${on ? " on" : ""}">
+      <button type="button" class="hopen" data-open-project="${esc(p.id)}" title="${esc(p.path || "")}">
+        <span class="hh"><b>${esc(p.name)}</b><span class="st ${cls}">${esc(label)}</span></span>
+        ${p.goal ? `<span class="hg">${esc(p.goal)}</span>` : ""}
+        <span class="hf">${esc(progressText(p))}${p.state === "finished" ? `<span class="hread">Read the result</span>` : ""}</span>
+        ${p.state === "running" || p.state === "needs_you" ? `<span class="hbar"><i style="width:${pct}%"></i></span>` : ""}
+      </button>
+      ${asks}${p.note ? `<p class="hnote">${esc(p.note)}</p>` : ""}
+    </li>`;
+  }).join("") || `<li class="empty-note">${offlineHelp()}</li>`;
+  if (list.dataset.html !== html) { list.innerHTML = html; list.dataset.html = html; }
+  $("#home-auto").checked = !!ui.projects.auto;
 }
-function ago(ms) {
-  const s = Math.max(0, (Date.now() - ms) / 1000);
-  return s < 90 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(ms).toLocaleDateString();
+// A request waiting for a yes, with the answers. Allow once lets this one request through; Skip says no.
+function approvalHTML(r) {
+  const busy = ui.answering.has(r.id);
+  return `<div class="ask" data-approval="${esc(r.id)}"><p><b>${esc(r.who)}</b> ${esc(r.text)}.</p>
+    <div class="acts"><button type="button" class="btn primary" data-answer="allow" data-id="${esc(r.id)}" ${busy ? "disabled" : ""}>Allow once</button>
+    <button type="button" class="btn" data-answer="skip" data-id="${esc(r.id)}" ${busy ? "disabled" : ""}>Skip it</button></div></div>`;
 }
-function setMenu(open) { ui.menuOpen = open && projectList().length > 1; drawConn(); drawProjectMenu(); }
-$("#proj-menu").addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-project]");
-  if (b) {
-    ui.projects = { ...ui.projects, selected: b.dataset.project, auto: false };
+async function answer(id, allow) {
+  if (ui.answering.has(id)) return;
+  ui.answering.add(id); drawPanel(); drawNote();
+  try {
+    await invoke("answer_approval", { id, allow });
+    ui.approvals = ui.approvals.filter((a) => a.id !== id);
+  } catch (err) { ui.askError = String(err); }
+  ui.answering.delete(id);
+  if (ui.note && ui.note.approval && ui.note.approval.id === id) closeNote();
+  ui.chatKey = ""; drawAll(); pollApprovals();
+}
+document.addEventListener("click", (e) => {
+  const r = e.target.closest("[data-show]");
+  if (r) { show(r.dataset.show); return; }
+  const b = e.target.closest("[data-answer]");
+  if (b) { e.stopPropagation(); answer(b.dataset.id, b.dataset.answer === "allow"); }
+}, true);
+async function openProject(id) {
+  const p = projectList().find((x) => x.id === id);
+  if (id !== ui.project) {
+    ui.projects = { ...ui.projects, selected: id, auto: false };
     ui.chatKey = ""; ui.seen = new Set(); ui.live = {};
-    setMenu(false);
-    try { await invoke("select_project", { id: b.dataset.project }); } catch (err) { ui.askError = String(err); }
-    drawAll();
+    try { await invoke("select_project", { id }); } catch (err) { ui.askError = String(err); }
   }
+  ui.wantResult = !!(p && p.state === "finished");
+  show(ui.wantResult && id === ui.project ? "result" : "chat");
+}
+$("#home-list").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-open-project]");
+  if (b) openProject(b.dataset.openProject);
 });
-$("#proj-menu").addEventListener("change", async (e) => {
-  if (!e.target.matches("[data-auto]")) return;
+$("#home-auto").addEventListener("change", async (e) => {
   const auto = e.target.checked;
   ui.projects = { ...ui.projects, auto };
   try { await invoke("select_project", { id: auto ? null : (currentProject() || {}).id ?? null }); } catch (err) { ui.askError = String(err); }
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.menuOpen) { setMenu(false); $("#conn").focus(); } });
-document.addEventListener("pointerdown", (e) => { if (ui.menuOpen && !e.target.closest("#proj-menu, #conn")) setMenu(false); });
+
+// ------------------------------------------------------------------ approvals from the Bubs app
+// Asked for every few seconds while the Bubs app is around. The plugin asks inside Claude instead.
+function appAround() { return ui.conn.kind === "app" || projectList().some((p) => p.kind === "app"); }
+let polling = false;
+async function pollApprovals() {
+  if (polling) return;
+  polling = true;
+  try {
+    const list = appAround() ? await invoke("list_approvals") : [];
+    const next = Array.isArray(list) ? list : [];
+    const changed = next.map((a) => a.id).join() !== ui.approvals.map((a) => a.id).join();
+    ui.approvals = next;
+    if (changed) { ui.chatKey = ""; drawAll(); }
+  } catch { /* the app went away; try again later */ }
+  polling = false;
+  maybeNote();
+}
+setInterval(pollApprovals, 3000);
+
+// ------------------------------------------------------------------ the result of a finished run
+function drawResult() {
+  const sq = ui.squad, box = $("#result");
+  if (!sq || !sq.run) { box.innerHTML = `<p class="empty-note">No finished run to show.</p>`; return; }
+  const d = sq.detail || {}, m = sq.metrics;
+  const done = sq.tasks.filter((t) => t.status === "done" || t.status === "verified" || t.status === "revised").length;
+  const who = whoDidWhat(sq);
+  const text = d.final_output || "";
+  box.innerHTML = `<p class="rsum"><b>${sq.run.status === "failed" ? "Ended with problems." : "Ready."}</b> ${done} of ${sq.tasks.length} tasks done, ${esc(fmtTokens(m.tokensUsed))} tokens${sq.run.ended_at ? `, ${esc(ago(Date.parse(sq.run.ended_at) || sq.run.ended_at))}` : ""}</p>
+    <h2 class="rgoal">${esc(sq.goal || "")}</h2>
+    ${text ? `<div class="answer">${md(text)}</div>` : `<p class="muted">${sq.kind === "plugin" ? "The plugin keeps the full answer in Claude, where the job ran." : "The Captain's answer isn't in this run."}</p>`}
+    ${who.length ? `<h3 class="sub">Who did what</h3><ul class="who">${who.map((w) => {
+      const a = sq.agents.find((x) => x.id === w.agent) || { id: w.agent, name: w.name, color: teamColor("custom") };
+      return `<li>${avatar(a, "done", 20)}<span><b>${esc(w.name)}</b> ${esc(w.title)}</span></li>`; }).join("")}</ul>` : ""}`;
+  $("#btn-copy").hidden = !text;
+  $("#btn-open-app").hidden = sq.kind !== "app";
+}
+$("#btn-copy").onclick = async () => {
+  const text = (ui.squad && ui.squad.detail && ui.squad.detail.final_output) || "";
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {
+    const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+    t.remove();
+  }
+  $("#btn-copy").textContent = ok ? "Copied" : "Couldn't copy";
+  setTimeout(() => ($("#btn-copy").textContent = "Copy"), 1600);
+};
+$("#btn-open-app").onclick = () => invoke("open_app_page").catch((err) => { $("#result-note").textContent = String(err); });
+$("#btn-see-chat").onclick = () => show("chat");
+
+// ------------------------------------------------------------------ the mascot's note
+// Closed, the mascot speaks up once for each new thing that needs you: a note beside it with the answer
+// buttons. It goes away when answered, on "Not now", or after a minute.
+let noteTimer = 0;
+function maybeNote() {
+  if (ui.mode === "expanded") {
+    // Whatever the open panel shows has been seen: no note for it later.
+    for (let n; (n = nextNote(ui.approvals, projectList(), ui.noted)); ) ui.noted.add(n.key);
+    return;
+  }
+  if (ui.mode !== "collapsed") return;
+  const n = nextNote(ui.approvals, projectList(), ui.noted, ui.squad ? ui.squad.agents : []);
+  if (!n) return;
+  ui.noted.add(n.key);
+  ui.note = n;
+  drawNote();
+  invoke("set_mode", { mode: "peek" });
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { if (ui.mode === "peek" && !$("#note").matches(":hover")) closeNote(); }, 60000);
+}
+function drawNote() {
+  const n = ui.note, el = $("#note");
+  if (!n) { el.innerHTML = ""; return; }
+  const who = n.approval && ui.squad ? ui.squad.agents.find((a) => a.id === n.approval.role) : null;
+  const av = who ? avatar(who, "waiting", 24) : `<span class="note-dot"></span>`;
+  const busy = n.approval && ui.answering.has(n.approval.id);
+  el.innerHTML = `<div class="nh">${av}<span>${esc(n.where)}</span>
+      <button type="button" class="note-x" data-note="later" aria-label="Not now" title="Not now"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+    <p><b>${esc(n.who)}</b> ${esc(n.text)}${n.text.endsWith(".") ? "" : "."}</p>
+    <div class="acts">${n.approval ? `<button type="button" class="btn primary" data-answer="allow" data-id="${esc(n.approval.id)}" ${busy ? "disabled" : ""}>Allow once</button>
+      <button type="button" class="btn" data-answer="skip" data-id="${esc(n.approval.id)}" ${busy ? "disabled" : ""}>Skip it</button>` : ""}
+      <button type="button" class="btn quiet" data-note="open">Open</button></div>`;
+}
+function closeNote() { ui.note = null; clearTimeout(noteTimer); if (ui.mode === "peek") invoke("set_mode", { mode: "collapsed" }); }
+$("#note").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-note]");
+  if (!b) return;
+  if (b.dataset.note === "later") return closeNote();
+  const n = ui.note;
+  ui.note = null;
+  setMode("expanded");
+  if (n && n.project) setTimeout(() => openProject(n.project), 150);
+});
 
 // ------------------------------------------------------------------ the crew
 // Everyone on this run (the Captain, then each task's owner, in plan order), with their state on the
@@ -432,12 +592,27 @@ function msgBody(m) {
     case "done": return `<p><span class="ok">Done</span>${m.title && !m.text ? `: ${esc(m.title)}` : ""}</p>
         ${m.text ? clampBlock(m.id, m.text, "work", 4) : ""}${foot(tokText(m.tokens))}`;
     case "failed": return `<p class="bad">${esc(m.text)}</p>${foot(tokText(m.tokens))}`;
-    case "attention": return `<div class="ask"><p>${esc(m.text)}</p></div>`;
+    case "attention": {
+      const btns = askButtons(m);
+      // With the answer buttons right here, there's no need to send you to the Bubs app.
+      const text = btns ? m.text.replace(/ in the Bubs app, under Approvals\.$/, ".").replace(/ Open Approvals in the Bubs app\.?$/, "") : m.text;
+      return `<div class="ask"><p>${esc(text)}</p>${btns}</div>`;
+    }
     case "stopped": return `<p class="muted">${esc(m.text)}</p>`;
     case "final": return `<div class="final-card ${esc(m.status)}"><p class="summary">${esc(m.summary)}</p>
-        ${m.text ? clampBlock(m.id, m.text, "work", 10, "Show the whole answer") : m.reason ? `<p class="muted">${esc(m.reason)}</p>` : ""}</div>`;
+        ${m.text ? clampBlock(m.id, m.text, "work", 10, "Show the whole answer") : m.reason ? `<p class="muted">${esc(m.reason)}</p>` : ""}
+        <button type="button" class="btn read-result" data-show="result">Read the result</button></div>`;
     default: return `<p>${esc(m.text)}${m.typing ? ` <span class="typing inline"><i></i><i></i><i></i></span>` : ""}</p>`;
   }
+}
+// Answer buttons on a "waiting for your OK" message, when the Bubs app holds a matching request.
+function askButtons(m) {
+  const list = ui.approvals.map((a) => readApproval(a));
+  const mine = m.task ? list.filter((r) => r.task === m.task) : m.id === "approvals" ? list.filter((r) => !r.task) : [];
+  if (!mine.length) return "";
+  return mine.map((r) => `<div class="acts">${mine.length > 1 || !m.task ? `<span class="ask-what">${esc(r.what)}</span>` : ""}
+    <button type="button" class="btn primary" data-answer="allow" data-id="${esc(r.id)}" ${ui.answering.has(r.id) ? "disabled" : ""}>Allow once</button>
+    <button type="button" class="btn" data-answer="skip" data-id="${esc(r.id)}" ${ui.answering.has(r.id) ? "disabled" : ""}>Skip it</button></div>`).join("");
 }
 function taskTitle(id) {
   const t = ui.squad && ui.squad.tasks.find((x) => x.id === id);
@@ -478,7 +653,7 @@ function drawChat() {
       : "Ask Claude with /bubs and the team's conversation shows up here as it works."}</li>`;
     return;
   }
-  const key = JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join();
+  const key = JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
   if (key === ui.chatKey) return;          // nothing new: leave the DOM (and any text selection) alone
   ui.chatKey = key;
   const view = $("#view-chat");
@@ -682,13 +857,23 @@ function drawPanel() {
     $("#panel .brand-bot").innerHTML = bot("#FF7043", ui.squad && ui.squad.working ? "working" : "idle", { size: 20 });
     if (ui.mode !== "expanded") return;
     drawCrew();
-    drawProjectMenu();
     drawTabMeta();
-    if (ui.view === "chat") drawChat();
+    drawTabHome();
+    if (ui.view === "home") drawHome();
+    else if (ui.view === "result") drawResult();
+    else if (ui.view === "chat") drawChat();
     else if (ui.view === "squad") drawSquad();
     else if (ui.view === "agent") drawAgent();
     else if (ui.view === "settings") fillSettings();
   });
+}
+
+function drawTabHome() {
+  const t = $("#tab-home"), many = projectList().length > 1;
+  t.hidden = !many;
+  const n = homeRows(projectList(), ui.approvals).filter((r) => r.state === "needs_you").length;
+  t.querySelector(".cnt").textContent = n ? String(n) : "";
+  if (!many && ui.view === "home") show("chat");
 }
 
 function drawAll() {
@@ -715,8 +900,12 @@ async function start() {
   applyMode({ mode: snap.mode, anchor: snap.anchor });
   drawAll();
 
-  listen("bubs://projects", (p) => { ui.projects = p; if (!projectList().length) ui.menuOpen = false; drawPanel(); drawMascot(); });
-  listen("bubs://squad", (p) => { takeSquad(p); drawAll(); });
+  listen("bubs://projects", (p) => { ui.projects = p; drawPanel(); drawMascot(); maybeNote(); });
+  listen("bubs://squad", (p) => {
+    takeSquad(p);
+    if (ui.wantResult && ui.squad && ui.squad.run && ui.squad.run.ended_at) { ui.wantResult = false; if (ui.view === "chat") show("result"); }
+    drawAll();
+  });
   listen("bubs://connection", (c) => {
     ui.conn = c;
     if (c.state !== "online" && c.state !== "connecting") ui.live = {};
@@ -736,6 +925,7 @@ async function start() {
   });
   listen("bubs://open", (v) => show(v));
   listen("bubs://moved", endDrag);
+  pollApprovals();
 }
 
 start().catch((e) => {

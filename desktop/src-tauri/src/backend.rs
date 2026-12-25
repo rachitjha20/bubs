@@ -176,8 +176,8 @@ async fn detect(c: &reqwest::Client, base: &str) -> Result<(String, String), Str
 
 // ------------------------------------------------------------------ giving the team work
 //
-// The page can ask for exactly two writes, both to the Bubs app on this computer: start a run with a
-// goal, and stop the run that is going. Rust builds each request itself (the page never sends a URL,
+// The page can ask for three writes, all to the Bubs app on this computer: start a run with a
+// goal, stop the run that is going, and answer an approval (allow once or skip). Rust builds each request itself (the page never sends a URL,
 // headers or a run plan), adds the token, and turns every answer into a plain sentence.
 
 pub const GOAL_MAX: usize = 4000;
@@ -271,6 +271,66 @@ pub async fn stop_run(sh: &Shared, s: &crate::settings::Settings, run_id: &str) 
         401 => Err("The Bubs app refused the API token. Check the token file in Settings.".into()),
         _ => Err(format!("The Bubs app couldn't stop the run (error {code}).")),
     }
+}
+
+// ------------------------------------------------------------------ approvals
+//
+// The Bubs app holds a task or a tool call that needs a yes until someone answers. Bubs Desktop can
+// list them and answer one, always from the Bubs app on this computer, whichever project is on screen.
+// The plugin's approvals happen inside Claude, so there is nothing to answer for those here.
+
+/// An approval id as the app makes them: 8 hex characters.
+pub fn check_approval_id(raw: &str) -> Result<String, String> {
+    if raw.is_empty() || raw.len() > 32 || !raw.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err("That isn't an approval Bubs knows.".into());
+    }
+    Ok(raw.to_string())
+}
+
+/// Keep only what the panel shows: id, kind, a short summary and when it was asked. Never the detail,
+/// which can hold tool arguments.
+pub fn slim_approvals(v: &Value) -> Value {
+    let list = v.as_array().cloned().unwrap_or_default();
+    Value::Array(list.iter().filter_map(|a| {
+        let id = a.get("id")?.as_str()?;
+        check_approval_id(id).ok()?;
+        Some(json!({
+            "id": id,
+            "kind": a.get("kind").and_then(Value::as_str).unwrap_or("task"),
+            "summary": clip(a.get("summary").and_then(Value::as_str).unwrap_or(""), 300),
+            "asked_at": a.get("asked_at").and_then(Value::as_f64),
+        }))
+    }).take(20).collect())
+}
+
+/// What waits for a yes in the Bubs app. Empty when the app isn't running.
+pub async fn approvals(s: &crate::settings::Settings) -> Result<Value, String> {
+    let base = base_url(&s.backend_url)?;
+    let Ok(token) = read_token(&s.token_file) else { return Ok(json!([])) };
+    match get_json(&client(Some(Duration::from_secs(4))), &format!("{base}/api/approvals"), Some(&token)).await {
+        Ok((200, Some(v))) => Ok(slim_approvals(&v)),
+        Ok((401, _)) => Err("The Bubs app refused the API token. Check the token file in Settings.".into()),
+        _ => Ok(json!([])),
+    }
+}
+
+pub async fn answer_approval(sh: &Shared, s: &crate::settings::Settings, id: &str, allow: bool) -> Result<(), String> {
+    let id = check_approval_id(id)?;
+    let base = base_url(&s.backend_url)?;
+    let token = read_token(&s.token_file)?;
+    let (code, _) = post_json(&base, &format!("/api/approvals/{id}"), &token, json!({"allow": allow}), Duration::from_secs(10)).await?;
+    sh.kick.notify_one();
+    match code {
+        200 => Ok(()),
+        404 => Err("That request isn't waiting any more. It may have timed out or been answered in the Bubs app.".into()),
+        401 => Err("The Bubs app refused the API token. Check the token file in Settings.".into()),
+        _ => Err(format!("The Bubs app couldn't take the answer (error {code}).")),
+    }
+}
+
+/// The Bubs app's own page, for opening in the browser: always on this computer.
+pub fn app_page(s: &crate::settings::Settings) -> Result<String, String> {
+    Ok(format!("{}/#runs", base_url(&s.backend_url)?))
 }
 
 pub fn spawn(app: AppHandle, sh: Arc<Shared>) {
@@ -673,6 +733,20 @@ pub fn parse_sse_block(block: &str) -> Option<(String, Value)> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn approval_ids_and_slim_list() {
+        assert!(super::check_approval_id("a1b2c3d4").is_ok());
+        assert!(super::check_approval_id("../x").is_err());
+        assert!(super::check_approval_id("").is_err());
+        let v = serde_json::json!([
+            {"id": "a1b2c3d4", "kind": "task", "summary": "t5 [marketer] Schedule the posts", "detail": {"secret": "x"}, "asked_at": 1.5},
+            {"id": "not/an/id", "kind": "tool", "summary": "x"}
+        ]);
+        let out = super::slim_approvals(&v);
+        assert_eq!(out.as_array().unwrap().len(), 1);
+        assert!(out[0].get("detail").is_none());
+        assert_eq!(out[0]["summary"], "t5 [marketer] Schedule the posts");
+    }
     use super::*;
 
     #[test]

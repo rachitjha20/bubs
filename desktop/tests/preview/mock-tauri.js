@@ -69,12 +69,13 @@
     projects: [
       { id: "p1", name: "bakery-launch-job", path: "~/Downloads/BUBS_RELEASE/bakery-launch-job", kind: "plugin", goal: "Plan the opening week for Crumb & Co", state: "running", tasks_done: 2, tasks_total: 6, pending_approvals: 0, working: 1, ended_at: null, updated_at: now - 4000 },
       { id: "p2", name: "whatsapp-store", path: "~/work/whatsapp-store", kind: "plugin", goal: "Set up a WhatsApp order flow for a kirana store", state: "needs_you", tasks_done: 3, tasks_total: 5, pending_approvals: 1, working: 0, ended_at: null, updated_at: now - 60000 },
-      { id: "p3", name: "site-copy", path: "~/work/site-copy", kind: "app", goal: "Rewrite the pricing page", state: "running", tasks_done: 1, tasks_total: 3, pending_approvals: 0, working: 2, ended_at: null, updated_at: now - 90000 },
+      { id: "app", name: "Bubs app", path: "http://127.0.0.1:8765", kind: "app", goal: "Rewrite the pricing page", state: "running", tasks_done: 1, tasks_total: 3, pending_approvals: 0, working: 2, ended_at: null, updated_at: now - 90000 },
       { id: "p4", name: "chai-shop-app", path: "~/work/chai-shop-app", kind: "plugin", goal: "Plan a launch for a chai shop app", state: "finished", tasks_done: 2, tasks_total: 2, pending_approvals: 0, working: 0, ended_at: now - 2400000, updated_at: now - 2400000 },
     ].slice(0, Math.max(1, n + (n >= 3 ? 1 : 0))),
   } : null;
 
   const listeners = {};
+  let approvals = [{ id: "a1b2c3d4", kind: "task", summary: "t5 [marketer] Schedule the posts on Instagram", asked_at: now / 1000 - 30 }];
   const settings = { theme: q.get("theme") || "light", animations: q.get("motion") || "full", backend_url: "http://127.0.0.1:8765", backend_kind: "auto",
     always_on_top: true, click_through: false, default_position: "bottom-right", widget_size: "regular", shortcut: "Ctrl+Alt+B", launch_on_startup: false, display_backend: "auto" };
   const conn = squad ? { state: "online", kind: squad.kind, live: scene === "live" || scene === "approval", url: "http://127.0.0.1:8765", version: "2.0.0b6" }
@@ -84,6 +85,10 @@
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
       connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects }),
     list_projects: () => projects,
+    list_approvals: () => (q.get("approvals") ? approvals : []),
+    answer_approval: (a) => { approvals = approvals.filter((x) => x.id !== a.id); return null; },
+    open_app_page: () => null,
+    set_mode: (a) => { setTimeout(() => window.__preview.emit("bubs://mode", { mode: a.mode, anchor: { right: true, bottom: true } }), 10); return null; },
     select_project: (a) => { if (projects) { projects.selected = a.id; projects.auto = a.id == null; } return null; },
     start_run: () => ({ id: "new-run" }), stop_run: () => "Stop requested.", update_settings: (a) => Object.assign(settings, a.patch || {}),
   };

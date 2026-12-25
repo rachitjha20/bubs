@@ -223,6 +223,36 @@ async fn stop_run(app: AppHandle, run_id: String) -> Result<String, String> {
     backend::stop_run(&st.backend, &s, &run_id).await
 }
 
+/// What waits for a yes in the Bubs app (id, kind, summary, asked_at only).
+#[tauri::command]
+async fn list_approvals(app: AppHandle) -> Result<Value, String> {
+    let s = app.state::<AppState>().settings.lock().unwrap().clone();
+    backend::approvals(&s).await
+}
+
+/// Answer one approval in the Bubs app: allow it once, or skip it.
+#[tauri::command]
+async fn answer_approval(app: AppHandle, id: String, allow: bool) -> Result<(), String> {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    backend::answer_approval(&st.backend, &s, &id, allow).await
+}
+
+/// Open the Bubs app's page in the browser. The address is built here from the saved backend
+/// address, which only ever points at this computer.
+#[tauri::command]
+fn open_app_page(app: AppHandle) -> Result<(), String> {
+    let s = app.state::<AppState>().settings.lock().unwrap().clone();
+    let url = backend::app_page(&s)?;
+    #[cfg(target_os = "linux")]
+    let r = std::process::Command::new("xdg-open").arg(&url).spawn();
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg(&url).spawn();
+    #[cfg(target_os = "windows")]
+    let r = std::process::Command::new("explorer").arg(&url).spawn();
+    r.map(|_| ()).map_err(|_| format!("Couldn't open the browser. The Bubs app is at {url}"))
+}
+
 /// Every Bubs project found on this computer, as last sent in `bubs://projects`.
 #[tauri::command]
 fn list_projects(app: AppHandle) -> Value {
@@ -290,7 +320,7 @@ pub fn run() {
         )
         .manage(state)
         .invoke_handler(tauri::generate_handler![
-            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_projects, select_project, quit_app
+            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app
         ])
         .setup(move |app| {
             let h = app.handle().clone();
