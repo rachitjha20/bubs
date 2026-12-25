@@ -78,6 +78,10 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 
 Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV summarizer with tests"*.
 
+You install it once, for your whole account, not per project. Two or three Claude Code sessions in
+different folders can each run a Bubs job at the same time: each keeps its own `.bubs` folder, and
+[Bubs Desktop](desktop/README.md) finds them all by itself (`bubs.py projects` lists them too).
+
 <details>
 <summary><b>Every other platform</b>: Claude.ai, ChatGPT, the Gemini app, Gemini CLI, Antigravity CLI, Cursor, Copilot, Codex, Windsurf, Cline…</summary>
 
@@ -87,7 +91,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
 | **Bubs V2 (runtime-aware)** | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip): ChatGPT Skills or Custom GPT, the Gemini app's skills, Gemini CLI or Antigravity CLI, the OpenAI API (with a small runner), Claude Code, Codex and any other assistant that takes a skill or instructions plus files; see [`bubs-v2/README.md`](bubs-v2/README.md) | the V2 skill |
 | **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0b6.zip`](dist/bubs-app-2.0.0b6.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
-| **Bubs Desktop (Linux, beta)** | the AppImage or `.deb` from the [v2.0.0b5 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5), checked against `bubs-desktop-0.1.0-SHA256SUMS`, or build it from [`desktop/`](desktop/); see [`desktop/README.md`](desktop/README.md) | the squad as a floating, always-on-top mascot that opens into the squad panel, live from the plugin's widget server or the Bubs app |
+| **Bubs Desktop (Linux, beta)** | the AppImage or `.deb` from the [v2.0.0b5 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5), checked against `bubs-desktop-0.1.0-SHA256SUMS`, or build it from [`desktop/`](desktop/); see [`desktop/README.md`](desktop/README.md) | the squad as a floating, always-on-top mascot that opens into the squad panel, live from every Bubs job on this computer (Desktop 0.4.0 and plugin 1.5.7 find them by themselves, in any folder) or the Bubs app |
 | **ChatGPT** | Skills → Create → Upload [`dist/chatgpt/bubs.zip`](dist/chatgpt/bubs.zip) (Bubs V2 cut down to what ChatGPT reads: the Captain, security policy, every role and workflow), or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](dist/chatgpt/bubs-knowledge.md) as its knowledge file | the skill, or a GPT |
 | **Gemini app** (skills, unverified) | unzip [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip), then on the web Customize → Skills → Upload and select the `bubs` folder; see [`bubs-v2/runtimes/gemini-app.md`](bubs-v2/runtimes/gemini-app.md) | the V2 skill |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` (Antigravity IDE or CLI: copy the V2 `bubs/` folder to `~/.gemini/config/skills/` or a project's `.agents/skills/`) | skills + a context file |
@@ -591,6 +595,7 @@ captain wake | decide | dispatch | sleep --ack --note … | status
 setup --install-mode M | --statusline | --waker none|outbox|claude-hook|claude-headless
 roles list [--all] | add | remove | sync      team list | show | use <name> | save
 config [set key value]      report [--json]      serve [--port 8765]      skills suggest|search|install
+projects [list|forget ID] [--json]       the Bubs jobs on this computer, as Bubs Desktop lists them
 ```
 
 V1 names (`squad.py`, `SQUAD_DIR`, `.squad/`, `~/.agent-squad/`) still work.
