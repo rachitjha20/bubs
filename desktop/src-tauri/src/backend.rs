@@ -235,14 +235,29 @@ async fn session(app: &AppHandle, sh: &Arc<Shared>) -> End {
         ("/status.json", None)
     };
     let url = format!("{base}{path}");
+    let (mut detail, mut detail_sig) = (Value::Null, String::new());
     loop {
         if sh.generation.load(Ordering::SeqCst) != gen {
             return End::Restart;
         }
         match get_json(&c, &url, token.as_deref()).await {
-            Ok((200, Some(v))) => {
+            Ok((200, Some(mut v))) => {
                 let running = v.pointer("/run/status").and_then(Value::as_str) == Some("running");
                 let run_id = v.pointer("/run/id").and_then(Value::as_str).map(str::to_string);
+                if let (Some(rid), Some(tok)) = (run_id.as_ref(), token.as_ref()) {
+                    // The agents' own words for the chat: each finished task's output and the Captain's final
+                    // answer, from GET /api/runs/<id>. Fetched again only when a task or the run changes.
+                    let sig = run_signature(&v);
+                    if detail_sig != sig {
+                        if let Ok((200, Some(run))) = get_json(&c, &format!("{base}/api/runs/{rid}"), Some(tok)).await {
+                            detail = run_detail(&run);
+                            detail_sig = sig;
+                        }
+                    }
+                    if let Value::Object(ref mut m) = v {
+                        m.insert("detail".into(), detail.clone());
+                    }
+                }
                 *sh.last.lock().unwrap() = Some(json!({"kind": kind, "data": v.clone()}));
                 let _ = app.emit("bubs://squad", json!({"kind": kind, "data": v}));
                 let live = sh.sse_run.lock().unwrap().is_some();
@@ -271,6 +286,44 @@ async fn session(app: &AppHandle, sh: &Arc<Shared>) -> End {
             _ = sh.restart.notified() => return End::Restart,
         }
     }
+}
+
+/// What changes when the chat needs the run's details again: the run, its status, and each task's status.
+pub fn run_signature(v: &Value) -> String {
+    let mut sig = format!("{}|{}", v.pointer("/run/id").and_then(Value::as_str).unwrap_or(""),
+                          v.pointer("/run/status").and_then(Value::as_str).unwrap_or(""));
+    for t in v.get("tasks").and_then(Value::as_array).into_iter().flatten() {
+        sig.push_str(&format!("|{}:{}", t.get("id").and_then(Value::as_str).unwrap_or(""),
+                              t.get("status").and_then(Value::as_str).unwrap_or("")));
+    }
+    sig
+}
+
+fn clip(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        return s.to_string();
+    }
+    let mut out: String = s.chars().take(max).collect();
+    out.push('…');
+    out
+}
+
+/// The parts of GET /api/runs/<id> the chat shows: each task's output (capped) and the final answer.
+pub fn run_detail(run: &Value) -> Value {
+    let mut outputs = serde_json::Map::new();
+    for t in run.get("tasks").and_then(Value::as_array).into_iter().flatten() {
+        if let (Some(id), Some(out)) = (t.get("task_id").and_then(Value::as_str), t.get("output").and_then(Value::as_str)) {
+            if !out.trim().is_empty() {
+                outputs.insert(id.to_string(), Value::String(clip(out.trim(), 2000)));
+            }
+        }
+    }
+    json!({
+        "outputs": outputs,
+        "final_output": run.get("final_output").and_then(Value::as_str).map(|s| clip(s.trim(), 4000)),
+        "final_status": run.get("final_status").cloned().unwrap_or(Value::Null),
+        "final_reason": run.get("final_reason").cloned().unwrap_or(Value::Null),
+    })
 }
 
 /// Follow one run's server-sent events until it ends or the connection is restarted. At most one at a
@@ -403,6 +456,22 @@ mod tests {
         assert!(v.is_object());
         assert_eq!(find_block_end(b"retry: 2000\n\nid: 1"), Some(13));
         assert_eq!(find_block_end(b"partial"), None);
+    }
+
+    #[test]
+    fn run_detail_keeps_outputs_and_the_final_answer() {
+        let run = json!({"final_output": "Launch on Diwali.", "final_status": "done",
+            "tasks": [{"task_id": "t1", "output": "  Three channels.  "}, {"task_id": "t2", "output": ""}]});
+        let d = run_detail(&run);
+        assert_eq!(d["outputs"]["t1"], "Three channels.");
+        assert!(d["outputs"].get("t2").is_none());
+        assert_eq!(d["final_output"], "Launch on Diwali.");
+        let long = "x".repeat(5000);
+        let d = run_detail(&json!({"tasks": [{"task_id": "t1", "output": long}]}));
+        assert_eq!(d["outputs"]["t1"].as_str().unwrap().chars().count(), 2001);
+        let a = run_signature(&json!({"run": {"id": "r", "status": "running"}, "tasks": [{"id": "t1", "status": "running"}]}));
+        let b = run_signature(&json!({"run": {"id": "r", "status": "running"}, "tasks": [{"id": "t1", "status": "done"}]}));
+        assert_ne!(a, b);
     }
 
     #[test]

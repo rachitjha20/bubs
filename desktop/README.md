@@ -3,7 +3,11 @@
 Bubs Desktop shows your Bubs squad in a small window that floats above your other apps. It doesn't need a
 browser tab or an extension. Collapsed, it's a mascot about 72 px across. Click it and it opens into the
 squad panel, where you can see every agent, what each one is doing, its tokens, and the run's efficiency.
-Click an agent to see its tasks, its activity and, from the Bubs app, its output as it's written.
+The panel opens on the **team chat**, where you can watch the run as a conversation. It shows your
+request, the Captain checking it, making a plan and handing out each task, and each teammate saying when
+they start, typing while they work, and reporting when they finish. The **Squad** tab shows every agent at
+once. Click an agent in either view to see its tasks, its activity and, from the Bubs app, its output as it's
+written.
 
 It is a native app built with [Tauri 2](https://tauri.app) and Rust. Linux comes first. The code is
 written so Windows and macOS builds can follow, but those haven't been built or tested yet.
@@ -38,11 +42,11 @@ build them yourself, below).
 
 ```bash
 # AppImage: no install needed
-chmod +x Bubs_0.1.0_amd64.AppImage
-./Bubs_0.1.0_amd64.AppImage
+chmod +x Bubs_0.2.0_amd64.AppImage
+./Bubs_0.2.0_amd64.AppImage
 
 # or the Debian/Ubuntu package
-sudo apt install ./Bubs_0.1.0_amd64.deb
+sudo apt install ./Bubs_0.2.0_amd64.deb
 bubs-desktop
 ```
 
@@ -71,6 +75,25 @@ bubs-desktop --toggle   # open or collapse
 bubs-desktop --collapse
 bubs-desktop --quit
 ```
+
+### The team chat
+
+Every message comes from something the backend reported. Nothing is scripted, and no progress is made up.
+
+| Message | Comes from |
+|---|---|
+| Your request | the run's goal (the app) or the job's goal (the plugin) |
+| Captain: "Got it…", then the plan | the run starting; the planned tasks and who has each |
+| Captain: → @teammate | one hand-off per task |
+| Teammate: "On it." | the task's start time |
+| Teammate typing | the task is running. From the Bubs app you also see the text it is writing as it streams, the tool it is using, and how long it has been going |
+| Teammate: "✓ Done" | the task ended. From the Bubs app it includes the task's own output (*Show more* opens it in full), plus its tokens |
+| Teammate: "✗ …" | the task failed, with the reason the backend gave |
+| Captain: needs your OK | approvals waiting in the Bubs app, or a blocked task or one waiting for approval in the plugin |
+| Captain: wrap-up | the run ended. From the Bubs app this is the Captain's final answer; otherwise tasks done and tokens |
+
+The strip at the top lists who is working right now and for how long. If you scroll up to read, new messages
+don't pull you back down. A *New activity* button takes you there instead.
 
 ### Settings
 
@@ -141,6 +164,7 @@ desktop/
     index.html          mascot, squad panel, agent detail, settings
     app.js              draws what Rust sends; asks Rust for every change
     squad.js            one squad model from either backend (tested with node --test)
+    chat.js             the team chat, built from the squad model and the live run events (tested too)
     avatars.js          the Bubs bots, the same drawing as the plugin widget's
     fonts/              DM Sans, IBM Plex Mono, Instrument Serif (SIL OFL), as on the website
   src-tauri/
@@ -156,7 +180,9 @@ desktop/
 
 The page receives these events from Rust: `bubs://squad` (the backend's data), `bubs://connection`,
 `bubs://activity` (live run events from the Bubs app), `bubs://mode`, `bubs://settings`,
-`bubs://display`, `bubs://moved` and `bubs://open`. It calls `snapshot`, `set_mode`, `update_settings`,
+`bubs://display`, `bubs://moved` and `bubs://open`. For the Bubs app, the squad data also carries
+`detail`: each finished task's output and the Captain's final answer. Rust reads these from
+`GET /api/runs/<id>` again only when a task or the run changes. It calls `snapshot`, `set_mode`, `update_settings`,
 `restart_connection`, `start_drag`, `start_resize` and `quit_app`.
 
 ## What has been tested, and what hasn't

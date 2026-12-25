@@ -2,6 +2,7 @@
 // Rust for changes. It holds no token and makes no network requests of its own.
 import { normalize, eventsFor, fmtTokens, KIND_LABEL, foldActivity, teamColor } from "./squad.js";
 import { bot } from "./avatars.js";
+import { buildChat, elapsed } from "./chat.js";
 
 const T = window.__TAURI__;
 const invoke = (cmd, args) => T.core.invoke(cmd, args);
@@ -12,7 +13,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 const ui = {
   squad: null, conn: { state: "connecting", message: "" }, mode: "collapsed", anchor: null, settings: {},
-  display: null, view: "squad", agent: null, filter: "all", live: {}, about: {},
+  display: null, view: "chat", tab: "chat", agent: null, seen: new Set(), open: new Set(), chatKey: "", filter: "all", live: {}, about: {},
 };
 
 // ------------------------------------------------------------------ theme and motion
@@ -80,14 +81,15 @@ $("#drag-handle").addEventListener("pointerdown", (e) => {
 });
 $("#btn-collapse").onclick = () => setMode("collapsed");
 $("#btn-hide").onclick = () => setMode("hidden");
-$("#btn-settings").onclick = () => show(ui.view === "settings" ? "squad" : "settings");
+$("#btn-settings").onclick = () => show(ui.view === "settings" ? "back" : "settings");
 $("#conn").onclick = () => show("settings");
-document.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => show("squad")));
+document.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => show("back")));
+document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => show(b.dataset.tab)));
 $("#grip").addEventListener("pointerdown", (e) => {
   if (e.button === 0) { e.preventDefault(); invoke("start_resize", { corner: $("#grip").dataset.corner || "se" }); }
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && ui.mode === "expanded") ui.view !== "squad" ? show("squad") : setMode("collapsed");
+  if (e.key === "Escape" && ui.mode === "expanded") ui.view !== ui.tab ? show("back") : setMode("collapsed");
 });
 
 function setMode(mode) {
@@ -117,8 +119,16 @@ function applyMode(info) {
 }
 
 function show(view, agentId) {
+  if (view === "squad" || view === "chat") ui.tab = view;
+  if (view === "back") view = ui.tab;
   ui.view = view;
   if (agentId) ui.agent = agentId;
+  $("#tabs").hidden = view !== "chat" && view !== "squad";
+  for (const b of document.querySelectorAll("[data-tab]")) {
+    b.classList.toggle("on", b.dataset.tab === view);
+    b.setAttribute("aria-pressed", String(b.dataset.tab === view));
+  }
+  $("#view-chat").hidden = view !== "chat";
   $("#view-squad").hidden = view !== "squad";
   $("#view-agent").hidden = view !== "agent";
   $("#view-settings").hidden = view !== "settings";
@@ -245,6 +255,140 @@ $("#agents").addEventListener("keydown", (e) => {
   if (li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); show("agent", li.dataset.agent); }
 });
 
+// ------------------------------------------------------------------ team chat
+function drawTabMeta() {
+  const sq = ui.squad, el = $("#tab-meta");
+  if (!sq) { el.textContent = ""; return; }
+  const m = sq.metrics;
+  const busy = sq.agents.filter((a) => a.state === "working").length;
+  el.textContent = `${busy ? busy + " working · " : ""}${m.tasksTotal ? `${m.tasksDone}/${m.tasksTotal} done` : ""}`;
+}
+
+function timeOf(at) {
+  return at ? new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : "";
+}
+
+const PHASE_LABEL = { active: "working", done: "done", failed: "failed", waiting: "needs you", queued: "waiting", stopped: "stopped" };
+const PHASE_PILL = { active: "working", done: "done", failed: "error", waiting: "thinking", queued: "idle", stopped: "idle" };
+
+// A little Markdown, escaped first: headings, bullets, **bold** and `code`. Nothing else is interpreted.
+function md(text) {
+  return esc(text).split("\n").map((line) => {
+    let l = line.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+    const h = l.match(/^#{1,6}\s+(.*)$/);
+    if (h) return `<span class="md-h">${h[1]}</span>`;
+    const li = l.match(/^\s*[-*]\s+(.*)$/);
+    if (li) return `<span class="md-li">${li[1]}</span>`;
+    return l;
+  }).join("\n");
+}
+
+function clampBlock(id, text, cls, lines) {
+  const open = ui.open.has(id);
+  const long = text.length > lines * 52 || text.split("\n").length > lines;
+  return `<div class="${cls}${long && !open ? " clamped" : ""}" style="--lines:${lines}">${md(text)}</div>`
+    + (long ? `<button type="button" class="more" data-more="${esc(id)}">${open ? "Show less" : "Show more"}</button>` : "");
+}
+
+function msgBody(m) {
+  const tok = m.tokens ? `<span class="m-tok">${fmtTokens(m.tokens)} tok</span>` : "";
+  switch (m.kind) {
+    case "request": return `<div class="bubble">${esc(m.text)}</div>`;
+    case "plan": return `<p>${esc(m.text)}</p><ul class="plan">${m.items.map((it) => `<li>
+        <span class="p-av">${bot(it.agent.color, it.phase === "active" ? "working" : it.phase === "done" ? "done" : it.phase === "failed" ? "error" : "idle", { size: 16 })}</span>
+        <b>${esc(it.agent.name)}</b><span class="p-title">${esc(it.title)}</span>
+        <span class="pill ${PHASE_PILL[it.phase]}">${PHASE_LABEL[it.phase]}</span></li>`).join("")}</ul>`;
+    case "assign": return `<p><span class="handoff">→ <button type="button" class="at" data-agent="${esc(m.to.id)}">@${esc(m.to.name)}</button></span> ${esc(m.text)} <code>${esc(m.task)}</code></p>`;
+    case "start": return `<p>${esc(m.text)} <code>${esc(m.task)}</code></p>`;
+    case "progress": return `<div class="typing" aria-label="working"><i></i><i></i><i></i></div>
+        ${m.tool ? `<p class="tool">Using <code>${esc(m.tool)}</code></p>` : ""}
+        ${m.note ? `<p class="note">${esc(m.note)}</p>` : ""}
+        ${m.text ? `<pre class="stream">${esc(m.text.slice(-420))}<span class="caret"></span></pre>` : ""}
+        <div class="m-foot">${m.since ? `<span class="m-time" data-since="${m.since}">${elapsed(m.since)}</span>` : ""}${tok}</div>`;
+    case "done": return `<p class="ok">✓ Done${m.title && !m.text ? `: ${esc(m.title)}` : ""}</p>
+        ${m.text ? clampBlock(m.id, m.text, "output", 5) : ""}<div class="m-foot">${tok}</div>`;
+    case "failed": return `<p class="bad">✗ ${esc(m.text)}</p><div class="m-foot">${tok}</div>`;
+    case "attention": return `<p class="needs">${esc(m.text)}</p>`;
+    case "stopped": return `<p class="muted">${esc(m.text)}</p>`;
+    case "final": return `<div class="final-card ${esc(m.status)}"><p class="summary">${esc(m.summary)}</p>
+        ${m.text ? clampBlock(m.id, m.text, "output", 8) : m.reason ? `<p class="muted">${esc(m.reason)}</p>` : ""}</div>`;
+    default: return `<p>${esc(m.text)}${m.typing ? ` <span class="typing inline"><i></i><i></i><i></i></span>` : ""}</p>`;
+  }
+}
+
+function msgHTML(m, prev) {
+  if (m.from === "you") {
+    return `<li class="msg you" data-id="${esc(m.id)}">${msgBody(m)}<div class="m-meta">You${m.at ? " · " + timeOf(m.at) : ""}</div></li>`;
+  }
+  const a = (ui.squad.agents.find((x) => x.id === m.from)) || { id: m.from, name: m.from, color: "#9C9381", state: "idle", team: "" };
+  const cont = prev && prev.from === m.from && prev.kind !== "request";
+  const face = m.kind === "progress" ? "working" : m.kind === "failed" ? "error" : m.kind === "done" ? "done" : a.state === "idle" ? "idle" : a.state;
+  return `<li class="msg ${m.from === "manager" ? "captain" : "agent"} k-${m.kind}${cont ? " cont" : ""}" data-id="${esc(m.id)}">
+    <button type="button" class="m-av" data-agent="${esc(a.id)}" aria-label="${esc(a.name)}" tabindex="-1">${cont ? "" : bot(a.color, face, { size: 26 })}</button>
+    <div class="m-main">
+      ${cont ? "" : `<div class="m-head"><button type="button" class="m-name" data-agent="${esc(a.id)}">${esc(a.emoji ? a.emoji + " " : "")}${esc(a.name)}</button>
+        <span class="m-role">${esc(a.id === "manager" ? "lead" : a.team)}</span><span class="m-at">${timeOf(m.at)}</span></div>`}
+      ${msgBody(m)}
+    </div></li>`;
+}
+
+function drawChat() {
+  const list = $("#chat"), strip = $("#working");
+  const sq = ui.squad;
+  if (!sq) {
+    strip.innerHTML = "";
+    list.innerHTML = `<li class="empty-note">${offlineHelp()}</li>`;
+    return;
+  }
+  const { messages, working } = buildChat(sq, ui.live);
+  strip.innerHTML = working.length
+    ? `<span class="w-label">Working now</span>${working.map((w) => `<button type="button" class="w-chip" data-agent="${esc(w.agent.id)}" title="${esc(w.agent.name)}${w.task ? " · " + esc(w.task) : ""}">
+        ${bot(w.agent.color, "working", { size: 18 })}<span>${esc(w.agent.name)}</span>${w.since ? `<em data-since="${w.since}">${elapsed(w.since)}</em>` : ""}</button>`).join("")}`
+    : `<span class="w-label">${sq.run && sq.run.status !== "running" ? "Run finished" : "Nobody is working right now"}</span>`;
+  if (!messages.length) {
+    list.innerHTML = `<li class="empty-note">${sq.kind === "app" ? "No run yet. Start one in the Bubs app and the team's conversation shows up here as it works."
+      : "No job yet. Start one with Bubs and the team's conversation shows up here as it works."}</li>`;
+    return;
+  }
+  const key = JSON.stringify(messages.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status])) + [...ui.open].join();
+  if (key === ui.chatKey) return;          // nothing new: leave the DOM (and any text selection) alone
+  ui.chatKey = key;
+  const view = $("#view-chat");
+  const atBottom = view.scrollHeight - view.scrollTop - view.clientHeight < 40;
+  const fresh = messages.filter((m) => !ui.seen.has(m.id));
+  list.innerHTML = messages.map((m, i) => msgHTML(m, messages[i - 1])).join("");
+  if (ui.seen.size) for (const m of fresh) list.querySelector(`[data-id="${CSS.escape(m.id)}"]`)?.classList.add("enter");
+  for (const m of messages) ui.seen.add(m.id);
+  if (atBottom || !ui.chatScrolled) { view.scrollTop = view.scrollHeight; $("#jump").hidden = true; }
+  else if (fresh.length) $("#jump").hidden = false;
+}
+
+$("#view-chat").addEventListener("scroll", () => {
+  const v = $("#view-chat");
+  const atBottom = v.scrollHeight - v.scrollTop - v.clientHeight < 40;
+  ui.chatScrolled = !atBottom;
+  if (atBottom) $("#jump").hidden = true;
+});
+$("#jump").onclick = () => { const v = $("#view-chat"); v.scrollTop = v.scrollHeight; $("#jump").hidden = true; };
+$("#panel").addEventListener("click", (e) => {
+  const more = e.target.closest("[data-more]");
+  if (more) {
+    const id = more.dataset.more;
+    ui.open.has(id) ? ui.open.delete(id) : ui.open.add(id);
+    ui.chatScrolled = true;
+    drawChat();
+    return;
+  }
+  const ag = e.target.closest("#view-chat [data-agent], #working [data-agent]");
+  if (ag) show("agent", ag.dataset.agent);
+});
+// Elapsed times tick without redrawing the chat.
+setInterval(() => {
+  if (ui.mode !== "expanded") return;
+  const now = Date.now();
+  for (const el of document.querySelectorAll("[data-since]")) el.textContent = elapsed(Number(el.dataset.since), now);
+}, 1000);
+
 // ------------------------------------------------------------------ agent detail
 function drawAgent() {
   const sq = ui.squad, box = $("#agent-detail");
@@ -333,7 +477,9 @@ function drawPanel() {
     drawConn();
     $("#panel .brand-bot").innerHTML = bot("#FF7043", ui.squad && ui.squad.working ? "working" : "idle", { size: 20 });
     if (ui.mode !== "expanded") return;
-    if (ui.view === "squad") drawSquad();
+    drawTabMeta();
+    if (ui.view === "chat") drawChat();
+    else if (ui.view === "squad") drawSquad();
     else if (ui.view === "agent") drawAgent();
     else if (ui.view === "settings") fillSettings();
   });
@@ -366,7 +512,7 @@ async function start() {
   listen("bubs://activity", (ev) => {
     ui.live = foldActivity(ui.live, ev);
     if (ev.type === "run_start") ui.live = {};
-    if (ui.view === "agent") drawPanel();
+    if (ui.view === "agent" || ui.view === "chat") drawPanel();
   });
   listen("bubs://mode", (m) => { applyMode(m); drawMascot(); });
   listen("bubs://settings", (s) => { ui.settings = s; applyLook(); if (ui.view === "settings") fillSettings(); });

@@ -82,8 +82,12 @@ export function normalize(kind, d) {
     rawState: t.state || t.status || "",
     tokens: Number(t.tokens) || 0,
     reason: t.reason || (t.failure && t.failure.reason) || "",
+    created: toMs(t.created),
+    started: toMs(t.started_at),
+    ended: toMs(t.ended_at ?? t.completed_at),
+    attempts: Number(t.attempts) || 0,
   }));
-  const events = (Array.isArray(d.events) ? d.events : []).map((e) => ({ t: e.t ?? null, msg: String(e.msg || "") }));
+  const events = (Array.isArray(d.events) ? d.events : []).map((e) => ({ t: e.t ?? null, at: toMs(e.t), msg: String(e.msg || "") }));
 
   const reasons = [];
   const pending = Number(d.attention && d.attention.pending_approvals) || 0;
@@ -96,8 +100,17 @@ export function normalize(kind, d) {
   const working = agents.filter((a) => a.state === "working" || a.state === "thinking").length;
   return {
     kind, goal: d.goal || "", run: d.run || null, agents, categories, metrics, tasks, events,
-    attention: { count: reasons.length, reasons }, working,
+    detail: d.detail && typeof d.detail === "object" ? d.detail : null,
+    attention: { count: reasons.length, reasons, approvals: pending }, working,
   };
+}
+
+/** Milliseconds since the epoch from Unix seconds (the plugin) or an ISO time (the app); null if neither. */
+export function toMs(v) {
+  if (v == null || v === "") return null;
+  if (typeof v === "number") return v > 1e12 ? v : v * 1000;
+  const n = Date.parse(v);
+  return Number.isNaN(n) ? null : n;
 }
 
 function teamIndex(t) {
