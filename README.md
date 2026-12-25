@@ -228,7 +228,7 @@ every model) and from reproducing review findings (Haiku and Opus without Bubs o
 that checking on its own). Haiku 5.5 and Sonnet 5.6 are smaller tiers, not older generations: Claude 4.x and
 earlier couldn't be run here (no API key, and Sonnet 4.5 was retired on 30 November 2026). One run per cell, the
 agents were told to use the skill, Bubs ran in its one-agent mode, and rounds 1 and 2 used older plugin versions,
-so compare models within this round only.
+so compare models within this round only. [Details](evals/round3/RESULTS.md)
 
 Limits: 1 or 2 runs per condition and one model family; in part B the agent was handed the skill;
 the team was tested once, on one small file; the app tests never touched a real AI service; some graders

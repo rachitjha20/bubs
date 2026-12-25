@@ -172,6 +172,105 @@ async fn detect(c: &reqwest::Client, base: &str) -> Result<(String, String), Str
     }
 }
 
+// ------------------------------------------------------------------ giving the team work
+//
+// The page can ask for exactly two writes, both to the Bubs app on this computer: start a run with a
+// goal, and stop the run that is going. Rust builds each request itself (the page never sends a URL,
+// headers or a run plan), adds the token, and turns every answer into a plain sentence.
+
+pub const GOAL_MAX: usize = 4000;
+
+/// The request as typed, trimmed, with control characters other than newlines and tabs removed.
+pub fn check_goal(raw: &str) -> Result<String, String> {
+    let g: String = raw.chars().filter(|c| !c.is_control() || *c == '\n' || *c == '\t').collect();
+    let g = g.trim().to_string();
+    if g.is_empty() {
+        return Err("Type what you'd like the team to do.".into());
+    }
+    if g.chars().count() > GOAL_MAX {
+        return Err(format!("That request is too long. Keep it under {GOAL_MAX} characters, or attach the details in the Bubs app."));
+    }
+    Ok(g)
+}
+
+/// A run id as the app makes them: short, letters and digits only.
+pub fn check_run_id(raw: &str) -> Result<String, String> {
+    if raw.is_empty() || raw.len() > 64 || !raw.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return Err("That isn't a run Bubs knows.".into());
+    }
+    Ok(raw.to_string())
+}
+
+/// Why a write can't be sent to whatever backend is connected now, if it can't.
+pub fn write_blocked(st: &ConnStatus) -> Option<String> {
+    if st.kind == "plugin" {
+        return Some("The Bubs plugin's team works inside Claude, so it takes requests there, not here. Ask Claude with /bubs, and the job shows up in this chat as the team works.".into());
+    }
+    if st.kind != "app" || st.state != "online" {
+        return Some("Bubs isn't connected to the Bubs app right now, so there's nobody to hand this to. Start it with `bubs-app serve`.".into());
+    }
+    None
+}
+
+/// The app's `detail` text, if it is a short plain sentence worth showing.
+fn detail_of(v: &Option<Value>) -> Option<String> {
+    let d = v.as_ref()?.get("detail")?.as_str()?.trim().to_string();
+    if d.is_empty() { None } else { Some(clip(&d, 300)) }
+}
+
+async fn post_json(base: &str, path: &str, token: &str, body: Value, timeout: Duration) -> Result<(u16, Option<Value>), String> {
+    let r = client(Some(timeout)).post(format!("{base}{path}")).header("accept", "application/json")
+        .header("x-bubs-token", token).json(&body).send().await.map_err(|e| describe(&e))?;
+    let code = r.status().as_u16();
+    Ok((code, r.json::<Value>().await.ok()))
+}
+
+pub fn explain_start(code: u16, v: &Option<Value>) -> Result<String, String> {
+    match code {
+        200 => v.as_ref().and_then(|v| v.get("id")).and_then(Value::as_str).map(str::to_string)
+            .ok_or_else(|| "The Bubs app said yes but didn't say which run it started.".into()),
+        409 => Err("The team is already on a run. Wait for it to finish, or stop it first.".into()),
+        401 => Err("The Bubs app refused the API token. Check the token file in Settings.".into()),
+        400 | 422 => Err(detail_of(v).map(|d| format!("The Bubs app couldn't plan that: {d}"))
+            .unwrap_or_else(|| "The Bubs app couldn't plan that request.".into())),
+        _ => Err(format!("The Bubs app couldn't start the run (error {code}){}.",
+            detail_of(v).map(|d| format!(": {d}")).unwrap_or_default())),
+    }
+}
+
+/// Hand a request to the Captain. Returns the new run's id. Planning happens before the app answers,
+/// and may call the model, so this can take a while.
+pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str) -> Result<String, String> {
+    let goal = check_goal(goal)?;
+    if let Some(why) = write_blocked(&sh.status.lock().unwrap().clone()) {
+        return Err(why);
+    }
+    let base = base_url(&s.backend_url)?;
+    let token = read_token(&s.token_file)?;
+    let (code, v) = post_json(&base, "/api/runs", &token, json!({"goal": goal}), Duration::from_secs(300)).await?;
+    let id = explain_start(code, &v)?;
+    sh.kick.notify_one();
+    Ok(id)
+}
+
+pub async fn stop_run(sh: &Shared, s: &crate::settings::Settings, run_id: &str) -> Result<String, String> {
+    let rid = check_run_id(run_id)?;
+    if let Some(why) = write_blocked(&sh.status.lock().unwrap().clone()) {
+        return Err(why);
+    }
+    let base = base_url(&s.backend_url)?;
+    let token = read_token(&s.token_file)?;
+    let (code, v) = post_json(&base, &format!("/api/runs/{rid}/cancel"), &token, json!({}), Duration::from_secs(15)).await?;
+    sh.kick.notify_one();
+    match code {
+        200 => Ok(v.as_ref().and_then(|v| v.get("note")).and_then(Value::as_str)
+            .unwrap_or("Stopping. Nothing new will start.").to_string()),
+        409 => Err("That run isn't going any more.".into()),
+        401 => Err("The Bubs app refused the API token. Check the token file in Settings.".into()),
+        _ => Err(format!("The Bubs app couldn't stop the run (error {code}).")),
+    }
+}
+
 pub fn spawn(app: AppHandle, sh: Arc<Shared>) {
     tauri::async_runtime::spawn(async move {
         let mut backoff = 1000u64;
@@ -456,6 +555,39 @@ mod tests {
         assert!(v.is_object());
         assert_eq!(find_block_end(b"retry: 2000\n\nid: 1"), Some(13));
         assert_eq!(find_block_end(b"partial"), None);
+    }
+
+    #[test]
+    fn goals_are_checked_before_anything_is_sent() {
+        assert_eq!(check_goal("  Plan a launch\u{7}\n ").unwrap(), "Plan a launch");
+        assert!(check_goal(" \n\t ").is_err());
+        assert!(check_goal(&"x".repeat(GOAL_MAX + 1)).is_err());
+        assert_eq!(check_goal("a\nb").unwrap(), "a\nb");
+        assert!(check_run_id("b83207a70d2d").is_ok());
+        for bad in ["", "../health", "a/b", "a?x=1", &"a".repeat(65)] {
+            assert!(check_run_id(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn only_the_bubs_app_takes_work_from_the_desktop() {
+        let mut st = ConnStatus { kind: "plugin".into(), state: "online".into(), ..Default::default() };
+        assert!(write_blocked(&st).unwrap().contains("inside Claude"));
+        st.kind = "app".into();
+        assert!(write_blocked(&st).is_none());
+        st.state = "offline".into();
+        assert!(write_blocked(&st).is_some());
+    }
+
+    #[test]
+    fn start_answers_become_sentences() {
+        assert_eq!(explain_start(200, &Some(json!({"id": "abc"}))).unwrap(), "abc");
+        assert!(explain_start(409, &None).unwrap_err().contains("already on a run"));
+        assert!(explain_start(422, &Some(json!({"detail": "goal is empty"}))).unwrap_err().contains("goal is empty"));
+        // FastAPI validation errors carry a list, not a sentence: not shown raw.
+        assert_eq!(explain_start(422, &Some(json!({"detail": [{"loc": ["body"]}]}))).unwrap_err(),
+                   "The Bubs app couldn't plan that request.");
+        assert!(explain_start(500, &None).unwrap_err().contains("500"));
     }
 
     #[test]

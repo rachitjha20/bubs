@@ -164,3 +164,40 @@ export function elapsed(since, now = Date.now()) {
   if (m < 60) return `${m}m ${String(s % 60).padStart(2, "0")}s`;
   return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
 }
+
+// ------------------------------------------------------------------ the message box
+//
+// Only the Bubs app takes work from here. The plugin's team runs inside Claude, so with the plugin the box
+// says where to ask instead. Rust checks all of this again before it sends anything.
+
+/** What the message box can do right now. */
+export function composerState(conn, sq, sending = false) {
+  const c = conn || {};
+  const running = !!(sq && sq.run && (sq.run.status === "running" || sq.run.status === "starting"));
+  if (sending) {
+    return { mode: "sending", enabled: false, canStop: false,
+      placeholder: "Handing it to the Captain…", note: "The Captain is reading your request and making a plan." };
+  }
+  if (c.state !== "online") {
+    return { mode: "offline", enabled: false, canStop: false, placeholder: "Not connected",
+      note: "Connect to the Bubs app to give the team work from here." };
+  }
+  if (c.kind === "plugin") {
+    return { mode: "plugin", enabled: false, canStop: false, placeholder: "Ask in Claude with /bubs",
+      note: "The plugin's team works inside Claude, so it takes requests there. Ask Claude with /bubs and the job shows up here as the team works." };
+  }
+  if (running) {
+    return { mode: "busy", enabled: false, canStop: !!sq.run.id, placeholder: "The team is on a run…",
+      note: "One run at a time. Send the next request when this one finishes, or stop it." };
+  }
+  return { mode: "ready", enabled: true, canStop: false, placeholder: "Ask the team…", note: "Enter sends it to the Captain. Shift+Enter starts a new line." };
+}
+
+/** The conversation while the app plans a request you just sent (it answers once the plan is made). */
+export function pendingChat(goal, at) {
+  return [
+    { id: "pending-goal", from: "you", kind: "request", text: goal, at, typing: false, seq: 0 },
+    { id: "pending-check", from: "manager", kind: "note", at, typing: true, seq: 1,
+      text: "Got it. Reading your request and working out who's needed…" },
+  ];
+}
