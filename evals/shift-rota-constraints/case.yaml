@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: shift-rota-constraints
+expected_outcome: |
+  schedule.csv is a rota that meets every rule in staff.md; graders/check.py checks coverage, limits, availability, keyholders and fairness.
+context:
+  scaffold_script: place-files.sh
