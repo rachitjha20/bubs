@@ -1,5 +1,11 @@
 # Changelog (Bubs app)
 
+## 2.0.0b10 (2026-12-25): the right licence in the package
+
+- The app's package metadata (`pyproject.toml`) said MIT, while the zip ships the repository's Apache-2.0
+  `LICENSE`. It now says Apache-2.0, and so does the Bubs V2 README vendored inside. Nothing else changed:
+  the code, the API and the data are the same as 2.0.0b9.
+
 ## 2.0.0b9 (2026-12-25): Pip, the Captain, comes alive
 
 - The Captain is now Pip, a plump coral bird in a navy captain's cap, the same mascot as Bubs Desktop.

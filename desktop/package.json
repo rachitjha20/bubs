@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.6.1",
   "description": "Bubs Desktop: the Bubs squad as a floating desktop companion (Tauri 2)",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "tauri": "tauri",

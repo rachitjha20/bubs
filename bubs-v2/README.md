@@ -77,4 +77,4 @@ behaviour cases in `tests/compatibility-tests.md` are written, not yet run. See
 - Antigravity skill folders, a developer's tests (2026-07-01, checked 2026-12-24):
   https://atamel.dev/posts/2026/07-01_where_agy_agent_skills/
 
-MIT licence, as V1.
+Apache-2.0 licence, as V1 (see LICENSE in the repository).
