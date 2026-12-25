@@ -2458,6 +2458,8 @@ def _hook(ev):
         (tool in ("Task", "Agent") and name in ("PreToolUse", "PostToolUse"))
     if not relevant:
         return None
+    if not os.path.exists(state_path()) and not _is_bubs_agent_event(ev):
+        return None  # 1.5.6: no Bubs job here, so a plain Claude session leaves no .bubs folder behind
     reply = None
     with mutate(timeout=HOOK_LOCK_TIMEOUT) as st:
         reply = _hook_state(st, ev, name)
@@ -2465,6 +2467,13 @@ def _hook(ev):
         if offer:
             reply = offer
     return reply
+
+
+def _is_bubs_agent_event(ev):
+    """An Agent or Task call, or a subagent start or stop, for one of Bubs's own agents."""
+    ti = ev.get("tool_input") or {}
+    kind = str(ti.get("subagent_type") or ev.get("agent_type") or "").lower().rsplit(":", 1)[-1]
+    return kind.startswith(("bubs-", "squad-"))
 
 
 def _hook_wake(st, ev, name):

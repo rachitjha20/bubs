@@ -374,7 +374,7 @@ class Concurrency(Sandbox):
         self.assertEqual(ev["data"]["tokens_source"], "unmeasured")
 
     def test_lock_timeout_cli_and_hook(self):
-        os.makedirs(self.state_dir)
+        self.run_bubs("init", "g")  # 1.5.6: hooks write only where a Bubs job exists
         env = {**self.env, "BUBS_LOCK_TIMEOUT": "0.5"}
         with K.FileLock(self.state_dir):
             # another process holds the lock (we do, in this process; the CLI is a separate process)

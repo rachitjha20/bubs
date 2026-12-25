@@ -21,6 +21,8 @@
   error, instead of "planning" for good. A turn you interrupt, a closed session, or a new one also clears a
   Captain left "planning" or "delegating". The plugin and `install.sh` now register the `StopFailure`,
   `Interrupt` and `SessionEnd` hooks for this.
+- A Claude session that isn't running Bubs no longer leaves a `.bubs` folder behind. Hooks write to the ledger
+  only where a Bubs job exists (`init`, or a Bubs agent being started).
 - The default budget is 400k, as the README says. Saving any setting before 1.3 copied the old 60k default into
   config.json, where it stayed. That saved 60k is now ignored unless you set it yourself (`config set budget`),
   and saving a setting keeps only what differs from the defaults.

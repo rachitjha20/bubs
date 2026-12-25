@@ -97,3 +97,30 @@ class StaleBudget(Sandbox):
         self.write_cfg({"budget": 60000})
         self.run_bubs("init", "g", "--budget", "123000")
         self.assertEqual(self.state()["budget"], 123000)
+
+
+class NoLedgerOutsideBubs(Sandbox):
+    """No .bubs folder appears where no Bubs job runs (seen in a downloads folder on a real computer)."""
+    def exists(self):
+        return os.path.exists(os.path.join(self.state_dir, "state.json"))
+
+    def test_plain_session_leaves_no_ledger(self):
+        for ev in ({"hook_event_name": "SessionStart", "source": "startup"},
+                   {"hook_event_name": "UserPromptSubmit", "prompt": "hi"},
+                   {"hook_event_name": "PreToolUse", "tool_name": "Agent", "tool_use_id": "x1",
+                    "tool_input": {"subagent_type": "general-purpose", "prompt": "look"}},
+                   {"hook_event_name": "SubagentStop", "agent_id": "a1", "agent_type": "Explore"},
+                   {"hook_event_name": "Stop"}, {"hook_event_name": "SessionEnd"}):
+            self.hook(ev)
+        self.assertFalse(self.exists())
+        self.assertFalse(os.path.exists(self.state_dir))
+
+    def test_a_bubs_agent_starts_one(self):
+        self.hook({"hook_event_name": "PreToolUse", "tool_name": "Agent", "tool_use_id": "x1",
+                   "tool_input": {"subagent_type": "bubs:bubs-researcher", "description": "look"}})
+        self.assertTrue(self.exists())
+
+    def test_an_existing_ledger_still_tracks_the_captain(self):
+        self.run_bubs("init", "g")
+        self.hook({"hook_event_name": "UserPromptSubmit", "prompt": "hi"})
+        self.assertEqual(self.state()["agents"]["manager"]["state"], "thinking")
