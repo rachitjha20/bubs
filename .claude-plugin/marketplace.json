@@ -9,7 +9,7 @@
       "name": "bubs",
       "source": "./",
       "description": "A token-efficient agent squad, or a whole company (strategy, data, forecasts, finance, marketing, sales, operations, hiring and a tech team), with cute corner bots.",
-      "version": "1.6.0",
+      "version": "1.6.1",
       "category": "productivity",
       "tags": [
         "agents",

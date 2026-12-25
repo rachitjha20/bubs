@@ -5,18 +5,24 @@
 #   irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
 #   .\install.ps1 [-Version 2.0.0b3] [-From bubs-app-2.0.0b3.zip] [-NoWeb] [-Keyring] [-Uninstall]
 #
+# Installs the newest published GitHub release (or the release of -Version), never unreleased work.
 # Every download is checked against its published SHA-256 before anything is installed.
+# Testers only: -Main installs the newest (or -Version) zip on the main branch instead.
 param(
   [string]$Version = "",
   [string]$From = "",
+  [switch]$Main,
   [switch]$NoWeb,
   [switch]$Keyring,
   [switch]$Uninstall
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
-$RepoRaw = "https://raw.githubusercontent.com/rachitjha20/bubs/main"
-$Dist = "https://github.com/rachitjha20/bubs/raw/main/dist"
+$Repo = "rachitjha20/bubs"
+$RepoRaw = "https://raw.githubusercontent.com/$Repo/main"
+$Dist = "https://github.com/$Repo/raw/main/dist"
+$Api = "https://api.github.com/repos/$Repo/releases?per_page=30"
+$ReleaseDl = "https://github.com/$Repo/releases/download"
 $Base = if ($env:BUBS_APP_DIR) { $env:BUBS_APP_DIR } else { Join-Path $env:LOCALAPPDATA "bubs-app" }
 $Bin = Join-Path $Base "bin"
 
@@ -74,17 +80,46 @@ try {
     $SumFile = "$Zip.sha256"
     if (-not (Test-Path $SumFile)) { Fail "no $SumFile next to it; download the .sha256 file too" }
   } else {
-    if (-not $Version) {
-      try { $init = (Invoke-WebRequest -UseBasicParsing "$RepoRaw/bubs-app/bubs_core/__init__.py").Content }
-      catch { Fail "couldn't reach GitHub to find the latest version" }
-      if ($init -match '__version__ = "([^"]+)"') { $Version = $Matches[1] } else { Fail "couldn't read the latest version" }
+    if ($Main) {
+      if (-not $Version) {
+        try { $init = (Invoke-WebRequest -UseBasicParsing "$RepoRaw/bubs-app/bubs_core/__init__.py").Content }
+        catch { Fail "couldn't reach GitHub to find the version on main" }
+        if ($init -match '__version__ = "([^"]+)"') { $Version = $Matches[1] } else { Fail "couldn't read the version on main" }
+      }
+      Write-Host "Note: -Main installs work that may not be released or fully tested yet."
+      $Url = "$Dist/bubs-app-$Version.zip"
+    } else {
+      # The newest published release that ships bubs-app-<version>.zip and its .sha256 (or the one for -Version).
+      try { $rels = Invoke-RestMethod -UseBasicParsing -Uri $Api -Headers @{ "User-Agent" = "bubs-installer"; "Accept" = "application/vnd.github+json" } }
+      catch { Fail "couldn't reach GitHub to find the latest release (try again in a minute, or download the zip and use -From)" }
+      $pre = @{ "a" = 0; "b" = 1; "rc" = 2; "" = 3 }
+      $best = $null; $bestKey = ""
+      foreach ($r in @($rels)) {
+        if ($r.draft -or -not $r.tag_name) { continue }
+        $names = @($r.assets | ForEach-Object { $_.name })
+        foreach ($n in $names) {
+          if ($n -notmatch '^bubs-app-((\d+)\.(\d+)\.(\d+)(?:(a|b|rc)(\d+))?)\.zip$') { continue }
+          $m = $Matches
+          if ($names -notcontains "$n.sha256") { continue }
+          if ($Version -and $m[1] -ne $Version) { continue }
+          $num = if ($m[6]) { [int]$m[6] } else { 0 }
+          $key = "{0:D6}.{1:D6}.{2:D6}.{3}.{4:D6}" -f [int]$m[2], [int]$m[3], [int]$m[4], $pre["$($m[5])"], $num
+          if (-not $best -or $key -gt $bestKey) { $best = @{ Version = $m[1]; Tag = $r.tag_name }; $bestKey = $key }
+        }
+      }
+      if (-not $best) {
+        if ($Version) { Fail "Bubs app $Version isn't a published release. See https://github.com/$Repo/releases" }
+        Fail "found no published release with the Bubs app. See https://github.com/$Repo/releases"
+      }
+      $Version = $best.Version
+      $Url = "$ReleaseDl/$($best.Tag)/bubs-app-$Version.zip"
     }
     $Zip = Join-Path $Tmp "bubs-app-$Version.zip"
     $SumFile = "$Zip.sha256"
     Write-Host "Downloading Bubs app $Version..."
     try {
-      Invoke-WebRequest -UseBasicParsing "$Dist/bubs-app-$Version.zip" -OutFile $Zip
-      Invoke-WebRequest -UseBasicParsing "$Dist/bubs-app-$Version.zip.sha256" -OutFile $SumFile
+      Invoke-WebRequest -UseBasicParsing $Url -OutFile $Zip
+      Invoke-WebRequest -UseBasicParsing "$Url.sha256" -OutFile $SumFile
     } catch { Fail "couldn't download bubs-app-$Version.zip or its checksum" }
   }
   $Want = ((Get-Content $SumFile -Raw).Trim() -split '\s+')[0].ToLower()

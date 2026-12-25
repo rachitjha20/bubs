@@ -1,9 +1,11 @@
 """Upgrade notifier: is there a newer Bubs app than this one?
 
-At most once a day (and only when ``update_check`` is on, the default), Bubs reads the version number of
-the latest app on the project's main branch: one small HTTPS request to GitHub that sends nothing about you
-beyond what any web request does. The answer is kept in BUBS_HOME/update-check.json, so commands in between
-don't ask again. Any failure (offline, a proxy, GitHub down) is silent: a check never stops Bubs.
+At most once a day (and only when ``update_check`` is on, the default), Bubs asks GitHub for the list of
+published releases and picks the newest one that carries an app zip and its checksum: one small HTTPS
+request to GitHub's API that sends nothing about you beyond what any web request does. Since 2.0.0b11 it
+follows **releases**, not the main branch, so work that hasn't been released is never offered. The answer
+is kept in BUBS_HOME/update-check.json, so commands in between don't ask again. Any failure (offline, a
+proxy, GitHub down, its rate limit) is silent: a check never stops Bubs.
 
 Turn it off with ``update_check: false`` in Settings or config.json, or BUBS_NO_UPDATE_CHECK=1.
 """
@@ -16,8 +18,10 @@ import urllib.request
 from . import __version__
 from .db import home
 
-SOURCE = "https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/bubs_core/__init__.py"
-DOWNLOAD = "https://github.com/rachitjha20/bubs/raw/main/dist/bubs-app-{v}.zip"
+REPO = "rachitjha20/bubs"
+RELEASES = f"https://api.github.com/repos/{REPO}/releases?per_page=30"
+DOWNLOAD = f"https://github.com/{REPO}/releases/download/{{tag}}/bubs-app-{{v}}.zip"
+_ASSET = re.compile(r"^bubs-app-(.+)\.zip$")
 EVERY = 24 * 3600
 _VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:(a|b|rc)(\d+))?$")
 _PRE = {"a": 0, "b": 1, "rc": 2, None: 3}
@@ -67,17 +71,47 @@ def enabled(cfg):
     return bool((cfg or {}).get("update_check", True))
 
 
-def fetch_latest(opener=None, timeout=4):
-    """The version on main, or None. Reads one small file; never raises."""
+def pick_release(releases, version=None):
+    """From GitHub's releases list, the newest published release that ships ``bubs-app-<v>.zip`` and its
+    ``.sha256``: ``{"version", "tag"}``, or None. With ``version``, only that version."""
+    best = None
+    for r in releases if isinstance(releases, list) else []:
+        if not isinstance(r, dict) or r.get("draft") or not isinstance(r.get("tag_name"), str):
+            continue
+        names = {a.get("name") for a in r.get("assets") or [] if isinstance(a, dict)}
+        for n in names:
+            m = _ASSET.match(n or "")
+            if not m or f"{n}.sha256" not in names or not parse(m.group(1)):
+                continue
+            v = m.group(1)
+            if version and v != version:
+                continue
+            if best is None or parse(v) > parse(best["version"]):
+                best = {"version": v, "tag": r["tag_name"]}
+    return best
+
+
+def latest_release(opener=None, timeout=6, version=None):
+    """The newest published release with an app zip (or the one for ``version``), or None. Never raises."""
     opener = opener or urllib.request.urlopen
     try:
-        req = urllib.request.Request(SOURCE, headers={"user-agent": f"bubs-app/{__version__}"})
+        req = urllib.request.Request(RELEASES, headers={"user-agent": f"bubs-app/{__version__}",
+                                                        "accept": "application/vnd.github+json"})
         with opener(req, timeout=timeout) as resp:
-            text = resp.read(4096).decode("utf-8", "replace")
-    except Exception:   # offline, proxy, timeout, HTTP error: a check must never break Bubs
+            data = json.loads(resp.read(4 << 20).decode("utf-8", "replace"))
+    except Exception:   # offline, proxy, timeout, rate limit, HTTP error: a check must never break Bubs
         return None
-    m = re.search(r'__version__ = "([^"]+)"', text)
-    return m.group(1) if m and parse(m.group(1)) else None
+    return pick_release(data, version)
+
+
+def fetch_latest(opener=None, timeout=6):
+    """The newest released version, or None."""
+    r = latest_release(opener, timeout)
+    return r["version"] if r else None
+
+
+def download_url(version, tag):
+    return DOWNLOAD.format(tag=tag, v=version)
 
 
 def status(cfg=None, force=False, opener=None, clock=time.time):
@@ -85,17 +119,19 @@ def status(cfg=None, force=False, opener=None, clock=time.time):
     unless ``force``; with checks off and no ``force``, nothing is fetched."""
     on = enabled(cfg)
     cache = _read_cache()
-    latest, checked = cache.get("latest"), cache.get("checked_at") or 0
+    latest, tag, checked = cache.get("latest"), cache.get("tag"), cache.get("checked_at") or 0
+    if not tag:        # a cache from before 2.0.0b11 named main's version, which may not be released
+        latest = None
     if force or (on and (not checked or clock() - checked > EVERY)):
-        got = fetch_latest(opener)
+        got = latest_release(opener)
         checked = clock()
         if got:
-            latest = got
-        _write_cache({"latest": latest, "checked_at": checked})
-    available = newer(latest)
-    return {"current": __version__, "latest": latest, "update_available": available,
+            latest, tag = got["version"], got["tag"]
+        _write_cache({"latest": latest, "tag": tag, "checked_at": checked})
+    available = bool(tag) and newer(latest)
+    return {"current": __version__, "latest": latest, "tag": tag, "update_available": available,
             "checked_at": checked or None, "enabled": on,
-            "download": DOWNLOAD.format(v=latest) if available else None,
+            "download": download_url(latest, tag) if available else None,
             "how": how_to_upgrade() if available else None}
 
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bubs: an open-source AI agent team for Claude, ChatGPT and Gemini</title>
-<meta name="description" content="Bubs turns one AI assistant into a token-frugal team of 31 specialist roles, led by a Captain that plans, delegates and verifies. Free and open source for Claude Code, ChatGPT, Gemini and local models.">
+<meta name="description" content="Bubs turns one AI assistant into a team of 31 specialist roles, led by a Captain that plans, delegates and verifies. Free and open source for Claude Code, ChatGPT, Gemini and local models.">
 <link rel="canonical" href="https://bubs.getarq.in/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#F5F0E6">
@@ -66,7 +66,7 @@
       "sameAs": [
         "https://github.com/rachitjha20/bubs"
       ],
-      "softwareVersion": "1.6.0",
+      "softwareVersion": "1.6.1",
       "downloadUrl": "https://github.com/rachitjha20/bubs/releases",
       "installUrl": "https://bubs.getarq.in/#install",
       "featureList": [
@@ -144,10 +144,10 @@
         },
         {
           "@type": "Question",
-          "name": "How does it save tokens?",
+          "name": "Does Bubs use more tokens?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "An agent starts with about 69k tokens of tool definitions and system prompt before doing any work, so Bubs saves by spawning fewer agents: small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens."
+            "text": "Yes, compared with the same model working alone. In every evaluation round so far Bubs used more tokens, from about 8% to 57% more depending on the task. When it does build a team it keeps the cost down: in our Claude Code runs each new agent started with about 69k tokens of tool definitions and system prompt before doing any work, so small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens."
           }
         },
         {
@@ -440,8 +440,8 @@
       </li>
       <li class="rule reveal" style="--c:var(--eng)">
         <p class="rule-no" aria-hidden="true">05</p>
-        <h3>Token-frugal</h3>
-        <p>An agent starts with about 69k tokens of tool definitions and system prompt before doing any work. So Bubs spawns fewer of them, reuses them, and runs each role on the cheapest model that can do it.</p>
+        <h3>Fewer agents</h3>
+        <p>In our Claude Code runs a new agent started with about 69k tokens of tool definitions and system prompt before doing any work. So Bubs spawns fewer of them, reuses them, and runs each role on the cheapest model that can do it. It still uses more tokens than one plain assistant: see the evaluation below.</p>
         <p class="rule-tag mono">About 69k per new agent, 150 per brief</p>
       </li>
       <li class="rule rule-wide reveal" style="--c:var(--ops)">
@@ -780,7 +780,7 @@
         <li><b>Triage before teams</b> Small questions get no squad. A team appears only when the steps, unknowns and risk add up to one, and the Captain picks the fewest of 31 roles.</li>
         <li><b>Checked by someone else</b> An agent's "done" is only a claim. Verified needs a different role and evidence, and a failed check opens one bounded correction.</li>
         <li><b>Memory that lasts</b> Decisions, findings and failed approaches survive sessions, and go stale when you change your mind. Notes that arrive inside a project folder need your approval first.</li>
-        <li><b>Small briefs, visible cost</b> Each specialist gets a short brief under a token cap. Real tokens are counted per task, and budget modes tighten at 50% and stop new agents at 85%.</li>
+        <li><b>Small briefs, visible cost</b> Each specialist gets a short brief under a token cap. Real tokens are counted per task, and budget modes tighten at 50% and, at 85%, tell the Captain to stop starting new agents (an instruction, not a hard block).</li>
         <li><b>Nothing lost</b> Atomic saves with backups, an append-only journal and crash recovery. In stress tests, 50 hard kills during writes lost no finished write.</li>
         <li><b>11 quick-start skills</b> Idea check, MVP build, growing a company, launch plan, pitch deck, research report, code review, website audit, discovery, animated sites and setup. <a href="#jobs">See them</a>.</li>
         <li><b>Skill suggestions</b> Offline, the plugin suggests a skill for what you asked. In plugin 1.5.3 it picks the right one for 20 of 24 requests in a held-out test.</li>
@@ -837,7 +837,7 @@
           <div><dt class="mono">Runs</dt><dd>5 tasks × 2 conditions × 1 run = 10 runs.</dd></div>
           <div><dt class="mono">Tasks</dt><dd>Three cases already in the repo and two new ones. Every prompt and grader is public in <a href="https://github.com/rachitjha20/bubs/tree/main/evals"><code>evals/</code></a>.</dd></div>
           <div><dt class="mono">Grading</dt><dd>Objective checks where possible: program output, exit codes, tests, counted source links, planted-bug recall. The idea check and the PDF answers were graded by a separate agent that saw both answers as A and B, in shuffled order.</dd></div>
-          <div><dt class="mono">Tokens</dt><dd>Whole-run totals, including about 45k that every agent starts with.</dd></div>
+          <div><dt class="mono">Tokens</dt><dd>Whole-run totals, including about 45k that every test agent starts with (the eval harness carries fewer tools than a full Claude Code session).</dd></div>
         </dl>
       </aside>
 
@@ -1312,7 +1312,7 @@
       <details class="inst reveal" id="i-claude-code" open>
         <summary><h3>Claude Code</h3><span class="inst-status is-ok mono">Tested end to end</span><span class="inst-x" aria-hidden="true"></span></summary>
         <div class="inst-body">
-          <p class="inst-get">Everything: 11 skills, 25 real subagents, hooks, status line, widget.</p>
+          <p class="inst-get">Everything: 11 skills, 31 real subagents, hooks, status line, widget.</p>
           <ol class="inst-steps">
             <li>
               <p>In a session, run:</p>
@@ -1552,8 +1552,8 @@ bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div>
         <div class="a" id="a3" role="region" aria-labelledby="q3"><p>No. Bubs is free under the Apache 2.0 license. You pay only for the AI service you already use.</p></div>
       </div>
       <div class="qa">
-        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a4" id="q4">How does it save tokens?</button></h3>
-        <div class="a" id="a4" role="region" aria-labelledby="q4"><p>An agent starts with about 69k tokens of tool definitions and system prompt before doing any work, so Bubs saves by spawning fewer agents: small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens.</p></div>
+        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a4" id="q4">Does Bubs use more tokens?</button></h3>
+        <div class="a" id="a4" role="region" aria-labelledby="q4"><p>Yes, compared with the same model working alone. In every evaluation round so far Bubs used more tokens, from about 8% to 57% more depending on the task. When it does build a team it keeps the cost down: in our Claude Code runs each new agent started with about 69k tokens of tool definitions and system prompt before doing any work, so small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens.</p></div>
       </div>
       <div class="qa">
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a5" id="q5">Is my data sent anywhere?</button></h3>

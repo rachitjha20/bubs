@@ -24,6 +24,9 @@ Walk the user through these, one short question at a time, and skip anything the
 3. **Corner widget**: `SQ serve`, then tell them to open http://localhost:8765. To put the bots on their
    own web page, give them:
    `<script src="http://localhost:8765/bubs-widget.js" data-src="http://localhost:8765/status.json"></script>`
+   That works on pages served from their own computer (localhost). For a page on another address, they
+   add it once: `SQ config set widget_origins https://their-page.example` (the job's goal and tasks
+   become readable by that site).
 4. **Custom roles** (optional): if they want a role like "lawyer" or "designer", ask for its job in one
    sentence and the team it belongs to, then run
    `SQ roles add <id> --name <Name> --emoji <emoji> --team <team> --summary "<job>" --prompt "<instructions + return format>"`.

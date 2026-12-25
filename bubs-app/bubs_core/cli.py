@@ -624,7 +624,7 @@ def _upgrade(a, say, ask):
         say("Not upgraded.")
         return 0
     from . import upgrade as upg
-    for line in upg.run(st["latest"]):
+    for line in upg.run(st["latest"], tag=st["tag"]):
         say(line)
     return 0
 

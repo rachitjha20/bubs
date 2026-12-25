@@ -237,6 +237,7 @@ DEFAULT_CONFIG = {
     "check_timeout": 300,                        # seconds a saved check may run
     "waker": "none",           # none | outbox | claude-hook | claude-headless (the last spends tokens)
     "wake_threshold": "normal",  # lowest priority that wakes the Captain; critical always does
+    "widget_origins": [],      # 1.6.1: other web origins allowed to read the widget's status.json
     **EV.HEADLESS_DEFAULTS,    # A5: caps and switches for the real wakers
 }
 INSTALL_MODES = ("ask", "trusted", "direct")
@@ -279,7 +280,7 @@ def cmd_config(a):
             cfg["budget_set"] = True  # the user's own choice, kept even if it equals an old default
         if isinstance(val, str) and val.lower() in ("true", "false", "yes", "no", "on", "off"):
             val = val.lower() in ("true", "yes", "on")
-        if a.key in ("trusted_owners", "browser_pool", "ui_gates") or (a.key in ("browser_tools", "image_tools") and val.lower() != "inherit"):
+        if a.key in ("trusted_owners", "browser_pool", "ui_gates", "widget_origins") or (a.key in ("browser_tools", "image_tools") and val.lower() != "inherit"):
             val = [v.strip() for v in val.split(",") if v.strip()]
         cfg[a.key] = val
         save_config(cfg)
@@ -2687,14 +2688,56 @@ def _hook_state(st, ev, name):
                           reply=_response_text(ev.get("tool_response")))
 
 
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _host_name(value):
+    """'127.0.0.1:8765' -> '127.0.0.1', '[::1]:8765' -> '::1', 'Localhost' -> 'localhost'; '' if odd."""
+    value = (value or "").strip().lower()
+    if value.startswith("["):
+        return value[1:value.find("]")] if "]" in value else ""
+    return value.rsplit(":", 1)[0] if value.count(":") == 1 else value
+
+
+def widget_origin_allowed(origin, extra=()):
+    """1.6.1: which web pages may read the widget's status.json from another origin. Pages served from
+    this computer (http or https on localhost, 127.0.0.1 or [::1], any port) and the origins listed in
+    `widget_origins`; never `null` (sandboxed frames and files send it) or any other site."""
+    origin = (origin or "").strip()
+    if not origin or origin == "null":
+        return False
+    if origin.rstrip("/").lower() in {o.strip().rstrip("/").lower() for o in extra if isinstance(o, str)}:
+        return True
+    p = urllib.parse.urlsplit(origin)
+    return p.scheme in ("http", "https") and (p.hostname or "") in LOOPBACK_HOSTS and not p.path.strip("/")
+
+
 def cmd_serve(a):
     import http.server
+    extra_origins = load_config().get("widget_origins") or []
 
     class H(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *args, **kw):
             super().__init__(*args, directory=UI_DIR, **kw)
 
+        def _refuse(self, code, text):
+            body = text.encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_HEAD(self):
+            if _host_name(self.headers.get("Host")) not in LOOPBACK_HOSTS:
+                return self._refuse(403, "The Bubs widget only answers on localhost.")
+            super().do_HEAD()
+
         def do_GET(self):
+            # 1.6.1: answer only requests addressed to this computer. Another name pointing at 127.0.0.1
+            # (DNS rebinding) is how a web page would get around the browser's same-origin rule.
+            if _host_name(self.headers.get("Host")) not in LOOPBACK_HOSTS:
+                return self._refuse(403, "The Bubs widget only answers on localhost.")
             if self.path.split("?")[0] == "/status.json":
                 st = load()
                 body = json.dumps({"goal": st["goal"], "metrics": metrics(st), "agents": st["agents"],
@@ -2703,7 +2746,10 @@ def cmd_serve(a):
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Cache-Control", "no-store")
-                self.send_header("Access-Control-Allow-Origin", "*")
+                origin = self.headers.get("Origin")
+                if widget_origin_allowed(origin, extra_origins):
+                    self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Vary", "Origin")
                 self.end_headers()
                 self.wfile.write(body)
                 return

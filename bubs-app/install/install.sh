@@ -3,14 +3,19 @@
 # adds a `bubs-app` command. Your data (~/.bubs) is never touched; uninstalling leaves it too.
 #
 #   curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
-#   sh install.sh [--version 2.0.0b10] [--from bubs-app-2.0.0b10.zip] [--no-web] [--keyring] [--uninstall]
+#   sh install.sh [--version 2.0.0b11] [--from bubs-app-2.0.0b11.zip] [--no-web] [--keyring] [--uninstall]
 #
+# Installs the newest published GitHub release (or the release of --version), never unreleased work.
 # Every download is checked against its published SHA-256 before anything is installed.
+# Testers only: --main installs the newest (or --version) zip on the main branch instead.
 set -eu
 
-REPO_RAW="https://raw.githubusercontent.com/rachitjha20/bubs/main"
-DIST="https://github.com/rachitjha20/bubs/raw/main/dist"
-VERSION="" FROM="" EXTRAS="web" UNINSTALL=0 KEYRING=0
+REPO="rachitjha20/bubs"
+REPO_RAW="https://raw.githubusercontent.com/$REPO/main"
+DIST="https://github.com/$REPO/raw/main/dist"
+API="https://api.github.com/repos/$REPO/releases?per_page=30"
+RELEASE_DL="https://github.com/$REPO/releases/download"
+VERSION="" FROM="" EXTRAS="web" UNINSTALL=0 KEYRING=0 MAIN=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -21,7 +26,8 @@ while [ $# -gt 0 ]; do
     --no-web) EXTRAS="" ;;
     --keyring) KEYRING=1 ;;
     --uninstall) UNINSTALL=1 ;;
-    -h|--help) sed -n '2,8p' "$0" 2>/dev/null || true; exit 0 ;;
+    --main) MAIN=1 ;;
+    -h|--help) sed -n '2,10p' "$0" 2>/dev/null || true; exit 0 ;;
     *) echo "bubs installer: unknown option $1" >&2; exit 2 ;;
   esac
   shift
@@ -80,17 +86,52 @@ if [ -n "$FROM" ]; then
   [ -n "$VERSION" ] || die "expected a file named bubs-app-<version>.zip"
   SUM_FILE="$FROM.sha256"
   [ -f "$SUM_FILE" ] || die "no $SUM_FILE next to it; download the .sha256 file too"
-else
+elif [ "$MAIN" = 1 ]; then
   if [ -z "$VERSION" ]; then
-    fetch "$REPO_RAW/bubs-app/bubs_core/__init__.py" "$TMP/v.py" || die "couldn't reach GitHub to find the latest version"
+    fetch "$REPO_RAW/bubs-app/bubs_core/__init__.py" "$TMP/v.py" || die "couldn't reach GitHub to find the version on main"
     VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$TMP/v.py")"
-    [ -n "$VERSION" ] || die "couldn't read the latest version"
+    [ -n "$VERSION" ] || die "couldn't read the version on main"
   fi
+  say "Note: --main installs work that may not be released or fully tested yet."
+  URL="$DIST/bubs-app-$VERSION.zip"
+else
+  # The newest published release that ships bubs-app-<version>.zip and its .sha256 (or the one for --version).
+  PICK='import json, re, sys
+rx = re.compile(r"^bubs-app-((\d+)\.(\d+)\.(\d+)(?:(a|b|rc)(\d+))?)\.zip$")
+pre = {"a": 0, "b": 1, "rc": 2, None: 3}
+want, best = sys.argv[2], None
+try:
+    rels = json.load(open(sys.argv[1], encoding="utf-8"))
+except ValueError:
+    rels = []
+for r in rels if isinstance(rels, list) else []:
+    if not isinstance(r, dict) or r.get("draft") or not isinstance(r.get("tag_name"), str):
+        continue
+    names = {a.get("name") for a in r.get("assets") or [] if isinstance(a, dict)}
+    for n in names:
+        m = rx.match(n or "")
+        if not m or (n + ".sha256") not in names or (want and m.group(1) != want):
+            continue
+        k = (int(m.group(2)), int(m.group(3)), int(m.group(4)), pre[m.group(5)], int(m.group(6) or 0))
+        if best is None or k > best[0]:
+            best = (k, m.group(1), r["tag_name"])
+if best:
+    print(best[1], best[2])'
+  fetch "$API" "$TMP/releases.json" || die "couldn't reach GitHub to find the latest release (try again in a minute, or download the zip and use --from)"
+  FOUND="$("$PY" -c "$PICK" "$TMP/releases.json" "$VERSION")"
+  if [ -z "$FOUND" ]; then
+    [ -n "$VERSION" ] && die "Bubs app $VERSION isn't a published release. See https://github.com/$REPO/releases"
+    die "found no published release with the Bubs app. See https://github.com/$REPO/releases"
+  fi
+  VERSION="${FOUND% *}" TAG="${FOUND#* }"
+  URL="$RELEASE_DL/$TAG/bubs-app-$VERSION.zip"
+fi
+if [ -z "$FROM" ]; then
   ZIP="$TMP/bubs-app-$VERSION.zip"
   SUM_FILE="$ZIP.sha256"
   say "Downloading Bubs app $VERSION..."
-  fetch "$DIST/bubs-app-$VERSION.zip" "$ZIP" || die "couldn't download bubs-app-$VERSION.zip"
-  fetch "$DIST/bubs-app-$VERSION.zip.sha256" "$SUM_FILE" || die "couldn't download its checksum"
+  fetch "$URL" "$ZIP" || die "couldn't download bubs-app-$VERSION.zip"
+  fetch "$URL.sha256" "$SUM_FILE" || die "couldn't download its checksum"
 fi
 WANT="$(cut -d' ' -f1 < "$SUM_FILE" | tr 'A-F' 'a-f')"
 GOT="$(sha256 "$ZIP")"

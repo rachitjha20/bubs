@@ -76,9 +76,9 @@ Decisions, findings and failed approaches survive between sessions, and go stale
 
 Decision, finding, failed approach
 
-### Token-frugal
+### Fewer agents
 
-An agent starts with about 69k tokens of tool definitions and system prompt before doing any work. So Bubs spawns fewer of them, reuses them, and runs each role on the cheapest model that can do it.
+In our Claude Code runs a new agent started with about 69k tokens of tool definitions and system prompt before doing any work. So Bubs spawns fewer of them, reuses them, and runs each role on the cheapest model that can do it. It still uses more tokens than one plain assistant: see the evaluation below.
 
 About 69k per new agent, 150 per brief
 
@@ -396,7 +396,7 @@ Claude Code gets all of it. Other assistants get the skills and the protocol.
 
 - Memory that lasts Decisions, findings and failed approaches survive sessions, and go stale when you change your mind. Notes that arrive inside a project folder need your approval first.
 
-- Small briefs, visible cost Each specialist gets a short brief under a token cap. Real tokens are counted per task, and budget modes tighten at 50% and stop new agents at 85%.
+- Small briefs, visible cost Each specialist gets a short brief under a token cap. Real tokens are counted per task, and budget modes tighten at 50% and, at 85%, tell the Captain to stop starting new agents (an instruction, not a hard block).
 
 - Nothing lost Atomic saves with backups, an append-only journal and crash recovery. In stress tests, 50 hard kills during writes lost no finished write.
 
@@ -470,7 +470,7 @@ Objective checks where possible: program output, exit codes, tests, counted sour
 
 Tokens
 
-Whole-run totals, including about 45k that every agent starts with.
+Whole-run totals, including about 45k that every test agent starts with (the eval harness carries fewer tools than a full Claude Code session).
 
 2 wins 2 ties 1 mixed 0 losses +21% tokens, 338.3k vs 279.9k
 
@@ -972,7 +972,7 @@ Step-by-step guides: [Claude Code](https://bubs.getarq.in/claude-code/) [ChatGPT
 
 ### Tested end to end
 
-Everything: 11 skills, 25 real subagents, hooks, status line, widget.
+Everything: 11 skills, 31 real subagents, hooks, status line, widget.
 
 In a session, run:
 
@@ -1201,7 +1201,7 @@ Claude Code, where it has been installed and tested end to end. It also ships in
 
 No. Bubs is free under the Apache 2.0 license. You pay only for the AI service you already use.
 
-An agent starts with about 69k tokens of tool definitions and system prompt before doing any work, so Bubs saves by spawning fewer agents: small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens.
+Yes, compared with the same model working alone. In every evaluation round so far Bubs used more tokens, from about 8% to 57% more depending on the task. When it does build a team it keeps the cost down: in our Claude Code runs each new agent started with about 69k tokens of tool definitions and system prompt before doing any work, so small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens.
 
 Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the [privacy note](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md).
 
@@ -1225,7 +1225,7 @@ Tested end to end. Claude Code is the one place Bubs has been installed and exer
 
 - 11 skills for common jobs, such as building an MVP, a code review, a website audit, a pitch deck and a research report.
 
-- 25 real subagents covering 31 roles in six groups: core, strategy, product, engineering, growth and operations.
+- 31 real subagents, one for each role, in six groups: core, strategy, product, engineering, growth and operations.
 
 - Hooks, a status line and a small corner widget that shows each agent's work and tokens.
 

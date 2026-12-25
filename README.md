@@ -6,7 +6,7 @@
 
 ### Your AI, with a team behind it.
 
-**One assistant becomes a token-frugal squad, or a whole mini company.** A Captain plans, picks the
+**One assistant becomes a squad, or a whole mini company.** A Captain plans, picks the
 smallest team that can do the job, briefs each specialist in ~150 tokens, verifies the work with
 someone *else*, remembers what matters, and goes to sleep when there's nothing to do.
 
@@ -43,7 +43,7 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 
 <div align="center">
 
-<a href="https://github.com/rachitjha20/bubs/blob/media/bubs-demo.mp4"><img src="https://raw.githubusercontent.com/rachitjha20/bubs/media/demo-poster.png" width="720" alt="Bubs demo video: how to install it, what happens when you ask, the 23 roles, quick-start skills, company mode and the widget"></a>
+<a href="https://github.com/rachitjha20/bubs/blob/media/bubs-demo.mp4"><img src="https://raw.githubusercontent.com/rachitjha20/bubs/media/demo-poster.png" width="720" alt="Bubs demo video: how to install it, what happens when you ask, the roles (23 when it was recorded, 31 now), quick-start skills, company mode and the widget"></a>
 
 <sub>Two minutes, captioned, no sound: install, a request from triage to verified, the team, quick-start skills, company mode and the widget. <a href="https://github.com/rachitjha20/bubs/blob/media/bubs-demo.mp4">Play the video</a>.</sub>
 
@@ -58,7 +58,7 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 | **Triage before teams** | small questions get no squad; a team appears only when the steps, unknowns and risk add up to one, and the Captain picks the fewest of 31 roles | [What happens](#-what-actually-happens) · [The team](#-the-team-31-roles) |
 | **Checked by someone else** | an agent's "done" is only a claim; *verified* needs a different role and evidence, and a failed check opens one bounded correction | [Under the hood](#-under-the-hood-an-agent-os) |
 | **Memory that lasts** | decisions, findings and failed approaches survive sessions and go stale when you change your mind; notes that arrive inside a project folder need your approval first | [Memory](docs/v2/MEMORY.md) |
-| **Small briefs, visible cost** | each specialist gets a short brief under a token cap; real tokens per task, and budget modes that tighten at 50% and stop spawning at 85% | [Tokens](#-where-the-tokens-really-go) |
+| **Small briefs, visible cost** | each specialist gets a short brief under a token cap; real tokens per task, and budget modes that tighten at 50% and tell the Captain to stop spawning at 85% (an instruction, not a hard block) | [Tokens](#-where-the-tokens-really-go) |
 | **11 quick-start skills** | idea check, MVP build, grow a company, launch plan, pitch deck, research report, code review, website audit, discovery, animated site, setup | [Skills](#-quick-start-skills) |
 | **Company mode** | strategy, finance, product, tech, marketing, sales, success, ops and people plan together, ending in a board report and a 90-day plan | [Company mode](#-company-mode) |
 | **Safe skill installs** | Finder looks for an existing skill on GitHub, Judge reviews it, and by default you approve each install, pinned to an exact commit | [Installing skills](#-installing-other-skills-safely) |
@@ -87,10 +87,10 @@ different folders can each run a Bubs job at the same time: each keeps its own `
 
 | Where | How | What you get |
 |---|---|---|
-| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 11 skills, 25 real subagents, hooks, status line, widget |
+| **Claude Code** | `/plugin install bubs --marketplace rachitjha20/bubs` (older: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`) | everything: 11 skills, 31 real subagents, hooks, status line, widget |
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
 | **Bubs V2 (runtime-aware)** | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip): ChatGPT Skills or Custom GPT, the Gemini app's skills, Gemini CLI or Antigravity CLI, the OpenAI API (with a small runner), Claude Code, Codex and any other assistant that takes a skill or instructions plus files; see [`bubs-v2/README.md`](bubs-v2/README.md) | the V2 skill |
-| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0b10.zip`](dist/bubs-app-2.0.0b10.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
+| **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0b11.zip`](dist/bubs-app-2.0.0b11.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
 | **Bubs Desktop (Linux, beta)** | the AppImage or `.deb` from the [v2.0.0b5 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5), checked against `bubs-desktop-0.1.0-SHA256SUMS`, or build it from [`desktop/`](desktop/); see [`desktop/README.md`](desktop/README.md) | the squad as a floating, always-on-top mascot that opens into the squad panel, live from every Bubs job on this computer (Desktop 0.4.0 and plugin 1.5.7 find them by themselves, in any folder) or the Bubs app |
 | **ChatGPT** | Skills → Create → Upload [`dist/chatgpt/bubs.zip`](dist/chatgpt/bubs.zip) (Bubs V2 cut down to what ChatGPT reads: the Captain, security policy, every role and workflow), or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](dist/chatgpt/bubs-knowledge.md) as its knowledge file | the skill, or a GPT |
 | **Gemini app** (skills, unverified) | unzip [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip), then on the web Customize → Skills → Upload and select the `bubs` folder; see [`bubs-v2/runtimes/gemini-app.md`](bubs-v2/runtimes/gemini-app.md) | the V2 skill |
@@ -115,15 +115,15 @@ follow each platform's published format; see the
 ## 💻 The Bubs app: the team on any model
 
 The [Bubs app](bubs-app/) runs the same 31 roles on your own computer, with the AI service you choose.
-It is a **public beta** (2.0.0b10). Install it with one command, which checks the download first:
+It is a **public beta** (2.0.0b11). Install it with one command, which checks the download first:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh     # Linux, macOS
 irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex           # Windows PowerShell
 ```
 
-Or download [`dist/bubs-app-2.0.0b10.zip`](dist/bubs-app-2.0.0b10.zip) and its
-[checksum](dist/bubs-app-2.0.0b10.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md),
+Or download [`dist/bubs-app-2.0.0b11.zip`](dist/bubs-app-2.0.0b11.zip) and its
+[checksum](dist/bubs-app-2.0.0b11.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md),
 which also cover upgrades and running it as a background service with an [API](bubs-app/docs/API.md).
 What the beta has and hasn't been tested on is in the [release notes](RELEASE_NOTES.md).
 The core is plain Python (standard library only, 3.10+). The optional web app adds FastAPI.
@@ -512,7 +512,7 @@ sequenceDiagram
 
 ## 📉 Where the tokens really go
 
-We measured 13 real agent runs. Each one started at about **69k tokens before doing any work**: tool
+We measured 13 real Claude Code agent runs. Each one started at about **69k tokens before doing any work**: tool
 definitions and the system prompt. The Bubs briefing was about 400 of them. So the savings come from
 spawning fewer agents and giving each one less to carry, not from shorter prompts:
 
@@ -525,7 +525,11 @@ spawning fewer agents and giving each one less to carry, not from shorter prompt
 - **Triage before teams.** Small questions get no squad; agents are reused before new ones are
   created, and idle ones are retired when the next round needs the slot.
 - **Measured, not guessed.** `bubs.py cost` shows real tokens per task; budget modes tighten at 50%
-  and stop spawning at 85% of a 400k default.
+  and tell the Captain to stop spawning at 85% of a 400k default (an instruction it follows, not a hard block).
+
+This keeps a team affordable. It doesn't make Bubs cheaper than one plain assistant: in every
+[evaluation](evals/README.md) round so far, Bubs used more tokens than the same model without it (about
+8% to 57% more, depending on the task).
 
 ---
 
@@ -535,7 +539,8 @@ spawning fewer agents and giving each one less to carry, not from shorter prompt
 python3 <skills folder>/bubs/scripts/bubs.py serve      # → http://localhost:8765
 ```
 
-Click the bots for goal, tokens, tasks and efficiency per agent. Embed them on any page:
+Click the bots for goal, tokens, tasks and efficiency per agent. Embed them on a page served from
+your own computer (another address needs `bubs.py config set widget_origins https://…` first):
 
 ```html
 <script src="http://localhost:8765/bubs-widget.js" data-src="http://localhost:8765/status.json"></script>
