@@ -18,17 +18,7 @@ Claude Code, tested end to end
 
 [Install on your assistant](https://bubs.getarq.in/#install) [Source on GitHub](https://github.com/rachitjha20/bubs)
 
-31
-
-specialist roles, in six teams
-
-~150
-
-tokens in each brief
-
-0
-
-agents for a small question
+31 specialist roles in six teams. Each one gets a brief of about 150 tokens, and a small question gets no team at all.
 
 One request, from start to verified
 
@@ -84,9 +74,9 @@ About 69k per new agent, 150 per brief
 
 ### Useful little bots
 
-In Claude Code, the status line and a corner widget show who is doing what. When there's nothing to do, the Captain goes back to sleep.
+In Claude Code, the status line and a corner widget show who is doing what. In Bubs Desktop and the Bubs app the Captain is Pip, a coral bird in a navy captain's cap, and each specialist is a small bot in its team's colour. When there's nothing to do, Pip goes back to sleep.
 
-working idle done asleep
+Pip and three of the specialists
 
 ## One Captain and 31 specialists
 
@@ -432,7 +422,7 @@ The same roles, run by the app with the AI service you choose. [Install](https:/
 
 A floating window for the squad. [More and downloads](https://bubs.getarq.in/#desktop).
 
-- Always on top, out of the way Collapsed, it's the mascot. Click it to open the squad, drag it anywhere, and it snaps to the edges and remembers its spot.
+- Always on top, out of the way Collapsed, it's Pip, the mascot, who reacts to what the team is doing. Click Pip to open the team chat, drag it anywhere, and it snaps to the edges and remembers its spot.
 
 - Live from what you run Reads the plugin's widget server or the Bubs app, only on this computer, and shows what needs you. GNOME, KDE, Wayland, the tray and several monitors
 
@@ -1153,7 +1143,7 @@ What's been tested. Only Claude Code has been installed and exercised end to end
 
 A Linux beta. A small native window that stays on top of your other apps. Collapsed, it's Pip, the Captain: a coral bird in a navy cap who reacts to what the team is doing. Click it and it opens into a team chat of the run, with every Bubs job on your computer listed by itself. No browser tab, no extension.
 
-The open panel, reading the plugin's widget server
+The open panel during a Bubs app run, shown with sample data
 
 - Reads what you already run. The plugin's corner widget (`bubs.py serve`) or the Bubs app (`bubs-app serve`, app 2.0.0b4 or later). It finds out which one is there on its own.
 

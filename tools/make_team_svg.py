@@ -77,7 +77,11 @@ def prop(action):
     return ""
 
 
-def bot(color, action):
+# Pip, the Captain and the mascot: the coral captain bird from Bubs Desktop (desktop/src/mascot.js), on a 120 grid.
+PIP = '<g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g>'
+
+
+def bot(color, action, pip=False):
     over = ""
     if action == "think":
         over = ('<g class="dots"><rect x="15" y="-10" width="24" height="12" rx="6" fill="#fff" stroke="#ddd"/>'
@@ -85,6 +89,10 @@ def bot(color, action):
                 '<circle cx="33" cy="-4" r="1.8" fill="#888"/></g>')
     fx = ('<g class="fx"><circle cx="8" cy="10" r="2" fill="#f7b731"/><circle cx="48" cy="4" r="2" fill="#ff5c8a"/>'
           '<circle cx="3" cy="30" r="1.6" fill="#1fb6ff"/></g>') if action == "done" else ""
+    if pip:
+        over = over.replace('<g class="dots">', '<g class="dots" transform="translate(24 -4)">')
+        return (f'<g class="{action}"><g class="body"><g transform="translate(-9.2 -12.6) scale(.6)">{PIP}</g></g>'
+                f'{over}{fx}<ellipse cx="27" cy="58" rx="13" ry="2.2" fill="#000" opacity=".1"/></g>')
     return (f'<g class="{action}"><g class="body">'
             f'<line x1="27" y1="12" x2="27" y2="6" stroke="{color}" stroke-width="2.4"/><circle cx="27" cy="5" r="3.2" fill="{color}"/>'
             f'<rect class="arm armL" x="3.5" y="27" width="7" height="14" rx="3.5" fill="{color}"/>'
@@ -100,11 +108,11 @@ def build():
     parts = []
     for i, (name, doing, color, action) in enumerate(BOTS):
         x = i * step + 33
-        parts.append(f'<g transform="translate({x} 28) scale(1)">{bot(color, action)}</g>'
+        parts.append(f'<g transform="translate({x} 28) scale(1)">{bot(color, action, pip=name == 'Captain')}</g>'
                      f'<text class="nm" x="{x + 27}" y="110" text-anchor="middle">{name}</text>'
                      f'<text class="sub" x="{x + 27}" y="127" text-anchor="middle">{doing}</text>')
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} 140" width="{w}" height="140" role="img" '
-           f'aria-label="The Bubs team at work: the Captain plans, a researcher searches the web, a developer types, '
+           f'aria-label="The Bubs team at work: Pip the Captain plans, a researcher searches the web, a developer types, '
            f'the critic checks, a writer drafts and the finance bot finishes">'
            f'<style>{CSS}</style>{"".join(parts)}</svg>\n')
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

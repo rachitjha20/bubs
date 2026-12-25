@@ -61,14 +61,12 @@
     var acts = $$("[data-act]", fig);
     var rets = $$(".f-ret", fig);
     var caps = $$(".run li", fig);
-    var pauseBtn = $('[data-flow="pause"]', fig);
-    var replayBtn = $('[data-flow="replay"]', fig);
     var LAST = 10;
     /* how long each step holds, in ms; step n shows everything with data-on <= n */
     var hold = [500, 1100, 1500, 1300, 1150, 1150, 1150, 1150, 1700, 1500, 4200];
     /* which caption line each step belongs to */
     var capOf = [0, 1, 2, 3, 4, 4, 4, 4, 5, 6, 7];
-    var step = 0, timer = null, paused = false, visible = false;
+    var step = 0, timer = null, visible = false;
 
     var render = function (n) {
       step = n;
@@ -89,9 +87,9 @@
     };
     var schedule = function () {
       window.clearTimeout(timer);
-      if (paused || !visible) return;
+      if (!visible || step >= LAST) return; /* plays once and stays on the verified result */
       timer = window.setTimeout(function () {
-        render(step >= LAST ? 0 : step + 1);
+        render(step + 1);
         schedule();
       }, hold[step]);
     };
@@ -111,19 +109,6 @@
       if (visible) schedule(); else window.clearTimeout(timer);
     }, { threshold: 0.25 }).observe(fig);
 
-    pauseBtn.addEventListener("click", function () {
-      paused = !paused;
-      pauseBtn.setAttribute("aria-pressed", paused ? "true" : "false");
-      pauseBtn.textContent = paused ? "Play" : "Pause";
-      schedule();
-    });
-    replayBtn.addEventListener("click", function () {
-      paused = false;
-      pauseBtn.setAttribute("aria-pressed", "false");
-      pauseBtn.textContent = "Pause";
-      render(0);
-      schedule();
-    });
     /* if the person turns reduced motion on mid-visit, stop and show the finished drawing */
     reduce.addEventListener("change", function (m) { if (m.matches) { window.clearTimeout(timer); finished(); } });
   })();
@@ -171,7 +156,6 @@
     var stages = $$(".stage", fig);
     var rows = $$(".ledger tbody tr", fig);
     var fill = $(".rl-fill", fig);
-    var replay = $('[data-run="replay"]', fig);
     var cur = 0, timer = null;
 
     var show = function (n) {
@@ -204,7 +188,7 @@
       b.addEventListener("click", function () { window.clearTimeout(timer); show(Number(b.getAttribute("data-stage"))); });
     });
 
-    if (reduce.matches || !hasIO) { show(4); if (replay) replay.hidden = true; return; }
+    if (reduce.matches || !hasIO) { show(4); return; }
 
     fig.classList.add("anim-run");
     show(0);
@@ -212,7 +196,6 @@
       if (entries[0].isIntersecting) { io.disconnect(); window.setTimeout(function () { play(1); }, 400); }
     }, { threshold: 0.35 });
     io.observe(fig);
-    if (replay) replay.addEventListener("click", function () { show(0); window.setTimeout(function () { play(1); }, 250); });
   })();
 
   /* ---------------------------------------------------------------- expandable sections: jobs + install */
