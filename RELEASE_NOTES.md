@@ -1,5 +1,9 @@
 # Bubs public beta 4: plugin 1.6.2, app 2.0.0b12 and Bubs Desktop 0.6.1
 
+> **Not released yet:** the main branch now has plugin 1.6.3 and Bubs Desktop 0.6.2. Both only put Pip, the
+> captain bird, in more places: the corner widget's Captain, the plugin icon, and the Desktop app and tray
+> icons. They will be in the next beta; everything below is about beta 4.
+
 This is the fourth public beta of Bubs (the last one was v2.0.0b11): a Captain that plans and checks the work,
 and a team of 31 AI roles (research, strategy, finance, marketing, sales, operations, hiring, product,
 design, engineering, QA and security). It comes in three parts:

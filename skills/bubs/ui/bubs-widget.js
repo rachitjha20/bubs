@@ -6,7 +6,7 @@
   const SRC = (me && me.dataset.src) || "/status.json";
   const POS = (me && me.dataset.position) || "bottom-right";
   const DEFAULT_ROSTER = {
-    manager: { emoji: "🧠", name: "Captain", color: "#7c5cff", team: "lead", summary: "plans and delegates" },
+    manager: { emoji: "🧠", name: "Captain", color: "#FF7043", team: "lead", summary: "plans and delegates" },
     "idea-analyst": { emoji: "🔮", name: "Oracle", color: "#a46bff", team: "strategy", summary: "idea gate" },
     researcher: { emoji: "🔎", name: "Scout-R", color: "#1fb6ff", team: "core", summary: "research" },
     critic: { emoji: "⚖️", name: "Judge", color: "#ff5c8a", team: "core", summary: "critical thinking" },
@@ -81,8 +81,33 @@
   .ev{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;color:var(--mut);font-size:11px;line-height:1.55}
   .team{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:10px 4px 2px;font-weight:700}
   .more{align-self:center;font-size:11px;color:var(--mut);padding:0 4px;font-weight:700}
+  .brand{display:inline-flex;align-items:center;gap:6px}.brand-pip svg{width:20px;height:22px;display:block}
   .demo{font-size:10px;color:var(--mut);text-align:center;margin-top:6px}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
+
+  // The Captain is Pip, the coral captain bird (the same drawing as Bubs Desktop and the Bubs app); the face shows the state.
+  const pipSVG = (state) => {
+    const N = "#172B4D", th = state === "thinking";
+    const eyes = state === "done"
+      ? `<path d="M41 64 q6 -8 12 0 M67 64 q6 -8 12 0" stroke="${N}" stroke-width="4" fill="none" stroke-linecap="round"/>`
+      : state === "idle"
+      ? `<path d="M41.5 63 q5.5 4 11 0 M67.5 63 q5.5 4 11 0" stroke="${N}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`
+      : state === "error"
+      ? `<path d="M42 58 l10 10 M52 58 l-10 10 M68 58 l10 10 M78 58 l-10 10" stroke="${N}" stroke-width="3.6" stroke-linecap="round"/>`
+      : `<ellipse class="eye" cx="47" cy="${th ? 61 : 63}" rx="5.5" ry="7" fill="${N}"/><ellipse class="eye" cx="73" cy="${th ? 61 : 63}" rx="5.5" ry="7" fill="${N}"/>
+         <circle cx="49" cy="${th ? 58 : 60}" r="2.2" fill="#fff"/><circle cx="75" cy="${th ? 58 : 60}" r="2.2" fill="#fff"/>`;
+    const beak = state === "working"
+      ? `<path d="M53 69 q7 -3 14 0 l-7 4z" fill="#E7B94C"/><path d="M54 74.5 l6 -1.5 l6 1.5 q-6 5 -12 0z" fill="#D7A63A"/>`
+      : `<path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/>`;
+    return `<svg viewBox="14 10 92 102" aria-hidden="true">
+      <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round"/>
+      <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/>
+      <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/><ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/>
+      ${eyes}${beak}
+      <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="${N}"/><rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/>
+      <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/><circle class="ant" cx="60" cy="31" r="3.4" fill="#E7B94C" style="color:#E7B94C"/>
+    </svg>`;
+  };
 
   const botSVG = (color, state) => {
     const eyes = state === "done"
@@ -141,12 +166,12 @@
       bots.innerHTML = ids.map((id) => {
         const s = d.agents[id].state;
         return `<div class="bot ${s}" title="${esc(roster[id].name)}: ${s}"><div class="bubble"><i></i><i></i><i></i></div>
-          <span class="zz">z</span>${botSVG(roster[id].color, s)}</div>`;
+          <span class="zz">z</span>${id === "manager" ? pipSVG(s) : botSVG(roster[id].color, s)}</div>`;
       }).join("") + (extra > 0 ? `<span class="more">+${extra}</span>` : "");
     }
     meter.style.height = Math.min(100, m.budget_pct || 0) + "%";
     panel.innerHTML = `
-      <div class="hd"><b>🤖 Bubs</b><button class="x" aria-label="Close">×</button></div>
+      <div class="hd"><b class="brand"><span class="brand-pip">${pipSVG("awake")}</span>Bubs</b><button class="x" aria-label="Close">×</button></div>
       <div class="goal">${esc(d.goal) || "No goal yet: run <code>bubs.py init</code>"}</div>
       <div class="stats">
         <div class="stat"><small>tokens</small><span>${k(m.tokens_used)}</span><small>of ${k(m.budget)}</small></div>
@@ -158,7 +183,7 @@
         .map((id, i, arr) => {
         const a = d.agents[id] || { state: "idle", tokens: 0 }, r = roster[id];
         const head = i === 0 || roster[arr[i - 1]].team !== r.team ? `<div class="team">${esc(r.team || "team")}</div>` : "";
-        return `${head}<div class="row"><div class="av">${botSVG(r.color, a.state)}</div>
+        return `${head}<div class="row"><div class="av">${id === "manager" ? pipSVG(a.state) : botSVG(r.color, a.state)}</div>
           <div class="nm"><b>${esc(r.name)}</b><small>${esc(r.summary || id)}</small><div>${esc(a.task) || "—"}</div></div>
           <span class="tok">${k(a.tokens)}</span><span class="pill ${a.state}">${a.state}</span></div>`;
       }).join("")}

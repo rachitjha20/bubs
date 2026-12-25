@@ -1,6 +1,6 @@
 {
   "name": "bubs",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "An agent squad that keeps the team small, or a whole company (strategy, data, forecasts, finance, marketing, sales, operations, hiring and a tech team), with cute corner bots.",
   "contextFileName": "GEMINI.md"
 }
