@@ -181,8 +181,11 @@ adds FastAPI.
 Install it with one command, which checks the download before running it:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh     # Linux, macOS
-irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex           # Windows PowerShell
+# Linux and macOS
+curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
+
+# Windows PowerShell
+irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
 ```
 
 Or download [`dist/bubs-app-2.0.0b13.zip`](dist/bubs-app-2.0.0b13.zip) and its
