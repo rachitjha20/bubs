@@ -62,7 +62,7 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 | **11 quick-start skills** | idea check, MVP build, grow a company, launch plan, pitch deck, research report, code review, website audit, discovery, animated site, setup | [Skills](#-quick-start-skills) |
 | **Company mode** | strategy, finance, product, tech, marketing, sales, success, ops and people plan together, ending in a board report and a 90-day plan | [Company mode](#-company-mode) |
 | **Safe skill installs** | Finder looks for an existing skill on GitHub, Judge reviews it, and by default you approve each install, pinned to an exact commit | [Installing skills](#-installing-other-skills-safely) |
-| **The Bubs app** | the same roles on your own computer with 13 AI services or local models, your files (PDF, Word, Excel, PowerPoint), local memory, cost caps, tools with permission, a web app, an API and Docker | [Bubs app](#-the-bubs-app-the-team-on-any-model) |
+| **The Bubs app** | the same roles on your own computer with 9 cloud AI services, Ollama, LM Studio or any OpenAI-compatible server, your files (PDF, Word, Excel, PowerPoint), local memory, cost caps, tools with permission, a web app, an API and Docker | [Bubs app](#-the-bubs-app-the-team-on-any-model) |
 | **Bubs Desktop** (Linux beta) | the squad as a small floating window above your other apps, live from the plugin or the app | [desktop/](desktop/) |
 | **Evaluated in public** | five evaluation rounds and the test suite, with failures and open bugs next to the wins | [Evaluation](#-evaluation-and-testing) |
 
@@ -139,7 +139,7 @@ python3 -m bubs_core serve        # optional web app on http://127.0.0.1:8765/
 
 | What it does | How |
 |---|---|
-| **13 providers** | Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys are read from environment variables (or the OS keyring), never stored |
+| **12 providers and a demo** | Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys are read from environment variables (or the OS keyring), never stored |
 | **A Captain that plans** | picks the smallest team for the goal, or follows a preset or one of the skill's workflows; a critic checks the work and can send it back once; the Captain writes one final answer |
 | **Your files** | attach text, CSV, JSON and code files, or **PDF, Word, Excel and PowerPoint** files; each role gets the passages that match its task |
 | **Cost you can see and cap** | tokens labelled actual or estimated, cost in dollars from list prices (Claude, OpenAI, Gemini, or your own), a token or dollar limit per run, cheaper models for small roles |
