@@ -412,7 +412,7 @@ Claude Code gets all of it. Other assistants get the skills and the protocol.
 
 The same roles, run by the app with the AI service you choose. [Install](https://bubs.getarq.in/#i-bubs-app).
 
-- 13 AI services Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys stay in environment variables or the system keyring. a full run with a real key
+- Cloud or local AI Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys stay in environment variables or the system keyring. a full run with a real key
 
 - A Captain that plans Picks the smallest team, or follows a preset or one of the skill's workflows. A critic checks the work and can send it back once.
 
@@ -906,7 +906,7 @@ Plugin and repo
 
 CI
 
-GitHub Actions on every push to main and on every pull request outside the Desktop app (which has its own checks): Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.
+GitHub Actions on every push to main and on every pull request (the Desktop app also has its own checks): Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.
 
 Each job
 

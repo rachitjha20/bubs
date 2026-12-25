@@ -15,3 +15,14 @@
 
 /script.js
   Cache-Control: public, max-age=31536000, immutable
+
+# HTTPS only on the real address (no includeSubDomains: other getarq.in hosts aren't ours to decide).
+https://bubs.getarq.in/*
+  Strict-Transport-Security: max-age=31536000
+
+# The same site is also served at bubs-d50.pages.dev and at preview addresses: keep those out of search.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
