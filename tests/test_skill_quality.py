@@ -51,8 +51,8 @@ class Budgets(unittest.TestCase):
         self.assertIn("roles add", read("skills", "bubs", "references", "company-mode.md"))
 
     def test_plan_steps_name_their_check(self):
-        self.assertIn("CHECK:", read("skills", "bubs", "SKILL.md"))
-        self.assertIn('--accept "<its CHECK>"', read("skills", "bubs", "SKILL.md"))
+        self.assertIn("CHECK:", read("skills", "bubs", "references", "team.md"))
+        self.assertIn('--accept "<its CHECK>"', read("skills", "bubs", "references", "team.md"))
 
 
 class BorrowedPractices(unittest.TestCase):
@@ -70,7 +70,7 @@ class BorrowedPractices(unittest.TestCase):
 
     def test_evidence_before_done_and_root_cause_first(self):
         self.assertIn("Red flags", read("skills", "bubs", "SKILL.md"))
-        self.assertIn("touch different files", read("skills", "bubs", "SKILL.md"))
+        self.assertIn("touch different files", read("skills", "bubs", "references", "team.md"))
         dev = read("skills", "bubs", "roles", "developer.md")
         self.assertIn("find the cause before changing anything", dev)
         self.assertIn("two fixes have failed", dev)

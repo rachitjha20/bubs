@@ -130,7 +130,7 @@ class Docs(unittest.TestCase):
         self.assertIn("peakPerSecond", fs)
 
     def test_one_agent_route_documented(self):
-        self.assertIn("--one-agent", self.read("bubs", "SKILL.md"))
+        self.assertIn("--one-agent", self.read("bubs", "references", "team.md"))  # team-only text lives there since 1.5.5
 
     def test_quick_start_skills_skip_the_skill_suggestion(self):
         self.assertIn("quick-start skills.", self.read("bubs", "SKILL.md").split("## 2. Roster")[0])

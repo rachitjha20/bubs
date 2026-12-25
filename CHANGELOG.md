@@ -13,6 +13,13 @@
   fails if any file names a path the skill doesn't ship.
 - Same paths as before, so existing links keep working. `tools/build.sh` builds V2 first.
 
+## 1.5.5: solo runs read less
+
+- The main skill file is down from about 2,080 words to 1,210. The roster, planning, task tracking and brief
+  format, which only matter when Bubs runs a team, moved to `references/team.md`; the skill reads it before
+  planning a Duo or Squad. Solo work, most of what the round 5 eval measured, no longer loads them. Nothing in
+  the team protocol changed, only where it lives. The directory edition keeps its own main file.
+
 ## 1.5.4: fixes from the round 4 skill runs, and checks before delivering
 
 - `task close` checks for `--pass` or `--fail` and `--by` before it marks the task done, so a refused close no

@@ -1,6 +1,6 @@
 # Bubs public beta 2: plugin 1.5.3, app 2.0.0b5 and Bubs Desktop 0.1.0
 
-Since this release, main carries plugin 1.5.4 and app 2.0.0b6: fixes from the round 4 tests (see CHANGELOG.md and
+Since this release, main carries plugin 1.5.5 and app 2.0.0b6: fixes from the round 4 tests and a shorter main skill file (see CHANGELOG.md and
 bubs-app/docs/CHANGELOG.md). The download table below points at the current files.
 
 This is the second public beta of Bubs (the first was v2.0.0b3): a Captain that plans and checks the work, and a team of 31 AI
