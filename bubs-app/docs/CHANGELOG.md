@@ -1,5 +1,12 @@
 # Changelog (Bubs app)
 
+## 2.0.0b6 (2026-12-25): the API refuses a bad goal
+
+- `POST /api/runs` (without a plan) and `POST /api/plan` answer 400 with a plain message when the goal is
+  missing, empty, not text, or over 20,000 characters, before a run slot or the model is used. NUL bytes and
+  terminal control codes are taken out of the goal. Before, a missing goal started a run and a non-text goal
+  gave a 500. A goal on its own still starts a run, and a second run while one is going is still a 409.
+
 ## 2.0.0b5 (2026-12-24): fixes from the stress tests
 
 - An empty answer, or one that is mostly control or unassigned characters, no longer counts as a finished task:

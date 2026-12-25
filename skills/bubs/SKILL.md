@@ -23,7 +23,7 @@ Score 0–2 on each:
 
 | Score | Mode | What it looks like |
 |---|---|---|
-| 0–2 | **Solo** | Answer directly. **No bubs.py calls, no squad report.** Bookkeeping here is pure waste. |
+| 0–2 | **Solo** | Answer directly; "short" means well under any limit they give. **No bubs.py calls, no squad report.** |
 | 3–4 | **Duo** | You plus the one specialist that removes the biggest risk or unknown |
 | 5–6 | **Squad** | Up to 4 specialists, spawned in parallel where tasks are independent |
 

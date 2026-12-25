@@ -23,6 +23,7 @@ STREAM_KEEPALIVE = 15.0     # seconds between keepalive comments on an idle even
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "testserver"}
+MAX_GOAL_CHARS = 20_000   # a goal is a request in words; long material goes in as a document
 
 
 class Approvals:
@@ -202,9 +203,21 @@ def create_app(bubs=None, token=None):
             raise HTTPException(400, str(e)) from None
         return {"name": name, "text": text, "chars": len(text)}
 
+    def _goal(body):
+        """A run or plan needs a goal in words: refused here with a 400, before any slot or model is used."""
+        g = body.get("goal", "")
+        if not isinstance(g, str):
+            raise HTTPException(400, "goal must be text")
+        g = "".join(ch for ch in g if ch in "\n\t" or ord(ch) >= 32).strip()   # no NULs or terminal codes
+        if not g:
+            raise HTTPException(400, "say what you want done: goal is empty")
+        if len(g) > MAX_GOAL_CHARS:
+            raise HTTPException(400, f"goal is over {MAX_GOAL_CHARS:,} characters; attach long text as a document")
+        return g
+
     @app.post("/api/plan")
     def plan(body: dict = Body(...)):
-        return b.orch.plan(body.get("goal", ""), team=body.get("team") or None, size=body.get("size") or "auto",
+        return b.orch.plan(_goal(body), team=body.get("team") or None, size=body.get("size") or "auto",
                            docs=body.get("documents"),
                            workflow=body.get("workflow") or None,
                            after=body.get("after") or None)
@@ -214,6 +227,7 @@ def create_app(bubs=None, token=None):
         # Reserve the run slot atomically BEFORE the slow part (planning may call the model). Two requests
         # at once: exactly one gets the slot, the other a 409. Any failure before the worker starts
         # releases the slot.
+        goal = None if body.get("plan") else _goal(body)
         rid = uuid.uuid4().hex[:12]
         with run_lock:
             if state["running"]:
@@ -221,7 +235,7 @@ def create_app(bubs=None, token=None):
             state["running"] = rid
         started = False
         try:
-            p = body.get("plan") or b.orch.plan(body.get("goal", ""), team=body.get("team") or None,
+            p = body.get("plan") or b.orch.plan(goal, team=body.get("team") or None,
                                                 size=body.get("size") or "auto", docs=body.get("documents"),
                                                 workflow=body.get("workflow") or None,
                                                 after=body.get("after") or None)

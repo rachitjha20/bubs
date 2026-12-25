@@ -1,5 +1,8 @@
 # Bubs public beta 2: plugin 1.5.3, app 2.0.0b5 and Bubs Desktop 0.1.0
 
+Since this release, main carries plugin 1.5.4 and app 2.0.0b6: fixes from the round 4 tests (see CHANGELOG.md and
+bubs-app/docs/CHANGELOG.md). The download table below points at the current files.
+
 This is the second public beta of Bubs (the first was v2.0.0b3): a Captain that plans and checks the work, and a team of 31 AI
 roles (research, strategy, finance, marketing, sales, operations, hiring, product, design, engineering,
 QA and security). It comes in three parts:
@@ -30,10 +33,10 @@ yet. Please tell us what breaks.
 | ChatGPT | `dist/chatgpt/bubs.zip`, or a Custom GPT from `chatgpt/` | [Install](README.md#-install) |
 | The Gemini app, Gemini CLI, Codex, other assistants | `dist/bubs-v2-skill.zip` | [Bubs V2](bubs-v2/README.md) |
 | A floating squad on your Linux desktop | `Bubs_0.1.0_amd64.AppImage` (no install) or `Bubs_0.1.0_amd64.deb`, attached to this release, with `bubs-desktop-0.1.0-SHA256SUMS` | [Bubs Desktop](desktop/README.md) |
-| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `dist/bubs-app-2.0.0b5.zip` and its `.sha256` | [App install](bubs-app/docs/INSTALLATION.md) |
+| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `dist/bubs-app-2.0.0b6.zip` and its `.sha256` | [App install](bubs-app/docs/INSTALLATION.md) |
 
 The app needs Python 3.10 or newer and works on macOS, Linux and Windows. Check the zip with its
-`.sha256` file before you unzip it; `dist/bubs-app-2.0.0b5.verification.md` records the tests that were
+`.sha256` file before you unzip it; `dist/bubs-app-2.0.0b6.verification.md` records the tests that were
 run from that exact zip.
 
 ## What's new since 1.4.0 and the app alphas
