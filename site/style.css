@@ -341,7 +341,7 @@ code { font-size: .86em; background: rgba(23, 43, 77, .07); padding: .08em .35em
 .rule-key .rule-tag { font-family: var(--mono); display: inline-block; background: var(--navy); color: var(--ivory); padding: 8px 12px; border-radius: 3px; }
 .crew { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 0; }
 .crew svg { display: block; flex: 0 0 auto; }
-.crew .crew-pip { width: 112px; height: 112px; }
+.crew .crew-pip { width: 120px; height: 125px; }
 .crew .crew-bot { width: 40px; height: 48px; color: var(--navy); }
 .crew figcaption { flex-basis: 100%; font-size: 14px; color: var(--muted); line-height: 1.4; }
 @keyframes blink { 50% { opacity: .25; } }
@@ -364,7 +364,7 @@ code { font-size: .86em; background: rgba(23, 43, 77, .07); padding: .08em .35em
 .tab[aria-selected="true"] .tab-n { color: var(--c); }
 .tab-lead { display: flex; align-items: center; gap: 22px; padding: 22px 26px 22px 22px; width: 100%; max-width: 560px; margin: 0 auto; }
 .tab-lead .tab-n { font-size: clamp(40px, 4.4vw, 56px); color: var(--lead); }
-.tab-bot { width: 60px; height: 60px; flex: 0 0 auto; }
+.tab-bot { width: 60px; height: 62px; flex: 0 0 auto; }
 .tab-d { display: block; margin-top: 4px; color: var(--muted); font-size: 16px; }
 .org-bus { position: relative; height: 56px; }
 .org-bus::before { content: ""; position: absolute; left: 50%; top: 0; height: 28px; width: 1px; background: var(--rule); }
@@ -381,7 +381,7 @@ code { font-size: .86em; background: rgba(23, 43, 77, .07); padding: .08em .35em
 }
 @media (max-width: 599px) {
   .tab-lead { padding: 18px; gap: 16px; }
-  .tab-bot { width: 46px; height: 46px; }
+  .tab-bot { width: 46px; height: 48px; }
   .org-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .org-bus { height: 28px; }
   .org-bus::after, .org-groups .tab::after { display: none !important; }
@@ -816,3 +816,29 @@ main #run-cap > p, main .ev > p, main .ev-r2-head > p, main .ev-parts p, main .e
 .guide-links { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-weight: 500; }
 h3, h4, .ev-sub { text-wrap: balance; }
 .team-foot, .jobs-foot, .ev-foot, .hint, .desk-points li, .ev-latest > p { max-width: 60ch; }
+
+/* Pip moves like a bird: breathing, blinking, wing flaps, a turn of the head, pecks and a hop, every part turning round its own joint. Still when reduced motion is asked for. */
+.pp-all,.pp-squash,.pp-lean,.pp-breath,.pp-head,.pp-wing,.pp-eye,.pp-eyes{transform-box:fill-box}
+.pp-all{transform-origin:50% 100%;animation:pp-hop 9s ease-in-out infinite}
+.pp-squash{transform-origin:50% 100%;animation:pp-squash 9s ease-in-out infinite}
+.pp-breath{transform-origin:50% 100%;animation:pp-breath 3s ease-in-out infinite}
+.pp-lean{transform-origin:50% 100%;animation:pp-lean 9s ease-in-out infinite}
+.pp-head{transform-origin:50% 92%;animation:pp-head 9s ease-in-out infinite}
+.pp-eyes{transform-origin:50% 50%;animation:pp-look 9s ease-in-out infinite}
+.pp-eye{transform-origin:50% 50%;animation:pp-blink 4.5s ease-in-out infinite}
+.pp-wl{transform-origin:95% 8%;animation:pp-flapL 9s ease-in-out infinite}
+.pp-wr{transform-origin:5% 8%;animation:pp-flapR 9s ease-in-out infinite}
+@keyframes pp-breath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.03)}}
+@keyframes pp-blink{0%,44%,50%,100%{transform:scaleY(1)}47%{transform:scaleY(.1)}}
+@keyframes pp-look{0%,20%,48%,100%{transform:translateX(0)}24%,34%{transform:translateX(2.5px)}38%,46%{transform:translateX(-2.5px)}}
+@keyframes pp-head{0%,20%{transform:rotate(0) translateY(0)}25%,33%{transform:rotate(6deg)}38%,46%{transform:rotate(-7deg)}50%,54%{transform:rotate(0) translateY(0)}
+  57%{transform:translateY(5px)}59%{transform:translateY(0)}62%{transform:translateY(5px)}64%,100%{transform:translateY(0) rotate(0)}}
+@keyframes pp-lean{0%,20%{transform:rotate(0)}25%,33%{transform:rotate(3deg)}38%,46%{transform:rotate(-3deg)}50%,54%{transform:rotate(0) scaleY(1)}57%,62%{transform:scaleY(.96)}59%{transform:scaleY(1)}64%,100%{transform:rotate(0) scaleY(1)}}
+@keyframes pp-hop{0%,70%{transform:translateY(0)}74%{transform:translateY(0)}79%{transform:translateY(-12px)}84%{transform:translateY(0)}87%{transform:translateY(-4px)}90%,100%{transform:translateY(0)}}
+@keyframes pp-squash{0%,71%{transform:scale(1,1)}74%{transform:scale(1.06,.92)}78%{transform:scale(.97,1.04)}84%{transform:scale(1.07,.92)}87%,100%{transform:scale(1,1)}}
+@keyframes pp-flapL{0%,6%,17%,72%,90%,100%{transform:rotate(0)}8%,12%,16%{transform:rotate(38deg)}10%,14%{transform:rotate(-8deg)}
+  75%,79%,83%{transform:rotate(42deg)}77%,81%,85%{transform:rotate(-6deg)}93%{transform:rotate(10deg)}95%{transform:rotate(0)}}
+@keyframes pp-flapR{0%,6%,17%,72%,90%,100%{transform:rotate(0)}8%,12%,16%{transform:rotate(-38deg)}10%,14%{transform:rotate(8deg)}
+  75%,79%,83%{transform:rotate(-42deg)}77%,81%,85%{transform:rotate(6deg)}93%{transform:rotate(-10deg)}95%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.pp-all,.pp-squash,.pp-lean,.pp-lean,.pp-breath,.pp-head,.pp-eyes,.pp-eye,.pp-wing{animation:none}}
+.pip-moves { overflow: visible; }
