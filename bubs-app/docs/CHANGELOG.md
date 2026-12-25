@@ -1,5 +1,19 @@
 # Changelog (Bubs app)
 
+## 2.0.0b8 (2026-12-25): a new look for the app's page
+
+- The page uses the website's colours: a navy menu down the side, grouped into Work, Team and Setup, with
+  New run at the top and the AI service in use at the bottom. On a phone the menu sits across the top.
+- Home shows what is running now, what needs you (approvals, with a Review button) and the latest runs, with
+  the setup facts below. With nothing going, it asks what the team should work on.
+- A run's page reads as a team chat. Your request, the Captain's hand-out to the team, then each role's
+  result as a message from that role, with the live text of the task that is running. The Captain's final
+  answer closes it, with Copy, Download and Plain text. Beside the chat: the plan as a checklist that ticks
+  itself off, the animated team, and the tokens. Stop run, Retry failed tasks and the report download sit in
+  the run's header. The Bubs card, feedback and the trace fold out under the chat.
+- Roles show their group colour and no emoji. Status words (ok, running, failed) keep their own colour.
+- Only the page changed. The API, the data and every other file are the same as 2.0.0b7.
+
 ## 2.0.0b7 (2026-12-25): roles bring their expertise
 
 - Each task of a built-in role now carries that role's expertise pack from the vendored skill
