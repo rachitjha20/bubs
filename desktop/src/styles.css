@@ -317,3 +317,8 @@ legend { padding: 0 6px 0 0; font: 500 10px/1 var(--mono); letter-spacing: .08em
 .composer .stop { flex: none; margin-top: 3px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); background: transparent;
   color: var(--muted); font-size: 10.5px; cursor: pointer; }
 .composer .stop.armed { border-color: var(--err); color: var(--err); }
+
+/* Project switcher: shown once two or more Bubs projects are found on this computer. */
+.projects { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--rule); flex: none; font-size: 11.5px; }
+.projects label { color: var(--muted); }
+.projects select { flex: 1; min-width: 0; font: inherit; color: inherit; background: transparent; border: 1px solid var(--rule); border-radius: 6px; padding: 3px 6px; }

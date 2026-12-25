@@ -40,6 +40,37 @@
   fails if any file names a path the skill doesn't ship.
 - Same paths as before, so existing links keep working. `tools/build.sh` builds V2 first.
 
+## 1.5.7: several projects at once, and Bubs Desktop finds them by itself
+
+- Each real Bubs job (a goal or a task) is now noted in `~/.bubs/projects.json`, next to `config.json`, with
+  its team's names and colours in the job's own `.bubs/roster.json`. Bubs Desktop 0.4.0 reads that list and
+  each job's `state.json` from disk, so every job on the computer shows up, from any folder, with no
+  `bubs.py serve` to start and no port to share. A folder where Claude was only opened isn't listed.
+  `bubs.py projects` shows the list; `bubs.py projects forget <id>` takes a job off it (its files stay).
+- A job in a subfolder no longer takes over its parent folder's session. Looking upward for an existing
+  `.bubs` now stops at the folder the Claude Code session started in (`CLAUDE_PROJECT_DIR`, which hooks
+  get) and at a repository's top folder (one with `.git`). A new session anywhere in a repository is kept
+  in the repository's top folder, and `bubs.py init` always starts the job where it was asked for.
+  Before, a job in `Downloads/BUBS_RELEASE/bakery-launch-job` could write into `Downloads/BUBS_RELEASE/.bubs`.
+- `bubs.py serve` on a port that is taken now says so in a sentence instead of a traceback.
+- The plugin was never installed per project: `/plugin install` is for your whole account by default. Two or
+  three Claude Code sessions in different folders each keep their own `.bubs`, so their jobs don't mix.
+
+## 1.5.6: hooks show only what really ran
+
+- A new Claude Code session no longer counts as a finished builder run. Only an Agent or Task call files an
+  agent run now; other hook events can't.
+- A turn that ends on an API error (a failed sign-in, a rate limit) now shows the Captain as stopped with the
+  error, instead of "planning" for good. A turn you interrupt, a closed session, or a new one also clears a
+  Captain left "planning" or "delegating". The plugin and `install.sh` now register the `StopFailure`,
+  `Interrupt` and `SessionEnd` hooks for this.
+- A Claude session that isn't running Bubs no longer leaves a `.bubs` folder behind. Hooks write to the ledger
+  only where a Bubs job exists (`init`, or a Bubs agent being started). A ledger with no goal and no tasks, left
+  by older hooks, no longer shows the Captain planning and delivering on every prompt.
+- The default budget is 400k, as the README says. Saving any setting before 1.3 copied the old 60k default into
+  config.json, where it stayed. That saved 60k is now ignored unless you set it yourself (`config set budget`),
+  and saving a setting keeps only what differs from the defaults.
+
 ## 1.5.5: solo runs read less
 
 - The main skill file is down from about 2,080 words to 1,210. The roster, planning, task tracking and brief

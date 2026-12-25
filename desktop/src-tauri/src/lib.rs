@@ -6,6 +6,7 @@
 
 pub mod backend;
 pub mod display;
+pub mod projects;
 pub mod settings;
 pub mod tray;
 pub mod window;
@@ -100,8 +101,8 @@ pub fn apply_patch(app: &AppHandle, patch: Value) -> Result<Settings, String> {
     let mut merged = serde_json::to_value(&old).map_err(|e| e.to_string())?;
     let Value::Object(p) = patch else { return Err("settings must be an object".into()) };
     for (k, v) in p {
-        if merged.get(&k).is_none() || matches!(k.as_str(), "position" | "mode") {
-            continue; // unknown keys and window state aren't the page's to set
+        if merged.get(&k).is_none() || matches!(k.as_str(), "position" | "mode" | "project") {
+            continue; // unknown keys and window state aren't the page's to set; projects go through select_project
         }
         merged[k] = v;
     }
@@ -168,6 +169,7 @@ fn snapshot(app: AppHandle) -> Value {
     let display = st.display.lock().unwrap().clone();
     json!({
         "settings": s, "mode": s.mode, "anchor": anchor, "connection": conn, "squad": last, "display": display,
+        "projects": st.backend.projects.lock().unwrap().clone(),
         "version": env!("CARGO_PKG_VERSION"),
         "token_file_default": backend::token_path("").display().to_string(),
         "settings_file": settings::path().display().to_string(),
@@ -221,6 +223,26 @@ async fn stop_run(app: AppHandle, run_id: String) -> Result<String, String> {
     backend::stop_run(&st.backend, &s, &run_id).await
 }
 
+/// Every Bubs project found on this computer, as last sent in `bubs://projects`.
+#[tauri::command]
+fn list_projects(app: AppHandle) -> Value {
+    app.state::<AppState>().backend.projects.lock().unwrap().clone()
+}
+
+/// Follow one project in the panel, or `null` to follow whichever was active last. Saved for next time.
+#[tauri::command]
+fn select_project(app: AppHandle, id: Option<String>) -> Result<(), String> {
+    let id = id.unwrap_or_default();
+    if !projects::valid_choice(&id) {
+        return Err("That isn't a project Bubs knows.".into());
+    }
+    let st = app.state::<AppState>();
+    st.settings.lock().unwrap().project = id;
+    persist(&app);
+    st.backend.restart_now(); // stops following the old project's live run, if any
+    Ok(())
+}
+
 #[tauri::command]
 fn quit_app(app: AppHandle) {
     quit(&app);
@@ -268,7 +290,7 @@ pub fn run() {
         )
         .manage(state)
         .invoke_handler(tauri::generate_handler![
-            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, quit_app
+            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_projects, select_project, quit_app
         ])
         .setup(move |app| {
             let h = app.handle().clone();

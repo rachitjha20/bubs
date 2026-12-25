@@ -1,6 +1,6 @@
 # Bubs privacy policy
 
-Last updated: 14 December 2026
+Last updated: 25 December 2026
 
 Bubs is a Claude plugin made of instructions (skills and role cards) and, in the full edition, a local
 Python script. This policy covers both editions.
@@ -15,7 +15,9 @@ use of Bubs.
 - **Directory edition:** nothing is stored by Bubs itself. It writes only the files that a task you ask
   for needs, such as the code of an app you asked it to build, and a skill you said yes to installing.
 - **Full edition:** a task ledger and project memory under `.bubs/` in your project, and settings in
-  `~/.bubs/config.json`. These stay on your computer, and you can delete them at any time.
+  `~/.bubs/config.json`. A list of the folders where you ran a Bubs job, `~/.bubs/projects.json`, lets
+  Bubs Desktop show every job on this computer. These stay on your computer, and you can delete them at
+  any time.
 
 ## What it reaches on the network
 

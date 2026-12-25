@@ -11,6 +11,7 @@ Standard library only. State lives in ./.bubs/state.json (override with BUBS_DIR
   bubs.py statusline                # for Claude Code's statusLine
   bubs.py hook                      # for Claude Code hooks (reads JSON on stdin)
   bubs.py serve [--port 8765]       # corner widget at http://localhost:8765
+  bubs.py projects [list|forget ID] [--json]   # the Bubs jobs on this computer (what Bubs Desktop shows)
   bubs.py skills search "kw" [--limit 8]
   bubs.py skills install owner/repo path/to/skill [--dest DIR] [--reviewed | --yes]
   bubs.py config [set <key> <value>]   # install_mode: ask | trusted | direct
@@ -241,16 +242,27 @@ DEFAULT_CONFIG = {
 INSTALL_MODES = ("ask", "trusted", "direct")
 
 
+OLD_DEFAULT_BUDGET = 60000  # before 1.3. Saving any setting used to copy it into config.json for good
+
+
 def load_config():
     cfg = dict(DEFAULT_CONFIG)
+    saved = {}
     with contextlib.suppress(OSError, ValueError):
         with open(K.config_read_path()) as f:
-            cfg.update(json.load(f))
+            saved = json.load(f)
+    if isinstance(saved, dict):
+        if saved.get("budget") == OLD_DEFAULT_BUDGET and not saved.get("budget_set"):
+            saved = {k: v for k, v in saved.items() if k != "budget"}  # 1.5.6: a stale default, not a choice
+        cfg.update(saved)
     return cfg
 
 
 def save_config(cfg):
-    K.atomic_write_json(K.config_write_path(), cfg, keep_backup=False)
+    """1.5.6: save only what differs from the defaults, so a later default reaches the user."""
+    keep = {k: v for k, v in cfg.items() if k not in DEFAULT_CONFIG or DEFAULT_CONFIG[k] != v or
+            (k == "budget" and cfg.get("budget_set"))}
+    K.atomic_write_json(K.config_write_path(), keep, keep_backup=False)
     return K.config_write_path()
 
 
@@ -264,6 +276,7 @@ def cmd_config(a):
             sys.exit(f"install_mode must be one of {INSTALL_MODES}")
         if a.key == "budget":
             val = int(val)
+            cfg["budget_set"] = True  # the user's own choice, kept even if it equals an old default
         if isinstance(val, str) and val.lower() in ("true", "false", "yes", "no", "on", "off"):
             val = val.lower() in ("true", "yes", "on")
         if a.key in ("trusted_owners", "browser_pool", "ui_gates") or (a.key in ("browser_tools", "image_tools") and val.lower() != "inherit"):
@@ -274,9 +287,12 @@ def cmd_config(a):
 
 
 # ---------------------------------------------------------------- state io
+NEW_JOB = False  # set by `init`: a new job starts in the folder it was asked for, never a parent's
+
+
 def squad_dir():
-    """State directory. See bubs_kernel.state_dir for the V1 fallbacks."""
-    return K.state_dir()
+    """State directory. See bubs_kernel.state_dir for the V1 fallbacks and the project boundaries."""
+    return K.state_dir(new_job=NEW_JOB)
 
 
 def state_path():
@@ -316,9 +332,119 @@ def load():
     return st
 
 
+@contextlib.contextmanager
 def mutate(timeout=None):
-    """Locked read-modify-write. Atomic save; corrupt files are quarantined, never overwritten."""
-    return store().mutate(timeout=timeout)
+    """Locked read-modify-write. Atomic save; corrupt files are quarantined, never overwritten.
+    Afterwards a real job is noted in this computer's project list, for Bubs Desktop."""
+    with store().mutate(timeout=timeout) as st:
+        yield st
+    note_project(st)
+
+
+# ---------------------------------------------------------------- this computer's project list
+# Bubs Desktop shows every Bubs job on this computer, from any folder, with nothing to start. It finds
+# them here: ~/.bubs/projects.json (next to config.json) lists each project's state folder, and the
+# project's own .bubs/roster.json gives its team's names and colours. Desktop reads state.json from
+# there itself. Only real jobs are listed (a goal or a task), never every folder Claude was opened in.
+# Nothing in the list runs anything; it is a list of folders, kept on this computer.
+PROJECTS_MAX = 50
+PROJECTS_REFRESH = 60  # seconds: an entry seen more recently than this isn't written again
+
+
+def projects_path():
+    return os.path.join(os.path.dirname(K.config_write_path()), "projects.json")
+
+
+def _read_projects():
+    with contextlib.suppress(OSError, ValueError, TypeError, AttributeError):
+        with open(projects_path(), encoding="utf-8") as f:
+            data = json.load(f)
+        items = [p for p in data.get("projects") or [] if isinstance(p, dict) and p.get("state_dir")]
+        return items
+    return []
+
+
+def _project_id(state_dir_real):
+    return hashlib.sha256(state_dir_real.encode("utf-8")).hexdigest()[:16]
+
+
+def note_project(st, force=False):
+    """Put this job's project on the list (or refresh it). Never raises: hooks call it."""
+    try:
+        if os.environ.get("BUBS_NO_PROJECT_LIST") or not isinstance(st, dict):
+            return
+        if not (str(st.get("goal") or "").strip() or st.get("tasks")):
+            return
+        sd = os.path.realpath(squad_dir())
+        if os.path.dirname(sd) == os.path.realpath(os.path.expanduser("~")):
+            return  # ~/.bubs is global settings, never a project
+        now = time.time()
+        mine = next((p for p in _read_projects() if p.get("state_dir") == sd), None)
+        if mine and not force and now - float(mine.get("last_seen") or 0) < PROJECTS_REFRESH:
+            return
+        _write_roster(sd)
+        lock_dir = os.path.join(os.path.dirname(projects_path()), ".projects-lock")
+        with K.FileLock(lock_dir, timeout=2):
+            items = [p for p in _read_projects() if p.get("state_dir") != sd
+                     and os.path.isfile(os.path.join(str(p["state_dir"]), "state.json"))]
+            items.append({"id": _project_id(sd), "state_dir": sd, "root": os.path.dirname(sd),
+                          "name": os.path.basename(os.path.dirname(sd)),
+                          "first_seen": (mine or {}).get("first_seen") or now, "last_seen": now})
+            items.sort(key=lambda p: float(p.get("last_seen") or 0), reverse=True)
+            K.atomic_write_json(projects_path(), {"version": 1, "projects": items[:PROJECTS_MAX]},
+                                keep_backup=False)
+    except Exception:  # noqa: BLE001 — the list is a convenience; it must never break a job or a hook
+        pass
+
+
+def _write_roster(sd):
+    """The team's public names and colours, for Bubs Desktop. Rewritten only when it changes."""
+    path = os.path.join(sd, "roster.json")
+    body = json.dumps(public_roster(), ensure_ascii=False, sort_keys=True)
+    with contextlib.suppress(OSError):
+        with open(path, encoding="utf-8") as f:
+            if f.read() == body:
+                return
+    os.makedirs(sd, exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(body)
+    os.replace(tmp, path)
+
+
+def cmd_projects(a):
+    """The Bubs jobs on this computer, as Bubs Desktop lists them."""
+    items = [p for p in _read_projects() if os.path.isfile(os.path.join(str(p["state_dir"]), "state.json"))]
+    if a.action == "forget":
+        if not a.id:
+            sys.exit("bubs: give the project id to forget (bubs.py projects list shows them)")
+        lock_dir = os.path.join(os.path.dirname(projects_path()), ".projects-lock")
+        with K.FileLock(lock_dir, timeout=5):
+            have = [p for p in _read_projects() if os.path.isfile(os.path.join(str(p["state_dir"]), "state.json"))]
+            left = [p for p in have if p.get("id") != a.id]
+            if len(left) == len(have):
+                sys.exit(f"bubs: no project {a.id} on the list")
+            K.atomic_write_json(projects_path(), {"version": 1, "projects": left}, keep_backup=False)
+        print(f"forgot {a.id} (its .bubs folder is untouched; a new job there lists it again)")
+        return
+    rows = []
+    for p in items:
+        st = K.Store(str(p["state_dir"]), fresh_state).read()
+        busy = [k for k, v in (st.get("agents") or {}).items() if v.get("state") in ("working", "thinking")]
+        done = sum(1 for t in st.get("tasks") or [] if t.get("status") == "done")
+        rows.append({"id": p.get("id"), "name": p.get("name"), "root": p.get("root"),
+                     "goal": st.get("goal") or "", "busy": busy, "tasks_done": done,
+                     "tasks_total": len(st.get("tasks") or []), "last_seen": p.get("last_seen")})
+    if a.json:
+        print(json.dumps(rows, indent=2))
+        return
+    if not rows:
+        print("No Bubs jobs listed yet. Start one with /bubs in Claude Code; it is listed by itself.")
+        return
+    for r in rows:
+        state = f"{len(r['busy'])} working" if r["busy"] else "quiet"
+        print(f"{r['id']}  {(r['name'] or '')[:40]}  {r['tasks_done']}/{r['tasks_total']} done  {state}  "
+              f"{(r['root'] or '')[:120]}\n    {(r['goal'])[:100]}")
 
 
 def journal(st, event_type, task_id=None, **data):
@@ -374,6 +500,8 @@ def fmt_k(n):
 
 # ---------------------------------------------------------------- commands
 def cmd_init(a):
+    global NEW_JOB
+    NEW_JOB = True  # a new job starts here, even under a folder that has a job of its own
     with mutate() as st:
         archived = None
         if st.get("tasks"):  # V1 wiped the previous session here; V2 archives it first
@@ -2441,10 +2569,13 @@ def _hook_session(st, role, use_id, started, tokens=None, reply=None, brief_text
 def _hook(ev):
     name = ev.get("hook_event_name", "")
     tool = ev.get("tool_name", "")
-    relevant = name in ("UserPromptSubmit", "Stop", "SessionStart", "SubagentStart", "SubagentStop") or \
+    relevant = name in ("UserPromptSubmit", "Stop", "StopFailure", "Interrupt", "SessionStart", "SessionEnd",
+                        "SubagentStart", "SubagentStop") or \
         (tool in ("Task", "Agent") and name in ("PreToolUse", "PostToolUse"))
     if not relevant:
         return None
+    if not os.path.exists(state_path()) and not _is_bubs_agent_event(ev):
+        return None  # 1.5.6: no Bubs job here, so a plain Claude session leaves no .bubs folder behind
     reply = None
     with mutate(timeout=HOOK_LOCK_TIMEOUT) as st:
         reply = _hook_state(st, ev, name)
@@ -2452,6 +2583,13 @@ def _hook(ev):
         if offer:
             reply = offer
     return reply
+
+
+def _is_bubs_agent_event(ev):
+    """An Agent or Task call, or a subagent start or stop, for one of Bubs's own agents."""
+    ti = ev.get("tool_input") or {}
+    kind = str(ti.get("subagent_type") or ev.get("agent_type") or "").lower().rsplit(":", 1)[-1]
+    return kind.startswith(("bubs-", "squad-"))
 
 
 def _hook_wake(st, ev, name):
@@ -2497,11 +2635,21 @@ def _hook_state(st, ev, name):
         except Exception as e:  # noqa: BLE001 — bookkeeping must never break the hook
             journal(st, "agent_tracking_error", error=f"{e.__class__.__name__}: {e}")
         return None
+    if name in ("UserPromptSubmit", "Stop", "StopFailure") and not st.get("goal") and not st.get("tasks"):
+        return None  # 1.5.6: a ledger with no goal and no tasks (left by older hooks) is no Bubs job
     if name == "UserPromptSubmit":
         set_agent(st, "manager", "thinking", "planning")
     elif name == "Stop":
         set_agent(st, "manager", "done", "delivered")
-    else:
+    elif name == "StopFailure":  # 1.5.6: the turn ended on an API error (sign-in, rate limit…): nothing ran
+        err = str(ev.get("error") or "unknown")[:60]
+        set_agent(st, "manager", "error", f"stopped: {err}")
+        journal(st, "turn_failed", agent="manager", error=err)
+    elif name in ("Interrupt", "SessionEnd", "SessionStart"):
+        # 1.5.6: a turn the user stopped, a closed session, or a new one can't still be planning or delegating
+        if st["agents"].get("manager", {}).get("state") in ("thinking", "working"):
+            set_agent(st, "manager", "idle", "")
+    elif tool in ("Task", "Agent") and name in ("PreToolUse", "PostToolUse"):
         ti = ev.get("tool_input") or {}
         agent = norm_agent(ti.get("subagent_type") or "builder")
         desc = ti.get("description") or (ti.get("prompt") or "")[:60]
@@ -2566,7 +2714,11 @@ def cmd_serve(a):
         def log_message(self, *args):
             pass
 
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), H)
+    try:
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), H)
+    except OSError as e:
+        sys.exit(f"bubs: port {a.port} is taken ({e.strerror}). Another `serve` or the Bubs app may be using it: "
+                 f"pick another with --port. Bubs Desktop doesn't need serve: it finds every job by itself.")
     print(f"🤖 squad widget → http://localhost:{a.port}   (state: {state_path()})")
     with contextlib.suppress(KeyboardInterrupt):
         srv.serve_forever()
@@ -3243,6 +3395,9 @@ def main():
     sub.add_parser("statusline").set_defaults(fn=cmd_statusline)
     sub.add_parser("hook").set_defaults(fn=cmd_hook)
     s = sub.add_parser("serve"); s.add_argument("--port", type=int, default=8765); s.set_defaults(fn=cmd_serve)
+    s = sub.add_parser("projects", help="the Bubs jobs on this computer, as Bubs Desktop lists them")
+    s.add_argument("action", nargs="?", choices=["list", "forget"], default="list")
+    s.add_argument("id", nargs="?"); s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_projects)
 
     s = sub.add_parser("skills"); s.add_argument("action", choices=["suggest", "search", "install"])
     s.add_argument("query", help="the task (suggest), keywords (search) or owner/repo (install)")
