@@ -113,3 +113,16 @@ test("a request just sent shows straight away, with the Captain reading it", () 
   assert.deepEqual(m.map((x) => [x.from, x.kind, x.typing]), [["you", "request", false], ["manager", "note", true]]);
   assert.equal(m[0].text, "Plan a launch");
 });
+
+test("a task waiting for approval names the task, and the run-wide count doesn't repeat it", () => {
+  const sq = normalize("app", { goal: "Launch", run: { id: "r", status: "running" }, attention: { pending_approvals: 1 },
+    roster: { manager: { name: "Captain" }, marketer: { name: "Buzz" } }, agents: { manager: { state: "thinking" } },
+    tasks: [{ id: "t5", agent: "marketer", title: "Schedule the posts", status: "needs_approval", started_at: "2026-12-25T10:00:00Z" }] });
+  const c = buildChat(sq);
+  const wait = c.messages.find((m) => m.id === "wait-t5");
+  assert.match(wait.text, /Buzz wants to go ahead with “Schedule the posts”/);
+  assert.match(wait.text, /Approvals/);
+  assert.ok(!c.messages.some((m) => m.id === "approvals"), "one approval, one message");
+  sq.attention.approvals = 3;
+  assert.ok(buildChat(sq).messages.some((m) => m.id === "approvals"), "approvals beyond the waiting tasks still show");
+});

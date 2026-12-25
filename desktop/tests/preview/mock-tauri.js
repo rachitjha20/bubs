@@ -1,0 +1,95 @@
+// A stand-in for Tauri, so the page can be looked at in a normal browser (see serve.py).
+// The squad data is shaped like the Bubs app's GET /api/squad; the roster comes from the test fixture.
+(() => {
+  const q = new URLSearchParams(location.search);
+  const scene = q.get("scene") || "live";
+  const xhr = new XMLHttpRequest();
+  xhr.open("GET", "/__preview/app-squad.json", false);
+  xhr.send();
+  const fixture = JSON.parse(xhr.responseText);
+  const now = Date.now();
+  const iso = (sAgo) => new Date(now - sAgo * 1000).toISOString();
+
+  function liveSquad(withApproval) {
+    const d = JSON.parse(JSON.stringify(fixture));
+    d.goal = "Plan the opening week for Crumb & Co, a bakery in Koregaon Park, Pune: menu prices, a launch offer and a week of Instagram posts.";
+    d.run = { id: "a41f0c22e9b1", status: "running", started_at: iso(250), ended_at: null, provider: "anthropic", model: "claude-sonnet-5-6" };
+    const T = [
+      ["t1", "Find what bakeries nearby charge", "researcher", "verified", 240, 202, 2140],
+      ["t2", "Size first-week footfall", "data-analyst", "running", 200, null, 1410],
+      ["t3", "Price the menu for a 62% margin", "finance", "pending", null, null, 0],
+      ["t4", "Write the launch offer and 7 posts", "content-writer", "done", 238, 173, 3310],
+      ["t5", "Schedule the posts on Instagram", "marketer", withApproval ? "needs_approval" : "pending", withApproval ? 170 : null, null, 0],
+      ["t6", "Check the plan against the goal", "critic", "pending", null, null, 0],
+    ];
+    d.tasks = T.map(([id, title, agent, status, st, en, tok]) => ({ id, title, agent, status, attempts: st ? 1 : 0, reason: null, tokens: tok,
+      tokens_kind: "actual", started_at: st ? iso(st) : null, ended_at: en ? iso(en) : null }));
+    for (const k of Object.keys(d.agents)) d.agents[k] = { state: "idle", task: "", tokens: 0, tokens_kind: "none", updated: null };
+    d.agents.manager = { state: "thinking", task: "watching the plan", tokens: 950, tokens_kind: "actual", updated: iso(5) };
+    for (const t of d.tasks) {
+      const st = t.status === "running" ? "working" : ["done", "verified"].includes(t.status) ? "done" : t.status === "needs_approval" ? "thinking" : "idle";
+      d.agents[t.agent] = { state: st, task: st === "idle" ? "" : `${t.id}: ${t.title}`, tokens: t.tokens, tokens_kind: "actual", updated: t.started_at };
+    }
+    d.attention = { pending_approvals: withApproval ? 1 : 0 };
+    d.metrics = { tokens_used: 7810, tokens_kind: "actual", budget: 400000, budget_pct: 2, tasks_done: 2, tasks_total: 6, efficiency: 2.6, mode: "continue" };
+    d.events = [{ t: iso(250), msg: "run start · tasks 6" }, { t: iso(202), msg: "t1: task end · status verified" }, { t: iso(173), msg: "t4: task end · status done" }];
+    d.detail = { outputs: {
+      t1: "Seven bakeries within 2 km.\n- Croissant ₹140 to ₹220, median ₹180\n- Sourdough loaf ₹260 to ₹420\n- Cold coffee ₹160 to ₹240\n\nSources: each bakery's own menu, checked today. Two had no prices online and are left out.",
+      t4: "**Offer:** a free mini cinnamon roll with any coffee before 11 am, opening week only.\n\n**Posts**, one a day:\n- Mon: the oven's first loaf, 6 am\n- Tue: meet the bakers\n- Wed: how the sourdough starter is fed\n- Thu: the cinnamon roll offer\n- Fri: a customer's first visit\n- Sat: weekend specials\n- Sun: thank-you and next week's menu" } };
+    return d;
+  }
+  function doneSquad() {
+    const d = liveSquad(false);
+    d.run.status = "ok"; d.run.ended_at = iso(10);
+    for (const t of d.tasks) { t.status = "done"; t.started_at = t.started_at || iso(150); t.ended_at = t.ended_at || iso(30); t.tokens = t.tokens || 1800; }
+    for (const t of d.tasks) d.agents[t.agent] = { state: "done", task: `${t.id}: ${t.title}`, tokens: t.tokens, tokens_kind: "actual", updated: t.ended_at };
+    d.agents.manager.state = "done";
+    d.metrics.tasks_done = 6; d.metrics.tokens_used = 14920;
+    d.detail.outputs.t2 = "About 240 visitors on weekdays, 430 on Saturday.";
+    d.detail.outputs.t3 = "Croissant ₹170, sourdough ₹320, cold coffee ₹190: a 62 to 64% margin at the supplier quotes.";
+    d.detail.outputs.t5 = "Seven posts scheduled for 9 am each day.";
+    d.detail.outputs.t6 = "VERDICT: PASS\nEvery part of the goal is covered. One fix: say the offer ends Sunday.";
+    d.detail.final_output = "**Opening week plan for Crumb & Co**\n\n- Prices: croissant ₹170, sourdough ₹320, cold coffee ₹190.\n- Offer: a free mini cinnamon roll with any coffee before 11 am, until Sunday.\n- Instagram: seven posts, one each day at 9 am.\n\n**Next steps**\n- Print the menu with the new prices.\n- Tell the morning team about the offer.";
+    return d;
+  }
+  const scenes = {
+    live: () => ({ kind: "app", data: liveSquad(false) }),
+    approval: () => ({ kind: "app", data: liveSquad(true) }),
+    done: () => ({ kind: "app", data: doneSquad() }),
+    fixture: () => ({ kind: "app", data: fixture }),
+    empty: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
+    plugin: () => ({ kind: "plugin", data: { ...liveSquad(false), run: null } }),
+    offline: () => null,
+  };
+  const squad = (scenes[scene] || scenes.live)();
+  const n = Number(q.get("projects") || 0);
+  if (squad && n) squad.project = "p1";
+  const projects = n ? {
+    selected: null, auto: true,
+    projects: [
+      { id: "p1", name: "bakery-launch-job", path: "~/Downloads/BUBS_RELEASE/bakery-launch-job", kind: "plugin", goal: "Plan the opening week for Crumb & Co", state: "running", tasks_done: 2, tasks_total: 6, pending_approvals: 0, working: 1, ended_at: null, updated_at: now - 4000 },
+      { id: "p2", name: "whatsapp-store", path: "~/work/whatsapp-store", kind: "plugin", goal: "Set up a WhatsApp order flow for a kirana store", state: "needs_you", tasks_done: 3, tasks_total: 5, pending_approvals: 1, working: 0, ended_at: null, updated_at: now - 60000 },
+      { id: "p3", name: "site-copy", path: "~/work/site-copy", kind: "app", goal: "Rewrite the pricing page", state: "running", tasks_done: 1, tasks_total: 3, pending_approvals: 0, working: 2, ended_at: null, updated_at: now - 90000 },
+      { id: "p4", name: "chai-shop-app", path: "~/work/chai-shop-app", kind: "plugin", goal: "Plan a launch for a chai shop app", state: "finished", tasks_done: 2, tasks_total: 2, pending_approvals: 0, working: 0, ended_at: now - 2400000, updated_at: now - 2400000 },
+    ].slice(0, Math.max(1, n + (n >= 3 ? 1 : 0))),
+  } : null;
+
+  const listeners = {};
+  const settings = { theme: q.get("theme") || "light", animations: q.get("motion") || "full", backend_url: "http://127.0.0.1:8765", backend_kind: "auto",
+    always_on_top: true, click_through: false, default_position: "bottom-right", widget_size: "regular", shortcut: "Ctrl+Alt+B", launch_on_startup: false, display_backend: "auto" };
+  const conn = squad ? { state: "online", kind: squad.kind, live: scene === "live" || scene === "approval", url: "http://127.0.0.1:8765", version: "2.0.0b6" }
+    : { state: "offline", message: "Nothing answered at http://127.0.0.1:8765", retry_in_ms: 4000, url: "http://127.0.0.1:8765" };
+  const answers = {
+    snapshot: () => ({ settings, display: { session: "x11", desktop: "GNOME", backend: "x11", xwayland: false, composited: true, features: [] },
+      version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
+      connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects }),
+    list_projects: () => projects,
+    select_project: (a) => { if (projects) { projects.selected = a.id; projects.auto = a.id == null; } return null; },
+    start_run: () => ({ id: "new-run" }), stop_run: () => "Stop requested.", update_settings: (a) => Object.assign(settings, a.patch || {}),
+  };
+  window.__TAURI__ = {
+    core: { invoke: async (cmd, args) => (answers[cmd] ? answers[cmd](args || {}) : null) },
+    event: { listen: async (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); return () => {}; } },
+  };
+  window.__preview = { emit: (ev, payload) => (listeners[ev] || []).forEach((fn) => fn({ payload })) };
+})();

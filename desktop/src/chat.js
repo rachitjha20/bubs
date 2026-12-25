@@ -99,8 +99,8 @@ export function buildChat(sq, live = {}) {
         text: t.reason || "It didn't work out.", tokens: t.tokens });
     } else if (phase === "waiting") {
       push({ id: `wait-${t.id}`, from: cap, kind: "attention", at: t.started ?? t.created, task: t.id,
-        text: t.status === "blocked" ? `${t.id} is blocked. It needs a decision before ${a.name} can go on.`
-          : `${t.id} needs your OK before ${a.name} goes ahead.` });
+        text: t.status === "blocked" ? `${a.name} is stuck on “${t.title || t.id}”. It needs a decision from you before it can go on.`
+          : `${a.name} wants to go ahead with “${t.title || t.id}”. It waits for your OK${sq.kind === "app" ? " in the Bubs app, under Approvals" : ""}.` });
     } else if (phase === "stopped") {
       push({ id: `stop-${t.id}`, from: t.agent, kind: "stopped", at: t.ended, task: t.id, text: "Stopped." });
     }
@@ -116,7 +116,8 @@ export function buildChat(sq, live = {}) {
   }
 
   const pending = Number(sq.attention && sq.attention.approvals) || 0;
-  if (pending > 0) push({ id: "approvals", from: cap, kind: "attention", at: null,
+  const waitingTasks = sq.tasks.filter((t) => taskPhase(t.status) === "waiting").length;
+  if (pending > waitingTasks) push({ id: "approvals", from: cap, kind: "attention", at: null,
     text: `${plural(pending, "step")} ${pending === 1 ? "is" : "are"} waiting for your OK. Answer in the Bubs app.` });
 
   const allEnded = sq.tasks.length > 0 && sq.tasks.every((t) => ["done", "failed", "stopped"].includes(taskPhase(t.status)));
@@ -129,7 +130,7 @@ export function buildChat(sq, live = {}) {
   if (runOver && (sq.goal || sq.tasks.length)) {
     const m = sq.metrics, d = sq.detail || {};
     const status = run ? run.status : "done";
-    const totals = `${m.tasksDone} of ${plural(m.tasksTotal, "task")} done · ${m.tokensUsed.toLocaleString()} tokens`;
+    const totals = `${m.tasksDone} of ${plural(m.tasksTotal, "task")} done, ${m.tokensUsed.toLocaleString()} tokens`;
     push({ id: "final", from: cap, kind: "final", at: run ? toTime(run.ended_at) : null, status,
       text: d.final_output || "", reason: d.final_reason || "",
       summary: status === "ok" || status === "done" ? `All done. ${totals}.`
