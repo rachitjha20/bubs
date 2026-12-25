@@ -241,16 +241,27 @@ DEFAULT_CONFIG = {
 INSTALL_MODES = ("ask", "trusted", "direct")
 
 
+OLD_DEFAULT_BUDGET = 60000  # before 1.3. Saving any setting used to copy it into config.json for good
+
+
 def load_config():
     cfg = dict(DEFAULT_CONFIG)
+    saved = {}
     with contextlib.suppress(OSError, ValueError):
         with open(K.config_read_path()) as f:
-            cfg.update(json.load(f))
+            saved = json.load(f)
+    if isinstance(saved, dict):
+        if saved.get("budget") == OLD_DEFAULT_BUDGET and not saved.get("budget_set"):
+            saved = {k: v for k, v in saved.items() if k != "budget"}  # 1.5.6: a stale default, not a choice
+        cfg.update(saved)
     return cfg
 
 
 def save_config(cfg):
-    K.atomic_write_json(K.config_write_path(), cfg, keep_backup=False)
+    """1.5.6: save only what differs from the defaults, so a later default reaches the user."""
+    keep = {k: v for k, v in cfg.items() if k not in DEFAULT_CONFIG or DEFAULT_CONFIG[k] != v or
+            (k == "budget" and cfg.get("budget_set"))}
+    K.atomic_write_json(K.config_write_path(), keep, keep_backup=False)
     return K.config_write_path()
 
 
@@ -264,6 +275,7 @@ def cmd_config(a):
             sys.exit(f"install_mode must be one of {INSTALL_MODES}")
         if a.key == "budget":
             val = int(val)
+            cfg["budget_set"] = True  # the user's own choice, kept even if it equals an old default
         if isinstance(val, str) and val.lower() in ("true", "false", "yes", "no", "on", "off"):
             val = val.lower() in ("true", "yes", "on")
         if a.key in ("trusted_owners", "browser_pool", "ui_gates") or (a.key in ("browser_tools", "image_tools") and val.lower() != "inherit"):
@@ -2441,7 +2453,8 @@ def _hook_session(st, role, use_id, started, tokens=None, reply=None, brief_text
 def _hook(ev):
     name = ev.get("hook_event_name", "")
     tool = ev.get("tool_name", "")
-    relevant = name in ("UserPromptSubmit", "Stop", "SessionStart", "SubagentStart", "SubagentStop") or \
+    relevant = name in ("UserPromptSubmit", "Stop", "StopFailure", "Interrupt", "SessionStart", "SessionEnd",
+                        "SubagentStart", "SubagentStop") or \
         (tool in ("Task", "Agent") and name in ("PreToolUse", "PostToolUse"))
     if not relevant:
         return None
@@ -2501,7 +2514,15 @@ def _hook_state(st, ev, name):
         set_agent(st, "manager", "thinking", "planning")
     elif name == "Stop":
         set_agent(st, "manager", "done", "delivered")
-    else:
+    elif name == "StopFailure":  # 1.5.6: the turn ended on an API error (sign-in, rate limit…): nothing ran
+        err = str(ev.get("error") or "unknown")[:60]
+        set_agent(st, "manager", "error", f"stopped: {err}")
+        journal(st, "turn_failed", agent="manager", error=err)
+    elif name in ("Interrupt", "SessionEnd", "SessionStart"):
+        # 1.5.6: a turn the user stopped, a closed session, or a new one can't still be planning or delegating
+        if st["agents"].get("manager", {}).get("state") in ("thinking", "working"):
+            set_agent(st, "manager", "idle", "")
+    elif tool in ("Task", "Agent") and name in ("PreToolUse", "PostToolUse"):
         ti = ev.get("tool_input") or {}
         agent = norm_agent(ti.get("subagent_type") or "builder")
         desc = ti.get("description") or (ti.get("prompt") or "")[:60]

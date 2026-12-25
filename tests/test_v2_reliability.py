@@ -326,7 +326,10 @@ class Migration(Sandbox):
         self.assertEqual(json.loads(self.run_bubs("config", env=env).stdout)["install_mode"], "ask")
         self.run_bubs("config", "set", "budget", "5000", env=env)  # writes go to the new place
         with open(os.path.join(self.home, ".bubs", "config.json")) as f:
-            self.assertEqual(json.load(f), {**K_DEFAULTS(), "install_mode": "ask", "budget": 5000})
+            saved = json.load(f)  # 1.5.6: only what differs from the defaults is saved
+        self.assertEqual(saved, {"budget": 5000, "budget_set": True})
+        merged = json.loads(self.run_bubs("config", env=env).stdout)
+        self.assertEqual(merged, {**K_DEFAULTS(), "install_mode": "ask", "budget": 5000, "budget_set": True})
 
 
 def K_DEFAULTS():
