@@ -19,8 +19,9 @@
 
 Bubs turns one AI assistant into a small team. A Captain reads your request and decides whether it needs
 a team at all. When it does, it picks the fewest of 31 specialist roles, gives each one a short brief, and
-counts a task as done only after a *different* role has checked it with evidence. Decisions and findings
-are kept between sessions, and the team goes quiet when there is nothing to do.
+won't close a task without a recorded verdict and evidence. Work checked by a different role is marked as
+reviewed; when Bubs works alone, its own check is labelled a self-check. Decisions and findings are kept
+between sessions, and the team goes quiet when there is nothing to do.
 
 It runs as a Claude Code plugin, as a skill for Claude.ai, ChatGPT, Gemini and other assistants, as a
 local app that works with the AI service you choose, and as a small desktop window on Linux. It is free
@@ -36,8 +37,10 @@ and open source under Apache 2.0, and it is in public beta.
 
 - **Triage before teams.** Small questions get a plain answer. A team appears only when the number of
   steps, the unknowns and the risk add up to one.
-- **Checked by someone else.** An agent saying "done" is recorded as a claim. *Verified* needs another
-  role and evidence. A failed check opens one bounded correction, and after that it comes back to you.
+- **Every task gets a verdict.** An agent saying "done" is recorded as a claim, and a task closes only with
+  a verdict and evidence. In a team, a different role gives that verdict. When Bubs works alone, or on a
+  small `--minor` change, the check is its own and is labelled a self-check (✓self). A failed check opens
+  one bounded correction, and after that it comes back to you.
 - **Memory that lasts.** Decisions, findings and failed approaches survive sessions, and go stale when
   you change your mind. Notes that arrive inside a project folder need your approval before they are used.
 - **Cost you can see.** Real subagent tokens are recorded per task. Budget modes tighten at 50% and tell
@@ -492,7 +495,7 @@ sequenceDiagram
 | Layer | What it does | Docs |
 |---|---|---|
 | Reliability kernel | a 9-state task lifecycle, atomic saves with backups, quarantine for corrupt files, a portable timed lock, idempotency, leases, deadlines, bounded retries, an append-only journal with secret redaction, crash recovery | [RELIABILITY](docs/v2/RELIABILITY.md) |
-| Independent verification | `task close/verify --by <someone else> --evidence`, per gate (function, taste, security, user); a failure opens one linked correction, then escalates to you | [RELIABILITY](docs/v2/RELIABILITY.md#independent-verification-milestone-5) |
+| Verification | `task close/verify --by <role> --evidence`, per gate (function, taste, security, user); a check by the same agent is labelled a self-check; a failure opens one linked correction, then escalates to you | [RELIABILITY](docs/v2/RELIABILITY.md#independent-verification-milestone-5) |
 | Project memory | a stable project id that survives moves; append-only project, Captain and per-agent memory; your decisions, which agents can't override | [MEMORY](docs/v2/MEMORY.md) |
 | Agent lifecycle | spawn, reuse, restore and retire, with limits (4 at once by default), checkpoints and no dropped assignments | [AGENT_LIFECYCLE](docs/v2/AGENT_LIFECYCLE.md) |
 | Startup briefings | built from the ledger and memory under a token cap; memory is shown as context, never as instructions | [BRIEFINGS](docs/v2/BRIEFINGS.md) |
