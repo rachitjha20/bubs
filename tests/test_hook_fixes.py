@@ -124,3 +124,12 @@ class NoLedgerOutsideBubs(Sandbox):
         self.run_bubs("init", "g")
         self.hook({"hook_event_name": "UserPromptSubmit", "prompt": "hi"})
         self.assertEqual(self.state()["agents"]["manager"]["state"], "thinking")
+
+    def test_an_empty_ledger_from_older_hooks_shows_no_captain(self):
+        os.makedirs(self.state_dir)
+        self.hook({"hook_event_name": "PreToolUse", "tool_name": "Agent", "tool_use_id": "x1",
+                   "tool_input": {"subagent_type": "bubs:bubs-researcher"}})  # creates a ledger with no goal
+        before = self.state()["agents"]["manager"]["state"]
+        self.hook({"hook_event_name": "UserPromptSubmit", "prompt": "hi"})
+        self.hook({"hook_event_name": "Stop"})
+        self.assertEqual(self.state()["agents"]["manager"]["state"], before)

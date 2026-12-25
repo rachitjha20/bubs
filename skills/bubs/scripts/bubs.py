@@ -2519,6 +2519,8 @@ def _hook_state(st, ev, name):
         except Exception as e:  # noqa: BLE001 — bookkeeping must never break the hook
             journal(st, "agent_tracking_error", error=f"{e.__class__.__name__}: {e}")
         return None
+    if name in ("UserPromptSubmit", "Stop", "StopFailure") and not st.get("goal") and not st.get("tasks"):
+        return None  # 1.5.6: a ledger with no goal and no tasks (left by older hooks) is no Bubs job
     if name == "UserPromptSubmit":
         set_agent(st, "manager", "thinking", "planning")
     elif name == "Stop":
