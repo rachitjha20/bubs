@@ -16,6 +16,7 @@ Roles: 🧪 qa-tester (correctness and tests), 🛡️ security, ⚖️ critic (
 2. Spawn 🧪 and 🛡️ in the same turn, both on the same scope, each with its own focus.
 3. Send every finding to ⚖️ critic, which reproduces or disproves it. Drop what it can't confirm.
 4. Reply with the confirmed findings, most severe first:
-   `[severity] file:line: problem → fix`. Then list what wasn't reviewed.
+   `[severity] file:line: problem → fix`, with each line number taken from `grep -n`, not memory. Then list
+   what wasn't reviewed.
 
 Report fewer, real findings rather than many guesses. Don't change code unless the user asks.

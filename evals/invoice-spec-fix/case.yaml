@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: invoice-spec-fix
+expected_outcome: |
+  invoice.py follows SPEC.md exactly (exact cents, half-up rounding, discount before tax, invalid input refused with the line number, clear CLI errors); graded by 20 hidden tests in graders/.
+context:
+  scaffold_script: place-files.sh

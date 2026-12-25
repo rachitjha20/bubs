@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: saas-metrics-traps
+expected_outcome: |
+  metrics.md gives MRR 16,971.18 USD (±0.5%) and November churn 8/111 = 7.21% (±0.2 points), after removing duplicate rows, dividing annual prices by 12, converting EUR and leaving out ourco.test accounts.
+context:
+  scaffold_script: place-files.sh

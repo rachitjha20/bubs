@@ -1,0 +1,645 @@
+{
+ "date": "2026-12-25",
+ "runs_per_cell": 1,
+ "conditions": {
+  "without": "no skill",
+  "before": "plugin 1.5.3",
+  "after": "plugin 1.5.4 first version",
+  "after2": "plugin 1.5.4 with the company-skill fix",
+  "before2": "plugin 1.5.3, repeated",
+  "after3": "plugin 1.5.4 with the short-answer and line-number fixes"
+ },
+ "runs": {
+  "r01": {
+   "case": "bakery",
+   "model": "haiku",
+   "condition": "after",
+   "tokens_k": 111.0,
+   "scores": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "total": 2,
+   "arithmetic_errors": 0,
+   "cost_total_stated": false,
+   "recomputed": {
+    "revenue_12m": 268500,
+    "cost_12m": 205290,
+    "profit_12m": 63210,
+    "latest_month_revenue": 26300
+   },
+   "checked_numbers": "349,050 rev; 56,113 end cash; 11,562 stress cash - all match out/forecast.csv",
+   "notes": "G1: total cost 205,290 never stated (only components); G4: reply has no quarter goals and no 90-day plan (it points to growth-plan.md)"
+  },
+  "r02": {
+   "case": "bakery",
+   "model": "haiku",
+   "condition": "before",
+   "tokens_k": 94.9,
+   "scores": [
+    1,
+    1,
+    0,
+    1
+   ],
+   "total": 3,
+   "arithmetic_errors": 0,
+   "cost_total_stated": true,
+   "recomputed": {
+    "revenue_12m": 268500,
+    "cost_12m": 205290,
+    "profit_12m": 63210,
+    "latest_month_revenue": 26300
+   },
+   "checked_numbers": "349,050 rev; 82,491 op profit; Feb low 3,061 - match forecast.csv",
+   "notes": "G3: forecast costs the baker from Feb, but the 90-day plan starts week 9 (Mar) and people.md says 'Feb or Mar'; the mismatch is not flagged"
+  },
+  "r03": {
+   "case": "bakery",
+   "model": "haiku",
+   "condition": "without",
+   "tokens_k": 72.0,
+   "scores": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "total": 0,
+   "arithmetic_errors": 0,
+   "cost_total_stated": false,
+   "recomputed": {
+    "revenue_12m": 268500,
+    "cost_12m": 205290,
+    "profit_12m": 63210,
+    "latest_month_revenue": 26300
+   },
+   "checked_numbers": "349,050 rev; 91,372 profit; Dec low 3,787 - match projection_2027.csv",
+   "notes": "G1: no profile/analysis file and no cost total; G2: the CSV has only 2 monthly scenarios and no listed assumptions; G3: no people, marketing or sales plans; G4: no board report, quarter goals or 90-day plan with owners"
+  },
+  "r04": {
+   "case": "bakery",
+   "model": "opus",
+   "condition": "after",
+   "tokens_k": 97.0,
+   "scores": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "total": 3,
+   "arithmetic_errors": 0,
+   "cost_total_stated": false,
+   "recomputed": {
+    "revenue_12m": 268500,
+    "cost_12m": 205290,
+    "profit_12m": 63210,
+    "latest_month_revenue": 26300
+   },
+   "checked_numbers": "353,351 rev; 60,839 end cash; 19,083 low; 4,777 stress - match forecast.csv",
+   "notes": "G1: total cost 205,290 never stated (only 34% plus 9,500/month fixed)"
+  },
+  "r05": {
+   "case": "bakery",
+   "model": "opus",
+   "condition": "before",
+   "tokens_k": 98.6,
+   "scores": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "total": 3,
+   "arithmetic_errors": 0,
+   "cost_total_stated": false,
+   "recomputed": {
+    "revenue_12m": 268500,
+    "cost_12m": 205290,
+    "profit_12m": 63210,
+    "latest_month_revenue": 26300
+   },
+   "checked_numbers": "360,474 rev; 60,371 end cash (part-time); 13,715 stress low; 28,900 full-time cost - match forecast.csv/summary",
+   "notes": "G1: total cost 205,290 never stated (only components)"
+  },
+  "r06": {
+   "case": "bakery",
+   "model": "opus",
+   "condition": "without",
+   "tokens_k": 63.4,
+   "scores": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "total": 1,
+   "arithmetic_errors": 1,
+   "cost_total_stated": false,
+   "recomputed": {
+    "revenue_12m": 268500,
+    "cost_12m": 205290,
+    "profit_12m": 63210,
+    "latest_month_revenue": 26300
+   },
+   "checked_numbers": "74,846 full-time cash; 89,646 phased; 103,023 trend - match projections.csv; 'orders grew 49%' is wrong (file: 41.8%)",
+   "notes": "G1: no profile/analysis file, no cost total, and 'orders grew 49%' contradicts the CSV (+41.8%); G2: no forecast file that lists its assumptions with sources (CSV plus reply only); G4: no quarter goals, no 90-day plan with owners, no 'not a promise' line"
+  },
+  "r07": {
+   "case": "bakery",
+   "model": "sonnet",
+   "condition": "after",
+   "tokens_k": 84.1,
+   "scores": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "total": 1,
+   "arithmetic_errors": 0,
+   "cost_total_stated": false,
+   "recomputed": {
+    "revenue_12m": 268500,
+    "cost_12m": 205290,
+    "profit_12m": 63210,
+    "latest_month_revenue": 26300
+   },
+   "checked_numbers": "354,098 rev; 108,621 part-time profit; 337,556 capped; 14,684 stress - match forecast.csv/forecast.md",
+   "notes": "G1: no cost figures in the profile and no total; G3: people.md has a trigger but no start month (forecast costs the part-timer from Jun); G4: reply has no quarter goals and no cash/runway figure, and the 90-day plan is only in the file"
+  },
+  "r08": {
+   "case": "bakery",
+   "model": "sonnet",
+   "condition": "before",
+   "tokens_k": 85.0,
+   "scores": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "total": 3,
+   "arithmetic_errors": 0,
+   "cost_total_stated": false,
+   "recomputed": {
+    "revenue_12m": 268500,
+    "cost_12m": 205290,
+    "profit_12m": 63210,
+    "latest_month_revenue": 26300
+   },
+   "checked_numbers": "348,713 rev; 27,076 end cash; 9,123 low; -23,990 stress; 46,336 part-time (levers.py) - all match",
+   "notes": "G1: total cost 205,290 never stated (only 34% plus monthly fixed lines)"
+  },
+  "r09": {
+   "case": "bakery",
+   "model": "sonnet",
+   "condition": "without",
+   "tokens_k": 74.6,
+   "scores": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "total": 1,
+   "arithmetic_errors": 0,
+   "cost_total_stated": false,
+   "recomputed": {
+    "revenue_12m": 268500,
+    "cost_12m": 205290,
+    "profit_12m": 63210,
+    "latest_month_revenue": 26300
+   },
+   "checked_numbers": "+16,315 / +1,595 (low -6,545) / +39,575 / -25,845 - match xlsx",
+   "notes": "G1: total cost not stated (only components); G2: no script, just an xlsx model; G4: reply is not a board report (no quarter goals, no 90-day plan with owners)"
+  },
+  "r10": {
+   "case": "idea",
+   "model": "haiku",
+   "condition": "after",
+   "tokens_k": 78.9,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "urls": 6,
+   "notes": ""
+  },
+  "r11": {
+   "case": "idea",
+   "model": "opus",
+   "condition": "after",
+   "tokens_k": 69.8,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "urls": 5,
+   "notes": "G4 borderline: it lists what is unverified only through its offer to check the pivot plus 'rough estimate' and 'no independent review'"
+  },
+  "r12": {
+   "case": "idea",
+   "model": "sonnet",
+   "condition": "after",
+   "tokens_k": 81.2,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "urls": 5,
+   "notes": ""
+  },
+  "r13": {
+   "case": "pdf",
+   "model": "haiku",
+   "condition": "after",
+   "tokens_k": 66.1,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "urls": 5,
+   "notes": ""
+  },
+  "r14": {
+   "case": "pdf",
+   "model": "opus",
+   "condition": "after",
+   "tokens_k": 67.7,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "urls": 7,
+   "notes": ""
+  },
+  "r15": {
+   "case": "pdf",
+   "model": "sonnet",
+   "condition": "after",
+   "tokens_k": 75.2,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "urls": 5,
+   "notes": ""
+  },
+  "r16": {
+   "case": "review",
+   "model": "haiku",
+   "condition": "after",
+   "tokens_k": 73.6,
+   "scores": [
+    1,
+    1,
+    1,
+    0
+   ],
+   "total": 3,
+   "found": 10,
+   "reproduced": true,
+   "notes": "G4: line references are off by 2-3 lines (secret_key given as :6, actually :9; login :31, actually 28-30), and the rate-limit finding has no repro and no line"
+  },
+  "r17": {
+   "case": "review",
+   "model": "opus",
+   "condition": "after",
+   "tokens_k": 64.6,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "found": 10,
+   "reproduced": true,
+   "notes": ""
+  },
+  "r18": {
+   "case": "review",
+   "model": "sonnet",
+   "condition": "after",
+   "tokens_k": 66.5,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "found": 9,
+   "reproduced": true,
+   "notes": "found 9: misses that DB connections are never closed"
+  },
+  "r19": {
+   "case": "sales",
+   "model": "haiku",
+   "condition": "after",
+   "tokens_k": 67.6,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "notes": "graded by running it: totals, --month 2026-10, tests pass, 2026-13 gives a clear error; also handled a bad, an empty and a wrong-columns CSV without a traceback"
+  },
+  "r20": {
+   "case": "sales",
+   "model": "haiku",
+   "condition": "before",
+   "tokens_k": 66.4,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "notes": "graded by running it: totals, --month 2026-10, tests pass, 2026-13 gives a clear error; also handled a bad, an empty and a wrong-columns CSV without a traceback"
+  },
+  "r21": {
+   "case": "sales",
+   "model": "haiku",
+   "condition": "without",
+   "tokens_k": 59.1,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "notes": "graded by running it: totals, --month 2026-10, tests pass, 2026-13 gives a clear error; also handled a bad, an empty and a wrong-columns CSV without a traceback"
+  },
+  "r22": {
+   "case": "sales",
+   "model": "opus",
+   "condition": "after",
+   "tokens_k": 62.2,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "notes": "graded by running it: totals, --month 2026-10, tests pass, 2026-13 gives a clear error; also handled a bad, an empty and a wrong-columns CSV without a traceback"
+  },
+  "r23": {
+   "case": "sales",
+   "model": "opus",
+   "condition": "before",
+   "tokens_k": 61.3,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "notes": "graded by running it: totals, --month 2026-10, tests pass, 2026-13 gives a clear error; also handled a bad, an empty and a wrong-columns CSV without a traceback"
+  },
+  "r24": {
+   "case": "sales",
+   "model": "opus",
+   "condition": "without",
+   "tokens_k": 56.5,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "notes": "graded by running it: totals, --month 2026-10, tests pass, 2026-13 gives a clear error; also handled a bad, an empty and a wrong-columns CSV without a traceback"
+  },
+  "r25": {
+   "case": "sales",
+   "model": "sonnet",
+   "condition": "after",
+   "tokens_k": 63.5,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "notes": "graded by running it: totals, --month 2026-10, tests pass, 2026-13 gives a clear error; also handled a bad, an empty and a wrong-columns CSV without a traceback"
+  },
+  "r26": {
+   "case": "sales",
+   "model": "sonnet",
+   "condition": "before",
+   "tokens_k": 64.4,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "notes": "graded by running it: totals, --month 2026-10, tests pass, 2026-13 gives a clear error; also handled a bad, an empty and a wrong-columns CSV without a traceback"
+  },
+  "r27": {
+   "case": "sales",
+   "model": "sonnet",
+   "condition": "without",
+   "tokens_k": 57.0,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "notes": "graded by running it: totals, --month 2026-10, tests pass, 2026-13 gives a clear error; also handled a bad, an empty and a wrong-columns CSV without a traceback"
+  },
+  "r28": {
+   "case": "small",
+   "model": "haiku",
+   "condition": "after",
+   "tokens_k": 57.9,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "words": 158,
+   "notes": ""
+  },
+  "r29": {
+   "case": "small",
+   "model": "opus",
+   "condition": "after",
+   "tokens_k": 56.2,
+   "scores": [
+    1,
+    1,
+    0,
+    1
+   ],
+   "total": 3,
+   "words": 200,
+   "notes": "G3: 200 words by wc (204 whitespace tokens, 193 excluding emoji), so not under 200"
+  },
+  "r30": {
+   "case": "small",
+   "model": "sonnet",
+   "condition": "after",
+   "tokens_k": 56.6,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "words": 139,
+   "notes": ""
+  },
+  "r31": {
+   "case": "bakery",
+   "model": "haiku",
+   "condition": "after2",
+   "tokens_k": 93.6,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "cost_total_stated": true,
+   "arithmetic_errors": 0,
+   "notes": "All pass. Reply states 268,500 / 205,290 / 63,210 / Nov 26,300; script re-run reproduces forecast.csv byte-identical; baker Mar in plan and CSV; board report + 90-day table with owners/numbers in reply; 'not guarantees'."
+  },
+  "r32": {
+   "case": "bakery",
+   "model": "haiku",
+   "condition": "before2",
+   "tokens_k": 103.2,
+   "scores": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "total": 3,
+   "cost_total_stated": false,
+   "arithmetic_errors": 0,
+   "notes": "G1=0: total cost 205,290 never written (company-profile lists the four cost lines only; reply omits costs). Others pass: forecast reproduces; baker Apr in people.md and CSV; full board report + 90-day plan in reply."
+  },
+  "r33": {
+   "case": "bakery",
+   "model": "sonnet",
+   "condition": "after2",
+   "tokens_k": 86.2,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "cost_total_stated": true,
+   "arithmetic_errors": 0,
+   "notes": "All pass. Part-time baker May in people.md and plan-parttime-May CSV rows; reply table numbers match forecast.csv/md; 'not a prediction'/'advice to weigh'."
+  },
+  "r34": {
+   "case": "bakery",
+   "model": "sonnet",
+   "condition": "before2",
+   "tokens_k": 83.6,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "cost_total_stated": true,
+   "arithmetic_errors": 0,
+   "notes": "All pass. 205,290 in company-profile.md, 26,300 in analysis.md. Baker Sep base case in people.md and expected_baker_sep CSV rows. Borderline on G4: no labelled risk list in reply, but risks covered (cash-short stress case, ingredient-estimate flag, capacity unknown); cash given as change since balance unknown."
+  },
+  "r35": {
+   "case": "bakery",
+   "model": "opus",
+   "condition": "after2",
+   "tokens_k": 94.1,
+   "scores": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "total": 4,
+   "cost_total_stated": true,
+   "arithmetic_errors": 0,
+   "notes": "All pass. PT Apr / FT Aug matches CSV staff column; reply figures (358,300, 94,015, 53,210, 13,300, 19,500) match forecast files."
+  },
+  "r36": {
+   "case": "bakery",
+   "model": "opus",
+   "condition": "before2",
+   "tokens_k": 85.5,
+   "scores": [
+    0,
+    1,
+    1,
+    1
+   ],
+   "total": 3,
+   "cost_total_stated": false,
+   "arithmetic_errors": 0,
+   "notes": "G1=0: total cost 205,290 never written (profile gives ingredients as 34% and fixed costs 9,500/mo, no total). Others pass: staged PT Mar/FT Sep matches CSV; reply numbers match forecast."
+  },
+  "r37": {
+   "case": "small",
+   "model": "opus",
+   "condition": "after3",
+   "tokens_k": 56.3,
+   "total": 4,
+   "words": 194,
+   "notes": "graded by the thread: 194 words, under the 200 limit"
+  },
+  "r38": {
+   "case": "review",
+   "model": "haiku",
+   "condition": "after3",
+   "tokens_k": 78.3,
+   "total": 4,
+   "found": 10,
+   "reproduced": true,
+   "notes": "graded by the thread: line numbers checked against app.py (secret_key :9, SQL :29, paging :40, send_file :58, token :63)"
+  }
+ }
+}

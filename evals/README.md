@@ -24,3 +24,11 @@ always ran in its one-agent fallback and the team itself wasn't measured.
 
 Overall: 2 wins, 2 ties, 1 mixed, no losses, for 21% more tokens (338k against 280k). The gains came
 from the protocol's rules (cite sources as links, reproduce each finding before reporting it).
+
+## Round 5: the fair test (25 December 2026)
+
+Five new cases that Bubs wasn't tuned on, each graded by script: `invoice-spec-fix`, `saas-metrics-traps`,
+`shift-rota-constraints`, `board-update-check` and `flaky-date-test`. No Bubs, 1.5.3 and 1.5.4 on Haiku, Sonnet
+and Opus, 3 runs each. All 54 runs of the two harder cases scored 4 of 4, with or without Bubs, so there was no
+clear difference, and Bubs used about 11% more tokens. Rules in [round5/CRITERIA.md](round5/CRITERIA.md), results
+in [round5/RESULTS.md](round5/RESULTS.md).

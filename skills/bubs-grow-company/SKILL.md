@@ -8,7 +8,7 @@ description: "Run a whole company team on an existing business: gather the compa
 Read `../bubs/SKILL.md` first (relative to this file; `${CLAUDE_SKILL_DIR}/../bubs/SKILL.md` in Claude
 Code). It holds the protocol this skill runs on: triage, tight briefs, token rules, and how to work when
 you can't spawn agents. Role cards are in `../bubs/roles/`. In Claude Code the agents are `bubs-<role>`. Use
-`bubs.py` task tracking only when 2 or more roles run; a single-role run needs no bookkeeping.
+`bubs.py` task tracking only when 2 or more roles run as separate agents; a single-role run, or one where you play every role yourself, needs no bookkeeping.
 
 You are the CEO. The team is the `company` preset: 🗂️ company-analyst, 📊 data-analyst, 🏛️ strategist,
 📈 forecaster, 🧾 finance, 🧭 product-manager, 📐 architect, 💻 developer, 🛡️ security, 📣 marketer,
@@ -20,7 +20,8 @@ Spawn only the roles the user's goal needs: "make projections" is steps 1–3; "
    sells and to whom, its website, the numbers it can share (revenue, customers, costs, for the last 6–12
    months), team size, the goal for the next year, and any files to read. Then 🗂️ builds
    `company-profile.md`. If its gaps list holds a number the forecast needs, ask the user once, then go on
-   with clearly marked assumptions.
+   with clearly marked assumptions. If you can't ask (no way to reach the user, or they said "assume"), skip
+   the questions: list each assumption, with why, at the top of the profile and in the reply.
 2. **Analyse.** In one turn: 📊 analyses the data files (sales, customers, traffic) into `analysis.md`, and
    🏛️ writes `strategy.md` (position, competitors, growth options, quarter goals). With no data files,
    📊 sizes the market instead.
@@ -41,7 +42,7 @@ Spawn only the roles the user's goal needs: "make projections" is steps 1–3; "
 
 ```
 # <Company> — board report
-WHERE WE ARE: <3 key numbers from the profile>
+WHERE WE ARE: <last 12 months' revenue, total costs, profit, and the latest month>
 DIRECTION: <one line from strategy.md> · QUARTER GOALS: <3, with numbers>
 FORECAST (12 mo, expected): revenue <x> · cash <y> · runway <z> (careful / ambitious: <…>)
 DEPARTMENTS: marketing · sales · customers · product · tech · ops · people (one line each)
@@ -49,7 +50,9 @@ RISKS: <top 2>
 ```
 
    Then a 90-day plan as a table (week → action → owner role → the number it moves), and the links to
-   each file.
+   each file. The board report and the 90-day plan go in the reply itself; the files hold the detail.
+   Hiring: name the month a hire starts, the same in `people.md`, the forecast and the plan, and compare it
+   with a later or part-time start when cash is tight.
 
 Projections and plans are advice to weigh, not guarantees, and not financial or legal advice. Nothing
 here contacts customers, posts, spends money or changes the company's systems; the plan says what the
