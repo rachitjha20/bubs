@@ -64,7 +64,7 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 | **Safe skill installs** | Finder looks for an existing skill on GitHub, Judge reviews it, and by default you approve each install, pinned to an exact commit | [Installing skills](#-installing-other-skills-safely) |
 | **The Bubs app** | the same roles on your own computer with 13 AI services or local models, your files (PDF, Word, Excel, PowerPoint), local memory, cost caps, tools with permission, a web app, an API and Docker | [Bubs app](#-the-bubs-app-the-team-on-any-model) |
 | **Bubs Desktop** (Linux beta) | the squad as a small floating window above your other apps, live from the plugin or the app | [desktop/](desktop/) |
-| **Evaluated in public** | two evaluation rounds and the test suite, with failures and open bugs next to the wins | [Evaluation](#-evaluation-and-testing) |
+| **Evaluated in public** | five evaluation rounds and the test suite, with failures and open bugs next to the wins | [Evaluation](#-evaluation-and-testing) |
 
 ---
 
@@ -199,6 +199,10 @@ Every result below is published with its method and limits, failures included. P
 criteria, scripts and data are in [`evals/`](evals/). The website shows the same results:
 [bubs.getarq.in/#evals](https://bubs.getarq.in/#evals).
 
+**Latest result (round five): no measurable gain on fresh one-agent tasks, for about 11% more tokens.**
+The wins in rounds one to three came on tasks that scored the habits Bubs asks for, such as source links and
+reproduced findings. [Round five](#round-five)
+
 **Round one** (24 Dec 2026, Claude Opus 5.5, 5 tasks, one run each with and without a skill):
 **2 wins, 2 ties, 1 mixed, 0 losses**, for 21% more tokens (338k against 280k). The gains came from the
 skills' rules (cite sources, reproduce every finding), not from a team: the test agents couldn't start
@@ -230,7 +234,30 @@ earlier couldn't be run here (no API key, and Sonnet 4.5 was retired on 30 Novem
 agents were told to use the skill, Bubs ran in its one-agent mode, and rounds 1 and 2 used older plugin versions,
 so compare models within this round only. [Details](evals/round3/RESULTS.md)
 
-Limits: 1 or 2 runs per condition and one model family; in part B the agent was handed the skill;
+**Round four, bug fixes and a retest** (25 Dec 2026). Running the six quick-start skills that had never been
+run, checking all 66 documented commands and probing the app's web API found **13 bugs**, fixed in plugin 1.5.4
+and app 2.0.0b6. A retest on Haiku 5.5, Sonnet 5.6 and Opus 5.5 (38 runs, one per cell, graded blind):
+
+| Held-out case | No Bubs | 1.5.3 | First 1.5.4 |
+|---|---|---|---|
+| Sales CSV tool (Haiku / Sonnet / Opus) | 4 / 4 / 4 | 4 / 4 / 4 | 4 / 4 / 4 |
+| Bakery growth plan (Haiku / Sonnet / Opus) | 0 / 1 / 1 | 3 / 3 / 3 | **2 / 1** / 3 |
+
+The first version of 1.5.4 **failed its own bar**: it scored lower than 1.5.3 on the bakery plan on Haiku and
+Sonnet, and the sales tool tied at 4 of 4 in every run, with or without Bubs. After a fix to the company skill,
+the bakery plan scored 4 of 4 on all three models, but that fix was written after seeing those results, so the
+case now counts as tuned, not held out. A repeat run of 1.5.3 scored 3 one time and 4 the next, so one-point
+differences are noise. Bubs cost 8% to 15% more tokens on the coding task and 12% to 57% more on the bakery
+plan. [Details](evals/round4/RESULTS.md)
+
+<a id="round-five"></a>**Round five, a fair test on new tasks** (25 Dec 2026). Five new tasks, scored by scripts
+written before any run, 3 runs each with no Bubs, 1.5.3 and 1.5.4 on all three models. All 54 runs of the two
+harder tasks scored 4 of 4: **24/24 in every cell**, with and without Bubs. Bubs used about 11% more tokens
+(62.6k against 56.3k per run). The first three tasks were stopped after 20 runs because 18 of 20 got full marks
+whatever the version. Several graders were fixed after reading outputs, applied to every run; the fixes are
+listed in the results. **No measurable gain on fresh one-agent tasks.** [Details](evals/round5/RESULTS.md)
+
+Limits: 1 to 3 runs per condition and one model family; Bubs ran in its one-agent mode except one team run; in part B the agent was handed the skill;
 the team was tested once, on one small file; the app tests never touched a real AI service; some graders
 reward the skill's own format.
 

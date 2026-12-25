@@ -18,8 +18,8 @@
 <link rel="preload" href="img/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("has-js")</script>
-<link rel="stylesheet" href="style.css?v=3791014f">
-<script src="script.js?v=3791014f" defer></script>
+<link rel="stylesheet" href="style.css?v=1fddfad8">
+<script src="script.js?v=1fddfad8" defer></script>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bubs">
@@ -728,8 +728,13 @@
   <div class="wrap">
     <header class="sec-head evals-head reveal">
       <h2 id="evals-title">How we tested it, with the numbers and the limits</h2>
-      <p class="sec-lede">On 24 December 2026 we ran two rounds. The first compared five tasks with and without a Bubs skill. The second tested whether the right skill starts, ran the real team, and put the plugin and the app under stress. A third, on 25 December, repeated four cases on three Claude model sizes. It's a signal, not a benchmark: one or two runs each, Claude models only. Below them is the automated testing that runs on every change.</p>
+      <p class="sec-lede">We ran five rounds on 24 and 25 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. It's a signal, not a benchmark, on Claude models only. Below them is the automated testing that runs on every change.</p>
     </header>
+
+    <div class="ev-latest reveal">
+      <h3>The latest result: no measurable gain on fresh one-agent tasks</h3>
+      <p>In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and without Bubs, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Bubs used about 11% more tokens. The wins in earlier rounds came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings. <a href="#evals-round5">Round five in full</a>.</p>
+    </div>
 
     <div class="ev-grid">
       <aside class="ev-method reveal" aria-label="Round one: how it was run">
@@ -923,7 +928,7 @@
           <h3 id="ev-what2">What it shows</h3>
           <ul>
             <li>Claude picks the right skill from its description. The plugin's own offline suggestions missed most natural wording until 1.5.3.</li>
-            <li>With a skill, results were better or equal in every pair, mostly from its rules: cite sources, give owners and numbers, reproduce every finding.</li>
+            <li>With a skill, results were better or equal in every pair, mostly from its rules: cite sources, give owners and numbers, reproduce every finding. Round five, on new tasks, found no difference.</li>
             <li>The team really runs, and its critic catches overstated findings. On a small job it costs about four times as much.</li>
             <li>Nothing crashed or lost data under load, kills or bad input. In our view nothing found is serious enough to hold back the 2.0.0b3 beta.</li>
           </ul>
@@ -979,6 +984,7 @@
             <li>The pattern holds at all three sizes. The gains come from Bubs's rules, cite sources as links and reproduce a finding before reporting it, and every model followed them.</li>
             <li>The smaller models gained as much as Opus. Haiku 5.5 with Bubs reproduced every review finding; without it, it only read the code.</li>
             <li>Without Bubs, Sonnet 5.6 sometimes checked its own work: it reproduced the review findings and built test invoices for the PDF task. It still gave no source links for the PDF task.</li>
+            <li>Round five, on new tasks with three runs each, found no difference on any model. The gains here come from what these cases score.</li>
             <li>Bubs used 28% to 33% more tokens on every model. About 45k of each run is fixed overhead, so the extra work is a larger share than the totals suggest.</li>
             <li>With Bubs, every model kept the short question short and changed nothing in the reviewed file.</li>
           </ul>
@@ -991,6 +997,120 @@
             <li>The agents were told to follow the skill, so whether each model picks Bubs by itself wasn't tested.</li>
             <li>Bubs ran in its one-agent mode; the team wasn't measured here.</li>
             <li>Rounds one and two used plugins 1.5.0 to 1.5.2. Compare models within this round, not across rounds.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section class="ev-r2" id="evals-round4" aria-labelledby="ev-r4">
+      <header class="ev-r2-head reveal">
+        <h3 id="ev-r4">Round four, 25 December: 13 bug fixes and a retest by model</h3>
+        <p>We ran the six quick-start skills that had never been run, checked all 66 documented commands against the real command line, and probed the app's web API with bad input. That found 13 bugs, fixed in plugin 1.5.4 and app 2.0.0b6. Then 38 runs on Haiku 5.5, Sonnet 5.6 and Opus 5.5, one per cell, scored by a grader that didn't know which version made each run. The criteria were committed first. Full write-up and raw scores: <a href="https://github.com/rachitjha20/bubs/blob/main/evals/round4/RESULTS.md"><code>evals/round4/</code></a>.</p>
+      </header>
+
+      <h4 class="ev-sub">Bugs found and fixed</h4>
+      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round four: bugs found and fixed">
+        <table class="ev-table ev-st">
+          <thead><tr><th scope="col">What was wrong</th><th scope="col">Fixed in</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Closing a task without a pass or fail marked it done, then refused, leaving it finished and unverified</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">A review closed as failed was listed as verified</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">One agent checking its own work showed as verified. It now shows as self-checked</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">Adding a role rewrote all 31 agent files, or none if the folder was missing</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">A role summary with a colon or quotes broke the role card</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">Turning on the status line crashed on a broken settings file. Now it says so and changes nothing</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">A saved check that starts by setting a variable failed as "command not found"</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">Briefs gave a command path that didn't run from the project folder</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">With reduced motion, the reference frame player could stay blank</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">The frame check didn't warn about a scroll too short to read, and the contact sheet skipped frames on short sequences</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">Setup said 24 agents when there are 31, and a skill suggestion fired inside a quick-start skill</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">Gaps in the instructions: what to do when discovery questions can't be answered or screenshots can't be taken, a critic that couldn't fetch pages, a researcher count above the default limit, no route for a tiny MVP</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">The app's web API started a run with no goal, failed with a server error on a goal that wasn't text, and accepted a 2 MB goal. Now each gets a plain error</th><td class="mono">App 2.0.0b6</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ev-text">Not changed: a browser is still set aside for every QA task. Limiting it to UI work broke the existing browser tests, so that change was dropped.</p>
+
+      <h4 class="ev-sub">Held-out cases, score out of 4 <span class="ev-offline mono">no Bubs / 1.5.3 / first version of 1.5.4</span></h4>
+      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round four: held-out cases by model">
+        <table class="ev-table ev-st">
+          <thead><tr><th scope="col">Case</th><th scope="col">Haiku 5.5</th><th scope="col">Sonnet 5.6</th><th scope="col">Opus 5.5</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Sales CSV command-line tool</th><td><b class="mono">4 / 4 / 4</b> Tie</td><td><b class="mono">4 / 4 / 4</b> Tie</td><td><b class="mono">4 / 4 / 4</b> Tie</td></tr>
+            <tr><th scope="row">Bakery growth plan</th><td><b class="mono">0 / 3 / 2</b> 1.5.4 lower</td><td><b class="mono">1 / 3 / 1</b> 1.5.4 lower</td><td><b class="mono">1 / 3 / 3</b> Same as 1.5.3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ev-text"><b>The first version of 1.5.4 failed its own bar.</b> It had to score at least as high as 1.5.3 on both held-out cases. On the bakery plan it scored lower on Haiku and Sonnet: those runs put the board report and 90-day plan in a file instead of the reply, and one left out the hire's start month. The sales tool tied at 4 of 4 in every run, with and without Bubs, so it can't show a gain either way.</p>
+
+      <h4 class="ev-sub">After a fix to the company skill <span class="ev-offline mono">this case now counts as tuned, not held out</span></h4>
+      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round four: bakery plan after the fix">
+        <table class="ev-table ev-st">
+          <thead><tr><th scope="col">Model</th><th scope="col">1.5.3, first run</th><th scope="col">1.5.3, second run</th><th scope="col">1.5.4 with the fix</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Haiku 5.5</th><td class="ev-num">3</td><td class="ev-num">3</td><td class="ev-num">4</td></tr>
+            <tr><th scope="row">Sonnet 5.6</th><td class="ev-num">3</td><td class="ev-num">4</td><td class="ev-num">4</td></tr>
+            <tr><th scope="row">Opus 5.5</th><td class="ev-num">3</td><td class="ev-num">3</td><td class="ev-num">4</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ev-text">The fix says the board report and 90-day plan go in the reply, to state total costs, and to keep the hire month the same in every file. It was written after seeing the bakery results, so 4 of 4 here shows the fix works on this case, not that 1.5.4 does better in general. Running 1.5.3 again on Sonnet gave 3 one time and 4 the next, so a one-point difference is noise.</p>
+
+      <div class="ev-notes ev-notes-2">
+        <section class="ev-note reveal" aria-label="Round four: what it shows">
+          <h3 id="ev-what4">What it shows</h3>
+          <ul>
+            <li>Running the skills that had never been run found real bugs. All 13 are fixed and have tests.</li>
+            <li>The improvements didn't show a general gain. The first 1.5.4 did worse on one held-out case until a fix tuned for that case.</li>
+            <li>Bubs cost 8% to 15% more tokens on the small coding task and 12% to 57% more on the bakery plan, where it writes the extra plans the graders reward.</li>
+          </ul>
+        </section>
+        <section class="ev-note ev-limits reveal" aria-label="Round four: what it doesn't show">
+          <h3 id="ev-not4">What it doesn't show</h3>
+          <ul>
+            <li><strong>One run per cell.</strong> The same version and model scored 3 one time and 4 the next.</li>
+            <li>Bubs ran in its one-agent mode. The team wasn't measured.</li>
+            <li>The agents were told to follow the skill, so whether a model picks Bubs by itself wasn't tested.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section class="ev-r2" id="evals-round5" aria-labelledby="ev-r5">
+      <header class="ev-r2-head reveal">
+        <h3 id="ev-r5">Round five, 25 December: a fair test on new tasks</h3>
+        <p>Five new tasks, never used for tuning, each scored by a script written before any run. Each task ran 3 times with no Bubs, with plugin 1.5.3 and with 1.5.4, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Full write-up and every run's score: <a href="https://github.com/rachitjha20/bubs/blob/main/evals/round5/RESULTS.md"><code>evals/round5/</code></a>.</p>
+      </header>
+
+      <h4 class="ev-sub">The two harder tasks <span class="ev-offline mono">total out of 24: 2 tasks, 3 runs, 4 points</span></h4>
+      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round five: scores by model and version">
+        <table class="ev-table ev-st">
+          <thead><tr><th scope="col">Model</th><th scope="col">No Bubs</th><th scope="col">Bubs 1.5.3</th><th scope="col">Bubs 1.5.4</th><th scope="col">Tokens per run, none / 1.5.3 / 1.5.4</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Haiku 5.5</th><td class="ev-num">24/24</td><td class="ev-num">24/24</td><td class="ev-num">24/24</td><td class="mono">59.1k / 64.3k / 64.9k</td></tr>
+            <tr><th scope="row">Sonnet 5.6</th><td class="ev-num">24/24</td><td class="ev-num">24/24</td><td class="ev-num">24/24</td><td class="mono">55.3k / 62.8k / 62.8k</td></tr>
+            <tr><th scope="row">Opus 5.5</th><td class="ev-num">24/24</td><td class="ev-num">24/24</td><td class="ev-num">24/24</td><td class="mono">54.4k / 60.5k / 60.3k</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ev-text">One task was a colleague's board note with three wrong numbers next to the revenue file. Every run used the file's numbers, said where the note was wrong and flagged the churn figure as unchecked. The other was a test that fails in some timezones. Every run fixed the cause and added tests that fail on the old code. The first three new tasks were stopped after 20 of 81 runs, because 18 of the 20 scored 4 of 4 whatever the version.</p>
+
+      <div class="ev-notes ev-notes-2">
+        <section class="ev-note reveal" aria-label="Round five: what it shows">
+          <h3 id="ev-what5">What it shows</h3>
+          <ul>
+            <li><strong>No measurable gain on fresh one-agent tasks.</strong> Bubs didn't score higher than no Bubs, and 1.5.4 scored the same as 1.5.3, on all three models.</li>
+            <li>It costs about 11% more tokens, mostly from reading the skill's instructions.</li>
+            <li>It doesn't show that Bubs makes answers worse. These tasks were too easy for the scripts to tell the conditions apart, even on Haiku.</li>
+            <li>The wins in rounds one to three came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.</li>
+          </ul>
+        </section>
+        <section class="ev-note ev-limits reveal" aria-label="Round five: things to know">
+          <h3 id="ev-not5">Things to know</h3>
+          <ul>
+            <li><strong>Graders fixed after reading outputs.</strong> Several scripts gave low scores to correct answers and were fixed after the runs. Each fix was applied to every run, and every fix raised scores. The results file lists them all.</li>
+            <li>Bubs ran in its one-agent mode. Team runs aren't measured here.</li>
+            <li>The scripts check whether the key things were done, not how clear or useful the answer is.</li>
           </ul>
         </section>
       </div>
@@ -1069,7 +1189,7 @@
     <header class="sec-head install-head reveal">
       <h2 id="install-title">Install</h2>
       <p class="sec-lede">Free under Apache 2.0. Pick where you work. The full table is in the <a href="https://github.com/rachitjha20/bubs#-install">README</a>.</p>
-      <p class="beta-note">Public beta 2: <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5">Plugin 1.5.3, app 2.0.0b5 and Bubs Desktop 0.1.0</a>: release notes, downloads and what has and hasn't been tested.</p>
+      <p class="beta-note">Public beta 2: <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5">Plugin 1.5.3, app 2.0.0b5 and Bubs Desktop 0.1.0</a>: release notes, downloads and what has and hasn't been tested. Plugin 1.5.4 and app 2.0.0b6 are on the main branch but not in a release yet.</p>
       <nav class="inst-index" aria-label="Platforms">
         <ul>
           <li><a href="#i-claude-code">Claude Code</a> <span class="mono st-ok">tested</span></li>

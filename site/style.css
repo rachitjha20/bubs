@@ -809,3 +809,9 @@ main p, main li, main dd { text-wrap: pretty; }
 main #run-cap > p, main .ev > p, main .ev-r2-head > p, main .ev-parts p, main .ev-caveats li, main .ev-text, main .ev-note li, main .honest, main .faq .a p { max-width: 56ch; }
 .ev-st tr.is-fail td:first-of-type, .ev-st tr.is-warn td:first-of-type, .ev-st tr.is-warn td.v-warn, .ev-st tr.is-fail td.v-fail { padding-left: 10px; }
 .ev-st tr.is-fail td, .ev-st tr.is-warn td { padding-right: 10px; }
+
+/* Latest evaluation result, kept easy to find */
+.ev-latest { margin: clamp(28px, 4vw, 44px) 0 0; padding: clamp(20px, 3vw, 28px); background: rgba(23, 43, 77, .06); border-radius: 10px; max-width: 900px; }
+.ev-latest h3 { font: 400 clamp(24px, 2.4vw, 32px)/1.15 var(--serif); color: var(--navy); }
+.ev-latest p { margin-top: 10px; font-size: 18px; line-height: 1.55; color: var(--ink, var(--navy)); max-width: 60ch; text-wrap: pretty; }
+.ev-table-wrap + .ev-text { margin-top: 18px; }
