@@ -1281,7 +1281,7 @@
     <header class="sec-head install-head reveal">
       <h2 id="install-title">Install</h2>
       <p class="sec-lede">Free under Apache 2.0. Pick where you work. The full table is in the <a href="https://github.com/rachitjha20/bubs#-install">README</a>.</p>
-      <p class="beta-note">Public beta 3: <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b11">Plugin 1.6.1, app 2.0.0b11 and Bubs Desktop 0.6.1</a>: release notes, downloads and what has and hasn't been tested.</p>
+      <p class="beta-note">Public beta 4: <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b12">Plugin 1.6.2, app 2.0.0b12 and Bubs Desktop 0.6.1</a>: release notes, downloads and what has and hasn't been tested.</p>
       <p class="guide-links">Step-by-step guides: <a href="claude-code/">Claude Code</a> <a href="chatgpt/">ChatGPT</a> <a href="gemini/">Gemini</a> <a href="local-ai/">Any model or a local one</a></p>
       <nav class="inst-index" aria-label="Platforms">
         <ul>
@@ -1462,16 +1462,16 @@
           <div class="inst-alt">
             <h4>Or in Docker</h4>
             <p>For a server, or to keep everything in a container. Build the image from the unzipped release zip, which carries the skill files the app needs:</p>
-            <div class="cmd"><pre><code><span class="t-c">unzip</span> <span class="t-a">bubs-app-2.0.0b11.zip</span>
+            <div class="cmd"><pre><code><span class="t-c">unzip</span> <span class="t-a">bubs-app-2.0.0b12.zip</span>
 <span class="t-c">docker build</span> <span class="t-f">-t</span> <span class="t-a">bubs-app</span> <span class="t-s">bubs-app/</span>
 <span class="t-c">docker run</span> <span class="t-f">-d --name</span> <span class="t-a">bubs</span> <span class="t-f">-p</span> <span class="t-a">127.0.0.1:8765:8765</span> <span class="t-f">-v</span> <span class="t-a">bubs-data:/data</span> <span class="t-f">-e</span> <span class="t-a">ANTHROPIC_API_KEY</span> <span class="t-a">bubs-app</span>
-<span class="t-c">docker exec</span> <span class="t-a">bubs bubs-app token</span></code></pre><button class="copy" type="button" data-copy="unzip bubs-app-2.0.0b11.zip
+<span class="t-c">docker exec</span> <span class="t-a">bubs bubs-app token</span></code></pre><button class="copy" type="button" data-copy="unzip bubs-app-2.0.0b12.zip
 docker build -t bubs-app bubs-app/
 docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
 docker exec bubs bubs-app token" aria-label="Copy the Docker commands">Copy</button></div>
             <p class="hint">The last command prints the API token; then open <code>http://127.0.0.1:8765/</code>. To keep everything local, <code>bubs-app/compose.yaml</code> runs Ollama next to Bubs. The image was built and run on Linux with a demo run; the Ollama setup hasn't been run with a real model yet.</p>
           </div>
-          <p class="hint">Get the zip from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b11">2.0.0b11 release</a>. More in the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md">install steps</a> and the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md">app README</a>.</p>
+          <p class="hint">Get the zip from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b12">2.0.0b12 release</a>. More in the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md">install steps</a> and the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md">app README</a>.</p>
         </div>
       </details>
 
@@ -1504,10 +1504,10 @@ docker exec bubs bubs-app token" aria-label="Copy the Docker commands">Copy</but
       </ul>
 
       <h3 class="desk-sub">Install on Linux</h3>
-      <p class="desk-note">Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b11">v2.0.0b11 release</a>.</p>
+      <p class="desk-note">Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b12">v2.0.0b12 release</a>.</p>
       <div class="desk-dl">
-        <a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b11/Bubs_0.6.1_amd64.AppImage">AppImage <span class="mono">78 MB</span></a>
-        <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b11/Bubs_0.6.1_amd64.deb">.deb package <span class="mono">2.9 MB</span></a>
+        <a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b12/Bubs_0.6.1_amd64.AppImage">AppImage <span class="mono">78 MB</span></a>
+        <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b12/Bubs_0.6.1_amd64.deb">.deb package <span class="mono">2.9 MB</span></a>
       </div>
       <p class="desk-k mono">AppImage: no install needed</p>
       <div class="cmd"><pre><code><span class="t-c">chmod</span> <span class="t-f">+x</span> <span class="t-a">Bubs_0.6.1_amd64.AppImage</span>
@@ -1517,7 +1517,7 @@ docker exec bubs bubs-app token" aria-label="Copy the Docker commands">Copy</but
       <div class="cmd"><pre><code><span class="t-c">sudo apt install</span> <span class="t-a">./Bubs_0.6.1_amd64.deb</span>
 <span class="t-c">bubs-desktop</span></code></pre><button class="copy" type="button" data-copy="sudo apt install ./Bubs_0.6.1_amd64.deb
 bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div>
-      <p class="hint">Check the download against <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b11/bubs-desktop-0.6.1-SHA256SUMS"><code>bubs-desktop-0.6.1-SHA256SUMS</code></a>. On GNOME the tray icon needs the AppIndicator extension; the shortcut works without it. Settings, Wayland notes and building it yourself are in <a href="https://github.com/rachitjha20/bubs/tree/main/desktop"><code>desktop/</code></a>.</p>
+      <p class="hint">Check the download against <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b12/bubs-desktop-0.6.1-SHA256SUMS"><code>bubs-desktop-0.6.1-SHA256SUMS</code></a>. On GNOME the tray icon needs the AppIndicator extension; the shortcut works without it. Settings, Wayland notes and building it yourself are in <a href="https://github.com/rachitjha20/bubs/tree/main/desktop"><code>desktop/</code></a>.</p>
 
       <div class="desk-tested">
         <section aria-label="Bubs Desktop: tested">
