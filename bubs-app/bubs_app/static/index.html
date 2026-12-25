@@ -5,35 +5,148 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bubs</title>
 <style>
-:root{--bg:#f7f7f5;--panel:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e4e4e0;--acc:#2f6fed;--ok:#1a7f4b;--warn:#a86400;--bad:#b42318;--est:#7a5af8}
-@media (prefers-color-scheme:dark){:root{--bg:#141416;--panel:#1d1d20;--ink:#ececef;--mute:#9a9aa2;--line:#2c2c31;--acc:#6f9bff;--ok:#4cc38a;--warn:#f0b450;--bad:#ff7b72;--est:#a990ff}}
-*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
-nav{width:200px;flex:none;border-right:1px solid var(--line);padding:16px 10px;background:var(--panel)}
-nav h1{font-size:18px;margin:0 8px 14px}nav a{display:flex;justify-content:space-between;padding:7px 10px;border-radius:7px;color:var(--ink);text-decoration:none}
-nav a.on{background:var(--acc);color:#fff}nav a .n{font-size:12px;opacity:.8}
-main{flex:1;padding:22px 28px;max-width:1100px}h2{margin:0 0 14px;font-size:20px}h3{font-size:15px;margin:18px 0 8px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+/* Bubs app. The same system as Bubs Desktop and the website: a navy shell, an ivory ground where the work
+   is read, coral for the primary action and for what needs you, group colours only to tell roles apart.
+   System sans for the interface (no font files ship with the app), a mono face only for numbers. */
+:root{--bg:#FBF8F2;--bg-2:#F3EDE2;--bg-3:#E9E1D2;--panel:#FBF8F2;--line:#E0D7C7;--line-2:#CBBFA9;
+--shell:#172B4D;--shell-2:#223B65;--shell-ink:#EEF1F6;--shell-mute:#A9B4C8;--shell-line:rgba(238,241,246,.12);
+--ink:#172B4D;--ink-2:#4B5568;--mute:#676E7E;--acc:#FF7043;--acc-hover:#F2602F;--acc-ink:#B2441C;--acc-wash:#FFE7DD;--on-acc:#2A0E03;
+--ok:#1F6A66;--ok-wash:#DCEBE7;--warn:#855600;--warn-wash:#F6E8C6;--bad:#A3263B;--bad-wash:#F6DCDF;--est:#5B4BB0;--idle-wash:#ECE7DD;
+--sans:"DM Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono","Cascadia Mono","IBM Plex Mono",Menlo,monospace;
+--pop:0 10px 28px -8px rgba(15,28,52,.3),0 1px 3px rgba(15,28,52,.1);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121D33;--bg-2:#0F182B;--bg-3:#1C2B48;--panel:#121D33;--line:#26375B;--line-2:#35497A;
+--shell:#0B1424;--shell-2:#18263F;--shell-line:rgba(238,241,246,.09);--ink:#EEF1F6;--ink-2:#BAC3D4;--mute:#939EB3;
+--acc-ink:#FF9670;--acc-wash:rgba(255,112,67,.15);--ok:#7FD3C7;--ok-wash:rgba(95,190,176,.15);--warn:#F0CF7A;--warn-wash:rgba(231,185,76,.14);
+--bad:#FF97A6;--bad-wash:rgba(255,110,130,.15);--est:#B3A6FF;--idle-wash:rgba(238,241,246,.06);--pop:0 10px 28px -8px rgba(0,0,0,.6),0 0 0 1px rgba(238,241,246,.08);color-scheme:dark}}
+*{box-sizing:border-box}html{background:var(--bg)}
+body{margin:0;font:14px/1.5 var(--sans);background:var(--bg);color:var(--ink);display:flex;min-height:100vh;-webkit-font-smoothing:antialiased}
+::selection{background:var(--acc-wash);color:var(--ink)}
+.num,.v,td.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
+a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:2px}a:hover{text-decoration-color:currentColor}
+/* the shell */
+nav{width:236px;flex:none;background:var(--shell);color:var(--shell-ink);padding:14px 10px 12px;display:flex;flex-direction:column;gap:1px;position:sticky;top:0;height:100vh;overflow-y:auto}
+nav h1{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;margin:2px 8px 14px;letter-spacing:-.01em}
+nav h1 svg{width:24px;height:27px}
+nav .new{display:flex;justify-content:center;align-items:center;height:36px;margin:0 2px 8px;border-radius:7px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:13.5px;text-decoration:none}
+nav .new:hover{background:var(--acc-hover)}nav .new.on{box-shadow:0 0 0 2px var(--shell),0 0 0 4px var(--acc)}
+nav h6{margin:14px 10px 4px;font-size:11.5px;font-weight:500;color:var(--shell-mute)}
+nav a.it{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:7px;color:var(--shell-ink);text-decoration:none;font-size:13.5px;opacity:.88}
+nav a.it svg{width:16px;height:16px;flex:none;color:var(--shell-mute)}
+nav a.it:hover{background:var(--shell-2);opacity:1}nav a.it.on{background:var(--shell-2);opacity:1;box-shadow:inset 0 0 0 1px var(--shell-line)}nav a.it.on svg{color:var(--shell-ink)}
+nav a .n{margin-left:auto;font:500 11px/18px var(--mono);padding:0 6px;border-radius:9px;background:var(--acc);color:var(--on-acc)}nav a .n:empty{display:none}
+nav .live{display:block;margin:2px 2px 4px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.06);font-size:12px;color:var(--shell-mute);text-decoration:none;cursor:pointer}
+nav .live b{display:flex;align-items:center;gap:7px;color:var(--shell-ink);font-weight:500;font-size:12.5px}
+nav .live b i{width:7px;height:7px;border-radius:50%;background:#F0CF7A;flex:none;animation:beat 1.4s ease-in-out infinite}
+nav .live[hidden]{display:none}nav .live span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav .foot{margin-top:auto;padding:12px 10px 2px;border-top:1px solid var(--shell-line);font-size:11.5px;color:var(--shell-mute);line-height:1.6}
+nav .foot i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:#5FC4B6}nav .foot i.no{background:var(--acc)}
+main{flex:1;min-width:0;padding:26px 32px 40px;max-width:1180px}
+h2{margin:0 0 16px;font-size:21px;font-weight:600;letter-spacing:-.01em}h3{font-size:14.5px;font-weight:600;margin:22px 0 8px}
+section{display:none}section.on{display:block}
+/* surfaces */
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.k{font-size:12px;color:var(--mute)}.v{font-size:22px;font-weight:600}
-table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--mute);font-weight:500}
-input,select,textarea,button{font:inherit;color:inherit}input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%}
-textarea{min-height:80px}button{background:var(--acc);color:#fff;border:0;border-radius:7px;padding:7px 14px;cursor:pointer}button.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}button.bad{background:var(--bad)}
+.k{font-size:12.5px;color:var(--mute)}.v{font-size:19px;font-weight:500;letter-spacing:-.01em}
+.mute{color:var(--mute)}.err{color:var(--bad)}.note{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:500;background:var(--bg-2)}tr:last-child td{border-bottom:0}
+.card>table:first-child th:first-child{border-top-left-radius:6px}.card>table:first-child th:last-child{border-top-right-radius:6px}
+/* controls */
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{background:var(--bg);border:1px solid var(--line-2);border-radius:7px;padding:7px 10px;width:100%;min-height:36px}
+input:hover,select:hover,textarea:hover{border-color:var(--mute)}
+textarea{min-height:84px;resize:vertical;line-height:1.5}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;background:var(--acc);color:var(--on-acc);border:1px solid var(--acc);border-radius:7px;padding:0 14px;cursor:pointer;font-weight:500;font-size:13.5px;white-space:nowrap}
+button:hover{background:var(--acc-hover)}
+button.ghost,.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line-2)}button.ghost:hover{background:var(--bg-2)}
+button.bad{background:var(--bg);color:var(--bad);border-color:color-mix(in oklab,var(--bad) 45%,var(--line-2))}button.bad:hover{background:var(--bad-wash)}
+button:disabled{opacity:.55;cursor:default}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input:focus,select:focus,textarea:focus{border-color:color-mix(in oklab,var(--acc) 70%,var(--line-2));outline:0}
 .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.row>*{flex:1}.row>button{flex:none}
-.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid var(--line);margin-right:4px}
-.actual{color:var(--ok);border-color:var(--ok)}.estimated{color:var(--est);border-color:var(--est)}.unknown{color:var(--warn);border-color:var(--warn)}
-.s-verified,.s-ok{color:var(--ok)}.s-failed,.s-error{color:var(--bad)}.s-skipped,.s-cancelled,.s-needs-approval,.s-partial{color:var(--warn)}
-pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px;max-height:420px;overflow:auto;font-size:12.5px}
-.mute{color:var(--mute)}.err{color:var(--bad)}.note{color:var(--warn)}section{display:none}section.on{display:block}
+label.ghost{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:7px;cursor:pointer;font-size:13.5px}
+.tag{display:inline-flex;align-items:center;font-size:11.5px;font-weight:500;padding:1px 7px;border-radius:5px;background:var(--idle-wash);color:var(--ink-2);margin-right:4px;vertical-align:1px}
+.actual{color:var(--ok);background:var(--ok-wash)}.estimated{color:var(--est);background:color-mix(in oklab,var(--est) 14%,transparent)}.unknown{color:var(--warn);background:var(--warn-wash)}
+[class^="s-"],[class*=" s-"]{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:2px 8px;border-radius:5px;background:var(--idle-wash);color:var(--ink-2);white-space:nowrap}
+[class^="s-"]::before,[class*=" s-"]::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.s-verified,.s-ok,.s-done{color:var(--ok);background:var(--ok-wash)}.s-failed,.s-error,.s-interrupted{color:var(--bad);background:var(--bad-wash)}
+.s-running,.s-starting{color:var(--warn);background:var(--warn-wash)}.s-running::before,.s-starting::before{animation:beat 1.4s ease-in-out infinite}
+.s-needs-approval{color:var(--acc-ink);background:var(--acc-wash)}.s-skipped,.s-cancelled,.s-partial,.s-pending,.s-planned{color:var(--ink-2)}
+@keyframes beat{50%{opacity:.35}}
+pre{white-space:pre-wrap;background:var(--bg-2);border:1px solid var(--line);border-radius:7px;padding:10px 12px;max-height:420px;overflow:auto;font:12.5px/1.55 var(--mono)}
+details>summary{cursor:pointer}
 .md{line-height:1.6;overflow-wrap:anywhere}.md>:first-child{margin-top:0}.md h3,.md h4,.md h5{margin:16px 0 6px}.md h3{font-size:16px}.md h4{font-size:14.5px}.md h5{font-size:13.5px}
-.md p{margin:6px 0}.md ul,.md ol{margin:6px 0;padding-left:22px}.md li{margin:2px 0}.md blockquote{margin:8px 0;padding:2px 12px;border-left:3px solid var(--line);color:var(--mute)}
-.md code{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12.5px}.md pre code{border:0;padding:0}
-.md table{margin:8px 0;display:block;overflow-x:auto}.md a{color:var(--acc)}
-.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.bar button{padding:4px 10px;font-size:13px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}.chips button{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:3px 11px;font-size:12.5px}
-button:disabled{opacity:.55;cursor:default}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-@media (max-width:760px){body{flex-direction:column}nav{width:auto;display:flex;flex-wrap:wrap;gap:4px;border-right:0;border-bottom:1px solid var(--line);padding:10px}
-nav h1{width:100%;margin:0 4px 6px;font-size:17px}nav a{padding:5px 10px;border:1px solid var(--line)}main{padding:14px;max-width:none}.row{flex-wrap:wrap}.row>*{flex:1 1 100%}.row>button{flex:1 1 auto}
-table{display:block;overflow-x:auto}.grid{grid-template-columns:1fr 1fr}.v{font-size:18px}pre{max-height:none}}
+.md p{margin:6px 0}.md ul,.md ol{margin:6px 0;padding-left:22px}.md li{margin:2px 0}.md blockquote{margin:8px 0;padding:6px 12px;border:1px solid var(--line);border-radius:7px;color:var(--ink-2);background:var(--bg-2)}
+.md code{background:var(--bg-2);border:1px solid var(--line);border-radius:4px;padding:0 4px;font:12.5px var(--mono)}.md pre code{border:0;padding:0;background:none}
+.md table{margin:8px 0;display:block;overflow-x:auto}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.bar button{min-height:30px;padding:0 10px;font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}.chips button{background:var(--bg);color:var(--ink-2);border:1px solid var(--line);border-radius:6px;min-height:30px;padding:0 10px;font-size:13px;font-weight:400}.chips button:hover{background:var(--bg-2);color:var(--ink)}
+#flash:not(:empty){margin-bottom:12px;padding:9px 12px;border-radius:8px;background:var(--bad-wash);border:1px solid color-mix(in oklab,var(--bad) 30%,transparent)}
+#updBanner{background:var(--acc-wash);border-color:color-mix(in oklab,var(--acc) 45%,var(--line))!important}
+#getStarted{background:var(--warn-wash);border-color:color-mix(in oklab,var(--warn) 30%,var(--line))}
+/* home */
+.home-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:18px;align-items:start}
+.home-grid h3:first-child{margin-top:0}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:13.5px}.facts dt{color:var(--mute)}.facts dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.facts dd small{display:block;color:var(--mute);font-size:12px}
+.now{display:flex;gap:14px;align-items:center;justify-content:space-between}.now b{display:block;font-size:15px}
+/* the run room */
+#runs.room>.runs-list{display:none}
+.runhead{display:grid;grid-template-columns:1fr auto;gap:6px 20px;align-items:start;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.runhead .crumbs{grid-column:1/-1;font-size:12.5px;color:var(--mute)}
+.runhead h2{margin:0;font-size:20px;line-height:1.3;max-width:64ch}
+.runhead .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.runhead .facts-line{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;color:var(--ink-2)}
+.room-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.room-side{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+.room-side h3{margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline}.room-side h3 span{font-weight:400;font-size:12.5px;color:var(--mute)}
+.thread{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:18px;max-width:780px}
+.msg{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:12px}
+.msg .av{width:34px;height:34px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;position:relative}
+.msg .av svg{width:27px;height:31px;margin-top:-2px}
+.msg .av[data-phase="active"]::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid transparent;border-top-color:var(--c);border-right-color:var(--c);animation:spin 1.1s linear infinite}
+.msg .av .tick{position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:var(--ok);box-shadow:0 0 0 2px var(--bg)}
+.msg .av .tick svg{width:9px;height:9px;margin:0}.msg .av .tick.wait{background:var(--acc)}.msg .av .tick.bad{background:var(--bad)}
+.msg .head{display:flex;align-items:baseline;gap:8px;min-height:20px;flex-wrap:wrap}.msg .head b{font-size:13.5px}.msg .head .role{font-size:12px;color:var(--mute)}
+.msg .head .time{margin-left:auto;font:12px var(--mono);color:var(--mute)}
+.msg .body{margin-top:3px;min-width:0}.msg .body>p{margin:0 0 6px}
+.msg .meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12.5px;color:var(--mute);align-items:center}
+.msg .meta summary{color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:2px;list-style:none}.msg .meta summary::-webkit-details-marker{display:none}
+.msg.you{grid-template-columns:1fr;justify-items:end}.msg.you .bubble{max-width:82%;background:var(--shell);color:var(--shell-ink);padding:10px 14px;border-radius:14px 14px 4px 14px}
+@media (prefers-color-scheme:dark){.msg.you .bubble{background:#2A4370}}
+.msg.you .time{font:12px var(--mono);color:var(--mute);margin-top:4px}
+.excerpt{margin-top:4px;padding:10px 12px;border-radius:9px;background:var(--bg-2);font-size:13.5px}
+.excerpt.clamp{max-height:9.5em;overflow:hidden;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+.work-full{margin-top:8px;padding:12px 14px;border:1px solid var(--line);border-radius:9px}
+.stream{font-size:13.5px;color:var(--ink-2);white-space:pre-wrap;max-height:10em;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;margin:0}
+.caret{display:inline-block;width:7px;height:14px;margin-left:2px;vertical-align:-2px;background:var(--warn);animation:beat 1s steps(2) infinite}
+.ask{padding:12px;border-radius:9px;border:1px solid color-mix(in oklab,var(--acc) 50%,var(--line));background:var(--acc-wash)}.ask p{margin:0 0 8px}
+.final{padding:12px 14px;border-radius:10px;background:var(--ok-wash);border:1px solid color-mix(in oklab,var(--ok) 28%,transparent)}
+.final .md{background:var(--bg);border-radius:8px;padding:12px 14px;margin-top:8px}
+.final.waiting{background:var(--bg-2);border-color:var(--line)}.final.off{background:var(--bad-wash);border-color:color-mix(in oklab,var(--bad) 28%,transparent)}
+.mention{font-weight:600;background:color-mix(in oklab,var(--c) 22%,transparent);padding:0 4px;border-radius:4px;white-space:nowrap}
+.plan{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.plan ol{list-style:none;margin:0;padding:0}
+.plan li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:13px}
+.plan li:first-child{border-top:0}.plan li .who{grid-column:2;font-size:12px;color:var(--mute)}.plan li .r{grid-column:3;grid-row:1/3;font-size:12px;color:var(--mute);text-align:right;white-space:nowrap}
+.plan li.done .t{color:var(--ink-2)}.plan li.active{background:color-mix(in oklab,var(--warn-wash) 60%,var(--bg))}.plan li.waiting{background:color-mix(in oklab,var(--acc-wash) 70%,var(--bg))}.plan li.failed{background:color-mix(in oklab,var(--bad-wash) 60%,var(--bg))}
+.plan li a{color:inherit;text-decoration:none}.plan li a:hover .t{text-decoration:underline}
+.mark{grid-row:1/3;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line-2)}.mark svg{width:10px;height:10px}
+.done .mark{background:var(--ok);border-color:var(--ok)}.active .mark{border-color:var(--warn);border-top-color:transparent;animation:spin 1s linear infinite}
+.waiting .mark{background:var(--acc);border-color:var(--acc)}.failed .mark{background:var(--bad);border-color:var(--bad)}
+@keyframes spin{to{transform:rotate(1turn)}}
+.meter{height:8px;border-radius:4px;background:var(--bg-3);overflow:hidden}.meter i{display:block;height:100%;background:var(--ok);border-radius:4px}
+.room-side .facts{font-size:13px}.room-side .facts dd{text-align:right}
+.composer{display:flex;gap:8px;align-items:flex-end;margin-top:22px;max-width:780px;padding:8px 8px 8px 12px;border:1px solid var(--line-2);border-radius:12px;background:var(--bg)}
+.composer:focus-within{border-color:color-mix(in oklab,var(--acc) 70%,var(--line-2))}
+.composer input{border:0;padding:6px 0;min-height:32px;background:none}.composer input:focus{outline:0}
+.extras{max-width:780px;margin-top:20px}.extras>details{border-top:1px solid var(--line);padding:10px 0}.extras>details>summary{font-weight:600;font-size:13.5px}
+.extras .row{margin-top:10px}
+@media (max-width:1100px){.room-grid{grid-template-columns:1fr}.room-side{position:static;order:-1}.home-grid{grid-template-columns:1fr}}
+@media (max-width:760px){body{flex-direction:column}nav{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap;gap:4px;padding:10px}
+nav h1{width:100%;margin:0 4px 6px;font-size:16px}nav h6,nav .foot,nav .live{display:none}nav .new{margin:0;padding:0 12px;height:32px}nav a.it{padding:5px 10px;border:1px solid var(--shell-line)}nav a.it svg{display:none}
+main{padding:16px;max-width:none}.row{flex-wrap:wrap}.row>*{flex:1 1 100%}.row>button{flex:1 1 auto}
+table{display:block;overflow-x:auto}.grid{grid-template-columns:1fr 1fr}.v{font-size:17px}pre{max-height:none}.runhead{grid-template-columns:1fr}.runhead .acts{justify-content:flex-start}.msg.you .bubble{max-width:100%}}
 /* The team stage: one bot per role, acting out what it is doing (see STAGE in the script). */
 .stage{display:flex;flex-wrap:wrap;gap:14px 10px;align-items:flex-start;padding:22px 6px 4px;min-height:110px}
 .actor{width:88px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
@@ -84,11 +197,11 @@ table{display:block;overflow-x:auto}.grid{grid-template-columns:1fr 1fr}.v{font-
 </style>
 </head>
 <body>
-<nav id="nav"><h1>🫧 Bubs</h1></nav>
+<nav id="nav" aria-label="Bubs"></nav>
 <main>
 <div id="updBanner" class="card" style="display:none;border-color:var(--acc)"></div><div id="flash" class="err"></div>
 
-<section id="dashboard"><h2>Dashboard</h2><div class="grid" id="dash"></div><h3>Recent runs</h3><div class="card"><table id="dashRuns"></table></div></section>
+<section id="dashboard"><h2>Home</h2><div class="home-grid"><div><div id="dashNow"></div><h3>Recent runs</h3><div class="card" style="padding:0"><table id="dashRuns"></table></div></div><div><h3>Setup</h3><div class="card" id="dash"></div></div></div></section>
 
 <section id="new"><h2>New run</h2><div class="card">
 <label class="k" for="goal">Goal</label><textarea id="goal" oninput="clearTimeout(suggT);suggT=setTimeout(suggestFor,700)" placeholder="For example: Check if a dog-walking app could work in Pune"></textarea>
@@ -98,7 +211,7 @@ table{display:block;overflow-x:auto}.grid{grid-template-columns:1fr 1fr}.v{font-
 <div class="k">Ctrl+Enter runs it. Tasks marked side-effect wait in Approvals for your yes. Memory sent with each task is shown in Context.</div></div>
 <div id="planBox"></div></section>
 
-<section id="runs"><h2>Runs</h2><div class="card"><table id="runList"></table></div><div id="stageHost"></div><div id="runDetail"></div></section>
+<section id="runs"><div class="runs-list"><h2>Runs</h2><div class="card" style="padding:0"><table id="runList"></table></div></div><div id="runDetail"></div></section>
 
 <section id="approvals"><h2>Approvals</h2><div id="apprList"></div></section>
 
@@ -129,10 +242,18 @@ const TOKEN="__BUBS_TOKEN__";
 const SECTIONS=[["dashboard","Dashboard"],["new","New run"],["runs","Runs"],["approvals","Approvals"],["team","Team"],["workflows","Workflows"],["memory","Memory"],["context","Context"],["usage","Usage"],["tools","Tools"],["providers","Providers"],["settings","Settings"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function miniBot(c,face){const F="#FBF8F2";const eyes=face==="done"?`<path d="M10 19 q3 -3 6 0 M20 19 q3 -3 6 0" stroke="${F}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`:face==="idle"?`<path d="M10.5 19 h5 M20.5 19 h5" stroke="${F}" stroke-width="2.3" stroke-linecap="round"/>`:`<ellipse cx="13" cy="18.5" rx="2.5" ry="3.1" fill="${F}"/><ellipse cx="23" cy="18.5" rx="2.5" ry="3.1" fill="${F}"/>`;
+return `<svg viewBox="0 0 36 40" aria-hidden="true"><line x1="18" y1="7.5" x2="18" y2="3" stroke="${c}" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="2.8" r="2.5" fill="${c}"/><rect x="3" y="7" width="30" height="26" rx="12" fill="${c}"/><rect x="3" y="7" width="30" height="13" rx="6.5" fill="#fff" opacity=".14"/>${eyes}<path d="M14.6 24.6 q3.4 2.8 6.8 0" stroke="${F}" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`}
 async function api(path,opts={}){const r=await fetch("/api"+path,{...opts,headers:{"content-type":"application/json","x-bubs-token":TOKEN,...(opts.headers||{})},body:opts.body&&typeof opts.body!=="string"?JSON.stringify(opts.body):opts.body});const d=await r.json().catch(()=>({}));if(!r.ok){$("flash").textContent=d.detail||("Error "+r.status);throw d}$("flash").textContent="";return d}
 const loaders={dashboard:loadDash,new:loadNew,runs:loadRuns,approvals:loadAppr,team:loadTeam,workflows:loadWf,memory:loadMemory,context:loadCtx,usage:loadUsage,tools:loadTools,providers:loadProv,settings:loadSettings};
 function show(id){if(!(id in loaders))id="dashboard";document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.id===id));location.hash=id;loaders[id]()}
-$("nav").innerHTML+=SECTIONS.map(([id,l])=>`<a href="#${id}" data-id="${id}" onclick="show('${id}');return false">${l}<span class="n" id="n-${id}"></span></a>`).join("");
+// The menu: New run first, then the work, the team and the setup. Icons are drawn here in one stroke.
+const ICON={dashboard:'<path d="M2.5 7 8 2.5 13.5 7v6.5h-11Z"/>',runs:'<path d="M3 4h10M3 8h10M3 12h6"/>',approvals:'<path d="M3 8.5 6.5 12 13 4.5"/>',team:'<circle cx="6" cy="6" r="2.3"/><path d="M2 13c.6-2.3 2.1-3.4 4-3.4s3.4 1.1 4 3.4"/><circle cx="11.5" cy="6.5" r="1.8"/>',workflows:'<circle cx="4" cy="4" r="1.6"/><circle cx="12" cy="12" r="1.6"/><path d="M4 5.6V9a3 3 0 0 0 3 3h3.4"/>',memory:'<rect x="3" y="2.5" width="10" height="11" rx="1.5"/><path d="M5.5 6h5M5.5 9h3"/>',context:'<path d="M2.5 8s2-4 5.5-4 5.5 4 5.5 4-2 4-5.5 4-5.5-4-5.5-4Z"/><circle cx="8" cy="8" r="1.6"/>',usage:'<path d="M3 13V8M8 13V3M13 13v-3"/>',tools:'<path d="M10 2.8a3 3 0 0 0-3.6 3.8L2.8 10.2l3 3 3.6-3.6A3 3 0 0 0 13.2 6l-1.9 1.9-2-.4-.4-2Z"/>',providers:'<path d="M5 2.5v3M11 2.5v3M3.5 5.5h9v2a4.5 4.5 0 0 1-9 0ZM8 12v1.5"/>',settings:'<circle cx="8" cy="8" r="2"/><path d="M8 1.8v1.8M8 12.4v1.8M1.8 8h1.8M12.4 8h1.8M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M3.6 12.4l1.3-1.3M11.1 4.9l1.3-1.3"/>'};
+const GROUPS=[["Work",["dashboard","runs","approvals"]],["Team",["team","workflows","memory","context"]],["Setup",["usage","tools","providers","settings"]]];
+const LABEL=Object.fromEntries(SECTIONS);LABEL.dashboard="Home";LABEL.team="Roles";
+const navItem=id=>`<a class="it" href="#${id}" data-id="${id}" onclick="show('${id}');return false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]}</svg>${LABEL[id]}<span class="n" id="n-${id}"></span></a>`;
+$("nav").innerHTML=`<h1>${miniBot("#FF7043")}Bubs</h1><a class="new" href="#new" data-id="new" onclick="show('new');return false">New run</a><a class="live" id="navLive" hidden></a>`
++GROUPS.map(([g,ids])=>`<h6>${g}</h6>`+ids.map(navItem).join("")).join("")+`<div class="foot" id="navFoot"></div>`;
 const tag=k=>`<span class="tag ${k}">${k}</span>`;
 // Markdown for model output. Everything is escaped FIRST; only a few patterns become tags afterwards, and
 // links must be http(s), so model text can never inject markup or script.
@@ -159,11 +280,23 @@ const st=s=>`<span class="s-${esc(s)}">${esc(s)}</span>`;
 let CAT=null;async function catalog(){return CAT||(CAT=await api("/catalog"))}
 
 async function loadDash(){const s=await api("/status"),u=await api("/usage"),runs=await api("/runs");
-$("dash").innerHTML=[["Provider",`${esc(s.provider)} · ${esc(s.model||"no model set")}`,s.provider_health.ok?"reachable":esc(s.provider_health.detail)],["Key",esc(s.key),""],["Memory",s.integrity.ok?"healthy":"check failed",esc(s.encryption)],["Tool mode",esc(s.tool_mode),""],["Runs",runs.length,s.running?"one running now":""],["Tokens (actual)",u.totals.actual.calls?`${u.totals.actual.input_tokens} in / ${u.totals.actual.output_tokens} out`:"none reported",tag("actual")],["Tokens (estimated)",u.totals.estimated.calls?`~${u.totals.estimated.input_tokens} in / ~${u.totals.estimated.output_tokens} out`:"none",tag("estimated")],["Waiting for you",s.pending_approvals,"approvals"]].map(([k,v,x])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="k">${x}</div></div>`).join("");
+const ua=u.totals.actual,ue=u.totals.estimated;
+const row=(k,v,sub)=>`<dt>${k}</dt><dd>${v}${sub?`<small>${sub}</small>`:""}</dd>`;
+$("dash").innerHTML=`<dl class="facts">${row("AI service",`${esc(s.provider)}, ${esc(s.model||"no model set")}`,s.provider_health.ok?"reachable":esc(s.provider_health.detail))+row("Key",esc(s.key))+row("Memory",s.integrity.ok?"healthy":"check failed",esc(s.encryption))+row("Tools",esc(s.tool_mode)+" mode")
++row("Tokens",ua.calls?`<span class="num">${ua.input_tokens.toLocaleString()}</span> in, <span class="num">${ua.output_tokens.toLocaleString()}</span> out ${tag("actual")}`:ue.calls?`<span class="num">~${ue.input_tokens.toLocaleString()}</span> in, <span class="num">~${ue.output_tokens.toLocaleString()}</span> out ${tag("estimated")}`:"none yet",ua.calls&&ue.calls?`plus ~${ue.input_tokens.toLocaleString()} in estimated`:"")
++row("Runs",`<span class="num">${runs.length}</span>`)}</dl>`;
 const gs=$("getStarted");if(gs)gs.remove();
-if(s.provider==="mock")$("dash").insertAdjacentHTML("beforebegin",`<div class="card" id="getStarted"><b>You're on the offline demo model.</b> Runs show how Bubs works but the answers are placeholders. Pick a real provider in <a href="#settings" onclick="show('settings');return false">Settings</a> (keys go in environment variables; see Providers), or a local model with Ollama or LM Studio.</div>`);
-$("dashRuns").innerHTML=runs.length?runTable(runs.slice(0,6)):`<tr><td class="mute">No runs yet. <a href="#new" onclick="show('new');return false">Start one</a>.</td></tr>`;$("n-approvals").textContent=s.pending_approvals||""}
-function runTable(runs){return "<tr><th>Goal</th><th>Status</th><th>Provider</th><th>Started</th></tr>"+runs.map(r=>`<tr><td><a href="#" onclick="openRun('${r.id}');return false">${esc(r.goal)}</a></td><td>${st(r.status)}</td><td>${esc(r.provider)} ${esc(r.model||"")}</td><td class="mute">${ago(r.started_at)}</td></tr>`).join("")}
+if(s.provider==="mock")$("dashNow").insertAdjacentHTML("beforebegin",`<div class="card" id="getStarted"><b>You're on the offline demo model.</b> Runs show how Bubs works but the answers are placeholders. Pick a real AI service in <a href="#settings" onclick="show('settings');return false">Settings</a> (keys go in environment variables; see Providers), or a local model with Ollama or LM Studio.</div>`);
+const live=runs.find(r=>["running","starting"].includes(r.status)),wait=s.pending_approvals||0;
+$("dashNow").innerHTML=(wait?`<div class="card ask now"><div><b>${wait} step${wait===1?"":"s"} waiting for your OK</b><span class="k">Nothing that deletes, spends or reaches outside Bubs runs without you.</span></div><button onclick="show('approvals')">Review</button></div>`:"")
++(live?`<div class="card now"><div><span class="s-running">running</span><b style="margin-top:6px">${esc(live.goal)}</b><span class="k">Started ${ago(live.started_at)}</span></div><button class="ghost" onclick="show('runs');openRun('${live.id}')">Open the run</button></div>`
+:`<div class="card now"><div><b>What should the team work on?</b><span class="k">Write a goal. The Captain plans it, hands the tasks out and checks the work.</span></div><button onclick="show('new')">New run</button></div>`);
+$("dashRuns").innerHTML=runs.length?runTable(runs.slice(0,8)):`<tr><td class="mute">No runs yet. <a href="#new" onclick="show('new');return false">Start one</a>.</td></tr>`;$("n-approvals").textContent=s.pending_approvals||"";navStatus(s,live)}
+// The bottom of the menu says what Bubs runs on; the box under New run follows a run that is going.
+async function navStatus(s,live){try{s=s||await api("/status");if(live===undefined)live=(await api("/runs")).find(r=>["running","starting"].includes(r.status))}catch(_){return}
+$("navFoot").innerHTML=`<i class="${s.provider_health.ok?"":"no"}"></i>${esc(s.provider)}, ${esc(s.model||"no model")}<br>Tools: ${esc(s.tool_mode)} mode`;
+const el=$("navLive");el.hidden=!live;if(live){el.innerHTML=`<b><i></i>Running now</b><span>${esc(live.goal)}</span>`;el.onclick=()=>{show("runs");openRun(live.id)}}}
+function runTable(runs){return "<tr><th>Goal</th><th>Status</th><th>AI service</th><th>Started</th></tr>"+runs.map(r=>`<tr><td><a href="#" onclick="show('runs');openRun('${r.id}');return false">${esc(r.goal)}</a></td><td>${st(r.status)}</td><td>${esc(r.provider)} ${esc(r.model||"")}</td><td class="mute" style="white-space:nowrap">${ago(r.started_at)}</td></tr>`).join("")}
 
 const EXAMPLES=["Check if a dog-walking app could work in Pune","Price my home bakery's cakes and work out break-even","Write a launch plan for a budgeting app for students","Plan my first two hires and how to onboard them"];
 async function loadNew(){$("examples").innerHTML=EXAMPLES.map((e,n)=>`<button type="button" onclick="$('goal').value=EXAMPLES[${n}];$('goal').focus()">${esc(e)}</button>`).join("");const c=await catalog();$("team").innerHTML='<option value="">Let the Captain plan it</option><optgroup label="Team presets">'+Object.entries(c.teams).map(([k,v])=>`<option value="${esc(k)}">${esc(k)}: ${esc(v.summary||"")}</option>`).join("")+'</optgroup><optgroup label="Workflows (fixed roles and checks)">'+c.workflows.map(w=>`<option value="wf:${esc(w.id)}">${esc(w.title)}</option>`).join("")+"</optgroup>";if(WANT_WF){$("team").value="wf:"+WANT_WF;WANT_WF=null}}
@@ -186,11 +319,15 @@ let PLAN=null;async function makePlan(){if(!needGoal()||await askFirst())return;
 async function startRun(){if(!needGoal()||(!(PLAN&&PLAN.goal===$("goal").value)&&await askFirst()))return;const body=PLAN&&PLAN.goal===$("goal").value?{plan:PLAN}:{goal:$("goal").value,...pick(),size:$("size").value,documents:DOCS};const r=await busy($("runBtn"),"Starting…",()=>api("/runs",{method:"POST",body}));PLAN=null;$("planBox").innerHTML="";show("runs");openRun(r.id)}
 $("goal").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();startRun()}});
 
-async function loadRuns(){const runs=await api("/runs");$("runList").innerHTML=runs.length?runTable(runs):`<tr><td class="mute">No runs yet. <a href="#new" onclick="show('new');return false">Start one</a>.</td></tr>`}
-function finalBox(r){if(!r.final_status)return ["running","starting"].includes(r.status)?`<div class="card"><b>Final answer</b> <span class="k">the Captain writes it when the roles finish</span></div>`:"";
-if(r.final_status!=="done")return `<div class="card"><b>Final answer</b> ${st(r.final_status)} <span class="k">${esc(r.final_reason||"")}</span></div>`;
+async function loadRuns(keep){if(!keep)closeRun();const runs=await api("/runs");$("runList").innerHTML=runs.length?runTable(runs):`<tr><td class="mute">No runs yet. <a href="#new" onclick="show('new');return false">Start one</a>.</td></tr>`}
+function closeRun(){clearTimeout(POLL);if(CURRENT)stopLive(CURRENT);CURRENT=null;$("runs").classList.remove("room");$("runDetail").innerHTML=""}
+function finalBox(r){const cap=roleInfo("captain");
+const wrap=(inner,cls)=>`<div class="msg" aria-live="polite">${avatarHTML("captain",cls==="waiting"?"queued":cls==="off"?"failed":"done")}<div><div class="head"><b>${esc(cap.name)}</b><span class="role">Lead</span><span class="time">${r.ended_at?clock(r.ended_at):""}</span></div><div class="body"><div class="final ${cls}">${inner}</div></div></div></div>`;
+if(!r.final_status)return ["running","starting"].includes(r.status)?wrap(`<b>Final answer</b> <span class="k">I write it when everyone has finished, from all of their work.</span>`,"waiting"):"";
+if(r.final_status!=="done")return wrap(`<b>No final answer</b> ${st(r.final_status)} <span class="k">${esc(r.final_reason||"")}</span>`,"off");
 const key="fa-"+r.id;KEEP[key]=r.final_output||"";
-return `<div class="card" aria-live="polite"><h3 style="margin-top:0">Final answer <span class="tag">Captain</span></h3><div class="bar"><button class="ghost" onclick="copyText('${key}',this)">Copy</button><button class="ghost" onclick="downloadReport('${r.id}',false)">Download report (.md)</button><button class="ghost" onclick="rawToggle('${key}')">Plain text</button></div>${r.final_reason?`<div class="k">${esc(r.final_reason)}</div>`:""}<div id="${key}">${md(KEEP[key])}</div></div>`}
+return wrap(`<b>Here's the answer, from everyone's work.</b>${r.final_reason?`<div class="k">${esc(r.final_reason)}</div>`:""}<div id="${key}">${md(KEEP[key])}</div><div class="bar" style="margin:10px 0 0"><button class="ghost" onclick="copyText('${key}',this)">Copy</button><button class="ghost" onclick="downloadReport('${r.id}',false)">Download report (.md)</button><button class="ghost" onclick="rawToggle('${key}')">Plain text</button></div>`,"")}
+function clock(iso){const t=Date.parse(iso);return isNaN(t)?"":new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",hour12:false})}
 function revBox(r,tid){const v=(r.revisions||[]).filter(x=>x.task_id===tid);return v.map(x=>`<details><summary class="k">revision: ${esc(x.status)}${x.review_verdict?" · second review "+esc(x.review_verdict):""}</summary><div class="k">Feedback from ${esc(x.critic_id)}</div><pre>${esc(x.feedback||"")}</pre>${x.reason?`<div class="k">${esc(x.reason)}</div>`:""}<div class="k">Before</div><pre>${esc(x.original_output||"")}</pre><div class="k">After</div><pre>${esc(x.revised_output||"")}</pre></details>`).join("")}
 // Live streaming: one fetch-based event stream per open run (EventSource can't send the token header).
 // The database view above stays the record; this only adds the text as it arrives. If streaming fails,
@@ -199,9 +336,14 @@ let LIVE={},CURRENT=null;
 function seedLive(id,r){if(LIVE[id])return;LIVE[id]={last:(r.live&&r.live.last_id)||0,partial:Object.assign({},(r.live&&r.live.partial)||{}),active:{},ok:false,tries:0,done:false};for(const k in LIVE[id].partial)LIVE[id].active[k]={role:"",phase:"task"}}
 function stopLive(id){const L=LIVE[id];if(L){L.done=true;if(L.ctrl)L.ctrl.abort()}delete LIVE[id]}
 // ---- Team stage: a bot per role that acts out what it is doing, driven by the run's live events.
-const BOT_COLORS={captain:"#7c5cff","idea-analyst":"#a46bff",researcher:"#1fb6ff",critic:"#ff5c8a",architect:"#4b7bec","db-engineer":"#20bf6b",developer:"#26de81",marketer:"#fd9644",sales:"#eb3b5a",caller:"#fc5c65"};
-const PALETTE=["#7c5cff","#1fb6ff","#ff5c8a","#26de81","#fd9644","#4b7bec","#20bf6b","#eb3b5a","#a46bff","#f7b731","#0fb9b1","#e056fd"];
-function botColor(role){if(BOT_COLORS[role])return BOT_COLORS[role];let h=0;for(const c of role||"")h=(h*31+c.charCodeAt(0))>>>0;return PALETTE[h%PALETTE.length]}
+// A role's colour is its group's colour, the same as in Bubs Desktop and on the website.
+const TEAM_COLORS={lead:"#FF7043",core:"#9C9381",strategy:"#D7A63A",product:"#C98DA0",engineering:"#287C78",growth:"#EE8A64",operations:"#6F88BD",custom:"#8E7CC3"};
+const TEAM_LABEL={lead:"Lead",core:"Core",strategy:"Strategy",product:"Product",engineering:"Engineering",growth:"Growth",operations:"Operations",custom:"Your role"};
+function roleInfo(role){if(role==="captain"||role==="manager")return {name:"Captain",team:"lead"};const r=CAT&&CAT.roles.find(x=>x.id===role);return r?{name:r.name,team:r.team||"custom"}:{name:role,team:"custom"}}
+function botColor(role){return TEAM_COLORS[roleInfo(role).team]||TEAM_COLORS.custom}
+const CHECK='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5.2 4.1 7.3 8 3" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',BANG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 2.2v3.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="5" cy="7.7" r=".95" fill="#fff"/></svg>',CROSS='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 3l4 4M7 3 3 7" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';
+function avatarHTML(role,phase){const c=botColor(role);const mark=phase==="done"?`<span class="tick">${CHECK}</span>`:phase==="waiting"?`<span class="tick wait">${BANG}</span>`:phase==="failed"?`<span class="tick bad">${CROSS}</span>`:"";return `<span class="av" data-phase="${phase}" style="--c:${c}">${miniBot(c,phase==="done"?"done":phase==="queued"?"idle":"")}${mark}</span>`}
+function phaseOf(status){return ["done","verified","revised"].includes(status)?"done":["running","starting"].includes(status)?"active":["failed","error","interrupted"].includes(status)?"failed":status==="needs-approval"?"waiting":["skipped","cancelled"].includes(status)?"stopped":"queued"}
 const DOING={waiting:"waiting",planning:"planning the team",thinking:"thinking",typing:"writing",tool:"using a tool",reviewing:"checking the work",fixing:"fixing after review",writing:"final answer",asking:"needs your OK",switching:"backup model",done:"done",failed:"failed",sleeping:"skipped",celebrate:"done!"};
 function toolIcon(name){name=(name||"").toLowerCase();return /web|search|browse|fetch/.test(name)?"🌐":/memory|recall/.test(name)?"🧠":/file|read|write|list|dir/.test(name)?"📄":"🔧"}
 function botSVG(color,state){const happy=state==="done"||state==="celebrate",sad=state==="failed",asleep=state==="sleeping"||state==="waiting";
@@ -228,11 +370,11 @@ ${eyes}${mouth}<circle cx="15.5" cy="33" r="2.3" fill="#fff" opacity=".25"/><cir
 <ellipse cx="27" cy="58" rx="13" ry="2.2" fill="#000" opacity=".1"/></svg>`}
 const STAGE={};   // run id -> {bots: {role: {state, tool}}}
 function bubbleFor(b){return b.state==="thinking"||b.state==="planning"?"<i></i><i></i><i></i>":b.state==="tool"?esc(toolIcon(b.tool)+" "+(b.tool||"tool")):b.state==="asking"?"?":b.state==="fixing"?"✏️ fixing":b.state==="switching"?"🔁 backup":""}
-function roleName(role){if(role==="captain")return "🧠 Captain";const r=CAT&&CAT.roles.find(x=>x.id===role);return r?`${r.emoji} ${r.name}`:role}
+function roleName(role){return roleInfo(role).name}
 function actorHTML(id,role,b){const doing=b.state==="tool"?"using "+(b.tool||"a tool"):DOING[b.state]||b.state;
 return `<div class="actor" id="act-${esc(id)}-${esc(role)}" title="${esc(roleName(role)+": "+doing)}"><div class="bot ${esc(b.state)}" data-face="${esc(b.state)}">${botSVG(botColor(role),b.state)}<div class="bubble">${bubbleFor(b)}</div><div class="zz">z z</div></div><div class="who">${esc(roleName(role))}</div><div class="doing">${esc(doing)}</div></div>`}
 function stageHTML(id){const S=STAGE[id];if(!S)return "";const roles=Object.keys(S.bots);if(!roles.length)return "";
-return `<div class="card"><b>The team</b> <span class="k">each bot acts out what its role is doing</span><div class="stage" id="stage-${esc(id)}">${roles.map(r=>actorHTML(id,r,S.bots[r])).join("")}</div></div>`}
+return `<h3>The team <span>acting out their work</span></h3><div class="stage" id="stage-${esc(id)}">${roles.map(r=>actorHTML(id,r,S.bots[r])).join("")}</div>`}
 function drawStage(id){const host=$("stageHost");if(host&&CURRENT===id)host.innerHTML=stageHTML(id)}
 function setBot(id,role,state,extra){if(!role)return;const S=STAGE[id]||(STAGE[id]={bots:{}});const old=S.bots[role];
 if(old&&old.state===state&&(!extra||old.tool===extra.tool))return;S.bots[role]=Object.assign({},old||{},{state},extra||{});
@@ -242,7 +384,7 @@ const ti=$(`act-${id}-${role}`)?.querySelector(".ti");if(ti)ti.textContent=toolI
 function seedStage(id,r){const S=STAGE[id]||(STAGE[id]={bots:{}});const live=["running","starting"].includes(r.status);
 if(!S.bots.captain)S.bots.captain={state:live?((r.tasks||[]).length?"waiting":"planning"):(r.final_status==="done"?"done":r.status==="failed"?"failed":"waiting")};
 for(const t of r.tasks||[]){const cur=S.bots[t.role];if(cur&&!["waiting"].includes(cur.state)&&live)continue;
-const s=t.status==="done"?"done":t.status==="failed"?"failed":["skipped","needs-approval","cancelled"].includes(t.status)?"sleeping":t.status==="running"?"thinking":"waiting";
+const s=["done","verified","revised"].includes(t.status)?"done":t.status==="failed"?"failed":["skipped","needs-approval","cancelled"].includes(t.status)?"sleeping":t.status==="running"?"thinking":"waiting";
 if(!cur||cur.state!==s)S.bots[t.role]={state:s}}
 drawStage(id)}
 function stageEvent(id,e){const role=e.phase==="synthesis"?"captain":e.role;
@@ -255,13 +397,17 @@ else if(e.type==="fallback"){setBot(id,role,"switching");setTimeout(()=>{const b
 else if(e.type==="approval_wanted")setBot(id,role,"asking");
 else if(e.type==="task_end")setBot(id,role,e.status==="done"?"done":e.status==="failed"?"failed":"sleeping");
 else if(e.type==="run_end"){const S=STAGE[id];if(!S)return;const ok=e.status==="ok"||e.status==="done";for(const r of Object.keys(S.bots)){const b=S.bots[r];if(ok&&(b.state==="done"||r==="captain"))setBot(id,r,"celebrate");else if(["thinking","typing","tool","waiting","planning","asking"].includes(b.state))setBot(id,r,"sleeping")}}}
+// Text as it streams in: Markdown marks dropped so it reads as words; the finished message renders it properly.
+function plainStream(t){return String(t||"").replace(/\*\*|__|`/g,"").replace(/^#{1,6}\s+/gm,"")}
 function liveBox(id){const L=LIVE[id];if(!L)return "";const ks=Object.keys(L.active);if(!ks.length&&!L.note)return "";
-return `<div class="card" aria-live="polite"><b>Working now</b> ${L.ok?'<span class="tag actual">live</span>':'<span class="tag">refreshing</span>'}${L.note?` <span class="err">${esc(L.note)}</span>`:""}${ks.map(k=>`<div style="margin-top:8px"><span class="tag">${esc(L.active[k].phase==="synthesis"?"Captain: final answer":(L.active[k].role||"")+" "+k)}</span>${L.active[k].phase&&L.active[k].phase!=="task"&&L.active[k].phase!=="synthesis"?`<span class="k">${esc(L.active[k].phase)}</span>`:""}<pre id="lt-${id}-${esc(k)}">${esc(L.partial[k]||"")}</pre></div>`).join("")}</div>`}
+return `<div class="thread" aria-label="Working now" style="margin-top:18px">${L.note?`<div class="msg">${avatarHTML("captain","waiting")}<div><div class="head"><b>Captain</b><span class="role">Lead</span></div><div class="body"><div class="ask"><p style="margin:0">${esc(L.note)}</p></div></div></div></div>`:""}${ks.map(k=>{const a=L.active[k],role=a.phase==="synthesis"?"captain":(a.role||(ROLEMAP[id]||{})[k]||""),ri=roleInfo(role);
+const what=a.phase==="synthesis"?"Writing the final answer from everyone's work":a.phase==="review"?"Checking the work":a.phase==="revision"?"Fixing it after review":"Working on "+(taskTitle(id,k)||k);
+return `<div class="msg">${avatarHTML(role,"active")}<div><div class="head"><b>${esc(ri.name)}</b><span class="role">${esc(TEAM_LABEL[ri.team]||"")}</span><span class="time">${L.ok?"live":"refreshing"}</span></div><div class="body"><p class="k" style="margin:0 0 4px">${esc(what)}</p><p class="stream"><span id="lt-${id}-${esc(k)}">${esc(plainStream(L.partial[k]))}</span><span class="caret" aria-hidden="true"></span></p></div></div></div>`}).join("")}</div>`}
 function drawLive(id){const el=$("live-"+id);if(el)el.innerHTML=liveBox(id)}
 let REFRESH=null;function refreshSoon(id){clearTimeout(REFRESH);REFRESH=setTimeout(()=>{if(CURRENT===id)openRun(id)},300)}
 function onEvent(id,e){try{stageEvent(id,e)}catch(_){}const L=LIVE[id];if(!L)return;if(e.id&&e.type!=="gap")L.last=Math.max(L.last,e.id);
-if(e.type==="text"){L.partial[e.task]=(L.partial[e.task]||"")+e.text;if(!L.active[e.task])L.active[e.task]={role:e.role,phase:"task"};const el=$("lt-"+id+"-"+e.task);if(el)el.textContent=L.partial[e.task];else drawLive(id)}
-else if(e.type==="task_start"){L.active[e.task]={role:e.role,phase:e.phase};L.partial[e.task]="";drawLive(id)}
+if(e.type==="text"){L.partial[e.task]=(L.partial[e.task]||"")+e.text;if(!L.active[e.task])L.active[e.task]={role:e.role,phase:"task"};const el=$("lt-"+id+"-"+e.task);if(el)el.textContent=plainStream(L.partial[e.task]);else drawLive(id)}
+else if(e.type==="task_start"){L.active[e.task]={role:e.role,phase:e.phase};L.partial[e.task]="";drawLive(id);refreshSoon(id)}
 else if(e.type==="text_reset"){L.partial[e.task]="";drawLive(id)}
 else if(e.type==="task_end"){delete L.active[e.task];delete L.partial[e.task];drawLive(id);refreshSoon(id)}
 else if(e.type==="cancel_requested"){L.note="Cancel requested: nothing new starts; a step under way stops at its next chunk.";drawLive(id)}
@@ -277,15 +423,60 @@ while((i=buf.indexOf("\n\n"))>=0){const block=buf.slice(0,i);buf=buf.slice(i+2);
 if(data&&data!=="{}"){try{onEvent(id,JSON.parse(data))}catch(_){}}}}}
 catch(err){if(ctrl.signal.aborted)return}
 L.ctrl=null;L.ok=false;if(L.done||!LIVE[id])return;if(++L.tries<=5)setTimeout(()=>streamRun(id),2000);else drawLive(id)}
-let POLL=null,SEEN={};async function openRun(id){clearTimeout(POLL);if(CURRENT&&CURRENT!==id)stopLive(CURRENT);CURRENT=id;const r=await api("/runs/"+id);
-if(SEEN[id]!==r.status){const first=!(id in SEEN);SEEN[id]=r.status;if(!first&&$("runs").classList.contains("on"))loadRuns()}
-let note="",after=null;try{const pj=JSON.parse(r.plan_json||"{}");note=pj.note||"";after=pj.after||null}catch(_){}
-$("runDetail").innerHTML=`<div class="card"><h3 style="margin-top:0">${esc(r.goal||id)} ${st(r.status)} ${["running","starting"].includes(r.status)?`<button class="bad" onclick="cancelRun('${id}')">Cancel</button>`:""}${["interrupted","partial","cancelled"].includes(r.status)?`<button class="ghost" onclick="previewRetry('${id}')">Retry failed tasks</button>`:""}</h3>${r.status==="interrupted"?`<p class="err">Bubs stopped before this run finished. Finished tasks are kept; unfinished ones are marked interrupted and may have partly run.</p>`:""}<div id="retry-${id}"></div>${note?`<p class="note">${esc(note)}</p>`:""}${after?`<div class="k">Follows up on <a href="#runs" onclick="openRun('${esc(after.run)}');return false">${esc(after.goal||after.run)}</a></div>`:""}<div class="k">Started ${ago(r.started_at)}${r.ended_at?" · ended "+ago(r.ended_at):""}${r.usage&&costText(r.usage.cost)?" · cost "+costText(r.usage.cost):""}</div>${r.error?`<p class="err">${esc(r.error)}</p>`:""}${CANCELLED[id]&&["running","starting"].includes(r.status)?`<p class="err">Cancel requested. ${esc(CANCELLED[id])}</p>`:""}
-<div id="live-${id}">${liveBox(id)}</div>${finalBox(r)}<h3>Role outputs</h3>
-<table><tr><th>Task</th><th>Role</th><th>Status</th><th>Tries</th><th>Output</th></tr>${(r.tasks||[]).map(t=>`<tr><td>${esc(t.task_id)}</td><td>${esc(t.role)}</td><td>${st(t.status)}${t.verified_by?` <span class="k">by ${esc(t.verified_by)}</span>`:""}<div class="k">${esc(t.reason||"")}</div></td><td>${t.attempts}</td><td>${t.output?`<details><summary class="k">show</summary>${md(t.output)}</details>`:'<span class="k">none</span>'}${revBox(r,t.task_id)}</td></tr>`).join("")}</table>${r.final_status?"":(r.tasks||[]).some(t=>t.output)&&!["running","starting"].includes(r.status)?`<div class="bar" style="margin-top:8px"><button class="ghost" onclick="downloadReport('${id}',false)">Download report (.md)</button></div>`:""}
-${r.card?`<h3>Bubs Card</h3><pre>${esc(r.card)}</pre>`:""}${["running","starting"].includes(r.status)||!(r.final_output||(r.tasks||[]).some(t=>t.output))?"":`<h3>Follow up</h3><div class="row"><input id="fu-${id}" placeholder="Ask for a change or a next step; every role sees this run's answer"><button onclick="followUp('${id}',this)">Run follow-up</button></div>`}${["running","starting"].includes(r.status)?"":`<h3>Feedback</h3><div class="row"><input id="fb-${id}" placeholder="What worked or didn't? Kept as memory you can review"><select id="fbr-${id}" style="flex:0 0 90px"><option value="">rating</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join("")}</select><button onclick="sendFeedback('${id}')">Send</button></div>`}<h3>Trace</h3><pre>${(r.trace||[]).map(e=>esc(e.at+"  "+e.event+"  "+(e.detail||""))).join("\n")}</pre></div>`;
-seedStage(id,r);if(!CAT)catalog().then(()=>drawStage(id)).catch(()=>{});
-if(["running","starting"].includes(r.status)){seedLive(id,r);streamRun(id);POLL=setTimeout(()=>openRun(id),LIVE[id]&&LIVE[id].ok?5000:1500)}else stopLive(id)}
+// ---- The run room: the conversation in the middle, the plan and the team on the right.
+// Every message stands for something the database or the live stream reported; nothing is scripted.
+const TITLES={},ROLEMAP={};
+function shortTask(t){t=String(t||"").replace(/^Your part of:\s*/i,"").trim();const m=t.match(/\(your focus:\s*([^)]*)\)/i);if(m)t=m[1].charAt(0).toUpperCase()+m[1].slice(1);t=t.replace(/\s+/g," ");return t.length>88?t.slice(0,86).replace(/\s+\S*$/,"")+"…":t}
+function taskTitle(id,tid){return (TITLES[id]||{})[tid]||""}
+function mention(role){const ri=roleInfo(role);return `<span class="mention" style="--c:${botColor(role)}">@${esc(ri.name)}</span>`}
+function dur(a,b){const t=(Date.parse(b)-Date.parse(a))/1000;if(!(t>=0))return "";return t<60?Math.round(t)+"s":Math.floor(t/60)+"m "+String(Math.round(t%60)).padStart(2,"0")+"s"}
+function roleMsg(r,t,plan){const id=r.id,ph=phaseOf(t.status),ri=roleInfo(t.role),title=taskTitle(id,t.task_id);
+const head=`<div class="head"><b>${esc(ri.name)}</b><span class="role">${esc(TEAM_LABEL[ri.team]||"")}</span><span class="time">${clock(t.ended_at||t.started_at)}</span></div>`;
+let body="";const out=t.output||"";
+if(ph==="done"){const key="out-"+id+"-"+t.task_id;KEEP[key]=out;
+body=`<p><b style="color:var(--ok)">Done.</b> ${esc(title)}${t.verified_by?` <span class="k">checked by ${esc(roleName((plan.find(x=>x.id===t.verified_by)||{}).role||t.verified_by))}</span>`:""}</p>${out?`<div class="excerpt${out.length>420?" clamp":""}">${md(out.slice(0,700))}</div>`:""}
+<div class="meta">${t.started_at&&t.ended_at?`<span>took <span class="num">${dur(t.started_at,t.ended_at)}</span></span>`:""}${t.attempts>1?`<span>${t.attempts} tries</span>`:""}${out.length>420?`<details><summary>Show work</summary><div class="work-full" id="${key}">${md(out)}</div><div class="bar" style="margin-top:6px"><button class="ghost" onclick="copyText('${key}',this)">Copy</button></div></details>`:""}</div>${revBox(r,t.task_id)}`}
+else if(ph==="failed")body=`<p class="err"><b>${t.status==="interrupted"?"Interrupted.":"Didn't work out."}</b> ${esc(t.reason||title)}</p>${out?`<details class="meta"><summary>Show what it wrote</summary><div class="work-full">${md(out)}</div></details>`:""}`;
+else if(ph==="waiting")body=`<div class="ask"><p>I want to go ahead with <b>${esc(title)}</b>. It does something outside Bubs, so it waits for your OK.</p><button onclick="show('approvals')">Review in Approvals</button></div>`;
+else if(ph==="active")body=`<p class="k" style="margin:0">Working on ${esc(title)}${t.started_at?`, started ${ago(t.started_at)}`:""}</p>`;
+else if(ph==="stopped")body=`<p class="k" style="margin:0">${t.status==="skipped"?"Skipped":"Stopped"}: ${esc(t.reason||title)}</p>`;
+else return "";
+return `<div class="msg">${avatarHTML(t.role,ph)}<div>${head}<div class="body">${body}</div></div></div>`}
+function planSide(r,plan){const rows=plan.map(p=>{const t=(r.tasks||[]).find(x=>x.task_id===p.id)||{status:"planned"};const ph=phaseOf(t.status);
+const right=ph==="done"&&t.started_at&&t.ended_at?`<span class="num">${dur(t.started_at,t.ended_at)}</span>`:ph==="active"?"working":ph==="waiting"?"needs you":ph==="failed"?"failed":ph==="stopped"?esc(t.status):"next";
+return `<li class="${ph}"><span class="mark">${ph==="done"?CHECK:ph==="waiting"?BANG:ph==="failed"?CROSS:""}</span><span class="t" title="${esc(p.task)}">${esc(shortTask(p.task))}</span><span class="who">${esc(roleName(p.role))}</span><span class="r">${right}</span></li>`}).join("");
+const done=plan.filter(p=>phaseOf(((r.tasks||[]).find(x=>x.task_id===p.id)||{}).status)==="done").length;
+return `<div><h3>Plan <span>${done} of ${plan.length} done</span></h3><div class="plan"><ol>${rows}</ol></div></div>`}
+function tokenSide(r){const u=r.usage;if(!u||!u.totals)return "";const a=u.totals.actual,e=u.totals.estimated;const used=(a.input_tokens||0)+(a.output_tokens||0)+(e.input_tokens||0)+(e.output_tokens||0);
+return `<div><h3>Tokens <span>${a.calls&&!e.calls?"from the AI service":e.calls&&!a.calls?"estimated by Bubs":"some estimated"}</span></h3><dl class="facts"><dt>Used</dt><dd class="num">${used.toLocaleString()}</dd><dt>Calls</dt><dd class="num">${(a.calls||0)+(e.calls||0)}</dd>${costText(u.cost)?`<dt>Cost</dt><dd class="num">${costText(u.cost)}</dd>`:""}</dl></div>`}
+let POLL=null,SEEN={};async function openRun(id){clearTimeout(POLL);if(CURRENT&&CURRENT!==id)stopLive(CURRENT);CURRENT=id;$("runs").classList.add("room");const r=await api("/runs/"+id);
+if(CURRENT!==id)return;
+if(SEEN[id]!==r.status){const first=!(id in SEEN);SEEN[id]=r.status;if(!first){loadRuns(true);navStatus()}}
+let note="",after=null,plan=[];try{const pj=JSON.parse(r.plan_json||"{}");note=pj.note||"";after=pj.after||null;plan=pj.tasks||[]}catch(_){}
+if(!plan.length)plan=(r.tasks||[]).map(t=>({id:t.task_id,role:t.role,task:t.task_id}));
+TITLES[id]=Object.fromEntries(plan.map(p=>[p.id,shortTask(p.task)]));ROLEMAP[id]=Object.fromEntries(plan.map(p=>[p.id,p.role]));
+const running=["running","starting"].includes(r.status);if(running)seedLive(id,r);
+const activeLive=new Set(Object.keys((LIVE[id]&&LIVE[id].active)||{}));
+const roles=[...new Set(plan.map(p=>p.role))];
+const ordered=plan.map(p=>(r.tasks||[]).find(t=>t.task_id===p.id)).filter(Boolean).sort((a,b)=>(Date.parse(a.ended_at||a.started_at||"")||9e15)-(Date.parse(b.ended_at||b.started_at||"")||9e15));
+const usedTok=r.usage&&r.usage.totals?["actual","estimated"].reduce((n,k)=>n+(r.usage.totals[k].input_tokens||0)+(r.usage.totals[k].output_tokens||0),0):0;
+$("runDetail").innerHTML=`<header class="runhead"><div class="crumbs"><a href="#runs" onclick="show('runs');return false">Runs</a> / <span class="num">${esc(id)}</span></div>
+<h2>${esc(r.goal||id)}</h2><div class="acts">${running?`<button class="bad" onclick="cancelRun('${id}')">Stop run</button>`:""}${["interrupted","partial","cancelled"].includes(r.status)?`<button class="ghost" onclick="previewRetry('${id}')">Retry failed tasks</button>`:""}${!running&&(r.final_output||(r.tasks||[]).some(t=>t.output))?`<button class="ghost" onclick="downloadReport('${id}',false)">Download report (.md)</button>`:""}</div>
+<div class="facts-line">${st(r.status)}<span>Started ${ago(r.started_at)}${r.ended_at?`, ended ${ago(r.ended_at)}`:""}</span><span>${esc(r.provider)} ${esc(r.model||"")}</span>${usedTok?`<span><span class="num">${usedTok.toLocaleString()}</span> tokens</span>`:""}${r.usage&&costText(r.usage.cost)?`<span>cost ${costText(r.usage.cost)}</span>`:""}</div></header>
+${r.status==="interrupted"?`<p class="err">Bubs stopped before this run finished. Finished tasks are kept; unfinished ones are marked interrupted and may have partly run.</p>`:""}<div id="retry-${id}"></div>${note?`<p class="note">${esc(note)}</p>`:""}${after?`<p class="k">Follows up on <a href="#runs" onclick="openRun('${esc(after.run)}');return false">${esc(after.goal||after.run)}</a></p>`:""}${r.error?`<p class="err">${esc(r.error)}</p>`:""}${CANCELLED[id]&&running?`<p class="err">Stop requested. ${esc(CANCELLED[id])}</p>`:""}
+<div class="room-grid"><div>
+<div class="thread" aria-label="Role outputs">
+<div class="msg you"><div class="bubble">${esc(r.goal||"")}</div><span class="time">${clock(r.started_at)}</span></div>
+<div class="msg">${avatarHTML("captain",running?"active":r.final_status==="done"?"done":"queued")}<div><div class="head"><b>Captain</b><span class="role">Lead</span><span class="time">${clock(r.started_at)}</span></div><div class="body">${plan.length?`<p>Got it. ${plan.length} task${plan.length===1?"":"s"} for ${roles.length} of the team. Handing out to ${roles.map(mention).join(" ")}.</p>`:`<p>Got it. Reading your request and working out who's needed…</p>`}</div></div></div>
+${ordered.filter(t=>!(activeLive.has(t.task_id)&&phaseOf(t.status)==="active")).map(t=>roleMsg(r,t,plan)).join("")}
+</div>
+<div id="live-${id}">${liveBox(id)}</div>
+<div class="thread" style="margin-top:18px">${finalBox(r)}</div>
+${running||!(r.final_output||(r.tasks||[]).some(t=>t.output))?"":`<div class="composer"><input id="fu-${id}" placeholder="Ask for a change or a next step. Everyone sees this run's answer." onkeydown="if(event.key==='Enter')followUp('${id}',this.nextElementSibling)"><button onclick="followUp('${id}',this)">Run follow-up</button></div>`}
+<div class="extras">${r.card?`<details><summary>Bubs Card</summary><pre>${esc(r.card)}</pre></details>`:""}${running?"":`<details><summary>Feedback</summary><div class="row"><input id="fb-${id}" placeholder="What worked or didn't? Kept as memory you can review"><select id="fbr-${id}" style="flex:0 0 100px"><option value="">Rating</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join("")}</select><button onclick="sendFeedback('${id}')">Send</button></div></details>`}<details><summary>Trace</summary><pre>${(r.trace||[]).map(e=>esc(e.at+"  "+e.event+"  "+(e.detail||""))).join("\n")}</pre></details></div>
+</div><aside class="room-side">${planSide(r,plan)}<div id="stageHost"></div>${tokenSide(r)}</aside></div>`;
+seedStage(id,r);if(!CAT)catalog().then(()=>{if(CURRENT===id)openRun(id)}).catch(()=>{});
+if(running){streamRun(id);POLL=setTimeout(()=>openRun(id),LIVE[id]&&LIVE[id].ok?5000:1500)}else stopLive(id)}
 
 async function followUp(id,btn){const goal=$("fu-"+id).value.trim();if(!goal){$("fu-"+id).focus();return}const r=await busy(btn,"Starting…",()=>api("/runs",{method:"POST",body:{goal,after:id}}));openRun(r.id)}
 let CANCELLED={};
@@ -359,7 +550,7 @@ async function saveProfile(){const p=await api("/profile"),body={};for(const k o
 async function checkVersion(){try{const v=await api("/version");if(v.update_available){$("updBanner").innerHTML=`A newer Bubs app is out: <b>${esc(v.latest)}</b> (you have ${esc(v.current)}). ${esc(v.how||"")} <a href="${esc(v.download)}" target="_blank" rel="noopener">Download</a>`;$("updBanner").style.display="block"}}catch(_){}}
 async function saveSettings(){const body={};["provider","model","base_url","workspace"].forEach(k=>body[k]=$("set-"+k).value||null);["budget_tokens","max_tokens","parallel","task_timeout","run_token_limit","run_cost_limit"].forEach(k=>body[k]=+$("set-"+k).value);const tiers={};["small","medium","large"].forEach(z=>{const v=$("tier-"+z).value.trim();if(v)tiers[z]=v});body.model_tiers=Object.keys(tiers).length?tiers:(TIERS_AUTO?"auto":{});body.num_ctx=$("set-num_ctx").value?+$("set-num_ctx").value:null;["synthesize","revise","streaming","captain_plans_teams","web_search","update_check"].forEach(k=>body[k]=$("set-"+k).checked);body.fallbacks=$("set-fallbacks").value.split(",").map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf(":");return i<0?{provider:x}:{provider:x.slice(0,i).trim(),model:x.slice(i+1).trim()}});body.fallback_on=["rate_limit","server","timeout","network"].concat($("set-fb-refusal").checked?["refusal"]:[]);await api("/settings",{method:"PUT",body});CAT=null;$("flash").textContent="";await loadSettings();settingsCheck()}
 
-show(location.hash.slice(1));checkVersion();
+catalog().catch(()=>{});show(location.hash.slice(1));checkVersion();navStatus();
 window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(!document.getElementById(id)?.classList.contains("on"))show(id)});
 setInterval(()=>api("/approvals").then(a=>$("n-approvals").textContent=a.length||"").catch(()=>{}),4000);
 </script>
