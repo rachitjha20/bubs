@@ -535,7 +535,8 @@ spawning fewer agents and giving each one less to carry, not from shorter prompt
 python3 <skills folder>/bubs/scripts/bubs.py serve      # → http://localhost:8765
 ```
 
-Click the bots for goal, tokens, tasks and efficiency per agent. Embed them on any page:
+Click the bots for goal, tokens, tasks and efficiency per agent. Embed them on a page served from
+your own computer (another address needs `bubs.py config set widget_origins https://…` first):
 
 ```html
 <script src="http://localhost:8765/bubs-widget.js" data-src="http://localhost:8765/status.json"></script>

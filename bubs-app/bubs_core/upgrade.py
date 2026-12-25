@@ -1,5 +1,6 @@
 """`upgrade` for a copy made by the Bubs installer (install.sh / install.ps1): back up, download the new
-release zip and its checksum, check it, and pip-install it into the installer's own virtual environment.
+release zip and its checksum from the GitHub release, check it, and pip-install it into the installer's own
+virtual environment. Since 2.0.0b11 only published releases are installed, never the main branch.
 
 Nothing outside that environment and BUBS_HOME/backups changes. If the checksum doesn't match, nothing is
 installed. The database is upgraded the first time the new version opens it, as with any upgrade.
@@ -15,7 +16,6 @@ import urllib.request
 
 from . import BubsError, updates
 
-BASE = "https://github.com/rachitjha20/bubs/raw/main/dist/"
 
 
 def _get(url, dest, opener):
@@ -42,12 +42,18 @@ def extras():
         return ""
 
 
-def run(version, opener=None, pip=None, backup_db=True):
-    """Upgrade to ``version``. Returns what was done, as lines. Raises BubsError and installs nothing if a
-    step fails before pip."""
+def run(version, opener=None, pip=None, backup_db=True, tag=None):
+    """Upgrade to the published release of ``version`` (its tag is looked up when not given). Returns what
+    was done, as lines. Raises BubsError and installs nothing if a step fails before pip."""
     if not updates.parse(version):
         raise BubsError(f"not a Bubs version: {version!r}")
     opener = opener or urllib.request.urlopen
+    if not tag:
+        rel = updates.latest_release(opener, version=version)
+        if not rel:
+            raise BubsError(f"Bubs app {version} isn't a published release on GitHub (or GitHub couldn't be "
+                            "reached); nothing was installed")
+        tag = rel["tag"]
     lines = []
     if backup_db:
         from . import backup
@@ -64,8 +70,9 @@ def run(version, opener=None, pip=None, backup_db=True):
         name = f"bubs-app-{version}.zip"
         zpath, spath = os.path.join(tmp, name), os.path.join(tmp, name + ".sha256")
         try:
-            _get(BASE + name, zpath, opener)
-            _get(BASE + name + ".sha256", spath, opener)
+            url = updates.download_url(version, tag)
+            _get(url, zpath, opener)
+            _get(url + ".sha256", spath, opener)
         except Exception as e:
             raise BubsError(f"couldn't download {name}: {e}") from None
         with open(spath, encoding="utf-8") as f:

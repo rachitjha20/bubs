@@ -47,8 +47,8 @@
 - **Service keys**: a background service reads keys from the OS keyring, or from `BUBS_HOME/service.env`, a
   file you write. Bubs reads only key variable names from it, never writes it, and refuses it on macOS and
   Linux if other users can read it.
-- **Update check**: at most once a day Bubs fetches one small file from GitHub (the version number on the
-  main branch). It sends no data about you or your runs. Off with `update_check: false` or
+- **Update check**: at most once a day Bubs fetches GitHub's list of published releases (it reads
+  the newest version number from it). It sends no data about you or your runs. Off with `update_check: false` or
   `BUBS_NO_UPDATE_CHECK=1`. `upgrade` installs a new version only if its SHA-256 matches the published one.
 - **Fallbacks** send the same request to your backup model, so a backup at another company sees what the
   main model would have. List only services you're happy to send your work to.

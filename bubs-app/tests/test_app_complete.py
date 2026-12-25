@@ -223,10 +223,17 @@ class UpdatesTest(Home):
         self.env.stop()
         super().tearDown()
 
-    def opener(self, version, log):
+    @staticmethod
+    def releases(*versions, extra=()):
+        """GitHub's releases list: one published release per version, each with its zip and checksum."""
+        return [{"tag_name": f"v{v}", "draft": False, "prerelease": "b" in v,
+                 "assets": [{"name": f"bubs-app-{v}.zip"}, {"name": f"bubs-app-{v}.zip.sha256"}]}
+                for v in versions] + list(extra)
+
+    def opener(self, version, log, releases=None):
         def open_(req, timeout=None):
             log.append(req.full_url)
-            return FakeResponse(f'"""x"""\n__version__ = "{version}"\n'.encode())
+            return FakeResponse(json.dumps(self.releases(version) if releases is None else releases).encode())
         return open_
 
     def test_version_order(self):
@@ -239,7 +246,9 @@ class UpdatesTest(Home):
         log, now = [], [1000.0]
         s = updates.status({}, opener=self.opener("99.0.0", log), clock=lambda: now[0])
         self.assertTrue(s["update_available"])
-        self.assertIn("bubs-app-99.0.0.zip", s["download"])
+        self.assertEqual(s["download"], "https://github.com/rachitjha20/bubs/releases/download/v99.0.0/bubs-app-99.0.0.zip")
+        self.assertIn("api.github.com/repos/rachitjha20/bubs/releases", log[0])
+        self.assertNotIn("/main/", log[0])
         updates.status({}, opener=self.opener("99.0.0", log), clock=lambda: now[0] + 3600)
         self.assertEqual(len(log), 1)                         # an hour later: the saved answer
         updates.status({}, opener=self.opener("99.0.0", log), clock=lambda: now[0] + 90000)
@@ -259,6 +268,24 @@ class UpdatesTest(Home):
         s = updates.status({}, opener=boom)
         self.assertFalse(s["update_available"])
         self.assertIsNone(updates.notice({}, opener=boom))
+
+    def test_picks_the_newest_release_that_ships_the_app(self):
+        rel = self.releases("2.0.0b5", "2.0.0b10", "2.0.0b9", extra=[
+            {"tag_name": "v99.0.0", "draft": True, "assets": [{"name": "bubs-app-99.0.0.zip"}, {"name": "bubs-app-99.0.0.zip.sha256"}]},
+            {"tag_name": "v50.0.0", "draft": False, "assets": [{"name": "bubs-app-50.0.0.zip"}]},          # no checksum
+            {"tag_name": "desktop-1", "draft": False, "assets": [{"name": "Bubs_9.0.0_amd64.deb"}]},
+            "junk", {"tag_name": 5}])
+        self.assertEqual(updates.pick_release(rel), {"version": "2.0.0b10", "tag": "v2.0.0b10"})
+        self.assertEqual(updates.pick_release(rel, "2.0.0b5"), {"version": "2.0.0b5", "tag": "v2.0.0b5"})
+        self.assertIsNone(updates.pick_release(rel, "50.0.0"))
+        self.assertIsNone(updates.pick_release({"message": "API rate limit exceeded"}))
+
+    def test_an_old_cache_of_mains_version_is_not_offered(self):
+        os.makedirs(os.environ["BUBS_HOME"], exist_ok=True)
+        with open(os.path.join(os.environ["BUBS_HOME"], "update-check.json"), "w") as f:
+            json.dump({"latest": "99.0.0", "checked_at": 10 ** 12}, f)       # written by 2.0.0b10 or older
+        s = updates.status({}, opener=self.opener("1.0.0", []), clock=lambda: 10 ** 12)
+        self.assertFalse(s["update_available"])
 
     def test_same_or_older_is_not_an_update(self):
         self.assertFalse(updates.status({}, opener=self.opener(updates.__version__, []))["update_available"])
@@ -284,7 +311,7 @@ class UpgradeTest(Home):
         ran = []
         pip = lambda cmd, **kw: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0, "", "")  # noqa: E731
         with mock.patch.object(upg, "extras", return_value="web,keyring"):
-            lines = upg.run("9.9.9", opener=self.opener(files), pip=pip, backup_db=False)
+            lines = upg.run("9.9.9", opener=self.opener(files), pip=pip, backup_db=False, tag="v9.9.9")
         self.assertTrue(ran[0][-1].endswith("bubs-app-9.9.9.zip[web,keyring]"))
         self.assertEqual(ran[0][1:5], ["-m", "pip", "install", "--upgrade"])
         self.assertIn("Installed Bubs app 9.9.9", lines[-1])
@@ -293,7 +320,8 @@ class UpgradeTest(Home):
         files = {"bubs-app-9.9.9.zip": self.make_zip(), "bubs-app-9.9.9.zip.sha256": b"0" * 64 + b"\n"}
         ran = []
         with self.assertRaises(BubsError) as e:
-            upg.run("9.9.9", opener=self.opener(files), pip=lambda cmd, **kw: ran.append(cmd), backup_db=False)
+            upg.run("9.9.9", opener=self.opener(files), pip=lambda cmd, **kw: ran.append(cmd), backup_db=False,
+                    tag="v9.9.9")
         self.assertIn("checksum", str(e.exception))
         self.assertEqual(ran, [])
 
@@ -301,14 +329,34 @@ class UpgradeTest(Home):
         MemoryStore().db.close()                        # makes BUBS_HOME/bubs.db
         data = self.make_zip()
         files = {"bubs-app-9.9.9.zip": data, "bubs-app-9.9.9.zip.sha256": hashlib.sha256(data).hexdigest().encode()}
-        lines = upg.run("9.9.9", opener=self.opener(files),
+        lines = upg.run("9.9.9", opener=self.opener(files), tag="v9.9.9",
                         pip=lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "", ""))
         self.assertTrue(lines[0].startswith("Backed up the database to "))
         self.assertTrue(os.listdir(os.path.join(os.environ["BUBS_HOME"], "backups")))
 
+    def test_downloads_come_from_the_release_and_unreleased_versions_install_nothing(self):
+        data = self.make_zip()
+        urls = []
+
+        def open_(req, timeout=None):
+            urls.append(req.full_url)
+            if "api.github.com" in req.full_url:
+                return FakeResponse(json.dumps(UpdatesTest.releases("9.9.9")).encode())
+            name = req.full_url.rsplit("/", 1)[1]
+            return FakeResponse(data if name.endswith(".zip") else hashlib.sha256(data).hexdigest().encode())
+        upg.run("9.9.9", opener=open_, pip=lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, "", ""),
+                backup_db=False)
+        self.assertEqual(urls[1], "https://github.com/rachitjha20/bubs/releases/download/v9.9.9/bubs-app-9.9.9.zip")
+        self.assertFalse(any("/main/" in u for u in urls))
+        ran = []
+        with self.assertRaises(BubsError) as e:
+            upg.run("9.9.10", opener=open_, pip=lambda cmd, **kw: ran.append(cmd), backup_db=False)
+        self.assertIn("isn't a published release", str(e.exception))
+        self.assertEqual(ran, [])
+
     def test_cli_upgrade_without_the_installer_prints_the_steps(self):
         out = []
-        with mock.patch.object(updates, "fetch_latest", return_value="99.0.0"), \
+        with mock.patch.object(updates, "latest_release", return_value={"version": "99.0.0", "tag": "v99.0.0"}), \
                 mock.patch.dict(os.environ, {"BUBS_NO_UPDATE_CHECK": ""}):
             self.assertEqual(cli.main(["upgrade"], ask=lambda q: "y", say=out.append), 0)
         text = "\n".join(out)
@@ -474,6 +522,48 @@ class InstallerScriptTest(unittest.TestCase):
     def test_install_sh_parses(self):
         p = subprocess.run(["sh", "-n", os.path.join(app_helpers.APP, "install", "install.sh")], capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stderr)
+
+    @unittest.skipIf(shutil.which("sh") is None or os.name == "nt", "no POSIX shell")
+    def test_install_sh_picks_a_published_release_not_main(self):
+        with tempfile.TemporaryDirectory() as d:
+            fake = os.path.join(d, "bin")
+            os.makedirs(fake)
+            with open(os.path.join(d, "releases.json"), "w") as f:
+                json.dump([
+                    {"tag_name": "v9.0.0b2", "draft": True,
+                     "assets": [{"name": "bubs-app-9.0.0b2.zip"}, {"name": "bubs-app-9.0.0b2.zip.sha256"}]},
+                    {"tag_name": "v9.0.0b1",
+                     "assets": [{"name": "bubs-app-9.0.0b1.zip"}, {"name": "bubs-app-9.0.0b1.zip.sha256"}]},
+                    {"tag_name": "v9.0.0", "assets": [{"name": "bubs-app-9.0.0.zip"}]},
+                    {"tag_name": "v8.1.0",
+                     "assets": [{"name": "bubs-app-8.1.0.zip"}, {"name": "bubs-app-8.1.0.zip.sha256"}]},
+                ], f)
+            # A stand-in curl: logs every address, serves the release list, and fails every download.
+            with open(os.path.join(fake, "curl"), "w") as f:
+                f.write('#!/bin/sh\nfor a; do out="$url"; url="$a"; done\necho "$url" >> "%s/urls"\n'
+                        'case "$url" in *api.github.com*) cp "%s/releases.json" "$out" ;; *) exit 22 ;; esac\n' % (d, d))
+            os.chmod(os.path.join(fake, "curl"), 0o755)
+            env = dict(os.environ, PATH=fake + os.pathsep + os.environ["PATH"], HOME=d, BUBS_APP_DIR=os.path.join(d, "app"))
+            script = os.path.join(app_helpers.APP, "install", "install.sh")
+
+            p = subprocess.run(["sh", script], capture_output=True, text=True, env=env)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("couldn't download bubs-app-9.0.0b1.zip", p.stderr)
+            with open(os.path.join(d, "urls")) as f:
+                urls = f.read().split()
+            self.assertIn("https://github.com/rachitjha20/bubs/releases/download/v9.0.0b1/bubs-app-9.0.0b1.zip", urls)
+            self.assertFalse([u for u in urls if "/main/" in u], urls)
+
+            p = subprocess.run(["sh", script, "--version", "7.7.7"], capture_output=True, text=True, env=env)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("7.7.7 isn't a published release", p.stderr)
+            self.assertFalse(os.path.exists(os.path.join(d, "app")))
+
+    def test_ps1_follows_releases_too(self):
+        text = self.read("install.ps1")
+        self.assertIn("api.github.com/repos/$Repo/releases", text)
+        self.assertIn("$ReleaseDl/$($best.Tag)/bubs-app-$Version.zip", text)
+        self.assertLess(text.index("if ($Main)"), text.index("$Dist/bubs-app-$Version.zip"))
 
     def test_both_check_the_checksum_before_pip(self):
         for name, check in (("install.sh", '[ "$WANT" = "$GOT" ]'), ("install.ps1", "$Want -ne $Got")):

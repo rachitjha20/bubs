@@ -28,7 +28,8 @@ the marker (another skill, a Bubs you copied by hand), a symlink or a file is le
 ## Application Mode: one command
 
 The installer puts the app in its own Python environment, checks the download's SHA-256 before installing
-anything, and adds a `bubs-app` command. You need Python 3.10 or newer; the installer says how to get it if
+anything, and adds a `bubs-app` command. It installs the newest published
+[release](https://github.com/rachitjha20/bubs/releases), never unreleased work on the main branch. You need Python 3.10 or newer; the installer says how to get it if
 it's missing.
 
 **Linux (any distribution) and macOS:**
@@ -53,7 +54,8 @@ bubs-app serve                 # the web app on http://127.0.0.1:8765/
 
 | Option (sh / PowerShell) | What it does |
 |---|---|
-| `--version 2.0.0b10` / `-Version 2.0.0b10` | a particular version instead of the latest |
+| `--version 2.0.0b10` / `-Version 2.0.0b10` | a particular released version instead of the latest |
+| `--main` / `-Main` | for testers: the newest zip on the main branch, which may not be released or fully tested |
 | `--from bubs-app-2.0.0b10.zip` / `-From ...` | install a zip you downloaded (its `.sha256` must be next to it) |
 | `--no-web` / `-NoWeb` | the command line only, without the web app's FastAPI |
 | `--keyring` / `-Keyring` | also install `keyring`, to keep keys in the OS keychain |
@@ -63,9 +65,9 @@ Where it goes: Linux `~/.local/share/bubs-app` with the command in `~/.local/bin
 `~/Library/Application Support/bubs-app` and `~/.local/bin`; Windows `%LOCALAPPDATA%\bubs-app`, added to your
 user PATH. Nothing needs administrator rights.
 
-**Upgrades.** Bubs checks for a newer version at most once a day and says so in `doctor` and in the web
+**Upgrades.** Bubs checks for a newer release at most once a day and says so in `doctor` and in the web
 app (turn it off with the `update_check` setting or `BUBS_NO_UPDATE_CHECK=1`). With the installer,
-`bubs-app upgrade` backs up your database, downloads the new zip, checks its checksum and installs it.
+`bubs-app upgrade` backs up your database, downloads the new release's zip, checks its checksum and installs it.
 
 **As a background service.** `bubs-app service install` starts the web app and its API at login and
 restarts it if it stops: a systemd user unit on Linux, a launchd agent on macOS, a Task Scheduler task on
@@ -104,8 +106,8 @@ to localhost addresses.
 You need Python 3.10 or newer. Every official Python build includes the SQLite full-text search Bubs uses.
 Check with `python3 --version` (Windows: `py --version`).
 
-**1. Get the app.** Download `bubs-app-<version>.zip` and its `.sha256` file from the repository's `dist/`
-folder (or a release, once there is one), or use the `bubs-app/` folder of a checkout. Check the download:
+**1. Get the app.** Download `bubs-app-<version>.zip` and its `.sha256` file from a
+[release](https://github.com/rachitjha20/bubs/releases) (the repository's `dist/` folder has unreleased builds), or use the `bubs-app/` folder of a checkout. Check the download:
 
 ```bash
 sha256sum -c bubs-app-2.0.0b10.zip.sha256                 # macOS: shasum -a 256 -c bubs-app-2.0.0b10.zip.sha256
