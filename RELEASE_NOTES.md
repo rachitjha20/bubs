@@ -1,16 +1,16 @@
-# Bubs public beta 3: plugin 1.6.1, app 2.0.0b11 and Bubs Desktop 0.6.1
+# Bubs public beta 3: plugin 1.6.2, app 2.0.0b12 and Bubs Desktop 0.6.1
 
 This is the third public beta of Bubs (the last one was v2.0.0b5): a Captain that plans and checks the work,
 and a team of 31 AI roles (research, strategy, finance, marketing, sales, operations, hiring, product,
 design, engineering, QA and security). It comes in three parts:
 
-- **The plugin and skills (1.6.1)**, for Claude Code, Claude.ai, ChatGPT, the Gemini app, Gemini CLI and
+- **The plugin and skills (1.6.2)**, for Claude Code, Claude.ai, ChatGPT, the Gemini app, Gemini CLI and
   other assistants that read skills. Nothing to install beyond the skill, and no API key.
-- **The Bubs app (2.0.0b11, beta)**, a local program that runs the same roles on the AI service you choose,
+- **The Bubs app (2.0.0b12, beta)**, a local program that runs the same roles on the AI service you choose,
   with memory on your computer, a cost dashboard, tool permissions and a web app.
 - **Bubs Desktop (0.6.1, preview, Linux)**, your team in a small window that floats above your other apps,
   with Pip, the captain bird, as its mascot. It shows every Bubs job on your computer and the team working
-  as a chat. See [desktop/README.md](https://github.com/rachitjha20/bubs/blob/v2.0.0b11/desktop/README.md).
+  as a chat. See [desktop/README.md](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/desktop/README.md).
 
 "Beta" means it works and is tested offline, but no app run with a real AI key, and no full team run with
 this version, has been reported yet. Please tell us what breaks.
@@ -19,15 +19,15 @@ this version, has been reported yet. Please tell us what breaks.
 
 | You use | Get | Steps |
 |---|---|---|
-| Claude Code | the plugin, from this repository's marketplace | [Install](https://github.com/rachitjha20/bubs/blob/v2.0.0b11/README.md#-install) |
-| Claude.ai or the Claude desktop app | `bubs.zip`, attached to this release | [Install](https://github.com/rachitjha20/bubs/blob/v2.0.0b11/README.md#-install) |
-| ChatGPT | `bubs-chatgpt.zip`, or a Custom GPT from `chatgpt/` | [Install](https://github.com/rachitjha20/bubs/blob/v2.0.0b11/README.md#-install) |
-| The Gemini app, Gemini CLI, Codex, other assistants | `bubs-v2-skill.zip` and its `.sha256` | [Bubs V2](https://github.com/rachitjha20/bubs/blob/v2.0.0b11/bubs-v2/README.md) |
-| Your team on your Linux desktop | `Bubs_0.6.1_amd64.AppImage` (no install) or `Bubs_0.6.1_amd64.deb`, with `bubs-desktop-0.6.1-SHA256SUMS` | [Bubs Desktop](https://github.com/rachitjha20/bubs/blob/v2.0.0b11/desktop/README.md) |
-| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `bubs-app-2.0.0b11.zip` and its `.sha256` | [App install](https://github.com/rachitjha20/bubs/blob/v2.0.0b11/bubs-app/docs/INSTALLATION.md) |
+| Claude Code | the plugin, from this repository's marketplace | [Install](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/README.md#-install) |
+| Claude.ai or the Claude desktop app | `bubs.zip`, attached to this release | [Install](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/README.md#-install) |
+| ChatGPT | `bubs-chatgpt.zip`, or a Custom GPT from `chatgpt/` | [Install](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/README.md#-install) |
+| The Gemini app, Gemini CLI, Codex, other assistants | `bubs-v2-skill.zip` and its `.sha256` | [Bubs V2](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/bubs-v2/README.md) |
+| Your team on your Linux desktop | `Bubs_0.6.1_amd64.AppImage` (no install) or `Bubs_0.6.1_amd64.deb`, with `bubs-desktop-0.6.1-SHA256SUMS` | [Bubs Desktop](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/desktop/README.md) |
+| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `bubs-app-2.0.0b12.zip` and its `.sha256` | [App install](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/bubs-app/docs/INSTALLATION.md) |
 
 The app needs Python 3.10 or newer and works on macOS, Linux and Windows. Check each download against its
-`.sha256` or SHA256SUMS file first. `bubs-app-2.0.0b11.verification.md` records the tests that were run
+`.sha256` or SHA256SUMS file first. `bubs-app-2.0.0b12.verification.md` records the tests that were run
 from that exact zip. If you have an earlier app installed, `bubs-app upgrade` moves you to this one.
 
 ## What's new since v2.0.0b5
@@ -57,6 +57,9 @@ what's running and what needs you, and a run page that reads as a team chat, wit
 off beside it. Pip is the Captain here too.
 
 **Fixes.**
+- The app's web API compares its token in constant time (2.0.0b12).
+- An unattended Captain woken by the opt-in headless waker may run only the ledger commands of `bubs.py`,
+  not saved checks, skill installs, setup, settings or memory approvals (1.6.2).
 - The corner widget (`bubs.py serve`) answers only this computer: other web pages you open can no longer
   read your goal and tasks from it. Embedding it on a page at another address now needs that address
   allowed first (1.6.1).
@@ -73,8 +76,8 @@ off beside it. Pip is the Captain here too.
 - Reviews are labelled honestly: a task checked by another role shows as reviewed, one agent checking its
   own work shows as a self-check, and a task can't be closed without a verdict (1.5.4).
 
-Full lists: [plugin changelog](https://github.com/rachitjha20/bubs/blob/v2.0.0b11/CHANGELOG.md) and
-[app changelog](https://github.com/rachitjha20/bubs/blob/v2.0.0b11/bubs-app/docs/CHANGELOG.md).
+Full lists: [plugin changelog](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/CHANGELOG.md) and
+[app changelog](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/bubs-app/docs/CHANGELOG.md).
 
 ## What has been tested, and what hasn't
 
@@ -98,7 +101,7 @@ Not yet tested:
 - **An app run with a real AI key.** So far the app has run only with its offline demo model or stand-ins.
   `python3 -m bubs_core live-check` does a short, capped check against the services you have keys for and
   writes a report without your keys in it
-  ([how](https://github.com/rachitjha20/bubs/blob/v2.0.0b11/bubs-app/docs/LIVE_CHECK.md)). Reports are very
+  ([how](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/bubs-app/docs/LIVE_CHECK.md)). Reports are very
   welcome.
 - MCP servers other than a stand-in, and web search on the real services.
 - The ChatGPT, Gemini app, Gemini CLI and Antigravity routes inside those products. They follow each
@@ -115,13 +118,13 @@ Not yet tested:
 - Token counts are labelled actual (from the service) or estimated (counted by Bubs).
 - Scanned PDFs, password-protected files and old .doc, .xls and .ppt files can't be read.
 - Cancelling a run stops new steps; it doesn't undo or interrupt one already under way.
-- More in the app's [honest limits](https://github.com/rachitjha20/bubs/blob/v2.0.0b11/bubs-app/README.md#honest-limits).
+- More in the app's [honest limits](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/bubs-app/README.md#honest-limits).
 
 ## Report a problem
 
 Open an issue with what you ran, what you expected and what happened. For the app, add the output of
 `python3 -m bubs_core doctor --json` (it holds no keys). Never paste an API key anywhere. For a security
-problem, follow [SECURITY.md](https://github.com/rachitjha20/bubs/blob/v2.0.0b11/SECURITY.md) instead of
+problem, follow [SECURITY.md](https://github.com/rachitjha20/bubs/blob/v2.0.0b12/SECURITY.md) instead of
 opening a public issue.
 
 ## Before a stable release

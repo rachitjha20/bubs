@@ -172,10 +172,21 @@ def headless_rate_ok(st, cfg, now):
     return len(recent) < int(cfg.get("headless_max_wakes_per_hour", 2))
 
 
+# What an unattended Captain may run without anyone watching: reading and updating the ledger only.
+# Not saved checks, skill installs, setup or config, the browser, the server or memory approvals:
+# with --permission-prompts none those are denied rather than left waiting for a human.
+HEADLESS_SUBCOMMANDS = ("captain", "task", "event", "events", "report", "brief", "cost", "finding",
+                        "agent", "dispatch", "wake", "recover", "set")
+
+
+def headless_tools(bubs_cmd):
+    return ",".join(["Read", "Grep", "Glob"] + [f"Bash({bubs_cmd} {c} *)" for c in HEADLESS_SUBCOMMANDS])
+
+
 def _headless(state_dir, wr, cfg, captain, bubs_path):
     bin_ = os.environ.get("BUBS_CLAUDE_BIN") or cfg.get("claude_bin") or "claude"
     bubs_cmd = f"python3 {bubs_path}"
-    tools = cfg.get("headless_allowed_tools") or f"Read,Grep,Glob,Bash({bubs_cmd} *)"
+    tools = cfg.get("headless_allowed_tools") or headless_tools(bubs_cmd)
     cmd = [bin_, "-p", wake_text(wr, bubs_cmd), "--output-format", "json",
            "--max-budget-usd", str(cfg.get("headless_max_budget_usd", 0.5)),
            "--allowedTools", tools, "--permission-prompts", "none"]

@@ -1,5 +1,11 @@
 # Changelog (Bubs app)
 
+## 2.0.0b12 (2026-12-25): constant-time token checks
+
+- The web app compares the API token, and a retry's preview token, in constant time
+  (`secrets.compare_digest`), so the time a wrong guess takes says nothing about the right one.
+- No change to the API, the data or the page.
+
 ## 2.0.0b11 (2026-12-25): installs and updates come from published releases
 
 - The one-command installers (`install.sh`, `install.ps1`) now install the newest published GitHub

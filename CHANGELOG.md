@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.2: a tighter leash for the unattended Captain
+
+- The opt-in `claude-headless` waker used to let the woken Captain run any `bubs.py` command without
+  asking. It now allows only the ledger commands (`captain`, `task`, `event`, `events`, `report`, `brief`,
+  `cost`, `finding`, `agent`, `dispatch`, `wake`, `recover`, `set`). Saved checks, skill installs, setup,
+  settings, the browser, the server and memory approvals are denied, because nobody is there to say yes.
+  `headless_allowed_tools` still overrides the list.
+
 ## 1.6.1: the corner widget answers only this computer
 
 - `bubs.py serve` (the corner widget and status page) used to let any web page you opened read
