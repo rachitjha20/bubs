@@ -28,3 +28,27 @@ export function bot(color, st = "idle", { size = 32, label = "" } = {}) {
     <circle cx="8.4" cy="23.6" r="1.9" fill="#fff" opacity=".24"/><circle cx="27.6" cy="23.6" r="1.9" fill="#fff" opacity=".24"/>
   </svg>`;
 }
+
+// The Captain is Pip, the same captain bird as the mascot, small and still: the face shows the state.
+export function pip(st = "idle", { size = 32, label = "" } = {}) {
+  const N = "#172B4D";
+  const eyes = st === "done"
+    ? `<path d="M41 64 q6 -8 12 0 M67 64 q6 -8 12 0" stroke="${N}" stroke-width="4" fill="none" stroke-linecap="round"/>`
+    : st === "idle"
+    ? `<path d="M41.5 63 q5.5 4 11 0 M67.5 63 q5.5 4 11 0" stroke="${N}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`
+    : st === "error"
+    ? `<path d="M42 58 l10 10 M52 58 l-10 10 M68 58 l10 10 M78 58 l-10 10" stroke="${N}" stroke-width="3.6" stroke-linecap="round"/>`
+    : `<ellipse class="eye" cx="47" cy="${st === "thinking" ? 61 : 63}" rx="5.5" ry="7" fill="${N}"/><ellipse class="eye" cx="73" cy="${st === "thinking" ? 61 : 63}" rx="5.5" ry="7" fill="${N}"/>
+       <circle cx="49" cy="${st === "thinking" ? 58 : 60}" r="2.2" fill="#fff"/><circle cx="75" cy="${st === "thinking" ? 58 : 60}" r="2.2" fill="#fff"/>`;
+  const beak = st === "working"
+    ? `<path d="M53 69 q7 -3 14 0 l-7 4z" fill="#E7B94C"/><path d="M54 74.5 l6 -1.5 l6 1.5 q-6 5 -12 0z" fill="#D7A63A"/>`
+    : `<path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/>`;
+  const aria = label ? `role="img" aria-label="${label}"` : `aria-hidden="true"`;
+  return `<svg class="bot-svg pip s-${st}" viewBox="14 18 92 92" width="${size}" height="${size}" ${aria}>
+    <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/>
+    <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/><ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/>
+    ${eyes}${beak}
+    <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="${N}"/><rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/>
+    <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/><circle cx="60" cy="31" r="3.4" fill="#E7B94C"/>
+  </svg>`;
+}

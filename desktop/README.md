@@ -97,9 +97,9 @@ Support* extension, or use the shortcut and the commands below instead.
   the shortcut, or by running `bubs-desktop` again.
 - The ring around the mascot turns while agents are working. A coral badge counts what needs you: approvals
   waiting in the Bubs app, blocked tasks, and agents that hit an error.
-- The mascot is alive. It breathes, blinks at its own pace, glances around and follows your pointer, and
+- The mascot is Pip, a coral bird in a navy captain's cap (the Captain, also in the chat and the panel's top bar). It is alive. It breathes, blinks at its own pace, glances around and follows your pointer, and
   squishes when you click it. Every few seconds it does a move of its own: a hop, a spin, a stretch, a
-  wiggle, a head tilt, a wink, an antenna wave, a duck-and-pop or a look around. Its face shows how the team
+  wiggle, a head tilt, a wink, a wing flap, a duck-and-pop or a look around. Its face shows how the team
   is doing: it reads along and nods while the team works, bounces and waves its antenna when something needs
   you, spins and hops when a run ends well, dozes after twenty quiet minutes, and goes grey when Bubs isn't
   connected. Settings, Look, Animation: *Reduced* keeps the faces and blinks without the movement; *Off*

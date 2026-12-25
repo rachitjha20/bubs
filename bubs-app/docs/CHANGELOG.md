@@ -1,5 +1,18 @@
 # Changelog (Bubs app)
 
+## 2.0.0b9 (2026-12-25): Pip, the Captain, comes alive
+
+- The Captain is now Pip, a plump coral bird in a navy captain's cap, the same mascot as Bubs Desktop.
+  Pip sits at the top of the menu, on Home beside "What should the team work on?" or the run that is
+  going, on a run's team stage, and as the Captain's picture in the run chat.
+- Pip is alive: it breathes, blinks, glances around, follows your pointer, and every few seconds does a
+  move of its own (a hop, a spin, a flap, a stretch, a wiggle, a head tilt, a wink, a bounce, a duck or a
+  look around). It reads the room: it nods and types while a run is going, flaps for you when a step waits
+  for your OK, cheers when a run ends well, and dozes after 20 quiet minutes. Clicking it gives a squish.
+- On a run's stage, team members who are waiting, thinking, resting or done now fidget now and then.
+- With "reduce motion" set in your system, all of this stays still.
+- Only the page changed. The API, the data and every other file are the same as 2.0.0b8.
+
 ## 2.0.0b8 (2026-12-25): a new look for the app's page
 
 - The page uses the website's colours: a navy menu down the side, grouped into Work, Team and Setup, with
