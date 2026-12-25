@@ -964,7 +964,7 @@ The prompts, graders and the first round's summary are in [`evals/README.md`](ht
 
 Free under Apache 2.0. Pick where you work. The full table is in the [README](https://github.com/rachitjha20/bubs#-install).
 
-Public beta 3: [Plugin 1.6.2, app 2.0.0b12 and Bubs Desktop 0.6.1](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b12): release notes, downloads and what has and hasn't been tested.
+Public beta 4: [Plugin 1.6.2, app 2.0.0b12 and Bubs Desktop 0.6.1](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b12): release notes, downloads and what has and hasn't been tested.
 
 Step-by-step guides: [Claude Code](https://bubs.getarq.in/claude-code/) [ChatGPT](https://bubs.getarq.in/chatgpt/) [Gemini](https://bubs.getarq.in/gemini/) [Any model or a local one](https://bubs.getarq.in/local-ai/)
 
