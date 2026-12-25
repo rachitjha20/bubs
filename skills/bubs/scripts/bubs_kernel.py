@@ -33,26 +33,54 @@ SCHEMA_VERSION = 2
 # ------------------------------------------------------------------ paths (with V1 fallbacks)
 
 
-def state_dir():
-    """BUBS_DIR, then V1's SQUAD_DIR, then ./.bubs, or ./.squad if only the V1 directory exists."""
+def state_dir(new_job=False):
+    """BUBS_DIR, then V1's SQUAD_DIR, then ./.bubs, or ./.squad if only the V1 directory exists.
+
+    Like git, a subfolder (e.g. site/) uses the nearest parent folder that has a Bubs session. The
+    search never leaves the project, so a job in one folder can't take over another project's session:
+    - it stops at the folder the Claude Code session started in (CLAUDE_PROJECT_DIR, set for hooks);
+      a session there with no Bubs state yet keeps its state in that folder, not in the subfolder;
+    - it stops at a repository's top folder (one with .git), which is a project of its own, and a new
+      session anywhere in a repository is kept in that top folder;
+    - the home folder itself is never a project (~/.bubs holds global settings), and only folders with a
+      real state.json count, so an unrelated empty .bubs can't capture the session.
+    new_job=True (bubs.py init) doesn't search at all: a new job starts where it was asked for.
+    """
     env = os.environ.get("BUBS_DIR") or os.environ.get("SQUAD_DIR")
     if env:
         return env
     cwd = os.getcwd()
-    # Like git: from a subfolder (e.g. site/), use the nearest parent that has a Bubs session. The home
-    # folder itself is never a project (~/.bubs holds global settings), and only folders with a real
-    # state.json count, so an unrelated empty .bubs can't capture the session.
-    home = os.path.realpath(os.path.expanduser("~"))
     d = os.path.realpath(cwd)
+    top_env = os.environ.get("CLAUDE_PROJECT_DIR") or ""
+    top = os.path.realpath(top_env) if top_env else ""
+    inside = bool(top) and (d == top or d.startswith(top.rstrip(os.sep) + os.sep))
+    base = top_env if inside else cwd
+    if new_job:
+        return _existing_or_new(base)
+    home = os.path.realpath(os.path.expanduser("~"))
     while d != home:
         for name in (".bubs", ".squad"):
             if os.path.isfile(os.path.join(d, name, "state.json")):
                 return os.path.join(d, name)
+        if inside and d == top:
+            break
+        if os.path.exists(os.path.join(d, ".git")):
+            if not inside:
+                base = d  # like git: a new session in a repository belongs to the repository's top folder
+            break
         parent = os.path.dirname(d)
         if parent == d:
             break
         d = parent
-    return os.path.join(cwd, ".bubs")
+    return os.path.join(base, ".bubs")
+
+
+def _existing_or_new(folder):
+    """The folder's own state directory: V1's .squad if only that exists, else .bubs."""
+    if not os.path.isfile(os.path.join(folder, ".bubs", "state.json")) and \
+            os.path.isfile(os.path.join(folder, ".squad", "state.json")):
+        return os.path.join(folder, ".squad")
+    return os.path.join(folder, ".bubs")
 
 
 def config_write_path():

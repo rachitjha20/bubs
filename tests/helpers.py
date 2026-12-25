@@ -25,7 +25,7 @@ class Sandbox(unittest.TestCase):
         self.state_dir = os.path.join(self.proj, ".bubs")
         self.env = {**os.environ, "HOME": self.home, "BUBS_DIR": self.state_dir,
                     "BUBS_CONFIG": os.path.join(self.home, ".bubs", "config.json")}
-        for k in ("SQUAD_DIR", "SQUAD_CONFIG"):
+        for k in ("SQUAD_DIR", "SQUAD_CONFIG", "CLAUDE_PROJECT_DIR"):
             self.env.pop(k, None)
 
     def tearDown(self):

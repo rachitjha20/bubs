@@ -13,6 +13,22 @@
   fails if any file names a path the skill doesn't ship.
 - Same paths as before, so existing links keep working. `tools/build.sh` builds V2 first.
 
+## 1.5.7: several projects at once, and Bubs Desktop finds them by itself
+
+- Each real Bubs job (a goal or a task) is now noted in `~/.bubs/projects.json`, next to `config.json`, with
+  its team's names and colours in the job's own `.bubs/roster.json`. Bubs Desktop 0.4.0 reads that list and
+  each job's `state.json` from disk, so every job on the computer shows up, from any folder, with no
+  `bubs.py serve` to start and no port to share. A folder where Claude was only opened isn't listed.
+  `bubs.py projects` shows the list; `bubs.py projects forget <id>` takes a job off it (its files stay).
+- A job in a subfolder no longer takes over its parent folder's session. Looking upward for an existing
+  `.bubs` now stops at the folder the Claude Code session started in (`CLAUDE_PROJECT_DIR`, which hooks
+  get) and at a repository's top folder (one with `.git`). A new session anywhere in a repository is kept
+  in the repository's top folder, and `bubs.py init` always starts the job where it was asked for.
+  Before, a job in `Downloads/BUBS_RELEASE/bakery-launch-job` could write into `Downloads/BUBS_RELEASE/.bubs`.
+- `bubs.py serve` on a port that is taken now says so in a sentence instead of a traceback.
+- The plugin was never installed per project: `/plugin install` is for your whole account by default. Two or
+  three Claude Code sessions in different folders each keep their own `.bubs`, so their jobs don't mix.
+
 ## 1.5.6: hooks show only what really ran
 
 - A new Claude Code session no longer counts as a finished builder run. Only an Agent or Task call files an
