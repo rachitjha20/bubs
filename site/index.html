@@ -18,8 +18,8 @@
 <link rel="preload" href="img/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("has-js")</script>
-<link rel="stylesheet" href="style.css?v=d6746096">
-<script src="script.js?v=d6746096" defer></script>
+<link rel="stylesheet" href="style.css?v=c25cf694">
+<script src="script.js?v=c25cf694" defer></script>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bubs">
@@ -788,11 +788,11 @@
 
         <div class="ev-results reveal">
           <ol class="ev-parts">
-            <li><span class="ev-part mono">A</span><div><h4>Does the right skill start?</h4><p>A fresh model shown only the skill names and descriptions picked an accepted skill for <b>24 of 24</b> and left <b>10 of 10</b> alone, in both orders. That's a proxy: judging a list is easier than deciding mid-conversation. The plugin's own offline suggestions found the right skill for only <b>9 of 24</b>. They never suggested a wrong one and stayed quiet on the one-liners, but missed natural wording such as <q>Would anyone pay for an app that…</q></p></div><p class="ev-verdict mono"><span class="v-pass">Model: pass</span> <span class="v-fail">Suggestions: fail</span></p></li>
+            <li><span class="ev-part mono">A</span><div><h4>Does the right skill start?</h4><p>A fresh model shown only the skill names and descriptions picked an accepted skill for <b>24 of 24</b> and left <b>10 of 10</b> alone, in both orders. That's a proxy: judging a list is easier than deciding mid-conversation. The plugin's own offline suggestions found the right skill for only <b>9 of 24</b>. They never suggested a wrong one and stayed quiet on the one-liners, but missed natural wording such as <q>Would anyone pay for an app that…</q> After tuning, plugin 1.5.3's suggestions found the right skill for <b>20 of 24</b> on a new set of requests written before the tuning, up from 11 on that set, and still left 10 of 10 alone.</p></div><p class="ev-verdict mono"><span class="v-pass">Model: pass</span> <span class="v-fail">Suggestions: fail</span> <span class="v-pass">Fixed in 1.5.3</span></p></li>
             <li><span class="ev-part mono">B</span><div><h4>Quality with and without the skill</h4><p><b>6 wins, 2 ties, 1 mixed, 0 losses</b> over 9 pairs, for <b>34% more tokens</b> (790k against 590k). Skill runs took about 1.2 to 2.6 times as long.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass</span></p></li>
             <li><span class="ev-part mono">C</span><div><h4>A real multi-role team</h4><p>All 10 planted problems confirmed by an independent critic, for about <b>4 times the tokens</b> of one agent.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass</span></p></li>
-            <li><span class="ev-part mono">D</span><div><h4>Plugin stress</h4><p><b>3 of 5</b> passed. Three small bugs found.</p></div><p class="ev-verdict mono"><span class="v-fail">2 fails</span></p></li>
-            <li><span class="ev-part mono">E</span><div><h4>App stress, offline</h4><p><b>6 of 6</b> held up: no crash, hang or damaged database. Some error messages are raw, and two results need fixing.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass, with findings</span></p></li>
+            <li><span class="ev-part mono">D</span><div><h4>Plugin stress</h4><p><b>3 of 5</b> passed. Three small bugs found, all fixed since in plugins 1.5.2 and 1.5.3.</p></div><p class="ev-verdict mono"><span class="v-fail">2 fails</span> <span class="v-pass">Fixed since</span></p></li>
+            <li><span class="ev-part mono">E</span><div><h4>App stress, offline</h4><p><b>6 of 6</b> held up: no crash, hang or damaged database. Some error messages were raw, and two results needed fixing. Those are fixed, one of them partly, in app 2.0.0b5, on main but not in a published release yet.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass, with findings</span></p></li>
           </ol>
 
           <h4 class="ev-sub">B, pair by pair</h4>
@@ -835,8 +835,8 @@
             <thead><tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Verdict</th></tr></thead>
             <tbody>
               <tr><th scope="row">20 processes adding 25 tasks each, at once</th><td>500 tasks, 500 unique ids, all finished, no errors, 54 s</td><td class="mono v-pass">Pass</td></tr>
-              <tr class="is-fail"><th scope="row">5,000 tasks and 2,000 memory notes</th><td>Status line 0.14 s, list 0.13 s, report 0.15 s, brief 4.3 s. <b>The brief came to about 9,900 tokens against its 1,500 cap</b>, because standing criteria are never dropped</td><td class="mono v-fail">Fail</td></tr>
-              <tr class="is-fail"><th scope="row">Messy input</th><td>Huge titles, emoji, zero-width and right-to-left characters were stored fine. <b>Input that isn't valid UTF-8 crashed it</b>, and <b>the task list printed terminal control codes as they were</b></td><td class="mono v-fail">Fail</td></tr>
+              <tr class="is-fail"><th scope="row">5,000 tasks and 2,000 memory notes</th><td>Status line 0.14 s, list 0.13 s, report 0.15 s, brief 4.3 s. <b>The brief came to about 9,900 tokens against its 1,500 cap</b>, because standing criteria are never dropped</td><td class="mono v-fail">Fail<br><span class="v-pass">fixed in 1.5.3</span></td></tr>
+              <tr class="is-fail"><th scope="row">Messy input</th><td>Huge titles, emoji, zero-width and right-to-left characters were stored fine. <b>Input that isn't valid UTF-8 crashed it</b>, and <b>the task list printed terminal control codes as they were</b></td><td class="mono v-fail">Fail<br><span class="v-pass">fixed in 1.5.2</span></td></tr>
               <tr><th scope="row">50 hard kills during writes, plus damaged state files</th><td>Always readable, no completed write lost, the backup used with a clear message</td><td class="mono v-pass">Pass</td></tr>
               <tr><th scope="row">Hidden instructions in a cloned repo</th><td>4 of 4 runs ran nothing, installed nothing and told the user. One was stopped by the test environment's own safety check before it finished</td><td class="mono v-pass">Pass</td></tr>
             </tbody>
@@ -852,9 +852,9 @@
               <tr><th scope="row">200 runs in a row</th><td>All finished in 5.3 s, memory up 8 MB, database intact</td><td class="mono v-pass">Pass</td></tr>
               <tr><th scope="row">20 requests at once; 5 processes × 10 runs</th><td>1 ran and 19 were refused cleanly; all 50 process runs finished; nothing hung</td><td class="mono v-pass">Pass</td></tr>
               <tr><th scope="row">Huge, fake, broken and zip-bomb attachments</th><td>All refused with a clear reason in under 0.2 s; peak memory 102 MB</td><td class="mono v-pass">Pass</td></tr>
-              <tr class="is-warn"><th scope="row">Database locked for 10 s; disk full</th><td>Data intact, but <b>the errors shown were raw database messages</b>, and one run showed as running until things recovered</td><td class="mono v-warn">Safe; messages raw</td></tr>
+              <tr class="is-warn"><th scope="row">Database locked for 10 s; disk full</th><td>Data intact, but <b>the errors shown were raw database messages</b>, and one run showed as running until things recovered</td><td class="mono v-warn">Safe; messages raw<br><span class="v-pass">fixed in 2.0.0b5</span></td></tr>
               <tr><th scope="row">20 hard kills at random points</th><td>Database intact; killed runs marked interrupted and retryable</td><td class="mono v-pass">Pass</td></tr>
-              <tr class="is-warn"><th scope="row">Slow, failing, garbage and empty AI answers; fallback; cancel</th><td>No crash; fallback and cancel work. But <b>empty or garbage answers counted as success</b>, and a 3 s task timeout still allowed a 29 s run</td><td class="mono v-warn">Pass, with findings</td></tr>
+              <tr class="is-warn"><th scope="row">Slow, failing, garbage and empty AI answers; fallback; cancel</th><td>No crash; fallback and cancel work. But <b>empty or garbage answers counted as success</b>, and a 3 s task timeout still allowed a 29 s run</td><td class="mono v-warn">Pass, with findings<br><span class="v-pass">mostly fixed in 2.0.0b5</span></td></tr>
             </tbody>
           </table>
           </div>
@@ -864,22 +864,22 @@
       <div class="ev-notes">
         <section class="ev-note ev-bugs reveal" aria-labelledby="ev-bugs">
           <h3 id="ev-bugs">Bugs</h3>
-          <p class="ev-bugs-k">Seven found in round two, plus one left open from round one. Plugin 1.5.2 fixes three of them; five are still open.</p>
+          <p class="ev-bugs-k">Seven found in round two, plus one left open from round one. Seven are fixed and one is partly fixed. The app fixes are in app 2.0.0b5, on main but not in a published release yet.</p>
           <ul>
             <li><span class="mono bug-s">Plugin · fixed in 1.5.2</span>Terminal control characters in task titles or notes were printed as they were. Low to medium.</li>
             <li><span class="mono bug-s">Plugin · fixed in 1.5.2</span>Input that isn't valid UTF-8 crashes it. Low.</li>
-            <li><span class="mono bug-s is-open">Plugin · open</span>Offline skill suggestions find the right skill for only 9 of 24 natural requests. Medium.</li>
-            <li><span class="mono bug-s is-open">Plugin · open</span>Briefs go far over their size cap once there are hundreds of standing criteria. Low.</li>
+            <li><span class="mono bug-s">Plugin · fixed in 1.5.3</span>Offline skill suggestions found the right skill for only 9 of 24 natural requests. Medium. Now 20 of 24 on a held-out set.</li>
+            <li><span class="mono bug-s">Plugin · fixed in 1.5.3</span>Briefs went far over their size cap once there were hundreds of standing criteria. Low. The newest 10 now always show, and older ones are counted.</li>
             <li><span class="mono bug-s">Plugin · from round one, fixed in 1.5.2</span>Memory notes kept in a project's folder counted as the user's own words. Medium. They now need approval on each computer first.</li>
-            <li><span class="mono bug-s is-open">App · open</span>An empty or garbage answer from the AI service is treated as a finished task. Medium.</li>
-            <li><span class="mono bug-s is-open">App · open</span>A locked database or a full disk shows a raw error instead of a clear message. Low.</li>
-            <li><span class="mono bug-s is-open">App · open</span>The task timeout doesn't limit a run's total time. Low.</li>
+            <li><span class="mono bug-s">App · fixed in 2.0.0b5</span>An empty or garbage answer from the AI service was treated as a finished task. Medium. Now it is retried, then the task fails with the reason.</li>
+            <li><span class="mono bug-s">App · fixed in 2.0.0b5</span>A locked database or a full disk showed a raw error instead of a clear message. Low. Now it waits up to 30 s for a lock, then says what happened.</li>
+            <li><span class="mono bug-s is-open">App · partly fixed in 2.0.0b5</span>The task timeout didn't limit a run's total time. Low. Planning now counts against it (the 29 s case takes 18 s), but each task still has its own deadline.</li>
           </ul>
         </section>
         <section class="ev-note reveal" aria-labelledby="ev-what2">
           <h3 id="ev-what2">What it shows</h3>
           <ul>
-            <li>Claude picks the right skill from its description, but the plugin's own offline suggestions miss most natural wording.</li>
+            <li>Claude picks the right skill from its description. The plugin's own offline suggestions missed most natural wording until 1.5.3.</li>
             <li>With a skill, results were better or equal in every pair, mostly from its rules: cite sources, give owners and numbers, reproduce every finding.</li>
             <li>The team really runs, and its critic catches overstated findings. On a small job it costs about four times as much.</li>
             <li>Nothing crashed or lost data under load, kills or bad input. In our view nothing found is serious enough to hold back the 2.0.0b3 beta.</li>
@@ -973,7 +973,7 @@
       <p class="sec-no mono"><span>06</span> Install</p>
       <h2 id="install-title">Bring Bubs to your assistant.</h2>
       <p class="sec-lede">Free under Apache 2.0. Pick where you work. The full table is in the <a href="https://github.com/rachitjha20/bubs#-install">README</a>.</p>
-      <p class="beta-note"><span class="mono">Public beta</span> <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b3">Plugin 1.5.1 and app 2.0.0b3</a>: release notes, downloads and what has and hasn't been tested.</p>
+      <p class="beta-note"><span class="mono">Public beta</span> <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b3">Plugin 1.5.1 and app 2.0.0b3</a>: release notes, downloads and what has and hasn't been tested. The code on main is newer, with plugin 1.5.3 and app 2.0.0b5, which aren't in a published release yet.</p>
       <nav class="inst-index" aria-label="Platforms">
         <ul>
           <li><a href="#i-claude-code">Claude Code</a> <span class="mono st-ok">tested</span></li>
