@@ -1,4 +1,4 @@
-/* Bubs site. A two-ink risograph zine: fluorescent pink and blue on white stock, a yellow third plate,
+/* Bubs site. A risograph zine: yellow and deep blue inks on white stock, a touch of fluorescent pink,
    halftone bots, and plates that land slightly out of register. No build step. */
 
 @font-face { font-family: "Anybody"; font-style: normal; font-weight: 600 900; font-stretch: 100% 150%; font-display: optional;
@@ -11,11 +11,12 @@
 :root {
   --paper: #F6F7F3;     /* uncoated white stock */
   --sheet: #FFFFFF;     /* a fresh sheet laid on top */
-  --pink: #FF48B0;      /* fluorescent pink plate */
+  --field: #FFE800;     /* yellow plate: the big fields */
+  --pink: #FF48B0;      /* fluorescent pink: dots, rules, stamps */
   --blue: #0078BF;      /* blue plate, large type and dots only */
   --ink: #2F3E8F;       /* federal blue: text on paper */
-  --violet: #22103A;    /* pink and blue overprinted: text on pink */
-  --yellow: #FFE800;    /* third plate, used sparingly */
+  --violet: #1A2260;    /* deep blue ink: text on yellow, command blocks, footer */
+  --yellow: #FFE800;    /* highlights on paper and blue */
   --display: "Anybody", "Arial Black", sans-serif;
   --body: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -59,27 +60,27 @@ h4 { font-weight: 700; font-size: 1.0625rem; }
 #screen circle { fill: var(--pink); }
 .pl-line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 
-/* ----------------------------------------------------------------- masthead, set on the pink field */
-.mast { background: var(--pink); color: var(--violet); position: relative; z-index: 5; }
+/* ----------------------------------------------------------------- masthead, set on the yellow field */
+.mast { background: var(--field); color: var(--violet); position: relative; z-index: 5; }
 .mast-in { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 76px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 900 1.6rem/1 var(--display); font-stretch: 140%; letter-spacing: -.02em; }
 .brand-bot { width: 34px; height: 40px; color: var(--violet); }
 .menu { display: flex; align-items: center; gap: clamp(14px, 2vw, 28px); font-weight: 700; font-size: 1rem; }
 .menu a { text-decoration: none; padding: 10px 0; }
 .menu a:hover { text-decoration: underline; text-decoration-color: var(--violet); }
-.menu .menu-install { padding: 10px 18px; background: var(--violet); color: var(--pink); }
+.menu .menu-install { padding: 10px 18px; background: var(--violet); color: var(--field); }
 .menu .menu-install:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .menu-btn { display: none; min-height: 44px; padding: 0 16px; border: 2px solid var(--violet); background: transparent; color: var(--violet); font: 700 1rem var(--body); cursor: pointer; }
 
 /* ----------------------------------------------------------------- hero */
-.hero { position: relative; background: var(--pink); color: var(--violet); padding: clamp(20px, 3.5vw, 44px) 0 clamp(64px, 8vw, 112px); overflow: hidden; }
+.hero { position: relative; background: var(--field); color: var(--violet); padding: clamp(20px, 3.5vw, 44px) 0 clamp(64px, 8vw, 112px); overflow: hidden; }
 .hero::after { /* a halftone band, darker toward the foot of the sheet */
   content: ""; position: absolute; inset: auto 0 0 0; height: 46%; pointer-events: none;
-  background: radial-gradient(circle, rgba(43, 18, 72, .16) 1.3px, transparent 1.7px) 0 0 / 8px 8px;
+  background: radial-gradient(circle, rgba(26, 34, 96, .14) 1.3px, transparent 1.7px) 0 0 / 8px 8px;
   -webkit-mask: linear-gradient(to top, #000, transparent); mask: linear-gradient(to top, #000, transparent);
 }
 .hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: start; }
-.hero h1 { font-size: clamp(2.2rem, 4.2vw, 3.9rem); font-stretch: 112%; color: var(--violet); text-shadow: .04em .035em 0 rgba(0, 120, 191, .38); max-width: 19ch; }
+.hero h1 { font-size: clamp(2.2rem, 4.2vw, 3.9rem); font-stretch: 112%; color: var(--violet); text-shadow: .04em .035em 0 rgba(255, 72, 176, .55); max-width: 19ch; }
 .lede { margin-top: clamp(18px, 2.4vw, 28px); max-width: 38rem; font-size: clamp(1.0625rem, 1.5vw, 1.25rem); line-height: 1.55; }
 .get { margin-top: clamp(22px, 3vw, 34px); max-width: 40rem; }
 .get-label { font-weight: 700; margin-bottom: 10px; }
@@ -218,16 +219,16 @@ th, td { text-align: left; vertical-align: top; }
 .untested { padding: clamp(20px, 3vw, 30px); background: var(--pink); color: var(--violet); }
 .untested h4 { font-family: var(--display); font-weight: 860; font-stretch: 128%; font-size: 1.4rem; margin-bottom: 14px; }
 
-/* ----------------------------------------------------------------- install, on the pink field */
-.sec-pink { background: var(--pink); color: var(--violet); }
-.sec-pink h2 { color: var(--violet); text-shadow: .05em .04em 0 rgba(0, 120, 191, .4); }
-.sec-pink a { text-decoration-color: var(--violet); }
+/* ----------------------------------------------------------------- install, on the yellow field */
+.sec-field { background: var(--field); color: var(--violet); }
+.sec-field h2 { color: var(--violet); text-shadow: .05em .04em 0 rgba(255, 72, 176, .6); }
+.sec-field a { text-decoration-color: var(--violet); }
 .inst { background: var(--sheet); color: var(--ink); padding: clamp(22px, 3.4vw, 40px); margin-top: 22px; }
 .inst a { text-decoration-color: var(--pink); }
 .inst > p { margin-top: 10px; max-width: 54ch; }
 .inst h3 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); font-stretch: 125%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .tag { font: 700 .875rem/1 var(--body); padding: 6px 10px 7px; border: 2px solid currentColor; letter-spacing: 0; }
-.tag-ok { background: var(--yellow); border-color: var(--yellow); color: var(--violet); }
+.tag-ok { background: var(--violet); border-color: var(--violet); color: var(--field); }
 .inst-main { border: 6px solid var(--violet); } /* the tested route */
 .inst-steps { counter-reset: s; margin-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .small code, .inst p code, .sec-intro code { overflow-wrap: anywhere; }
@@ -282,9 +283,9 @@ th, td { text-align: left; vertical-align: top; }
 @media (max-width: 900px) {
   .menu-btn { display: inline-flex; align-items: center; }
   .menu { display: none; position: absolute; left: 0; right: 0; top: 100%; flex-direction: column; align-items: stretch; gap: 0;
-    background: var(--pink); padding: 8px var(--gut) 20px; border-bottom: 4px dotted var(--violet); }
+    background: var(--field); padding: 8px var(--gut) 20px; border-bottom: 4px dotted var(--violet); }
   .menu.open { display: flex; }
-  .menu a { padding: 12px 0; border-top: 1px dotted rgba(43, 18, 72, .4); }
+  .menu a { padding: 12px 0; border-top: 1px dotted rgba(26, 34, 96, .4); }
   .menu .menu-install { margin-top: 10px; text-align: center; }
   .no-js .menu { display: flex; position: static; flex-direction: row; flex-wrap: wrap; padding: 0 0 12px; border: 0; background: none; }
   .no-js .menu { gap: 4px 20px; }
@@ -316,7 +317,7 @@ th, td { text-align: left; vertical-align: top; }
 }
 @media print {
   .mast, .menu-btn, .copy, .toast { display: none; }
-  .hero, .sec-blue, .sec-pink, .foot { background: none; color: #000; }
+  .hero, .sec-blue, .sec-field, .foot { background: none; color: #000; }
   details > *:not(summary) { display: block !important; }
 }
 
