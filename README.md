@@ -13,12 +13,12 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
-[![Tests: 1002](https://img.shields.io/badge/tests-1002_deterministic-ff5c8a)](tests/)
+[![Tests: 1023](https://img.shields.io/badge/tests-1023_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
-[Demo](#-watch-the-demo) · [Install](#-install) · [Bubs app](#-the-bubs-app-the-team-on-any-model) · [What happens](#-what-actually-happens) · [The team](#-the-team-31-roles) ·
+[What it can do](#-what-it-can-do) · [Demo](#-watch-the-demo) · [Install](#-install) · [Bubs app](#-the-bubs-app-the-team-on-any-model) · [What happens](#-what-actually-happens) · [The team](#-the-team-31-roles) ·
 [Website audits](#-website-audits-that-close-the-loop) · [Company mode](#-company-mode) · [Under the hood](#-under-the-hood-an-agent-os) ·
-[Tokens](#-where-the-tokens-really-go) · [Docs](docs/v2/) · [Website](https://bubs-d50.pages.dev)
+[Tokens](#-where-the-tokens-really-go) · [Evals](#-evaluation-and-testing) · [Docs](docs/v2/) · [Website](https://bubs.getarq.in)
 
 <br>
 
@@ -51,6 +51,23 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 
 ---
 
+## ✨ What it can do
+
+| | What you get | More |
+|---|---|---|
+| **Triage before teams** | small questions get no squad; a team appears only when the steps, unknowns and risk add up to one, and the Captain picks the fewest of 31 roles | [What happens](#-what-actually-happens) · [The team](#-the-team-31-roles) |
+| **Checked by someone else** | an agent's "done" is only a claim; *verified* needs a different role and evidence, and a failed check opens one bounded correction | [Under the hood](#-under-the-hood-an-agent-os) |
+| **Memory that lasts** | decisions, findings and failed approaches survive sessions and go stale when you change your mind; notes that arrive inside a project folder need your approval first | [Memory](docs/v2/MEMORY.md) |
+| **Small briefs, visible cost** | each specialist gets a short brief under a token cap; real tokens per task, and budget modes that tighten at 50% and stop spawning at 85% | [Tokens](#-where-the-tokens-really-go) |
+| **11 quick-start skills** | idea check, MVP build, grow a company, launch plan, pitch deck, research report, code review, website audit, discovery, animated site, setup | [Skills](#-quick-start-skills) |
+| **Company mode** | strategy, finance, product, tech, marketing, sales, success, ops and people plan together, ending in a board report and a 90-day plan | [Company mode](#-company-mode) |
+| **Safe skill installs** | Finder looks for an existing skill on GitHub, Judge reviews it, and by default you approve each install, pinned to an exact commit | [Installing skills](#-installing-other-skills-safely) |
+| **The Bubs app** | the same roles on your own computer with 13 AI services or local models, your files (PDF, Word, Excel, PowerPoint), local memory, cost caps, tools with permission, a web app, an API and Docker | [Bubs app](#-the-bubs-app-the-team-on-any-model) |
+| **Bubs Desktop** (Linux beta) | the squad as a small floating window above your other apps, live from the plugin or the app | [desktop/](desktop/) |
+| **Evaluated in public** | two evaluation rounds and the test suite, with failures and open bugs next to the wins | [Evaluation](#-evaluation-and-testing) |
+
+---
+
 ## ⚡ Install
 
 **Claude Code.** In a session, run:
@@ -70,7 +87,7 @@ Then run `/bubs:bubs-setup` once, and just ask: *"use bubs to build me a CSV sum
 | **Claude.ai / desktop** | Settings → Capabilities → *Code execution* on; Customize → Skills → **Upload** [`dist/bubs.zip`](dist/bubs.zip), then any quick-start zips | the skills; roles run one after another |
 | **Bubs V2 (runtime-aware)** | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip): ChatGPT Skills or Custom GPT, the Gemini app's skills, Gemini CLI or Antigravity CLI, the OpenAI API (with a small runner), Claude Code, Codex and any other assistant that takes a skill or instructions plus files; see [`bubs-v2/README.md`](bubs-v2/README.md) | the V2 skill |
 | **Bubs app (local, any model)** | [`bubs-app/`](bubs-app/) or [`dist/bubs-app-2.0.0b5.zip`](dist/bubs-app-2.0.0b5.zip): `python3 -m bubs_core setup`; works with OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI (Grok), Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server; see [`bubs-app/README.md`](bubs-app/README.md) | the same roles with local memory, a token dashboard, tool permissions and an optional web app |
-| **Bubs Desktop (Linux, preview)** | [`desktop/`](desktop/): an AppImage or `.deb` from the *desktop* workflow's build files, or `npm run build`; see [`desktop/README.md`](desktop/README.md) | the squad as a floating, always-on-top mascot that opens into the squad panel, live from the plugin's widget server or the Bubs app |
+| **Bubs Desktop (Linux, beta)** | the AppImage or `.deb` from the [v2.0.0b5 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5), checked against `bubs-desktop-0.1.0-SHA256SUMS`, or build it from [`desktop/`](desktop/); see [`desktop/README.md`](desktop/README.md) | the squad as a floating, always-on-top mascot that opens into the squad panel, live from the plugin's widget server or the Bubs app |
 | **ChatGPT** | Skills → Create → Upload [`dist/chatgpt/bubs.zip`](dist/chatgpt/bubs.zip) (Bubs V2 cut down to what ChatGPT reads: the Captain, security policy, every role and workflow), or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](dist/chatgpt/bubs-knowledge.md) as its knowledge file | the skill, or a GPT |
 | **Gemini app** (skills, unverified) | unzip [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip), then on the web Customize → Skills → Upload and select the `bubs` folder; see [`bubs-v2/runtimes/gemini-app.md`](bubs-v2/runtimes/gemini-app.md) | the V2 skill |
 | **Gemini CLI** | `gemini extensions install https://github.com/rachitjha20/bubs` (Antigravity IDE or CLI: copy the V2 `bubs/` folder to `~/.gemini/config/skills/` or a project's `.agents/skills/`) | skills + a context file |
@@ -173,6 +190,44 @@ risk add up to one.
 > **No lost event, no lost work.** Atomic state, an append-only journal, crash recovery, and unfinished tasks are always handed back.<br>
 > **No project context loss.** Decisions, findings and failed approaches survive sessions, and go stale when you change your mind.<br>
 > **No pretending.** Bubs never claims it started, stopped or woke something it didn't. Every lifecycle event says `actual` or `logical`.
+
+---
+
+## 📊 Evaluation and testing
+
+Every result below is published with its method and limits, failures included. Prompts, graders,
+criteria, scripts and data are in [`evals/`](evals/). The website shows the same results:
+[bubs.getarq.in/#evals](https://bubs.getarq.in/#evals).
+
+**Round one** (24 Dec 2026, Claude Opus 5.5, 5 tasks, one run each with and without a skill):
+**2 wins, 2 ties, 1 mixed, 0 losses**, for 21% more tokens (338k against 280k). The gains came from the
+skills' rules (cite sources, reproduce every finding), not from a team: the test agents couldn't start
+other agents. [Details](evals/README.md)
+
+**Round two** (24 Dec 2026, Claude Opus 5.5; pass criteria committed before any run). [Details](evals/round2/RESULTS.md)
+
+| Part | Result |
+|---|---|
+| A. Does the right skill start? | Claude picked an accepted skill for 24 of 24 requests and left 10 of 10 alone. The plugin's offline suggestions found only 9 of 24 (**fail**); after tuning, 1.5.3 finds 20 of 24 on a held-out set |
+| B. Quality with and without a skill | **6 wins, 2 ties, 1 mixed, 0 losses** over 9 pairs, for 34% more tokens (790k against 590k) |
+| C. A real multi-role team | QA and security in parallel, then an independent critic: all 10 planted problems confirmed, 5 severities corrected, for about 4× the tokens of one agent |
+| D. Plugin stress | 3 of 5 passed. The two fails (an oversized brief, crashes and raw control codes on messy input) are fixed in 1.5.2 and 1.5.3 |
+| E. App stress, **offline with a stand-in AI service** | 6 of 6 held up: no crash, hang or damaged database. Raw error messages and empty answers counted as success are fixed in 2.0.0b5; the run timeout is only partly fixed |
+
+Limits: 1 or 2 runs per condition and one model family; in part B the agent was handed the skill;
+the team was tested once, on one small file; the app tests never touched a real AI service; some graders
+reward the skill's own format.
+
+**Testing on every change.** 1,023 offline tests (556 for the app, which ship in its release zip,
+and 467 for the plugin, skills, editions, docs and website). GitHub Actions runs them on Linux, Windows and
+macOS with Python 3.10 and 3.13, then builds the release zip, checks it from the zip, and installs and runs it
+with the real installer. macOS jobs sometimes wait so long for a machine that they're cancelled.
+
+**Not tested yet:** a full run with a real AI key (a short [live check](bubs-app/docs/LIVE_CHECK.md) is
+ready), real MCP servers (only a stand-in), the background service under a real systemd, launchd or Task
+Scheduler, Ollama with a real model, Bubs Desktop on GNOME/KDE, Wayland, the tray and several monitors, and an
+outside security review. Only Claude Code is tested end to end; the other install routes follow each
+platform's published format.
 
 ---
 
@@ -518,7 +573,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT instructions (also usable as any assistant's custom instructions)
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       1002 deterministic tests, offline (a fake `claude` and stand-in AI services)
+tests/                       1023 deterministic tests, offline (a fake `claude` and stand-in AI services)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -544,7 +599,7 @@ problems privately as [SECURITY.md](SECURITY.md) describes.
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 1002 deterministic tests (9 opt-in skips), offline, ~5 min
+python3 -m unittest discover -s tests   # 1023 deterministic tests, offline, ~5 min (web app tests skip without FastAPI; some are opt-in)
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate
