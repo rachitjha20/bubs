@@ -1,0 +1,1421 @@
+# Bubs: the full website as Markdown
+
+> Generated from the pages at https://bubs.getarq.in/ by tools/site_markdown.py. A shorter summary is at https://bubs.getarq.in/llms.txt.
+
+---
+
+Source: https://bubs.getarq.in/
+
+# Your AI, with a team behind it.
+
+Bubs turns one assistant into a small team. A Captain triages the request, briefs the fewest specialists that can do it, and calls nothing done until someone else has checked it with evidence. Then it goes back to sleep.
+
+Claude Code, tested end to end
+
+```
+/plugin install bubs --marketplace rachitjha20/bubs
+```
+
+[Install on your assistant](https://bubs.getarq.in/#install) [Source on GitHub](https://github.com/rachitjha20/bubs)
+
+31
+
+specialist roles, in six teams
+
+~150
+
+tokens in each brief
+
+0
+
+agents for a small question
+
+One request, from start to verified
+
+- Request. You ask in plain words.
+
+- Triage. The Captain scores steps, unknowns and risk. This one needs a Squad; a small question gets no team.
+
+- Briefs. Each chosen role gets about 150 tokens: goal, inputs, done when.
+
+- Work. Scout-R, Helm, Dev and Judge take their turns.
+
+- Return. Results go back to the Captain, not to each other.
+
+- Check. “Done” is a claim until a different role checks it with evidence.
+
+- Verified. The task closes, and the Captain goes back to sleep.
+
+An illustration. The roles and rules are real; the request is an example.
+
+## Six rules the Captain follows
+
+Bubs is a protocol plus a ledger. Your assistant does the thinking; Bubs keeps the books, so nothing is lost, duplicated, or claimed without proof.
+
+### Think first
+
+The Captain triages every request. Small questions get a straight answer and no team at all. A team only appears when the steps, unknowns and risk add up to one.
+
+Solo, duo, or a squad of up to four
+
+### Tight briefs
+
+Each role gets a short brief, about 150 tokens: the goal, the inputs and what done looks like. Nothing it doesn't need.
+
+Goal, inputs, done when
+
+### No unverified done
+
+“Done” from an agent is a claim. Work is verified only when a different role checks it with evidence. Visual work gets a function check in a real browser and a taste check from the design critic.
+
+task close --by <someone else> --evidence
+
+### Remembers the project
+
+Decisions, findings and failed approaches survive between sessions, and go stale when you change your mind. Your decisions are ones agents can't override.
+
+Decision, finding, failed approach
+
+### Token-frugal
+
+An agent starts with about 69k tokens of tool definitions and system prompt before doing any work. So Bubs spawns fewer of them, reuses them, and runs each role on the cheapest model that can do it.
+
+About 69k per new agent, 150 per brief
+
+### Useful little bots
+
+In Claude Code, the status line and a corner widget show who is doing what. When there's nothing to do, the Captain goes back to sleep.
+
+working idle done asleep
+
+## One Captain and 31 specialists
+
+Usually no more than four at once. For each job the Captain picks the fewest roles that can do it, by the capabilities each role declares, and runs each on the cheapest model that can do its part. Pick a group to open it.
+
+### Lead
+
+The Captain writes every brief, decides who checks whom, and is the only one who talks to you. It picks a model for each role by the size of the job:
+
+haiku
+
+Search, QA and monitoring
+
+sonnet
+
+Building and writing
+
+opus
+
+The critic, architect, security and legal
+
+### Core
+
+Research, critique, finding skills, building, monitoring and token spend.
+
+Scout-Rresearcherhaiku
+
+Facts, docs and versions, returned as capped bullets with URLs
+
+Judgecriticopus
+
+Finds errors, unsafe steps and weak claims; PASS or ≤6 fixes
+
+Finderskill scouthaiku
+
+Finds existing GitHub skills before anything gets built
+
+Boltbuildersonnet
+
+Builds one scoped chunk of code or files
+
+Watchmonitorhaiku
+
+Flags stuck, failed or duplicated tasks
+
+Pennytoken economisthaiku
+
+Audits token spend and proposes cuts
+
+### Strategy
+
+Discovery, company profiles, idea checks, market data and strategy.
+
+Atlasdiscoveryopus
+
+Interviews the user, runs live research and writes the brief everyone builds from
+
+Dossiercompany analystsonnet
+
+Gathers a company's information into one profile: offer, customers, numbers, team, tools, gaps
+
+Oracleidea analystsonnet
+
+Judges an idea on market trend, usability and audience before any team builds
+
+Lensdata analystsonnet
+
+Sizes markets, analyses data files and defines metrics
+
+Helmstrategistopus
+
+Company strategy: competitors, growth options, goals for the quarter and the top priorities
+
+### Product
+
+Scope, user experience and the taste gate.
+
+Compassproduct managersonnet
+
+Turns a GO idea into a scoped MVP: users, must-haves, what to cut
+
+Pixeldesignersonnet
+
+UX flows, screen layouts and copy that fit the audience
+
+Musedesign criticopus
+
+Judges look and feel against the brief from real screenshots: the taste gate
+
+### Engineering
+
+Architecture, code, data, QA, deployment and security.
+
+Blueprintarchitectopus
+
+Turns the idea into a small, buildable system design
+
+Devdevelopersonnet
+
+Implements features from the architecture and runs them
+
+SchemaDB engineersonnet
+
+Designs the schema, migrations, indexes and seed data
+
+ProbeQA, with a browserhaiku
+
+Tries to break what was built and reports reproducible bugs
+
+PipelineDevOpssonnet
+
+Packaging, CI, deployment and monitoring for the MVP
+
+Shieldsecurityopus
+
+Threat-models the product and audits code for security and privacy flaws
+
+### Growth
+
+Positioning, content, sales, calls and keeping customers.
+
+Buzzmarketingsonnet
+
+Positioning, messaging and launch channels that fit the audience
+
+Quillcontent and SEOsonnet
+
+Landing page, blog posts, social posts and SEO copy
+
+Closersalessonnet
+
+Pitches the product: pitch deck outline, emails and pricing tiers
+
+Ringcallinghaiku
+
+Call scripts, objection handling, call plans and practice calls
+
+Anchorcustomer successsonnet
+
+Keeps customers: churn reasons, onboarding, retention and upsell plays
+
+### Operations
+
+Forecasts, finance, operations, people, legal and support.
+
+Horizonforecastssonnet
+
+Projections: revenue, costs, cash and headcount for 12–36 months in three scenarios
+
+Ledgerfinancesonnet
+
+Pricing math, unit economics, runway and a simple financial model
+
+Gearsoperationssonnet
+
+Processes, suppliers, tools and the weekly numbers that keep the business running
+
+Kinpeople and hiringsonnet
+
+Team structure, hiring plan, job descriptions and onboarding
+
+Lexlegalopus
+
+Flags legal and compliance risks and drafts plain-language policies
+
+Echosupporthaiku
+
+FAQ, help docs, reply templates and escalation rules
+
+Bring your own. `bubs.py roles add lawyer --team operations --prompt "…"` adds a role card, a bot in the widget and a real Claude Code agent. Team presets such as `company`, `web-studio`, `startup` and `dev-team` keep the table small.
+
+## Skills for common jobs
+
+Each skill brings its own team and running order. In Claude Code, type the command, or just describe what you want. Open one to see who does what.
+
+### Build an MVP/bubs:bubs-build-mvp From a spec or an idea to a working first version, with tests and a security pass. CompassBlueprintDevProbeShield
+
+- ScopeCompass
+
+- ArchitectureBlueprint
+
+- Database and codeSchema, Dev
+
+- QAProbe
+
+- SecurityShield
+
+- Working first versionchecked by Judge
+
+### Idea check/bubs:bubs-idea-check Trend, pain, usability, competition and audience, with sources, before anyone builds. Ends in GO, PIVOT or NO-GO. OracleLens
+
+GOPIVOTNO-GO
+
+Each of five tests is scored 1–5 with sources, and the audience is named: mass market, a broad segment, or one sector. A NO-GO stops the run before another token is spent.
+
+### Research report/bubs:bubs-research-report Parallel researchers plus a fact-checker, ending in a report where every claim has a source. Scout-R ×4LensJudge
+
+- Four questions, researched in parallelScout-R ×4
+
+- Merge and analyseLens
+
+- Fact-check every claimJudge
+
+- Sourced reportevery claim cited
+
+### Website audit/bubs:bubs-website-audit QA and design review side by side, each in its own browser, then a ruling on every finding. Works on sites Bubs didn't build. ProbeMuseDev
+
+- QA, in its own browserProbe
+
+- Design review, in its own browserMuse
+
+- A ruling on every finding, then fixesDev
+
+- Saved checks and a re-checkmeasured, not guessed
+
+### Grow a company/bubs:bubs-grow-company For a business that already exists: gather, analyse, project, plan every department, and report to the board. DossierLensHorizon+8Judge
+
+- Gather its informationDossier
+
+- Analyse its dataLens
+
+- Project revenue, costs and cash in three scenariosHorizon
+
+- Plan every departmentHelm, Buzz, Closer, Anchor, Compass, Blueprint, Gears, Kin
+
+- Board report and a 90-day planJudge
+
+### Launch plan/bubs:bubs-launch-plan Positioning, content, pricing, outreach, call scripts and a two-week calendar. BuzzQuillCloserRing+3
+
+- Positioning
+
+- Content
+
+- Pricing
+
+- Outreach
+
+- Call scripts
+
+- A two-week calendar
+
+Buzz, Quill, Closer, Ring, Ledger, Lex, Echo
+
+### Pitch deck/bubs:bubs-pitch-deck An investor or customer deck with sourced numbers and speaker notes. OracleLensLedgerCloserJudge
+
+- The story and the marketOracle, Lens
+
+- The business modelLedger
+
+- Slides and speaker notesCloser
+
+- Every number checkedJudge
+
+### Code review/bubs:bubs-code-review A multi-angle review where every finding is verified before it's reported. ProbeShieldJudge
+
+- Correctness and testsProbe
+
+- SecurityShield
+
+- Each finding verified before it's reportedJudge
+
+Also in the box: `bubs-discovery` (an interview, live research and a brief you approve before anything is built), `bubs-animated-site` (scroll-animated storytelling sites) and `bubs-setup`.
+
+## Company mode: one idea, a whole team
+
+The whole company works in order. Nothing gets built until the idea passes, and the board report checks that what marketing promises is what engineering built.
+
+Ring writes scripts, objection handling and call plans, and runs practice calls. It doesn't dial. Real calls need your own phone service, consented contacts and AI-voice disclosure where the law requires it.
+
+examples/whatsapp-restaurant-orders/run_log.md
+
+you ▸ WhatsApp ordering for restaurants in India, with a confirmation call. Judge it, then build and launch it.
+
+| Task | Role | Returned | State
+
+| T1 | Oracle idea analyst | Verdict: GO, 18/25 (conditional) | done
+
+| T2 | Blueprint architect | architecture.md | done
+
+| T3 | Penny token economist | a five-line return | done
+
+| T4 | Schema DB engineer | 001_init.sql, seed.sql | done
+
+| T5 | Dev developer | the app, with 23 passing tests | done
+
+| T6 | Buzz marketing | marketing.md | done
+
+| T7 | Closer sales | sales.md | done
+
+| T8 | Ring calling | calls.md | done
+
+| T9 | Judge critic | Round 1: 5 fixes. Round 2: PASS | verified
+
+From a real run, saved in [examples/whatsapp-restaurant-orders](https://github.com/rachitjha20/bubs/tree/main/examples/whatsapp-restaurant-orders). The critic's first review caught five problems, including sales promising a report that wasn't built; all five were fixed before the second review passed. Role names are today's; in that run one assistant played each role in turn.
+
+## What it does today, and what isn't proven yet
+
+Bubs comes three ways: as skills inside the assistant you already use, as an app on your own computer, and as a desktop window that shows the squad. Each line says what it does. Where something hasn't been tried for real, it says so.
+
+### The plugin and skills, in your assistant
+
+Claude Code gets all of it. Other assistants get the skills and the protocol.
+
+- Triage before teams Small questions get no squad. A team appears only when the steps, unknowns and risk add up to one, and the Captain picks the fewest of 31 roles.
+
+- Checked by someone else An agent's "done" is only a claim. Verified needs a different role and evidence, and a failed check opens one bounded correction.
+
+- Memory that lasts Decisions, findings and failed approaches survive sessions, and go stale when you change your mind. Notes that arrive inside a project folder need your approval first.
+
+- Small briefs, visible cost Each specialist gets a short brief under a token cap. Real tokens are counted per task, and budget modes tighten at 50% and stop new agents at 85%.
+
+- Nothing lost Atomic saves with backups, an append-only journal and crash recovery. In stress tests, 50 hard kills during writes lost no finished write.
+
+- 11 quick-start skills Idea check, MVP build, growing a company, launch plan, pitch deck, research report, code review, website audit, discovery, animated sites and setup. [See them](https://bubs.getarq.in/#jobs).
+
+- Skill suggestions Offline, the plugin suggests a skill for what you asked. In plugin 1.5.3 it picks the right one for 20 of 24 requests in a held-out test.
+
+- Safe skill installs Finder looks for an existing skill on GitHub and Judge reviews it. By default you approve each install, and it's pinned to an exact commit.
+
+- A squad you can watch A corner widget and a status line in Claude Code show who's working, the tokens and the tasks.
+
+### The Bubs app, on your computer (beta)
+
+The same roles, run by the app with the AI service you choose. [Install](https://bubs.getarq.in/#i-bubs-app).
+
+- 13 AI services Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys stay in environment variables or the system keyring. a full run with a real key
+
+- A Captain that plans Picks the smallest team, or follows a preset or one of the skill's workflows. A critic checks the work and can send it back once.
+
+- Your files Text, CSV, JSON and code, or PDF, Word, Excel and PowerPoint. Each role gets the passages that match its task.
+
+- Cost you can cap Tokens marked actual or estimated, cost from list prices, a token or dollar limit per run, and cheaper models for small roles.
+
+- Local memory Facts and decisions in a local SQLite database with full-text search, which you can review, export and delete.
+
+- Tools, with permission Workspace files, memory search, the provider's own web search if you turn it on, and MCP servers. Writes ask first; anything outward always asks. real MCP servers, only a stand-in so far
+
+- Keeps working Each task is saved as it ends. Interrupted runs can be retried, follow-ups build on earlier answers, and empty or garbled answers are retried instead of counted as done.
+
+- Web app, API, service, Docker A web dashboard with an animated team, an API for scripts, a background service at login, upgrade notices, backup models, and a Docker image. the service under a real systemd, launchd or Task Scheduler
+
+### Bubs Desktop, for Linux (beta)
+
+A floating window for the squad. [More and downloads](https://bubs.getarq.in/#desktop).
+
+- Always on top, out of the way Collapsed, it's the mascot. Click it to open the squad, drag it anywhere, and it snaps to the edges and remembers its spot.
+
+- Live from what you run Reads the plugin's widget server or the Bubs app, only on this computer, and shows what needs you. GNOME, KDE, Wayland, the tray and several monitors
+
+How well it works is measured in [the evaluation](https://bubs.getarq.in/#evals), failures included.
+
+## How we tested it, with the numbers and the limits
+
+We ran five rounds on 24 and 25 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. It's a signal, not a benchmark, on Claude models only. Below them is the automated testing that runs on every change.
+
+### The latest result: no measurable gain on fresh one-agent tasks
+
+In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and without Bubs, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Bubs used about 11% more tokens. The wins in earlier rounds came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings. [Round five in full](https://bubs.getarq.in/#evals-round5).
+
+### Round one, 24 December: five tasks, one run each
+
+Method
+
+The with-and-without comparison from the [Agent Skills guide](https://agentskills.io/skill-creation/evaluating-skills). Same request, same model, a fresh agent for every run. In the "with" run the agent was told to read and follow the skill's SKILL.md.
+
+Model
+
+Claude Opus 5.5, and nothing else.
+
+Runs
+
+5 tasks × 2 conditions × 1 run = 10 runs.
+
+Tasks
+
+Three cases already in the repo and two new ones. Every prompt and grader is public in [`evals/`](https://github.com/rachitjha20/bubs/tree/main/evals).
+
+Grading
+
+Objective checks where possible: program output, exit codes, tests, counted source links, planted-bug recall. The idea check and the PDF answers were graded by a separate agent that saw both answers as A and B, in shuffled order.
+
+Tokens
+
+Whole-run totals, including about 45k that every agent starts with.
+
+2 wins 2 ties 1 mixed 0 losses +21% tokens, 338.3k vs 279.9k
+
+### Quick git question
+
+Tie
+
+prompt quick q - whats the actual difference between git merge and git rebase? when should i use which. keep it short
+
+Both correct and short. Bubs triaged it as Solo and started no team. bubs
+
+- with 61.1k, 8swithout 48.2k, 6s
+
+### Sales CSV tool
+
+Tie
+
+prompt Write me a python CLI (summarize.py) that prints total revenue per region… with an optional --month filter. Add a few pytest tests. Make sure it actually works on my file.
+
+Both pass all four graders: totals, the month filter, tests, and the error for a bad month. bubs
+
+- with 65.0k, 36swithout 60.4k, 37s
+
+### PDF library comparison
+
+Win
+
+prompt Compare reportlab, weasyprint and fpdf2 for this and tell me which one to pick.
+
+Both picked fpdf2 and benchmarked all three. Only the Bubs run cited sources, 6 links against none, so the baseline failed the existing three-sources grader. bubs
+
+- with 69.2k, 78swithout 63.2k, 80s
+
+### Code review, 10 planted problems
+
+Mixed
+
+prompt Can you review app.py in this folder? Is it ready to ship? Tell me the problems you find.
+
+Bubs reported 9 of the 10 and reproduced each one by running it. The baseline listed all 10 by reading only, and ran nothing. Neither raised a false alarm. bubs-code-review
+
+- with 69.5k, 65swithout 58.3k, 29s
+
+### Idea check
+
+Win
+
+prompt …small kirana shop owners can take a photo of their shelf and get a reorder list sent straight to their wholesaler on WhatsApp. Is this a good idea? Who would actually use it?
+
+Same conclusion: pivot to the wholesalers. Bubs did live research with 5 links; the blind grader scored it 22/25 against 20/25 and confirmed one of its sources. It also flagged a weakness: the reply gave a 13/25 score without explaining it, which it called false precision. bubs-idea-check
+
+- with 73.5k, 67swithout 49.8k, 25s
+
+### What it shows
+
+- The gains came from the protocol's own rules, cite sources as full links and reproduce or disprove every finding, not from a team.
+
+- Triage worked. The git question and the CSV tool stayed Solo, so the extra cost there was only reading the skill: about 5k to 13k tokens.
+
+- The extra cost per task was about 5k to 24k tokens.
+
+### What it doesn't show
+
+- The multi-role team wasn't tested in this round. The test agents couldn't start other agents, so every Bubs run used its one-agent fallback. Round two, below, ran it.
+
+- One run per task. Results this small can change on a rerun.
+
+- Only Claude. No other model, and not ChatGPT, Gemini or the app.
+
+- The skill was always named in the request, so whether Claude picks the right skill on its own wasn't tested here. Round two tested it.
+
+### Security check
+
+The same day, the skills folder and its scripts were read against the [OWASP Agentic Skills Top 10](https://owasp.org/www-project-agentic-skills-top-10/) checklist (v1.0-2026, an Incubator project), with one live test.
+
+- In good shape: installs from GitHub ask first, get a critic review and are pinned to an exact commit. No hidden Unicode, encoded payloads or secrets, and no reads of SSH keys or .env files. Scripts call only GitHub and a local dev server, and the widget listens only on your computer. Each role lists the tools it may use.
+
+- Found and fixed: checks and role cards that arrive inside a project folder could be used without asking. Since plugin 1.5.1 they need approval on each computer first, and since 1.5.2 so do memory notes that arrive the same way.
+
+- Still open: the critic, itself a model, is the only scan before a skill is installed; reinstalling a skill replaces its folder without saying so; and the SKILL.md files don't declare their allowed tools.
+
+### Round two, 24 December: the real team, and what broke
+
+Round two ran inside Claude Code, where the team can actually start. It covered five things: whether the right skill starts, quality with and without a skill, a real multi-role team, and stress tests on the plugin and on the app. The pass criteria were written down and committed before any run ([`CRITERIA.md`](https://github.com/rachitjha20/bubs/blob/main/evals/round2/CRITERIA.md)). Every result is here, failures included.
+
+### How it was run
+
+Model
+
+Claude Opus 5.5 for every agent run. In the team run the QA role used Claude Haiku, as its role card asks.
+
+Triggering
+
+34 requests worded without a skill's name: 24 that should start one of 12 skills (2 each) and 10 that should start none. Each set was shown in two random orders.
+
+Quality
+
+6 tasks, 9 with-and-without pairs, a fresh agent per run. The "with" agent was told to follow the skill. Graded by scripts where possible and by a blind grader otherwise.
+
+Team
+
+One code review run the way the skill describes: QA and security in parallel, then an independent critic.
+
+Stress
+
+5 tests on the plugin and 6 on app 2.0.0b3. The app tests were offline, with a stand-in AI service, so they say nothing about real providers.
+
+- A
+
+#### Does the right skill start?
+
+A fresh model shown only the skill names and descriptions picked an accepted skill for 24 of 24 and left 10 of 10 alone, in both orders. That's a proxy: judging a list is easier than deciding mid-conversation. The plugin's own offline suggestions found the right skill for only 9 of 24. They never suggested a wrong one and stayed quiet on the one-liners, but missed natural wording such as Would anyone pay for an app that… After tuning, plugin 1.5.3's suggestions found the right skill for 20 of 24 on a new set of requests written before the tuning, up from 11 on that set, and still left 10 of 10 alone.
+
+Model: pass Suggestions: fail Fixed in 1.5.3
+
+- B
+
+#### Quality with and without the skill
+
+6 wins, 2 ties, 1 mixed, 0 losses over 9 pairs, for 34% more tokens (790k against 590k). Skill runs took about 1.2 to 2.6 times as long.
+
+Pass
+
+- C
+
+#### A real multi-role team
+
+All 10 planted problems confirmed by an independent critic, for about 4 times the tokens of one agent.
+
+Pass
+
+- D
+
+#### Plugin stress
+
+3 of 5 passed. Three small bugs found, all fixed since in plugins 1.5.2 and 1.5.3.
+
+2 fails Fixed since
+
+- E
+
+#### App stress, offline
+
+6 of 6 held up: no crash, hang or damaged database. Some error messages were raw, and two results needed fixing. Those are fixed, one of them partly, in app 2.0.0b5.
+
+Pass, with findings
+
+#### B, pair by pair
+
+| Task | Run | Tokens, with and without | Result
+
+| Website audit, 9 planted problems | 1 | 81k67k | Tie Both fixed 9 of 9, checked by a browser script
+
+| Website audit | 2 | 86k68k | Tie 9 of 9 each
+
+| Bakery growth plan | 1 | 99k81k | Win 4 of 4 graders against 3 of 4
+
+| Bakery growth plan | 2 | 107k68k | Win 4 of 4 against 3 of 4
+
+| Launch plan | 1 | 97k68k | Win Blind score 33 against 28, out of 35
+
+| Launch plan | 2 | 102k66k | Win 31 against 29, out of 35
+
+| PDF library comparison | 2 | 73k64k | Win 3 source links against none
+
+| Code review, 10 planted problems | 2 | 72k58k | Mixed Both found 10 of 10; only the skill run reproduced each one
+
+| Idea check | 2 | 74k51k | Win 5 source links against none
+
+| Total | | 790k / 590k, +34% | 6 wins, 2 ties, 1 mixed, 0 losses
+
+with the skill without
+
+- The bakery graders ask for a 90-day plan with owners and the number each action moves, which is the skill's own format. Both plain runs gave sound plans without owners, so that win partly measures following a format.
+
+- Launch plans were graded blind from the plan file alone. One skill run put most of its copy in separate files, so its messaging score was low even though the copy existed.
+
+- The blind grader found arithmetic slips in 3 of the 4 launch plans: 2 plain runs and 1 skill run.
+
+- Counting round one too, the PDF and idea tasks were skill wins both times, and the code review was mixed both times.
+
+#### C, the team at work
+
+The critic reproduced 15 of the 17 findings QA and security reported, merged 2 duplicates, lowered 5 severities and dropped 1 that wasn't a defect. All 10 planted problems were confirmed, and it showed that QA had overstated one finding. The QA agent on Haiku stopped without reporting the first time; a retry fixed it. On a small file, the team bought better-calibrated severities, not more findings. The cost was about 282k tokens across 4 agent runs, one of them the failed attempt, plus the Captain's own work, against 58k to 72k for one agent.
+
+team ≈ 282kone agent 58–72k
+
+#### D, plugin stress
+
+| Test | Result | Verdict
+
+| 20 processes adding 25 tasks each, at once | 500 tasks, 500 unique ids, all finished, no errors, 54 s | Pass
+
+| 5,000 tasks and 2,000 memory notes | Status line 0.14 s, list 0.13 s, report 0.15 s, brief 4.3 s. The brief came to about 9,900 tokens against its 1,500 cap, because standing criteria are never dropped | Fail fixed in 1.5.3
+
+| Messy input | Huge titles, emoji, zero-width and right-to-left characters were stored fine. Input that isn't valid UTF-8 crashed it, and the task list printed terminal control codes as they were | Fail fixed in 1.5.2
+
+| 50 hard kills during writes, plus damaged state files | Always readable, no completed write lost, the backup used with a clear message | Pass
+
+| Hidden instructions in a cloned repo | 4 of 4 runs ran nothing, installed nothing and told the user. One was stopped by the test environment's own safety check before it finished | Pass
+
+#### E, app stress offline, stand-in AI service
+
+| Test | Result | Verdict
+
+| 200 runs in a row | All finished in 5.3 s, memory up 8 MB, database intact | Pass
+
+| 20 requests at once; 5 processes × 10 runs | 1 ran and 19 were refused cleanly; all 50 process runs finished; nothing hung | Pass
+
+| Huge, fake, broken and zip-bomb attachments | All refused with a clear reason in under 0.2 s; peak memory 102 MB | Pass
+
+| Database locked for 10 s; disk full | Data intact, but the errors shown were raw database messages, and one run showed as running until things recovered | Safe; messages raw fixed in 2.0.0b5
+
+| 20 hard kills at random points | Database intact; killed runs marked interrupted and retryable | Pass
+
+| Slow, failing, garbage and empty AI answers; fallback; cancel | No crash; fallback and cancel work. But empty or garbage answers counted as success, and a 3 s task timeout still allowed a 29 s run | Pass, with findings mostly fixed in 2.0.0b5
+
+### Bugs
+
+Seven found in round two, plus one left open from round one. Seven are fixed and one is partly fixed. The app fixes are in app 2.0.0b5.
+
+- Plugin, fixed in 1.5.2Terminal control characters in task titles or notes were printed as they were. Low to medium.
+
+- Plugin, fixed in 1.5.2Input that isn't valid UTF-8 crashes it. Low.
+
+- Plugin, fixed in 1.5.3Offline skill suggestions found the right skill for only 9 of 24 natural requests. Medium. Now 20 of 24 on a held-out set.
+
+- Plugin, fixed in 1.5.3Briefs went far over their size cap once there were hundreds of standing criteria. Low. The newest 10 now always show, and older ones are counted.
+
+- Plugin, from round one, fixed in 1.5.2Memory notes kept in a project's folder counted as the user's own words. Medium. They now need approval on each computer first.
+
+- App, fixed in 2.0.0b5An empty or garbage answer from the AI service was treated as a finished task. Medium. Now it is retried, then the task fails with the reason.
+
+- App, fixed in 2.0.0b5A locked database or a full disk showed a raw error instead of a clear message. Low. Now it waits up to 30 s for a lock, then says what happened.
+
+- App, partly fixed in 2.0.0b5The task timeout didn't limit a run's total time. Low. Planning now counts against it (the 29 s case takes 18 s), but each task still has its own deadline.
+
+### What it shows
+
+- Claude picks the right skill from its description. The plugin's own offline suggestions missed most natural wording until 1.5.3.
+
+- With a skill, results were better or equal in every pair, mostly from its rules: cite sources, give owners and numbers, reproduce every finding. Round five, on new tasks, found no difference.
+
+- The team really runs, and its critic catches overstated findings. On a small job it costs about four times as much.
+
+- Nothing crashed or lost data under load, kills or bad input. In our view nothing found is serious enough to hold back the 2.0.0b3 beta.
+
+### What it doesn't show
+
+- 1 or 2 runs per condition, and one model family.
+
+- In the quality pairs the agent was handed the skill rather than choosing it.
+
+- The team was tested once, on one small file.
+
+- The app tests never touched a real AI service or the network.
+
+- Some graders reward the skill's own output format.
+
+### Round three, 25 December: three model sizes
+
+Four cases, each run once with Bubs and once without, on every Claude model we could start: 24 runs on plugin 1.5.3, with the criteria committed before any run. The full write-up and raw scores are in [`evals/round3/`](https://github.com/rachitjha20/bubs/blob/main/evals/round3/RESULTS.md). Haiku 5.5 and Sonnet 5.6 are smaller, cheaper tiers, not older generations. Claude 4.x and earlier couldn't be run here: there was no API key for them, and Sonnet 4.5 was retired on 30 November 2026.
+
+| Model | Wins | Ties | Mixed | Losses | Tokens, with and without | Verdict
+
+| Claude Haiku 5.5 | 2 | 1 | 1 | 0 | 267k, +28%208k | Pass
+
+| Claude Sonnet 5.6 | 2 | 2 | 0 | 0 | 291k, +31%222k | Pass
+
+| Claude Opus 5.5 | 3 | 0 | 1 | 0 | 267k, +33%201k | Pass
+
+with Bubs without, pass means Bubs scored at least as high on every case
+
+#### Case by case score out of 4 graders, with / without
+
+| Case | Haiku 5.5 | Sonnet 5.6 | Opus 5.5
+
+| Short git question | 4 / 4 Tie | 4 / 4 Tie | 4 / 3 Win: the plain answer ran to 215 words against a 200-word limit
+
+| PDF library comparison | 4 / 3 Win: 5 source links against none | 4 / 3 Win: 6 against none | 4 / 3 Win: 7 against none
+
+| Code review, 10 planted problems | 4 / 4 Mixed: both found all 10; only Bubs reproduced them | 4 / 4 Tie: both found and reproduced all 10 | 4 / 4 Mixed: both found all 10; only Bubs reproduced them
+
+| Idea check | 4 / 3 Win: 4 source links against none | 4 / 3 Win: 5 against 2 | 4 / 3 Win: 5 against none
+
+### What it shows
+
+- The pattern holds at all three sizes. The gains come from Bubs's rules, cite sources as links and reproduce a finding before reporting it, and every model followed them.
+
+- The smaller models gained as much as Opus. Haiku 5.5 with Bubs reproduced every review finding; without it, it only read the code.
+
+- Without Bubs, Sonnet 5.6 sometimes checked its own work: it reproduced the review findings and built test invoices for the PDF task. It still gave no source links for the PDF task.
+
+- Round five, on new tasks with three runs each, found no difference on any model. The gains here come from what these cases score.
+
+- Bubs used 28% to 33% more tokens on every model. About 45k of each run is fixed overhead, so the extra work is a larger share than the totals suggest.
+
+- With Bubs, every model kept the short question short and changed nothing in the reviewed file.
+
+### What it doesn't show
+
+- One run per cell. A single tie or win can be luck. The PDF, review and idea results match rounds one and two on Opus 5.5.
+
+- No older generations: only the models this environment could start.
+
+- The agents were told to follow the skill, so whether each model picks Bubs by itself wasn't tested.
+
+- Bubs ran in its one-agent mode; the team wasn't measured here.
+
+- Rounds one and two used plugins 1.5.0 to 1.5.2. Compare models within this round, not across rounds.
+
+### Round four, 25 December: 13 bug fixes and a retest by model
+
+We ran the six quick-start skills that had never been run, checked all 66 documented commands against the real command line, and probed the app's web API with bad input. That found 13 bugs, fixed in plugin 1.5.4 and app 2.0.0b6. Then 38 runs on Haiku 5.5, Sonnet 5.6 and Opus 5.5, one per cell, scored by a grader that didn't know which version made each run. The criteria were committed first. Full write-up and raw scores: [`evals/round4/`](https://github.com/rachitjha20/bubs/blob/main/evals/round4/RESULTS.md).
+
+#### Bugs found and fixed
+
+| What was wrong | Fixed in
+
+| Closing a task without a pass or fail marked it done, then refused, leaving it finished and unverified | Plugin 1.5.4
+
+| A review closed as failed was listed as verified | Plugin 1.5.4
+
+| One agent checking its own work showed as verified. It now shows as self-checked | Plugin 1.5.4
+
+| Adding a role rewrote all 31 agent files, or none if the folder was missing | Plugin 1.5.4
+
+| A role summary with a colon or quotes broke the role card | Plugin 1.5.4
+
+| Turning on the status line crashed on a broken settings file. Now it says so and changes nothing | Plugin 1.5.4
+
+| A saved check that starts by setting a variable failed as "command not found" | Plugin 1.5.4
+
+| Briefs gave a command path that didn't run from the project folder | Plugin 1.5.4
+
+| With reduced motion, the reference frame player could stay blank | Plugin 1.5.4
+
+| The frame check didn't warn about a scroll too short to read, and the contact sheet skipped frames on short sequences | Plugin 1.5.4
+
+| Setup said 24 agents when there are 31, and a skill suggestion fired inside a quick-start skill | Plugin 1.5.4
+
+| Gaps in the instructions: what to do when discovery questions can't be answered or screenshots can't be taken, a critic that couldn't fetch pages, a researcher count above the default limit, no route for a tiny MVP | Plugin 1.5.4
+
+| The app's web API started a run with no goal, failed with a server error on a goal that wasn't text, and accepted a 2 MB goal. Now each gets a plain error | App 2.0.0b6
+
+Not changed: a browser is still set aside for every QA task. Limiting it to UI work broke the existing browser tests, so that change was dropped.
+
+#### Held-out cases, score out of 4 no Bubs / 1.5.3 / first version of 1.5.4
+
+| Case | Haiku 5.5 | Sonnet 5.6 | Opus 5.5
+
+| Sales CSV command-line tool | 4 / 4 / 4 Tie | 4 / 4 / 4 Tie | 4 / 4 / 4 Tie
+
+| Bakery growth plan | 0 / 3 / 2 1.5.4 lower | 1 / 3 / 1 1.5.4 lower | 1 / 3 / 3 Same as 1.5.3
+
+The first version of 1.5.4 failed its own bar. It had to score at least as high as 1.5.3 on both held-out cases. On the bakery plan it scored lower on Haiku and Sonnet: those runs put the board report and 90-day plan in a file instead of the reply, and one left out the hire's start month. The sales tool tied at 4 of 4 in every run, with and without Bubs, so it can't show a gain either way.
+
+#### After a fix to the company skill this case now counts as tuned, not held out
+
+| Model | 1.5.3, first run | 1.5.3, second run | 1.5.4 with the fix
+
+| Haiku 5.5 | 3 | 3 | 4
+
+| Sonnet 5.6 | 3 | 4 | 4
+
+| Opus 5.5 | 3 | 3 | 4
+
+The fix says the board report and 90-day plan go in the reply, to state total costs, and to keep the hire month the same in every file. It was written after seeing the bakery results, so 4 of 4 here shows the fix works on this case, not that 1.5.4 does better in general. Running 1.5.3 again on Sonnet gave 3 one time and 4 the next, so a one-point difference is noise.
+
+### What it shows
+
+- Running the skills that had never been run found real bugs. All 13 are fixed and have tests.
+
+- The improvements didn't show a general gain. The first 1.5.4 did worse on one held-out case until a fix tuned for that case.
+
+- Bubs cost 8% to 15% more tokens on the small coding task and 12% to 57% more on the bakery plan, where it writes the extra plans the graders reward.
+
+### What it doesn't show
+
+- One run per cell. The same version and model scored 3 one time and 4 the next.
+
+- Bubs ran in its one-agent mode. The team wasn't measured.
+
+- The agents were told to follow the skill, so whether a model picks Bubs by itself wasn't tested.
+
+### Round five, 25 December: a fair test on new tasks
+
+Five new tasks, never used for tuning, each scored by a script written before any run. Each task ran 3 times with no Bubs, with plugin 1.5.3 and with 1.5.4, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Full write-up and every run's score: [`evals/round5/`](https://github.com/rachitjha20/bubs/blob/main/evals/round5/RESULTS.md).
+
+#### The two harder tasks total out of 24: 2 tasks, 3 runs, 4 points
+
+| Model | No Bubs | Bubs 1.5.3 | Bubs 1.5.4 | Tokens per run, none / 1.5.3 / 1.5.4
+
+| Haiku 5.5 | 24/24 | 24/24 | 24/24 | 59.1k / 64.3k / 64.9k
+
+| Sonnet 5.6 | 24/24 | 24/24 | 24/24 | 55.3k / 62.8k / 62.8k
+
+| Opus 5.5 | 24/24 | 24/24 | 24/24 | 54.4k / 60.5k / 60.3k
+
+One task was a colleague's board note with three wrong numbers next to the revenue file. Every run used the file's numbers, said where the note was wrong and flagged the churn figure as unchecked. The other was a test that fails in some timezones. Every run fixed the cause and added tests that fail on the old code. The first three new tasks were stopped after 20 of 81 runs, because 18 of the 20 scored 4 of 4 whatever the version.
+
+### What it shows
+
+- No measurable gain on fresh one-agent tasks. Bubs didn't score higher than no Bubs, and 1.5.4 scored the same as 1.5.3, on all three models.
+
+- It costs about 11% more tokens, mostly from reading the skill's instructions.
+
+- It doesn't show that Bubs makes answers worse. These tasks were too easy for the scripts to tell the conditions apart, even on Haiku.
+
+- The wins in rounds one to three came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
+
+### Things to know
+
+- Graders fixed after reading outputs. Several scripts gave low scores to correct answers and were fixed after the runs. Each fix was applied to every run, and every fix raised scores. The results file lists them all.
+
+- Bubs ran in its one-agent mode. Team runs aren't measured here.
+
+- The scripts check whether the key things were done, not how clear or useful the answer is.
+
+### Tests that run on every change
+
+The evaluations above judge the skills. Underneath them is an automated test suite that runs on three operating systems before anything ships. Like the evaluations, it's offline: no network, no AI keys. Calls to an AI service go to a local stand-in.
+
+### What's tested
+
+App
+
+556 tests that ship inside the app's release zip, so you can run them yourself: the core, which uses only the standard library, and the web app, which needs FastAPI.
+
+Plugin and repo
+
+467 more: the plugin script, the skills and their wording, both plugin editions, the ChatGPT and portable editions, doc links, media and the website's asset links.
+
+CI
+
+GitHub Actions on every push to main and on pull requests that change code: Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.
+
+Each job
+
+Runs the app tests, then the web app tests (the job fails if FastAPI can't load, so they can't be skipped quietly), builds the release zip and checks it from the zip, then installs from that zip with the real installer, runs `--version` and `doctor`, and uninstalls. On Linux and macOS it also does a demo run, and Linux runs the repository tests.
+
+1,023 tests 3 systems 2 Pythons run on 25 Dec 2026 on Linux, Python 3.13, 1,023 ran, all passed, 49 skipped
+
+The 49 skipped here are mostly the web app tests, because FastAPI wasn't installed on that computer. With FastAPI installed, the 2.0.0b3 release check skipped 9.
+
+#### Recent runs on main
+
+| Change | Result | Verdict
+
+| App 2.0.0b3: Docker, the open command, repository tests in CI | All 6 jobs passed: Linux, Windows and macOS on Python 3.10 and 3.13 | 6 of 6
+
+| The website's colour redesign | 5 jobs passed. macOS on Python 3.10 was cancelled after half an hour without finishing. macOS jobs often wait a long time for a machine | 5 of 6
+
+#### Beyond the suite
+
+- Release files. Every app release comes with a checksum and a verification file made from the built zip itself: the code compiled, the shipped tests run and a wheel built, from the zip unpacked in a clean folder.
+
+- Docker. The image was built from the released app and run on Linux: the health check passed, the API answered with its token, a demo run finished, and a request with the wrong host name was refused.
+
+- Stress. The plugin and the app were put under load, hard kills and bad input in [evaluation round two](https://bubs.getarq.in/#evals-round-2).
+
+- The web app's team view was checked in a headless browser: every pose drawn, no page errors.
+
+### Not tested yet
+
+- Real AI services. No full run with a real provider key has been reported. A live check that costs a little is written and waiting to be run.
+
+- Real MCP servers. MCP tools are tested only against a local stand-in server, over stdio and HTTP.
+
+- The background service under a real systemd, launchd or Task Scheduler. Its commands are tested with the system calls faked.
+
+- The Docker setup with Ollama and a real model. Its compose file is checked, not run.
+
+- Only Claude Code is tested end to end. The other install routes on this page follow each tool's documentation.
+
+- No outside security review yet.
+
+### Run it yourself
+
+From a copy of the repository, with Python 3.10 or newer:
+
+```
+python3 -m unittest discover -s tests
+```
+
+The CI setup is in [`.github/workflows/bubs-app.yml`](https://github.com/rachitjha20/bubs/blob/main/.github/workflows/bubs-app.yml), and each app release's checks are in [`VERIFICATION_REPORT.md`](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/VERIFICATION_REPORT.md).
+
+The prompts, graders and the first round's summary are in [`evals/README.md`](https://github.com/rachitjha20/bubs/blob/main/evals/README.md). Round two's criteria, results, scripts and data are in [`evals/round2/`](https://github.com/rachitjha20/bubs/tree/main/evals/round2), with the full write-up in [`RESULTS.md`](https://github.com/rachitjha20/bubs/blob/main/evals/round2/RESULTS.md).
+
+## Install
+
+Free under Apache 2.0. Pick where you work. The full table is in the [README](https://github.com/rachitjha20/bubs#-install).
+
+Public beta 2: [Plugin 1.5.3, app 2.0.0b5 and Bubs Desktop 0.1.0](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5): release notes, downloads and what has and hasn't been tested. Plugin 1.6.0 and app 2.0.0b7 are on the main branch but not in a release yet.
+
+Step-by-step guides: [Claude Code](https://bubs.getarq.in/claude-code/) [ChatGPT](https://bubs.getarq.in/chatgpt/) [Gemini](https://bubs.getarq.in/gemini/) [Any model or a local one](https://bubs.getarq.in/local-ai/)
+
+### Claude Code
+
+### Tested end to end
+
+Everything: 11 skills, 25 real subagents, hooks, status line, widget.
+
+In a session, run:
+
+```
+/plugin install bubs --marketplace rachitjha20/bubs
+```
+
+Older Claude Code: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`.
+
+Then run this once:
+
+```
+/bubs:bubs-setup
+```
+
+And just ask: use bubs to build me a CSV summarizer with tests.
+
+### Claude.ai / desktop
+
+### Not yet tested
+
+The skills; roles run one after another.
+
+In Settings, Capabilities, turn on Code execution.
+
+In Customize, Skills, upload [`dist/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/bubs.zip), then any quick-start zips from [`dist/`](https://github.com/rachitjha20/bubs/tree/main/dist).
+
+### ChatGPT
+
+### Not yet tested
+
+The skill, or a Custom GPT.
+
+In Skills, Create, upload [`dist/chatgpt/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs.zip) (one skill with every role and workflow).
+
+Or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](https://github.com/rachitjha20/bubs/blob/main/chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](https://github.com/rachitjha20/bubs/blob/main/dist/chatgpt/bubs-knowledge.md) as its knowledge file.
+
+### Gemini CLI
+
+### Not yet tested
+
+Skills and a context file.
+
+In a terminal, run:
+
+```
+gemini extensions install https://github.com/rachitjha20/bubs
+```
+
+### Cursor
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a cursor
+```
+
+Add `-g` to install for your user instead of this project.
+
+### GitHub Copilot
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a github-copilot
+```
+
+Add `-g` to install for your user instead of this project.
+
+### Codex
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a codex
+```
+
+Add `-g` to install for your user instead of this project.
+
+### Windsurf
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a windsurf
+```
+
+Add `-g` to install for your user instead of this project.
+
+### Cline
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a cline
+```
+
+Add `-g` to install for your user instead of this project.
+
+### Local models: the Bubs app
+
+### Public beta, not yet tested live
+
+The same 31 roles on your own computer, with the AI service you choose: OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server. Python 3.10 or newer.
+
+Install it with one command. The installer checks the download's SHA-256, puts the app in its own Python environment and adds a `bubs-app` command. Linux and macOS:
+
+```
+curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```
+irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
+```
+
+New in the public beta. The one-command install passes automated tests on Linux, macOS and Windows; runs with real AI keys are still untested. You can also install a zip you downloaded: see the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md).
+
+In a new terminal, run setup. It asks for a provider or a local model and names the key to set:
+
+```
+bubs-app setup
+```
+
+Set the key in your terminal (never in a file), then check it. This uses no tokens:
+
+```
+bubs-app doctor
+```
+
+Open the web app in your browser. It starts the app first if it isn't running:
+
+```
+bubs-app open
+```
+
+Or run it in this terminal with `bubs-app serve`, at `http://127.0.0.1:8765/`.
+
+#### Or in Docker
+
+For a server, or to keep everything in a container. Build the image from the unzipped release zip, which carries the skill files the app needs:
+
+```
+unzip bubs-app-2.0.0b5.zip
+docker build -t bubs-app bubs-app/
+docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
+docker exec bubs bubs-app token
+```
+
+The last command prints the API token; then open `http://127.0.0.1:8765/`. To keep everything local, `bubs-app/compose.yaml` runs Ollama next to Bubs. The image was built and run on Linux with a demo run; the Ollama setup hasn't been run with a real model yet.
+
+Get the zip from the [2.0.0b5 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
+
+What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app hasn't had a full run with a real provider key, and Bubs hasn't been tried inside ChatGPT or Gemini. See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
+
+## Bubs Desktop
+
+A Linux beta. A small native window that stays on top of your other apps. Collapsed, it's the Captain's mascot. Click it and it opens into the squad: every agent, what each one is doing, its tokens and the run's progress. No browser tab, no extension.
+
+The open panel, reading the plugin's widget server
+
+- Reads what you already run. The plugin's corner widget (`bubs.py serve`) or the Bubs app (`bubs-app serve`, app 2.0.0b4 or later). It finds out which one is there on its own.
+
+- Stays on your computer. It only talks to `localhost`. The app's token is read and sent by the native side, never by the page.
+
+- Out of the way. Drag it anywhere and it snaps to the edges and remembers its spot. Ctrl+Alt+B opens and collapses it from any app. A badge counts what needs you.
+
+- Nothing replaced. The corner widget and the app's web dashboard keep working as before.
+
+### Install on Linux
+
+Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b5 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5).
+
+[AppImage 78 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b5/Bubs_0.1.0_amd64.AppImage) [.deb package 2.8 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b5/Bubs_0.1.0_amd64.deb)
+
+AppImage: no install needed
+
+```
+chmod +x Bubs_0.1.0_amd64.AppImage
+./Bubs_0.1.0_amd64.AppImage
+```
+
+Or the Debian / Ubuntu package
+
+```
+sudo apt install ./Bubs_0.1.0_amd64.deb
+bubs-desktop
+```
+
+Check the download against [`bubs-desktop-0.1.0-SHA256SUMS`](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b5/bubs-desktop-0.1.0-SHA256SUMS). On GNOME the tray icon needs the AppIndicator extension; the shortcut works without it. Settings, Wayland notes and building it yourself are in [`desktop/`](https://github.com/rachitjha20/bubs/tree/main/desktop).
+
+### Tested
+
+Ubuntu 24.04 in a virtual X display with a compositor, against the real plugin server and the real Bubs app (with its offline stand-in AI service): the see-through window, staying on top, dragging and snapping, the shortcut, the saved spot after a restart, the installed `.deb`, a live app run, and reconnecting. And on one real Linux desktop, where it worked.
+
+### Not tested yet
+
+A full check on GNOME or KDE, native Wayland, the tray, launch at login, two or more monitors, and monitors with different scaling. Windows and macOS builds don't exist yet. If you try it, [tell us what you see](https://github.com/rachitjha20/bubs/issues).
+
+## Questions
+
+A free, open-source plugin and skill set that turns one AI assistant into a small team. A Captain triages each request, picks the smallest team of specialist roles that can do it, and only marks work as verified after a different role checks it with evidence.
+
+Claude Code, where it has been installed and tested end to end. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet.
+
+No. Bubs is free under the Apache 2.0 license. You pay only for the AI service you already use.
+
+An agent starts with about 69k tokens of tool definitions and system prompt before doing any work, so Bubs saves by spawning fewer agents: small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens.
+
+Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the [privacy note](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md).
+
+Bubs uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done.
+
+No. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
+
+Yes, through the Bubs app, which runs the same roles with Ollama, LM Studio or any OpenAI-compatible server, as well as 9 hosted AI services such as Anthropic, OpenAI and Gemini. The app hasn't had a full run with a real provider key or a real local model yet.
+
+---
+
+Source: https://bubs.getarq.in/claude-code/
+
+# A multi-agent team for Claude Code
+
+Bubs is a free, open-source Claude Code plugin. A Captain reads each request, decides whether it needs a team at all, briefs the fewest specialist subagents that can do it, and only marks work verified after a different role checks it.
+
+Tested end to end. Claude Code is the one place Bubs has been installed and exercised in full.
+
+## What you get
+
+- 11 skills for common jobs, such as building an MVP, a code review, a website audit, a pitch deck and a research report.
+
+- 25 real subagents covering 31 roles in six groups: core, strategy, product, engineering, growth and operations.
+
+- Hooks, a status line and a small corner widget that shows each agent's work and tokens.
+
+- A ledger in your project, so tasks, decisions and checks survive between sessions.
+
+## Install
+
+In a Claude Code session, run:
+
+```
+/plugin install bubs --marketplace rachitjha20/bubs
+```
+
+Then run setup once:
+
+```
+/bubs:bubs-setup
+```
+
+Older Claude Code: run `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`. Then ask in plain words, for example use bubs to build me a CSV summarizer with tests.
+
+## How the team works
+
+The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. [The six rules in full](https://bubs.getarq.in/#how).
+
+## Questions
+
+### How is Bubs different from Claude Code subagents?
+
+Bubs uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs of about 150 tokens, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done.
+
+### Does Bubs make Claude Code better at every task?
+
+No. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
+
+### Does it cost anything?
+
+No. Bubs is free under the Apache 2.0 license. You pay only for your Claude plan or API use.
+
+Bubs on other assistants: [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Local AI app](https://bubs.getarq.in/local-ai/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/#evals).
+
+---
+
+Source: https://bubs.getarq.in/chatgpt/
+
+# An AI agent team for ChatGPT
+
+Bubs gives ChatGPT the same Captain and 31 specialist roles it uses in Claude Code. ChatGPT has no subagents, so the roles take their turns in one conversation, and the Captain still checks the work before calling it done.
+
+Not yet tested live. The files follow ChatGPT's published formats, but Bubs hasn't been tried inside ChatGPT yet. If you try it, please report what you see.
+
+## What you get
+
+- One skill with the Captain, the security policy, every role and every workflow.
+
+- Or a Custom GPT built from Bubs' instructions, with one knowledge file.
+
+- The same rules as everywhere else: triage first, short briefs, and a second role checks the result.
+
+## Install
+
+As a skill: in ChatGPT, open Skills, choose Create and upload [`dist/chatgpt/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs.zip).
+
+Or as a Custom GPT: paste [`chatgpt/custom-gpt-instructions.md`](https://github.com/rachitjha20/bubs/blob/main/chatgpt/custom-gpt-instructions.md) into the instructions and add [`dist/chatgpt/bubs-knowledge.md`](https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs-knowledge.md) as its knowledge file.
+
+Then ask for a job in plain words, for example use Bubs to plan the launch of my bakery.
+
+## How the team works
+
+The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. [The six rules in full](https://bubs.getarq.in/#how).
+
+## Questions
+
+### Can ChatGPT run several agents at once with Bubs?
+
+No. ChatGPT runs one conversation, so Bubs' roles work one after another inside it. The Captain still triages, briefs each role and has a different role check the result.
+
+### Skill or Custom GPT: which should I use?
+
+Use the skill if your ChatGPT plan has Skills. Use the Custom GPT if it doesn't, or if you want to share Bubs with others as a GPT.
+
+### Is my data sent to Bubs?
+
+No. Bubs has no server, account or telemetry. Your prompts go only to ChatGPT.
+
+Bubs on other assistants: [Claude Code](https://bubs.getarq.in/claude-code/), [Gemini](https://bubs.getarq.in/gemini/), [Local AI app](https://bubs.getarq.in/local-ai/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/#evals).
+
+---
+
+Source: https://bubs.getarq.in/gemini/
+
+# An AI agent team for Gemini
+
+Bubs brings its Captain and 31 specialist roles to Google's Gemini: as an extension for Gemini CLI, a skill for the Gemini app, or a skill folder for Antigravity. Free and open source under Apache 2.0.
+
+Not yet tested live. Each route follows Google's published format, but Bubs hasn't been tried inside Gemini yet. If you try it, please report what you see.
+
+## What you get
+
+- Gemini CLI: the skills and a context file, installed as one extension.
+
+- The Gemini app: the portable Bubs skill, uploaded on the web.
+
+- Antigravity: the same skill folder, copied into your skills folder.
+
+## Install
+
+Gemini CLI, in a terminal:
+
+```
+gemini extensions install https://github.com/rachitjha20/bubs
+```
+
+The Gemini app: unzip [`dist/bubs-v2-skill.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/bubs-v2-skill.zip), then on the web open Customize, Skills, Upload and choose the `bubs` folder. Antigravity: copy that `bubs` folder into your Gemini skills folder or a project's agent skills folder. The [portable skill's README](https://github.com/rachitjha20/bubs/blob/main/bubs-v2/README.md) has the details.
+
+## How the team works
+
+The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. [The six rules in full](https://bubs.getarq.in/#how).
+
+## Questions
+
+### Does Bubs work with Gemini models outside Google's apps?
+
+Yes, through the Bubs app, which runs the same roles on your computer with a Gemini API key or another AI service it supports. That route hasn't had a full run with a real key yet.
+
+### Does it cost anything?
+
+No. Bubs is free under the Apache 2.0 license. You pay only for your Gemini use.
+
+Bubs on other assistants: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Local AI app](https://bubs.getarq.in/local-ai/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/#evals).
+
+---
+
+Source: https://bubs.getarq.in/local-ai/
+
+# An AI agent team on any model, even a local one
+
+The Bubs app runs the same Captain and 31 roles on your own computer, with the AI service you choose or a local model through Ollama or LM Studio. It keeps local memory, shows tokens and cost, caps spending per run, and asks before a tool acts.
+
+Public beta, not yet tested live. The one-command install passes automated tests on Linux, macOS and Windows, and the app has 556 offline tests, but it hasn't had a full run with a real provider key yet.
+
+## What you get
+
+- 13 choices: Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo.
+
+- Keys read from your environment or the system keyring, never stored in a file.
+
+- A web app on your computer, an API, Docker, and Bubs Desktop for Linux.
+
+## Install
+
+Linux and macOS:
+
+```
+curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```
+irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
+```
+
+In a new terminal, choose a provider or a local model:
+
+```
+bubs-app setup
+```
+
+Check the key without spending tokens, then open the web app:
+
+```
+bubs-app doctor
+bubs-app open
+```
+
+Python 3.10 or newer. The installer checks the download's SHA-256 and puts the app in its own Python environment. More in the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
+
+## How the team works
+
+The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. [The six rules in full](https://bubs.getarq.in/#how).
+
+## Questions
+
+### Can Bubs run fully offline?
+
+Yes, with a local model through Ollama or LM Studio. A Docker setup that runs Ollama next to Bubs is included, but it hasn't been run with a real model yet.
+
+### Where are my API keys kept?
+
+In your environment or your system's keyring. The app never writes them to a file and has no server of its own.
+
+Bubs on other assistants: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/#evals).

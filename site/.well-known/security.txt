@@ -1,0 +1,6 @@
+Contact: https://github.com/rachitjha20/bubs/security/advisories/new
+Contact: https://github.com/rachitjha20/bubs/blob/main/SECURITY.md
+Expires: 2027-12-25T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://bubs.getarq.in/.well-known/security.txt
+Policy: https://github.com/rachitjha20/bubs/blob/main/SECURITY.md
