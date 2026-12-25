@@ -1,7 +1,7 @@
 // Bubs Desktop page. Draws what Rust sends (squad, connection, mode, settings, display report) and asks
 // Rust for changes. It holds no token and makes no network requests of its own.
 import { normalize, eventsFor, fmtTokens, KIND_LABEL, foldActivity, teamColor } from "./squad.js";
-import { bot } from "./avatars.js";
+import { bot, pip } from "./avatars.js";
 import { buildChat, composerState, pendingChat, elapsed, taskPhase } from "./chat.js";
 import { readApproval, homeRows, progressText, ago, nextNote, whoDidWhat } from "./home.js";
 import { animate, moodFor } from "./mascot.js";
@@ -383,7 +383,7 @@ const PHASE_FACE = { active: "working", done: "done", failed: "error", waiting: 
 function avatar(a, phase, size = 26) {
   const mark = phase === "done" ? `<span class="tick">${CHECK}</span>` : phase === "waiting" ? `<span class="tick wait">${BANG}</span>`
     : phase === "failed" ? `<span class="tick bad">${CROSS}</span>` : "";
-  return `<span class="av" data-phase="${phase}" style="--c:${esc(a.color)}">${bot(a.color, PHASE_FACE[phase] || "idle", { size })}${mark}</span>`;
+  return `<span class="av" data-phase="${phase}" style="--c:${esc(a.color)}">${a.id === "manager" ? pip(PHASE_FACE[phase] || "idle", { size }) : bot(a.color, PHASE_FACE[phase] || "idle", { size })}${mark}</span>`;
 }
 function agentPhase(a, sq) {
   const mine = sq.tasks.filter((t) => t.agent === a.id).map((t) => taskPhase(t.status));
@@ -854,7 +854,7 @@ function drawPanel() {
   frame = requestAnimationFrame(() => {
     frame = 0;
     drawConn();
-    $("#panel .brand-bot").innerHTML = bot("#FF7043", ui.squad && ui.squad.working ? "working" : "idle", { size: 20 });
+    $("#panel .brand-bot").innerHTML = pip(ui.squad && ui.squad.working ? "working" : "awake", { size: 24 });
     if (ui.mode !== "expanded") return;
     drawCrew();
     drawTabMeta();

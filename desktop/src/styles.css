@@ -56,16 +56,42 @@ button { -webkit-appearance: none; appearance: none; }
 #mascot:focus-visible .mascot-bot { outline: 2px solid var(--coral); outline-offset: 2px; border-radius: 40%; }
 
 /* The living mascot (mascot.js). Faces per mood; movement only with full animation. */
-.mbot * { transform-box: fill-box; }
+.mbot *:not(.m-scale) { transform-box: fill-box; }
 .mbot .m-all { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; }
 .mbot .m-ant { transform-origin: 50% 100%; animation: sway 5.2s ease-in-out infinite; }
 .mbot .m-eye { transform-origin: center; transition: transform .08s; }
 .mbot.blink .m-eye { transform: scaleY(.1); }
 .mbot .m-happy, .mbot .m-sleepy, .mbot .m-cross, .mbot .m-o, .mbot .m-frown, .mbot .m-z { opacity: 0; }
 .mbot .m-shadow { transform-origin: center; animation: shadow 3.6s ease-in-out infinite; }
-@keyframes breathe { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-1.6px) scale(1.012, .988); } }
+@keyframes breathe { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-3px) scale(1.02, .98); } }
 @keyframes shadow { 50% { transform: scaleX(.9); opacity: .8; } }
 @keyframes sway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-6deg); } 70% { transform: rotate(5deg); } }
+/* its own moves (mascot.js MOVES): each class is on for one run of its animation */
+#mascot .mbot.act-hop .m-all { animation: m-hop .7s var(--ease); }
+@keyframes m-hop { 20% { transform: scale(1.08, .88); } 50% { transform: translateY(-9px) scale(.94, 1.08); } 80% { transform: scale(1.06, .92); } }
+#mascot .mbot.act-hop .m-shadow { animation: m-shadow-hop .7s var(--ease); }
+@keyframes m-shadow-hop { 50% { transform: scaleX(.6); opacity: .5; } }
+#mascot .mbot.act-spin .m-all { animation: m-spin .9s cubic-bezier(.5, 0, .3, 1); transform-origin: 50% 55%; }
+@keyframes m-spin { 0% { transform: translateY(0) rotate(0deg); } 15% { transform: translateY(-5px) rotate(0deg); } 50% { transform: translateY(-7px) rotate(180deg); } 85% { transform: translateY(-5px) rotate(360deg); } 100% { transform: translateY(0) rotate(360deg); } }
+#mascot .mbot.act-wave .m-ant { animation: wave .32s ease-in-out 4; }
+#mascot .mbot.act-wave .m-all { animation: m-lean 1.3s ease-in-out; }
+@keyframes m-lean { 30%, 70% { transform: rotate(-8deg) translateX(-1px); } }
+#mascot .mbot.act-stretch .m-all { animation: m-stretch 1.1s var(--ease); }
+@keyframes m-stretch { 35% { transform: scale(.9, 1.14) translateY(-2px); } 55% { transform: scale(.92, 1.12) translateY(-2px); } 80% { transform: scale(1.06, .94); } }
+#mascot .mbot.act-wiggle .m-all { animation: m-wiggle .9s ease-in-out; }
+@keyframes m-wiggle { 15% { transform: rotate(-10deg); } 35% { transform: rotate(9deg); } 55% { transform: rotate(-7deg); } 75% { transform: rotate(5deg); } }
+#mascot .mbot.act-wink .m-eye:last-child { transform: scaleY(.1); }
+#mascot .mbot.act-wink .m-smile { transform: scale(1.15); transform-origin: center; }
+#mascot .mbot.act-tilt .m-all { animation: m-tilt 1.4s ease-in-out; }
+@keyframes m-tilt { 25%, 45% { transform: rotate(12deg); } 65%, 85% { transform: rotate(-12deg); } }
+#mascot .mbot.act-bounce3 .m-all { animation: m-bounce .37s var(--ease) 3; }
+@keyframes m-bounce { 50% { transform: translateY(-6px) scale(.96, 1.05); } }
+#mascot .mbot.act-peek .m-all { animation: m-peek 1.2s var(--ease); }
+@keyframes m-peek { 30%, 60% { transform: translateY(5px) scale(1.12, .7); } 85% { transform: translateY(-4px) scale(.96, 1.06); } }
+#mascot .mbot.act-nod .m-gaze { animation: m-nod .3s ease-in-out 3; }
+@keyframes m-nod { 50% { transform: translateY(4px); } }
+#mascot .mbot.act-typing .m-all { animation: m-type .14s steps(2) 10; }
+@keyframes m-type { 50% { transform: translateY(-1.5px); } }
 #mascot:hover .m-all { animation: perk .5s var(--ease) both, breathe 3.6s ease-in-out .5s infinite; }
 @keyframes perk { 40% { transform: translateY(-4px) scale(.98, 1.04); } }
 .mbot.poked .m-all { animation: squish .42s var(--ease); }
@@ -90,7 +116,7 @@ button { -webkit-appearance: none; appearance: none; }
 /* quiet for a long while: dozes, with a slow breath and drifting z's */
 [data-mood="sleep"] .m-eyes { opacity: 0; } [data-mood="sleep"] .m-sleepy { opacity: 1; }
 [data-mood="sleep"] .m-all { animation-duration: 6s; }
-[data-mood="sleep"] .m-ant { transform: rotate(18deg); animation: none; }
+[data-mood="sleep"] .m-ant { transform: translateY(12px) rotate(8deg); animation: none; }
 [data-mood="sleep"] .m-z { opacity: 1; }
 [data-mood="sleep"] .m-z .z1 { animation: zz 3.6s ease-in-out infinite; }
 [data-mood="sleep"] .m-z .z2 { animation: zz 3.6s ease-in-out 1.8s infinite; }
@@ -98,6 +124,15 @@ button { -webkit-appearance: none; appearance: none; }
 /* not connected: grey and still */
 [data-mood="away"] .m-all, [data-mood="away"] .m-ant { animation: none; }
 [data-mood="away"] .m-eyes { opacity: 0; } [data-mood="away"] .m-sleepy { opacity: 1; }
+/* Pip's wings: they flap when it waves, hops, spins or cheers, flutter while the team types, and beckon when you're needed. */
+.mbot .m-wingL { transform-origin: 85% 15%; } .mbot .m-wingR { transform-origin: 15% 15%; }
+@keyframes flapL { 50% { transform: rotate(38deg); } } @keyframes flapR { 50% { transform: rotate(-38deg); } }
+#mascot .mbot:is(.act-wave, .act-hop, .act-spin, .act-bounce3) .m-wingL { animation: flapL .28s ease-in-out 4; }
+#mascot .mbot:is(.act-wave, .act-hop, .act-spin, .act-bounce3) .m-wingR { animation: flapR .28s ease-in-out 4; }
+#mascot .mbot.act-typing .m-wingL { animation: flapL .14s ease-in-out 10; } #mascot .mbot.act-typing .m-wingR { animation: flapR .14s ease-in-out 10; }
+#mascot .mbot.act-stretch .m-wingL { animation: flapL 1.1s ease-in-out; } #mascot .mbot.act-stretch .m-wingR { animation: flapR 1.1s ease-in-out; }
+[data-mood="cheer"] .m-wingL { animation: flapL .3s ease-in-out 9; } [data-mood="cheer"] .m-wingR { animation: flapR .3s ease-in-out 9; }
+[data-mood="alert"] .m-wingR { animation: flapR .6s ease-in-out infinite; }
 :root[data-motion="reduced"] .mbot *, :root[data-motion="off"] .mbot * { animation: none !important; }
 :root[data-motion="reduced"] [data-mood="sleep"] .m-z, :root[data-motion="off"] [data-mood="sleep"] .m-z { opacity: .8; }
 @media (prefers-reduced-motion: reduce) { :root[data-motion="full"] .mbot * { animation: none !important; } }
