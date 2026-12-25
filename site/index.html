@@ -18,8 +18,8 @@
 <link rel="preload" href="img/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("has-js")</script>
-<link rel="stylesheet" href="style.css?v=c25cf694">
-<script src="script.js?v=c25cf694" defer></script>
+<link rel="stylesheet" href="style.css?v=80ece6a3">
+<script src="script.js?v=80ece6a3" defer></script>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bubs">
@@ -128,6 +128,7 @@
       <a href="#team">The team</a>
       <a href="#jobs">Skills</a>
       <a href="#evals">Evals</a>
+      <a href="#desktop">Desktop</a>
       <a href="#faq">FAQ</a>
       <a href="https://github.com/rachitjha20/bubs">GitHub&nbsp;<span aria-hidden="true">↗</span></a>
       <a class="btn btn-sm nav-cta" href="#install">Install</a>
@@ -792,7 +793,7 @@
             <li><span class="ev-part mono">B</span><div><h4>Quality with and without the skill</h4><p><b>6 wins, 2 ties, 1 mixed, 0 losses</b> over 9 pairs, for <b>34% more tokens</b> (790k against 590k). Skill runs took about 1.2 to 2.6 times as long.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass</span></p></li>
             <li><span class="ev-part mono">C</span><div><h4>A real multi-role team</h4><p>All 10 planted problems confirmed by an independent critic, for about <b>4 times the tokens</b> of one agent.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass</span></p></li>
             <li><span class="ev-part mono">D</span><div><h4>Plugin stress</h4><p><b>3 of 5</b> passed. Three small bugs found, all fixed since in plugins 1.5.2 and 1.5.3.</p></div><p class="ev-verdict mono"><span class="v-fail">2 fails</span> <span class="v-pass">Fixed since</span></p></li>
-            <li><span class="ev-part mono">E</span><div><h4>App stress, offline</h4><p><b>6 of 6</b> held up: no crash, hang or damaged database. Some error messages were raw, and two results needed fixing. Those are fixed, one of them partly, in app 2.0.0b5, on main but not in a published release yet.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass, with findings</span></p></li>
+            <li><span class="ev-part mono">E</span><div><h4>App stress, offline</h4><p><b>6 of 6</b> held up: no crash, hang or damaged database. Some error messages were raw, and two results needed fixing. Those are fixed, one of them partly, in app 2.0.0b5.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass, with findings</span></p></li>
           </ol>
 
           <h4 class="ev-sub">B, pair by pair</h4>
@@ -864,7 +865,7 @@
       <div class="ev-notes">
         <section class="ev-note ev-bugs reveal" aria-labelledby="ev-bugs">
           <h3 id="ev-bugs">Bugs</h3>
-          <p class="ev-bugs-k">Seven found in round two, plus one left open from round one. Seven are fixed and one is partly fixed. The app fixes are in app 2.0.0b5, on main but not in a published release yet.</p>
+          <p class="ev-bugs-k">Seven found in round two, plus one left open from round one. Seven are fixed and one is partly fixed. The app fixes are in app 2.0.0b5.</p>
           <ul>
             <li><span class="mono bug-s">Plugin · fixed in 1.5.2</span>Terminal control characters in task titles or notes were printed as they were. Low to medium.</li>
             <li><span class="mono bug-s">Plugin · fixed in 1.5.2</span>Input that isn't valid UTF-8 crashes it. Low.</li>
@@ -973,7 +974,7 @@
       <p class="sec-no mono"><span>06</span> Install</p>
       <h2 id="install-title">Bring Bubs to your assistant.</h2>
       <p class="sec-lede">Free under Apache 2.0. Pick where you work. The full table is in the <a href="https://github.com/rachitjha20/bubs#-install">README</a>.</p>
-      <p class="beta-note"><span class="mono">Public beta</span> <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b3">Plugin 1.5.1 and app 2.0.0b3</a>: release notes, downloads and what has and hasn't been tested. The code on main is newer, with plugin 1.5.3 and app 2.0.0b5, which aren't in a published release yet.</p>
+      <p class="beta-note"><span class="mono">Public beta 2</span> <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5">Plugin 1.5.3, app 2.0.0b5 and Bubs Desktop 0.1.0</a>: release notes, downloads and what has and hasn't been tested.</p>
       <nav class="inst-index" aria-label="Platforms">
         <ul>
           <li><a href="#i-claude-code">Claude Code</a> <span class="mono st-ok">tested</span></li>
@@ -1153,16 +1154,16 @@
           <div class="inst-alt">
             <h4>Or in Docker</h4>
             <p>For a server, or to keep everything in a container. Build the image from the unzipped release zip, which carries the skill files the app needs:</p>
-            <div class="cmd"><pre><code><span class="t-c">unzip</span> <span class="t-a">bubs-app-2.0.0b3.zip</span>
+            <div class="cmd"><pre><code><span class="t-c">unzip</span> <span class="t-a">bubs-app-2.0.0b5.zip</span>
 <span class="t-c">docker build</span> <span class="t-f">-t</span> <span class="t-a">bubs-app</span> <span class="t-s">bubs-app/</span>
 <span class="t-c">docker run</span> <span class="t-f">-d --name</span> <span class="t-a">bubs</span> <span class="t-f">-p</span> <span class="t-a">127.0.0.1:8765:8765</span> <span class="t-f">-v</span> <span class="t-a">bubs-data:/data</span> <span class="t-f">-e</span> <span class="t-a">ANTHROPIC_API_KEY</span> <span class="t-a">bubs-app</span>
-<span class="t-c">docker exec</span> <span class="t-a">bubs bubs-app token</span></code></pre><button class="copy" type="button" data-copy="unzip bubs-app-2.0.0b3.zip
+<span class="t-c">docker exec</span> <span class="t-a">bubs bubs-app token</span></code></pre><button class="copy" type="button" data-copy="unzip bubs-app-2.0.0b5.zip
 docker build -t bubs-app bubs-app/
 docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
 docker exec bubs bubs-app token" aria-label="Copy the Docker commands">Copy</button></div>
             <p class="hint">The last command prints the API token; then open <code>http://127.0.0.1:8765/</code>. To keep everything local, <code>bubs-app/compose.yaml</code> runs Ollama next to Bubs. The image was built and run on Linux with a demo run; the Ollama setup hasn't been run with a real model yet.</p>
           </div>
-          <p class="hint">Get the zip from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b3">2.0.0b3 release</a>. More in the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md">install steps</a> and the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md">app README</a>.</p>
+          <p class="hint">Get the zip from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5">2.0.0b5 release</a>. More in the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md">install steps</a> and the <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md">app README</a>.</p>
         </div>
       </details>
 
@@ -1173,11 +1174,62 @@ docker exec bubs bubs-app token" aria-label="Copy the Docker commands">Copy</but
 </section>
 
 
-<!-- ===================================================== FAQ -->
+<!-- ===================================================== BUBS DESKTOP: the squad as a floating window (Linux beta) -->
+<section class="sec sec-desktop dark" id="desktop" aria-labelledby="desktop-title">
+  <div class="wrap desk-grid">
+    <header class="sec-head desk-head reveal">
+      <p class="sec-no mono"><span>07</span> Bubs Desktop <span class="desk-tag">Linux · beta</span></p>
+      <h2 id="desktop-title">Your squad, <em>floating above your work.</em></h2>
+      <p class="sec-lede">A small native window that stays on top of your other apps. Collapsed, it's the Captain's mascot. Click it and it opens into the squad: every agent, what each one is doing, its tokens and the run's progress. No browser tab, no extension.</p>
+    </header>
+
+    <figure class="desk-shot reveal">
+      <img src="img/desktop-squad.png" width="380" height="590" loading="lazy" decoding="async" alt="The Bubs Desktop panel: connected to the plugin, a demo goal with 1.2k tokens used, and the squad list with the Captain planning, one researcher working and the rest idle.">
+      <figcaption class="mono">The open panel, reading the plugin's widget server</figcaption>
+    </figure>
+
+    <div class="desk-body reveal">
+      <ul class="desk-points">
+        <li><b>Reads what you already run.</b> The plugin's corner widget (<code>bubs.py serve</code>) or the Bubs app (<code>bubs-app serve</code>, app 2.0.0b4 or later). It finds out which one is there on its own.</li>
+        <li><b>Stays on your computer.</b> It only talks to <code>localhost</code>. The app's token is read and sent by the native side, never by the page.</li>
+        <li><b>Out of the way.</b> Drag it anywhere and it snaps to the edges and remembers its spot. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> opens and collapses it from any app. A badge counts what needs you.</li>
+        <li><b>Nothing replaced.</b> The corner widget and the app's web dashboard keep working as before.</li>
+      </ul>
+
+      <h3 class="desk-sub">Install on Linux</h3>
+      <p class="desk-note">Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b5">v2.0.0b5 release</a>.</p>
+      <div class="desk-dl">
+        <a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b5/Bubs_0.1.0_amd64.AppImage">AppImage <span class="mono">78 MB</span></a>
+        <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b5/Bubs_0.1.0_amd64.deb">.deb package <span class="mono">2.8 MB</span></a>
+      </div>
+      <p class="desk-k mono">AppImage: no install needed</p>
+      <div class="cmd"><pre><code><span class="t-c">chmod</span> <span class="t-f">+x</span> <span class="t-a">Bubs_0.1.0_amd64.AppImage</span>
+<span class="t-c">./Bubs_0.1.0_amd64.AppImage</span></code></pre><button class="copy" type="button" data-copy="chmod +x Bubs_0.1.0_amd64.AppImage
+./Bubs_0.1.0_amd64.AppImage" aria-label="Copy the AppImage commands">Copy</button></div>
+      <p class="desk-k mono">Or the Debian / Ubuntu package</p>
+      <div class="cmd"><pre><code><span class="t-c">sudo apt install</span> <span class="t-a">./Bubs_0.1.0_amd64.deb</span>
+<span class="t-c">bubs-desktop</span></code></pre><button class="copy" type="button" data-copy="sudo apt install ./Bubs_0.1.0_amd64.deb
+bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div>
+      <p class="hint">Check the download against <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b5/bubs-desktop-0.1.0-SHA256SUMS"><code>bubs-desktop-0.1.0-SHA256SUMS</code></a>. On GNOME the tray icon needs the AppIndicator extension; the shortcut works without it. Settings, Wayland notes and building it yourself are in <a href="https://github.com/rachitjha20/bubs/tree/main/desktop"><code>desktop/</code></a>.</p>
+
+      <div class="desk-tested">
+        <section aria-labelledby="desk-t1">
+          <h3 id="desk-t1" class="mono">Tested</h3>
+          <p>Ubuntu 24.04 in a virtual X display with a compositor, against the real plugin server and the real Bubs app (with its offline stand-in AI service): the see-through window, staying on top, dragging and snapping, the shortcut, the saved spot after a restart, the installed <code>.deb</code>, a live app run, and reconnecting. And on one real Linux desktop, where it worked.</p>
+        </section>
+        <section aria-labelledby="desk-t2">
+          <h3 id="desk-t2" class="mono">Not tested yet</h3>
+          <p>A full check on GNOME or KDE, native Wayland, the tray, launch at login, two or more monitors, and monitors with different scaling. Windows and macOS builds don't exist yet. If you try it, <a href="https://github.com/rachitjha20/bubs/issues">tell us what you see</a>.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="sec sec-faq" id="faq" aria-labelledby="faq-title">
   <div class="wrap faq-grid">
     <header class="sec-head reveal">
-      <p class="sec-no mono"><span>07</span> FAQ</p>
+      <p class="sec-no mono"><span>08</span> FAQ</p>
       <h2 id="faq-title">Questions.</h2>
     </header>
     <div class="faq reveal">
