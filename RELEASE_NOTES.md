@@ -52,7 +52,7 @@ with nothing to start and no port to share. A job in a subfolder no longer write
   pointer, does a move of its own every few seconds, flaps when something waits for your OK and cheers when
   a run ends well. With "reduce motion" set, Pip stays still.
 
-**A new look for the app's web page (app 2.0.0b8 and 2.0.0b10).** A navy side menu, a Home page that shows
+**A new look for the app's web page (app 2.0.0b8 and 2.0.0b9).** A navy side menu, a Home page that shows
 what's running and what needs you, and a run page that reads as a team chat, with the plan ticking itself
 off beside it. Pip is the Captain here too.
 
