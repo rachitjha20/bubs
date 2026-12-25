@@ -36,7 +36,7 @@ Roles: ✍️ content-writer (the story), 🎨 designer (storyboard, style sheet
    loop while idle, paused off-screen, one still per beat under reduced motion, progressive loading.
    Mark it `--ui`, and save the frame-speed test as a check (`SQ check add framespeed --cmd "…"`).
 5. **Check it.** `SQ probe <url>` for the page basics, then QA scrolls fast and slow at 375 px (touch)
-   and 1440 px and reads `player.stats` (draws per second at or under the cap, `maxJump` at or under
+   and 1440 px and reads `player.stats` (`peakPerSecond` at or under the cap, `maxJump` at or under
    the step limit), and the design critic judges whether the frames look like one hand made them from
    one screenshot of `SQ frames sheet <folder>` rather than frame by frame.
    Close what a measurement settles yourself; spawn reviewers for the rest.

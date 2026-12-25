@@ -481,7 +481,7 @@ class EvalFixes(R3):
         qa, dev = self.run_bubs("brief", "T1").stdout, self.run_bubs("brief", "F1").stdout
         self.assertIn("don't re-report", qa)
         self.assertNotIn("don't re-report", dev)
-        self.assertIn("`bubs.py check run overflow` and quote its output", qa)
+        self.assertRegex(qa, r'bubs\.py"? check run overflow` and quote its output')
         self.assertIn("if it fails for a reason outside this task, say so", dev)
         for text in (qa, dev):
             self.assertNotIn(": none", text)

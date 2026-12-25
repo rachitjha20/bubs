@@ -10,7 +10,8 @@ Code). It holds the protocol this skill runs on: triage, tight briefs, token rul
 you can't spawn agents. Role cards are in `../bubs/roles/`. In Claude Code the agents are `bubs-<role>`. Use
 `bubs.py` task tracking only when 2 or more roles run; a single-role run needs no bookkeeping.
 
-Roles: 🔎 researcher × 2–4 in parallel, 📊 data-analyst if there are numbers to compare, ⚖️ critic.
+Roles: 🔎 researcher × 2–4 in parallel (more than 2 at once: raise the limit first with
+`SQ config set max_agents_per_capability 4`, or run them in two waves), 📊 data-analyst if there are numbers to compare, ⚖️ critic.
 
 1. Split the question into 2–4 sub-questions that don't overlap.
 2. Spawn one 🔎 per sub-question in the same turn. Each returns ≤8 bullets with full https URLs and the

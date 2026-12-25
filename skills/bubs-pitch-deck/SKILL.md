@@ -18,6 +18,7 @@ Roles: 🔮 idea-analyst (if there's no verdict yet) → 📊 data-analyst (mark
 3. 💼 writes `deck.md`, 10–12 slides: problem, solution, why now, market, product, traction
    ([PLACEHOLDER] if none), business model, competition, go-to-market, team, ask. Each slide gets a
    headline (the takeaway, not a topic), ≤3 bullets and speaker notes.
-4. ⚖️ critic removes any claim without a source or a placeholder.
+4. ⚖️ critic lists every claim that has no source, no `[PLACEHOLDER]` and no labelled `[ASSUMPTION: …]`
+   (an estimate the founder must confirm); 💼 fixes or removes each one. The critic reviews; it doesn't edit.
 5. If a slides tool or skill is available (a pptx or slides skill, or an artifact type), offer to turn
    `deck.md` into real slides. Otherwise deliver `deck.md`.

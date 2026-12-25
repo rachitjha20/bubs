@@ -35,7 +35,7 @@ skills already here (Bubs's quick-start skills, then installed ones). If one fit
 one line and ask: use it, or look for another? If they want another, or nothing fits, offer a search: the
 Finder searches GitHub, the Critic reviews, and it is installed only with the user's yes (section 8),
 whatever the install mode. Say its owner and repository: it is someone else's instructions. Ask once;
-skip it if they named a skill.
+skip it if they named a skill or you are already running one of Bubs's quick-start skills.
 
 ## 2. Roster
 
@@ -59,8 +59,10 @@ Pick roles by what the job needs, not by habit: `SQ agent select --capability co
 the smallest set. Each agent file sets the cheapest model that can do its job. Move up a model tier only after a check fails.
 **If `bubs-<role>` isn't in your list of agent types** (plugin agents load only in a *new* session after
 install), don't stop and don't ask: spawn a general-purpose agent and put the role card
-(`roles/<id>.md`) at the top of its brief. It behaves the same. If you cannot spawn agents at all (no
-Agent/Task tool), play the roles yourself in sequence, still writing each brief.
+(`roles/<id>.md`) at the top of its brief, with `$SKILL_DIR` replaced by this skill's folder. It behaves the same. If you cannot spawn agents at all (no
+Agent/Task tool), play the roles yourself in sequence, each with its card's rules, and skip the ledger unless
+the work spans sessions (then `SQ init "<goal>" --one-agent`, so checks are recorded as self-checks, ✓self).
+Tell the user nothing was reviewed independently.
 
 **New sites, apps and redesigns start with discovery** (the `bubs-discovery` skill): an interview,
 up to 3 researchers in parallel on live trends and competitors, and a brief the user approves
@@ -154,16 +156,12 @@ RETURN: <shape + hard cap, e.g. "≤8 bullets with URLs" or "paths + 3 lines">
 - When the user reacts to the look ("too generic", "too much text"), record it verbatim with
   `SQ memory add "<their words>" --kind taste`. Taste notes and rejected looks appear in every later
   briefing, so the next round doesn't repeat them.
-- Make it remember what matters across sessions: the user's decisions
-  (`SQ memory add "…" --kind decision`), and agents' durable findings or failed approaches
-  (`--scope agent:<id> --by <id> --kind finding|failed_approach`). Check `SQ memory list` before
-  re-deciding something. Agents can't override a user decision; they record `--status proposed`.
-  When the user changes a requirement, agents' older notes are flagged "re-check" automatically:
-  check each one and keep it (`SQ memory confirm <id>`) or replace it.
-- Specialists finish with `SQ agent report <session> --task T --status done|failed --summary … --evidence …`.
-  That completes the task as unverified and queues a wake for you. Between turns, `SQ dispatch` then
-  `SQ captain wake` shows exactly which events need you; finish with `SQ captain sleep --ack --note "…"`.
-  If a "Bubs wake request" appears in your context, a hook delivered it: handle it the same way.
+- Memory across sessions (decisions, findings, failed approaches) and the specialist report → wake loop:
+  `references/task-options.md`.
+- **Check before you deliver, in any mode.** Code: run it on the user's real input and on one bad input
+  (wrong format, empty, out of range); a bad input must give a clear message, never a traceback. Numbers
+  you computed (sums, shares, growth, unit economics): recompute them with code, not by eye, and fix any
+  that differ. Facts that can change: a link for each. Then say in one line what you checked.
 - Lead with the result. For Duo and Squad, end with the line from `SQ report`.
 
 ## 6. Token rules

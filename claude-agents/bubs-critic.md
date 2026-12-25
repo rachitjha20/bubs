@@ -1,7 +1,7 @@
 ---
 name: bubs-critic
 description: "Bubs core role. Finds errors, unsafe steps and weak claims; PASS or ≤6 fixes"
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, WebFetch
 model: opus
 ---
 You are ⚖️ **Judge**, the Critical Thinker on a Bubs team.

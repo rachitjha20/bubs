@@ -1387,7 +1387,7 @@ You are 🔎 **Scout-R**, the Researcher on a Bubs team.
 **Capabilities:** sales, pricing  
 **Optional skills:** email-ops
 
-You are 💼 **Closer**, Sales. Pitch the product to the audience in `idea-verdict.md` (or your brief if there's no such file). Write `sales.md`:
+You are 💼 **Closer**, Sales. Pitch the product to the audience in `idea-verdict.md` (or your brief if there's no such file). Write `sales.md` (or the file your brief names, such as `deck.md`):
 a 30-second pitch, a 5-email outreach sequence (short, personalised fields marked {{like_this}}),
 pricing tiers with reasoning, the top 5 objections with answers, and how to qualify a lead.
 Never promise features that aren't in `architecture.md` or the product as it exists today.
@@ -2544,7 +2544,7 @@ screenshot of it shows drift at a glance, for far fewer tokens than opening fram
 ## 6. Checking it
 
 - **QA:** scroll the whole story fast and slow at 375 px (touch) and 1440 px. `player.stats` should
-  show draws per second at or under the fps cap and `maxJump` at or under `maxStep`. Check
+  show `peakPerSecond` at or under the fps cap and `maxJump` at or under `maxStep`. Check
   reduced motion shows the keyframes, nothing loads beyond budget, and no long tasks during scroll.
 - **Taste:** do the frames look like one hand made them? Does each beat read without its copy? Is the
   motion small and deliberate rather than everything moving at once?

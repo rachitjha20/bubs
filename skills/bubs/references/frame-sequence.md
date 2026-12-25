@@ -74,7 +74,8 @@ function framePlayer(canvas, opts) {
   const o = Object.assign({ fps: 12, pxPerFrame: 12, maxStep: 3, mode: 'scroll', keyframes: null, maxDpr: 2 }, opts);
   const n = o.frames.length, imgs = new Array(n), section = o.section || canvas.parentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const stats = { drawn: 0, maxJump: 0, startedAt: performance.now() };
+  const stats = { drawn: 0, maxJump: 0, peakPerSecond: 0, startedAt: performance.now() };
+  const recent = [];  // draw times in the last second, for peakPerSecond
   let cur = -1, target = 0, raf = 0, last = 0, visible = true, playing = false;
   const ctx = canvas.getContext('2d');
 
@@ -84,7 +85,11 @@ function framePlayer(canvas, opts) {
     im.decoding = 'async';
     im.src = o.frames[i];
     imgs[i] = im;
-    im.decode().then(() => { im.ready = true; if (i === target || cur < 0) wake(); }).catch(() => {});
+    im.decode().then(() => {
+      im.ready = true;
+      if (reduced) onScroll();  // the still for this beat may have just arrived
+      else if (i === target || cur < 0) wake();
+    }).catch(() => {});
   }
   function preload() {
     load(0);
@@ -117,6 +122,10 @@ function framePlayer(canvas, opts) {
     if (cur >= 0) stats.maxJump = Math.max(stats.maxJump, Math.abs(j - cur));
     cur = j;
     stats.drawn++;
+    const t = performance.now();
+    recent.push(t);
+    while (recent[0] < t - 1000) recent.shift();
+    stats.peakPerSecond = Math.max(stats.peakPerSecond, recent.length);
   }
   function tick(now) {
     raf = 0;
@@ -171,7 +180,7 @@ one by one.
 ## 6. Checking it
 
 - **QA:** scroll the whole story fast and slow at 375 px (touch) and 1440 px. `player.stats` should
-  show draws per second at or under the fps cap and `maxJump` at or under `maxStep`. Check
+  show `peakPerSecond` at or under the fps cap and `maxJump` at or under `maxStep`. Check
   reduced motion shows the keyframes, nothing loads beyond budget, and no long tasks during scroll.
 - **Taste:** do the frames look like one hand made them? Does each beat read without its copy? Is the
   motion small and deliberate rather than everything moving at once?

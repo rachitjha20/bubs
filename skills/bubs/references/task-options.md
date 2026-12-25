@@ -26,3 +26,18 @@ Don't pass `--tokens` with made-up numbers. In Claude Code the hooks record real
 from each completion and file it on the task (`SQ cost`); a run without usage data is counted as
 unmeasured (`+1?`), never guessed. Your own (the main session's) usage isn't visible to Bubs, so
 never present the figure as the session total. Agent replies are logged on their task automatically.
+
+## Memory and the report loop
+
+Make it remember what matters across sessions: the user's decisions
+(`SQ memory add "…" --kind decision`), and agents' durable findings or failed approaches
+(`--scope agent:<id> --by <id> --kind finding|failed_approach`). Check `SQ memory list` before
+re-deciding something. Agents can't override a user decision; they record `--status proposed`.
+When the user changes a requirement, agents' older notes are flagged "re-check" automatically:
+check each one and keep it (`SQ memory confirm <id>`) or replace it.
+
+Specialists finish with `SQ agent report <session> --task T --status done|failed --summary … --evidence …`.
+That completes the task as unverified and queues a wake for you. Between turns, `SQ dispatch` then
+`SQ captain wake` shows exactly which events need you; finish with `SQ captain sleep --ack --note "…"`.
+If a "Bubs wake request" appears in your context, a hook delivered it: handle it the same way.
+
