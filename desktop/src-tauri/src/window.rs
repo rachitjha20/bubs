@@ -184,6 +184,10 @@ pub struct ModeInfo {
     pub anchor: Option<Anchor>,
 }
 
+/// The mascot with a note beside it ("peek"), in logical px: the note's width and the window's least height.
+pub const PEEK_W: f64 = 330.0;
+pub const PEEK_H: f64 = 170.0;
+
 /// Show the window as `mode` (collapsed | expanded | hidden), placed and sized for it.
 pub fn set_mode(app: &AppHandle, mode: &str) {
     let Some(win) = app.get_webview_window("main") else { return };
@@ -206,11 +210,13 @@ pub fn set_mode(app: &AppHandle, mode: &str) {
         }
         "expanded" => {
             // Start from where the mascot is (or would be), so the panel opens next to it.
-            let (m, area, scale) = if prev == "collapsed" && win.is_visible().unwrap_or(false) {
+            let (m, area, scale) = if (prev == "collapsed" || prev == "peek") && win.is_visible().unwrap_or(false) {
                 let r = outer_rect(&win).unwrap_or(mascot_rect(app, &win).0);
                 let mon = monitor_at(&win, r.cx(), r.cy());
                 let (area, scale) = mon.map(|m| (area_of(&m), m.scale_factor())).unwrap_or((r, 1.0));
-                (Rect { w: px(s.mascot_size(), scale), h: px(s.mascot_size(), scale), ..r }, area, scale)
+                let size = px(s.mascot_size(), scale);
+                let m = if prev == "peek" { collapse_from(r, size, area, px(MARGIN, scale)) } else { Rect { w: size, h: size, ..r } };
+                (m, area, scale)
             } else {
                 mascot_rect(app, &win)
             };
@@ -227,8 +233,33 @@ pub fn set_mode(app: &AppHandle, mode: &str) {
             let _ = win.show();
             let _ = win.set_focus();
         }
+        "peek" => {
+            // The mascot stays where it is; the window widens away from the screen edges for the note.
+            let (m, area, scale) = if (prev == "collapsed" || prev == "peek") && win.is_visible().unwrap_or(false) {
+                let r = outer_rect(&win).unwrap_or(mascot_rect(app, &win).0);
+                let mon = monitor_at(&win, r.cx(), r.cy());
+                let (area, scale) = mon.map(|m| (area_of(&m), m.scale_factor())).unwrap_or((r, 1.0));
+                let size = px(s.mascot_size(), scale);
+                let m = if prev == "peek" { collapse_from(r, size, area, px(MARGIN, scale)) } else { Rect { w: size, h: size, ..r } };
+                (m, area, scale)
+            } else {
+                mascot_rect(app, &win)
+            };
+            let w = m.w + px(PEEK_W, scale);
+            let h = m.h.max(px(PEEK_H, scale));
+            let (r, a) = expand_from(m, w, h, area, px(MARGIN, scale));
+            *st.win.anchor.lock().unwrap() = Some(a);
+            let l = tauri::LogicalSize::new(r.w as f64 / scale, r.h as f64 / scale);
+            let _ = win.set_resizable(true);
+            let _ = win.set_min_size(Some(l));
+            let _ = win.set_max_size(Some(l));
+            place(app, &win, r);
+            let _ = win.show();
+            // The note has buttons, so it always takes clicks, and it never takes the focus.
+            let _ = win.set_ignore_cursor_events(false);
+        }
         _ => {
-            let (r, area, scale) = if prev == "expanded" && win.is_visible().unwrap_or(false) {
+            let (r, area, scale) = if (prev == "expanded" || prev == "peek") && win.is_visible().unwrap_or(false) {
                 let p = outer_rect(&win).unwrap_or(mascot_rect(app, &win).0);
                 let mon = monitor_at(&win, p.cx(), p.cy());
                 let (area, scale) = mon.map(|m| (area_of(&m), m.scale_factor())).unwrap_or((p, 1.0));
@@ -248,7 +279,7 @@ pub fn set_mode(app: &AppHandle, mode: &str) {
             let _ = win.set_ignore_cursor_events(s.click_through);
         }
     }
-    let real = if mode == "expanded" || mode == "hidden" { mode } else { "collapsed" };
+    let real = if mode == "expanded" || mode == "hidden" || mode == "peek" { mode } else { "collapsed" };
     {
         let mut g = st.settings.lock().unwrap();
         g.mode = real.to_string();
@@ -283,7 +314,7 @@ fn remember_spot(app: &AppHandle, win: &WebviewWindow) {
     let mut s = st.settings.lock().unwrap();
     let size = px(s.mascot_size(), m.scale_factor());
     let margin = px(MARGIN, m.scale_factor());
-    let spot = if s.mode == "expanded" { collapse_from(r, size, area, margin) } else { clamp(Rect { w: size, h: size, ..r }, area, margin) };
+    let spot = if s.mode == "expanded" || s.mode == "peek" { collapse_from(r, size, area, margin) } else { clamp(Rect { w: size, h: size, ..r }, area, margin) };
     s.position = Some(SavedPos { x: spot.x, y: spot.y, monitor: monitor_name(&m) });
 }
 

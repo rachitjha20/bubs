@@ -102,7 +102,7 @@ impl Settings {
         self.widget_size = pick(&self.widget_size, &["compact", "regular", "large"], "regular");
         self.animations = pick(&self.animations, &["full", "reduced", "off"], "full");
         self.display_backend = pick(&self.display_backend, &["auto", "x11", "wayland"], "auto");
-        self.mode = pick(&self.mode, &["collapsed", "expanded", "hidden"], "collapsed");
+        self.mode = pick(&self.mode, &["collapsed", "expanded", "hidden", "peek"], "collapsed");
         self.poll_ms = self.poll_ms.clamp(250, 10_000);
         if !crate::projects::valid_choice(&self.project) {
             self.project.clear();
