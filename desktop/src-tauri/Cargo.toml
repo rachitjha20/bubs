@@ -3,7 +3,7 @@ name = "bubs-desktop"
 version = "0.6.1"
 description = "Bubs Desktop: the Bubs squad as a floating desktop companion"
 authors = ["Bubs contributors"]
-license = "MIT"
+license = "Apache-2.0"
 edition = "2021"
 rust-version = "1.77"
 

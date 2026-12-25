@@ -42,7 +42,7 @@
     "shortDescription": "The Bubs squad as a floating desktop companion",
     "longDescription": "Bubs Desktop shows your Bubs agent squad in a small always-on-top window: a mascot that expands into the squad dashboard, connected live to the Bubs plugin or the Bubs app on this computer.",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"],
-    "license": "MIT",
+    "license": "Apache-2.0",
     "linux": {
       "deb": {
         "depends": ["libwebkit2gtk-4.1-0", "libgtk-3-0", "libayatana-appindicator3-1"]
