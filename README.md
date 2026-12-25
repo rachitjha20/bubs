@@ -13,7 +13,7 @@ someone *else*, remembers what matters, and goes to sleep when there's nothing t
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-7c5cff)](LICENSE)
 [![Python 3](https://img.shields.io/badge/python-3-1fb6ff)](skills/bubs/scripts/bubs.py)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-2ecc71)](AGENTS.md)
-[![Tests: 1023](https://img.shields.io/badge/tests-1023_deterministic-ff5c8a)](tests/)
+[![Tests: 1095](https://img.shields.io/badge/tests-1095_deterministic-ff5c8a)](tests/)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-f5c400)](#-install)
 
 [What it can do](#-what-it-can-do) · [Demo](#-watch-the-demo) · [Install](#-install) · [Bubs app](#-the-bubs-app-the-team-on-any-model) · [What happens](#-what-actually-happens) · [The team](#-the-team-31-roles) ·
@@ -265,8 +265,8 @@ Limits: 1 to 3 runs per condition and one model family; Bubs ran in its one-agen
 the team was tested once, on one small file; the app tests never touched a real AI service; some graders
 reward the skill's own format.
 
-**Testing on every change.** 1,023 offline tests (556 for the app, which ship in its release zip,
-and 467 for the plugin, skills, editions, docs and website). GitHub Actions runs them on Linux, Windows and
+**Testing on every change.** 1,095 offline tests (567 for the app, which ship in its release zip,
+and 528 for the plugin, skills, editions, docs and website). GitHub Actions runs them on Linux, Windows and
 macOS with Python 3.10 and 3.13, then builds the release zip, checks it from the zip, and installs and runs it
 with the real installer. macOS jobs sometimes wait so long for a machine that they're cancelled.
 
@@ -634,7 +634,7 @@ directory-edition/           generated Markdown-only plugin for the Claude plugi
 dist/                        reproducible upload zips (tools/build.sh)
 chatgpt/                     Custom GPT instructions (also usable as any assistant's custom instructions)
 docs/v2/                     architecture, reliability, memory, lifecycle, events, wakers, plans
-tests/                       1023 deterministic tests, offline (a fake `claude` and stand-in AI services)
+tests/                       1095 deterministic tests, offline (a fake `claude` and stand-in AI services)
 evals/  examples/            LLM-graded eval cases · a full company-mode run
 ```
 
@@ -660,7 +660,7 @@ problems privately as [SECURITY.md](SECURITY.md) describes.
 ## 🛠️ Development
 
 ```bash
-python3 -m unittest discover -s tests   # 1023 deterministic tests, offline, ~5 min (web app tests skip without FastAPI; some are opt-in)
+python3 -m unittest discover -s tests   # 1095 deterministic tests, offline, ~5 min (web app tests skip without FastAPI; some are opt-in)
 ```
 ```bash
 tools/build.sh                          # regenerate agents, reproducible zips and the directory edition; validate

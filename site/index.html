@@ -19,8 +19,8 @@
 <link rel="preload" href="img/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("has-js")</script>
-<link rel="stylesheet" href="style.css?v=6cb3c38e">
-<script src="script.js?v=6cb3c38e" defer></script>
+<link rel="stylesheet" href="style.css?v=5cd8fb73">
+<script src="script.js?v=5cd8fb73" defer></script>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bubs">
@@ -1218,16 +1218,16 @@
         <aside class="ev-method reveal" aria-labelledby="ev-tm">
           <h3 id="ev-tm">What's tested</h3>
           <dl>
-            <div><dt class="mono">App</dt><dd>556 tests that ship inside the app's release zip, so you can run them yourself: the core, which uses only the standard library, and the web app, which needs FastAPI.</dd></div>
-            <div><dt class="mono">Plugin and repo</dt><dd>467 more: the plugin script, the skills and their wording, both plugin editions, the ChatGPT and portable editions, doc links, media and the website's asset links.</dd></div>
-            <div><dt class="mono">CI</dt><dd>GitHub Actions on every push to main and on pull requests that change code: Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.</dd></div>
+            <div><dt class="mono">App</dt><dd>567 tests that ship inside the app's release zip, so you can run them yourself: the core, which uses only the standard library, and the web app, which needs FastAPI.</dd></div>
+            <div><dt class="mono">Plugin and repo</dt><dd>528 more: the plugin script, the skills and their wording, both plugin editions, the ChatGPT and portable editions, doc links, media and the website's asset links.</dd></div>
+            <div><dt class="mono">CI</dt><dd>GitHub Actions on every push to main and on every pull request outside the Desktop app (which has its own checks): Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.</dd></div>
             <div><dt class="mono">Each job</dt><dd>Runs the app tests, then the web app tests (the job fails if FastAPI can't load, so they can't be skipped quietly), builds the release zip and checks it from the zip, then installs from that zip with the real installer, runs <code>--version</code> and <code>doctor</code>, and uninstalls. On Linux and macOS it also does a demo run, and Linux runs the repository tests.</dd></div>
           </dl>
         </aside>
 
         <div class="ev-results reveal">
-          <p class="ev-score"><span class="ev-n">1,023</span> tests <span class="ev-n">3</span> systems <span class="ev-n">2</span> Pythons <span class="ev-cost mono">run on 25 Dec 2026 on Linux, Python 3.13, 1,023 ran, all passed, 49 skipped</span></p>
-          <p class="ev-text">The 49 skipped here are mostly the web app tests, because FastAPI wasn't installed on that computer. With FastAPI installed, the 2.0.0b3 release check skipped 9.</p>
+          <p class="ev-score"><span class="ev-n">1,095</span> tests <span class="ev-n">3</span> systems <span class="ev-n">2</span> Pythons <span class="ev-cost mono">run on 25 Dec 2026 on Linux, Python 3.13, 1,095 ran, all passed, 51 skipped</span></p>
+          <p class="ev-text">The 51 skipped here are mostly the web app tests, because FastAPI wasn't installed on that computer. With FastAPI installed, the 2.0.0b3 release check skipped 9.</p>
 
           <h4 class="ev-sub">Recent runs on main</h4>
           <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Recent CI runs">

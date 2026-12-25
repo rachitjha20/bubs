@@ -898,23 +898,23 @@ The evaluations above judge the skills. Underneath them is an automated test sui
 
 App
 
-556 tests that ship inside the app's release zip, so you can run them yourself: the core, which uses only the standard library, and the web app, which needs FastAPI.
+567 tests that ship inside the app's release zip, so you can run them yourself: the core, which uses only the standard library, and the web app, which needs FastAPI.
 
 Plugin and repo
 
-467 more: the plugin script, the skills and their wording, both plugin editions, the ChatGPT and portable editions, doc links, media and the website's asset links.
+528 more: the plugin script, the skills and their wording, both plugin editions, the ChatGPT and portable editions, doc links, media and the website's asset links.
 
 CI
 
-GitHub Actions on every push to main and on pull requests that change code: Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.
+GitHub Actions on every push to main and on every pull request outside the Desktop app (which has its own checks): Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.
 
 Each job
 
 Runs the app tests, then the web app tests (the job fails if FastAPI can't load, so they can't be skipped quietly), builds the release zip and checks it from the zip, then installs from that zip with the real installer, runs `--version` and `doctor`, and uninstalls. On Linux and macOS it also does a demo run, and Linux runs the repository tests.
 
-1,023 tests 3 systems 2 Pythons run on 25 Dec 2026 on Linux, Python 3.13, 1,023 ran, all passed, 49 skipped
+1,095 tests 3 systems 2 Pythons run on 25 Dec 2026 on Linux, Python 3.13, 1,095 ran, all passed, 51 skipped
 
-The 49 skipped here are mostly the web app tests, because FastAPI wasn't installed on that computer. With FastAPI installed, the 2.0.0b3 release check skipped 9.
+The 51 skipped here are mostly the web app tests, because FastAPI wasn't installed on that computer. With FastAPI installed, the 2.0.0b3 release check skipped 9.
 
 #### Recent runs on main
 
@@ -1365,7 +1365,7 @@ Source: https://bubs.getarq.in/local-ai/
 
 The Bubs app runs the same Captain and 31 roles on your own computer, with the AI service you choose or a local model through Ollama or LM Studio. It keeps local memory, shows tokens and cost, caps spending per run, and asks before a tool acts.
 
-Public beta, not yet tested live. The one-command install passes automated tests on Linux, macOS and Windows, and the app has 556 offline tests, but it hasn't had a full run with a real provider key yet.
+Public beta, not yet tested live. The one-command install passes automated tests on Linux, macOS and Windows, and the app has 567 offline tests, but it hasn't had a full run with a real provider key yet.
 
 ## What you get
 
