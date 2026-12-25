@@ -1,6 +1,6 @@
-# Bubs public beta: plugin 1.5.3 and app 2.0.0b5
+# Bubs public beta 2: plugin 1.5.3, app 2.0.0b5 and Bubs Desktop 0.1.0
 
-This is the first public beta of Bubs: a Captain that plans and checks the work, and a team of 31 AI
+This is the second public beta of Bubs (the first was v2.0.0b3): a Captain that plans and checks the work, and a team of 31 AI
 roles (research, strategy, finance, marketing, sales, operations, hiring, product, design, engineering,
 QA and security). It comes in three parts:
 
@@ -29,6 +29,7 @@ yet. Please tell us what breaks.
 | Claude.ai or the Claude desktop app | `dist/bubs.zip` (and any quick-start zips in `dist/`) | [Install](README.md#-install) |
 | ChatGPT | `dist/chatgpt/bubs.zip`, or a Custom GPT from `chatgpt/` | [Install](README.md#-install) |
 | The Gemini app, Gemini CLI, Codex, other assistants | `dist/bubs-v2-skill.zip` | [Bubs V2](bubs-v2/README.md) |
+| A floating squad on your Linux desktop | `Bubs_0.1.0_amd64.AppImage` (no install) or `Bubs_0.1.0_amd64.deb`, attached to this release, with `bubs-desktop-0.1.0-SHA256SUMS` | [Bubs Desktop](desktop/README.md) |
 | Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `dist/bubs-app-2.0.0b5.zip` and its `.sha256` | [App install](bubs-app/docs/INSTALLATION.md) |
 
 The app needs Python 3.10 or newer and works on macOS, Linux and Windows. Check the zip with its
@@ -79,6 +80,9 @@ Tested:
   a real systemd, launchd or Task Scheduler yet.
 - The Docker image, built from the release zip and run on Linux: health check, API token and a demo run.
   The compose file with Ollama was checked for valid syntax only; it hasn't run with a real model.
+- Bubs Desktop on Linux under X11 (a virtual display with a compositor): the mascot, the squad panel,
+  dragging, reading a live Bubs app run. CI builds the AppImage and `.deb`. One person has installed it on
+  their own Linux computer and reports it working.
 
 Not yet tested:
 
@@ -89,6 +93,8 @@ Not yet tested:
 - The ChatGPT, Gemini app, Gemini CLI and Antigravity CLI routes inside those products. They follow each
   product's published format.
 - The web app in browsers other than Chromium.
+- Bubs Desktop on Wayland (it runs through XWayland by default), with more than one monitor, and on macOS
+  or Windows (not built yet). The packages aren't signed: check them against the SHA256SUMS file.
 
 ## Known limits
 
