@@ -8,7 +8,7 @@ const CORAL = "#FF7043";
 const NAVY = "#172B4D";
 
 export function mascotSVG() {
-  // Pip, a plump coral bird in a navy captain's cap. Drawn on a 120 grid and scaled into the old 48-wide box,
+  // Pip, a plump coral bird in a navy captain's cap. The head (face and cap) is its own group so it can turn on its neck and peck. Drawn on a 120 grid and scaled into the old 48-wide box,
   // so every move keeps its size. The cap is the part that sways (m-ant), and its badge glows while the team works.
   return `<svg class="mbot" viewBox="-6 -8 48 54" aria-hidden="true" overflow="visible">
     <defs><radialGradient id="pip-g" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="#FF946B"/><stop offset=".65" stop-color="${CORAL}"/><stop offset="1" stop-color="#EA5A2D"/></radialGradient></defs>
@@ -20,6 +20,8 @@ export function mascotSVG() {
       <g class="m-body">
         <ellipse cx="60" cy="70" rx="35" ry="32" fill="url(#pip-g)"/>
         <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/>
+      </g>
+      <g class="m-head">
         <ellipse class="m-cheek" cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/>
         <ellipse class="m-cheek" cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/>
         <g class="m-gaze">
@@ -32,13 +34,13 @@ export function mascotSVG() {
         </g>
         <path class="m-smile" d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/>
         <g class="m-o"><path d="M53 69 q7 -3 14 0 l-7 4z" fill="#E7B94C"/><path d="M54 74.5 l6 -1.5 l6 1.5 q-6 5 -12 0z" fill="#D7A63A"/></g>
-      </g>
       <g class="m-ant">
         <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="${NAVY}"/>
         <rect x="33" y="38" width="54" height="6" fill="${FACE}" opacity=".95"/>
         <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/>
         <circle class="m-tip-glow" cx="60" cy="31" r="7" fill="#E7B94C" opacity="0"/>
         <circle class="m-tip" cx="60" cy="31" r="3.4" fill="#E7B94C"/>
+      </g>
       </g>
     </g></g>
     <g class="m-z" fill="none" stroke="${NAVY}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
@@ -96,8 +98,8 @@ export function animate(el, motion = () => "full") {
   // Little things it does by itself, every few seconds, so it never just sits there. Each move is a
   // CSS class for its length; moods pick which moves fit (no spinning while you're needed).
   const MOVES = {
-    idle: [["hop", 700], ["spin", 900], ["wave", 1300], ["stretch", 1100], ["wiggle", 900], ["wink", 500], ["tilt", 1400], ["bounce3", 1100], ["peek", 1200], ["look", 1600]],
-    work: [["nod", 900], ["typing", 1400], ["wiggle", 900], ["hop", 700], ["look", 1600]],
+    idle: [["hop", 700], ["spin", 900], ["wave", 1300], ["stretch", 1100], ["wiggle", 900], ["wink", 500], ["tilt", 1400], ["bounce3", 1100], ["peek", 1200], ["look", 1600], ["turn", 1800], ["peck", 1000], ["flap", 900], ["ruffle", 700]],
+    work: [["nod", 900], ["typing", 1400], ["wiggle", 900], ["hop", 700], ["look", 1600], ["turn", 1800], ["peck", 1000]],
     cheer: [["spin", 900], ["bounce3", 1100], ["hop", 700]],
     alert: [["wave", 1300], ["bounce3", 1100]],
   };
