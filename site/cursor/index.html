@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubs for Cursor: a multi-agent skill team</title>
+<meta name="description" content="Add Bubs to Cursor with one command: open Agent Skills that give the agent a Captain, 31 specialist roles and a check by a different role. Free under Apache 2.0, not yet tested live in Cursor.">
+<link rel="canonical" href="https://bubs.getarq.in/cursor/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F5F0E6">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="32x32" href="../img/favicon-32.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="Bubs for AI assistants">
+<link rel="preload" href="../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="../style.css?v=f3f0c727">
+<script src="../script.js?v=f3f0c727" defer></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="Bubs for Cursor: a multi-agent skill team">
+<meta property="og:description" content="Add Bubs to Cursor with one command: open Agent Skills that give the agent a Captain, 31 specialist roles and a check by a different role. Free under Apache 2.0, not yet tested live in Cursor.">
+<meta property="og:url" content="https://bubs.getarq.in/cursor/">
+<meta property="og:image" content="https://bubs.getarq.in/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bubs for Cursor: a multi-agent skill team">
+<meta name="twitter:description" content="Add Bubs to Cursor with one command: open Agent Skills that give the agent a Captain, 31 specialist roles and a check by a different role. Free under Apache 2.0, not yet tested live in Cursor.">
+<meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebPage",
+   "@id": "https://bubs.getarq.in/cursor/#page",
+   "url": "https://bubs.getarq.in/cursor/",
+   "name": "Bubs for Cursor: a multi-agent skill team",
+   "description": "Add Bubs to Cursor with one command: open Agent Skills that give the agent a Captain, 31 specialist roles and a check by a different role. Free under Apache 2.0, not yet tested live in Cursor.",
+   "inLanguage": "en",
+   "dateModified": "2026-12-26",
+   "isPartOf": {
+    "@id": "https://bubs.getarq.in/#site"
+   },
+   "about": {
+    "@id": "https://bubs.getarq.in/#app"
+   },
+   "publisher": {
+    "@id": "https://getarq.in/#org"
+   },
+   "breadcrumb": {
+    "@id": "https://bubs.getarq.in/cursor/#crumbs"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://bubs.getarq.in/cursor/#crumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Bubs",
+     "item": "https://bubs.getarq.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cursor",
+     "item": "https://bubs.getarq.in/cursor/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://bubs.getarq.in/cursor/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Has Bubs been tested in Cursor?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. The skills follow the Agent Skills format that Cursor reads, but they have not been installed and run in Cursor yet. Only Claude Code has been tested end to end."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Cursor run each Bubs role as its own agent?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not yet. Cursor has subagents, but Bubs ships no agent files in Cursor's format, so one agent plays each role in turn and still writes every brief."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it cost anything?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Bubs is free under the Apache 2.0 license. You pay only for your Cursor plan."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="../" aria-label="Bubs home"><svg class="brand-bot" viewBox="12 16 96 96" aria-hidden="true" focusable="false"><g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g></svg><span class="brand-word">Bubs</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <a href="../#how">How it works</a><a href="../#team">The team</a><a href="../#jobs">Skills</a><a href="../evals/">Evals</a><a href="../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a class="btn btn-sm nav-cta" href="../#install">Install</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="sec guide">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Bubs</a> <span aria-hidden="true">/</span> <span aria-current="page">Cursor</span></nav>
+    <header class="sec-head">
+      <h1>A multi-agent team for Cursor</h1>
+      <p class="sec-lede">Bubs is a free, open-source set of Agent Skills. Installed in Cursor, it gives Cursor's agent chat a Captain that triages each request, briefs the fewest of 31 specialist roles that can do it, and marks work verified only after a different role checks it.</p>
+    </header>
+    <p class="honest guide-status">Not yet tested live in Cursor. The skills follow the open Agent Skills format that Cursor reads, but nobody has installed and run them there yet. Claude Code is the only route tested end to end. If you try it, <a href="https://github.com/rachitjha20/bubs/issues">tell us what happens</a>.</p>
+    <section class="guide-part" aria-labelledby="get">
+      <h2 id="get">What you get</h2>
+      <ul class="guide-list"><li>The <code>bubs</code> skill: the Captain's rules for triage, short briefs, the 31 roles and checking.</li><li>11 skills for common jobs: build an MVP, a code review, an idea check, a research report, a website audit, a launch plan, a pitch deck, growing a company, discovery, an animated site and setup.</li><li>The ledger script, so tasks, decisions and checks are saved in a <code>.bubs</code> folder in your project and survive between sessions. Cursor can run it because it has a shell.</li></ul>
+    </section>
+    <section class="guide-part" aria-labelledby="install">
+      <h2 id="install">Install</h2>
+      <ol class="inst-steps"><li><p>You need Node.js, for <code>npx</code>. In your project folder, run:</p><div class="cmd"><pre><code>npx skills add rachitjha20/bubs -a cursor</code></pre><button class="copy" type="button" data-copy="npx skills add rachitjha20/bubs -a cursor" aria-label="Copy the install command">Copy</button></div><p class="hint">Add <code>-g</code> to install for your user instead of this project.</p></li><li><p>Check that the skills arrived. They go to <code>.agents/skills/</code> in the project (or in your home folder with <code>-g</code>), one folder per skill: bubs, bubs-build-mvp, bubs-code-review, bubs-idea-check, bubs-research-report, bubs-website-audit, bubs-launch-plan, bubs-pitch-deck, bubs-grow-company, bubs-discovery, bubs-animated-site and bubs-setup.</p></li><li><p>Ask Cursor in plain words, for example <q>use bubs to review this repository before I ship it</q>. The agent loads a skill when your request matches its description.</p></li></ol>
+      <p class="hint">Older setups of Cursor may read skills from <code>.cursor/skills</code> (user-wide). The paths above are what the <code>skills</code> installer (version 1.12.2, checked 26 December 2026) uses. To remove Bubs, run <code>npx skills remove</code> and pick the Bubs skills.</p>
+    </section>
+    <figure class="guide-fig">
+      <picture><source srcset="../img/team-flow.webp" type="image/webp"><img src="../img/team-flow.png" width="1404" height="962" loading="lazy" decoding="async" alt="A request goes to the Captain, which briefs Research, Strategy, Engineering and Review in about 150 tokens each. Their results return to the Captain, and the work is marked as a verified result only after a different role has checked it."></picture>
+      <figcaption>How Bubs handles one request. In Cursor, one agent plays each role in turn.</figcaption>
+    </figure>
+    <section class="guide-part" aria-labelledby="works">
+      <h2 id="works">What works in Cursor, and what doesn't</h2>
+      <p>Cursor has its own subagents, but Bubs ships no agent files in Cursor's format yet. So the Captain plays each role in turn in one chat, and still writes each role's brief.</p>
+      <div class="ev-table-wrap" tabindex="0" role="region" aria-label="What Bubs can use in Cursor">
+        <table class="ev-table glance">
+          <thead><tr><th scope="col">Part of Bubs</th><th scope="col">In Cursor</th><th scope="col">In Claude Code</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Skills (SKILL.md)</th><td>Yes</td><td>Yes</td></tr>
+            <tr><th scope="row">A separate agent for each role</th><td>No, one agent plays each role</td><td>Yes, 31 subagents</td></tr>
+            <tr><th scope="row">Roles working at the same time</th><td>No</td><td>Yes</td></tr>
+            <tr><th scope="row">The ledger script and memory</th><td>Yes, through the shell</td><td>Yes</td></tr>
+            <tr><th scope="row">Hooks that update the ledger by themselves</th><td>No</td><td>Yes</td></tr>
+            <tr><th scope="row">A cheaper model for small roles</th><td>No</td><td>Yes</td></tr>
+            <tr><th scope="row">Corner widget</th><td>Yes, if you start it</td><td>Yes</td></tr>
+            <tr><th scope="row">Status line</th><td>No</td><td>Yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">From the <a href="https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md">compatibility matrix</a>. A "yes" outside Claude Code comes from Cursor's documentation, not from a test of ours.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="use">
+      <h2 id="use">Good first requests</h2>
+      <ul class="guide-list"><li><q>use bubs-code-review on src/ and reproduce each problem you report</q></li><li><q>use bubs-build-mvp: a CLI that summarizes a CSV, with tests</q></li><li><q>use bubs-research-report to compare three PDF libraries, with links</q></li><li><q>quick question: what does this regex do?</q> Bubs should answer it straight, with no team.</li></ul>
+      <p>Expect more tokens than Cursor working alone. In our evaluations Bubs used between 8% and 57% more, depending on the task, and in the latest fair test on fresh one-agent tasks it scored no higher. <a href="../evals/">See the numbers</a>.</p>
+    </section>
+    <section class="guide-part faq" aria-labelledby="faq">
+      <h2 id="faq">Questions</h2>
+      <div class="qa"><h3 class="q-static">Has Bubs been tested in Cursor?</h3><div class="a"><p>No. The skills follow the Agent Skills format that Cursor reads, but they have not been installed and run in Cursor yet. Only Claude Code has been tested end to end.</p></div></div><div class="qa"><h3 class="q-static">Does Cursor run each Bubs role as its own agent?</h3><div class="a"><p>Not yet. Cursor has subagents, but Bubs ships no agent files in Cursor's format, so one agent plays each role in turn and still writes every brief.</p></div></div><div class="qa"><h3 class="q-static">Does it cost anything?</h3><div class="a"><p>No. Bubs is free under the Apache 2.0 license. You pay only for your Cursor plan.</p></div></div>
+    </section>
+    <p class="guide-more">Guides: <a href="../claude-code/">Claude Code</a>, <a href="../chatgpt/">ChatGPT</a>, <a href="../gemini/">Gemini</a>, <a href="../cursor/">Cursor</a>, <a href="../copilot/">GitHub Copilot</a>, <a href="../codex/">Codex</a>, <a href="../windsurf/">Windsurf</a>, <a href="../cline/">Cline</a>, <a href="../local-ai/">Local AI app</a>, <a href="../desktop/">Bubs Desktop</a>. Comparisons: <a href="../compare/bubs-vs-claude-code-subagents/">Bubs vs Claude Code subagents</a>, <a href="../compare/bubs-vs-crewai-langgraph/">Bubs vs CrewAI and LangGraph</a>. All results, including the bad ones, are in <a href="../evals/">the evaluation</a>.</p>
+  </div>
+</article>
+</main>
+<footer class="foot dark">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="../">Home</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+    </nav>
+    <p class="colophon mono">Bubs is a product of <a href="https://getarq.in/">GetARQ</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

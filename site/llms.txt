@@ -23,6 +23,11 @@
 - [Bubs for ChatGPT](https://bubs.getarq.in/chatgpt/): a skill or a Custom GPT, not yet tested live
 - [Bubs for Gemini](https://bubs.getarq.in/gemini/): Gemini CLI, the Gemini app and Antigravity, not yet tested live
 - [The Bubs app](https://bubs.getarq.in/local-ai/): the team on 13 provider choices, local models included
+- Bubs for [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/) and [Cline](https://bubs.getarq.in/cline/): the skills in the open Agent Skills format, one command each, not yet tested live
+- [Bubs Desktop](https://bubs.getarq.in/desktop/): the Linux beta window, install steps and checksums
+- [Evaluations](https://bubs.getarq.in/evals/): all five rounds and the automated tests, with numbers and limits
+- [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/): what Bubs adds on top of them, and the extra tokens
+- [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/): a ready team for your assistant versus Python frameworks for building agent apps
 - [Source code and install guide](https://github.com/rachitjha20/bubs)
 - [Evaluations, with methods and raw scores](https://github.com/rachitjha20/bubs/tree/main/evals)
 - [Releases](https://github.com/rachitjha20/bubs/releases)

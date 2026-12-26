@@ -8,7 +8,7 @@ Source: https://bubs.getarq.in/
 
 # Your AI, with a team behind it.
 
-Bubs turns one assistant into a small team. A Captain triages the request, briefs the fewest specialists that can do it, and calls nothing done until someone else has checked it with evidence. Then it goes back to sleep.
+Bubs is a free, open-source (Apache 2.0) multi-agent plugin, skill set and app that turns one AI assistant into a small team of 31 specialist roles. It works in Claude Code, ChatGPT, Gemini, Cursor and other assistants, and with local models. A Captain triages each request, briefs the fewest specialists that can do it, and calls nothing done until someone else has checked it with evidence. Then it goes back to sleep.
 
 Claude Code, tested end to end
 
@@ -37,6 +37,24 @@ One request, from start to verified
 - Verified. The task closes, and the Captain goes back to sleep.
 
 An illustration. The roles and rules are real; the request is an example.
+
+## Bubs at a glance
+
+| What it is | A multi-agent team for AI assistants: a Captain and 31 specialist roles in six groups, plus 11 skills for common jobs
+
+| Cost and license | Free, open source under Apache 2.0. You pay only for the AI service you use
+
+| Works in | [Claude Code](https://bubs.getarq.in/claude-code/) (tested end to end); [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/) and [Cline](https://bubs.getarq.in/cline/) (not yet tested live); [the Bubs app](https://bubs.getarq.in/local-ai/) for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server
+
+| Latest versions | Public beta v2.0.0b13: plugin 1.6.4, app 2.0.0b13, [Bubs Desktop](https://bubs.getarq.in/desktop/) 0.6.3 for Linux
+
+| How work is checked | No task closes without a check. It counts as verified only when a different role checks it with evidence; self-checks exist and are marked
+
+| Measured result | No measurable gain on fresh one-agent tasks, for about 11% more tokens. [Five rounds of evaluation](https://bubs.getarq.in/evals/)
+
+| Your data | No Bubs server, account or telemetry. Prompts go only to the AI service you choose
+
+| Made by | [GetARQ](https://getarq.in/). Source on [GitHub](https://github.com/rachitjha20/bubs)
 
 ## Six rules the Captain follows
 
@@ -430,7 +448,1039 @@ How well it works is measured in [the evaluation](https://bubs.getarq.in/#evals)
 
 ## How we tested it, with the numbers and the limits
 
+We ran five rounds on 24 and 25 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. It's a signal, not a benchmark, on Claude models only. The summary is below; every round, method and score is on [the evaluation page](https://bubs.getarq.in/evals/).
+
+### The latest result: no measurable gain on fresh one-agent tasks
+
+In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and without Bubs, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Bubs used about 11% more tokens. The wins in earlier rounds came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings. [Round five in full](https://bubs.getarq.in/evals/#evals-round5).
+
+| Round | What we tested | Result | Tokens vs no Bubs
+
+| [One](https://bubs.getarq.in/evals/#ev-m), 24 Dec | 5 tasks with and without a skill, Opus 5.5 | 2 wins, 2 ties, 1 mixed, 0 losses | +21%
+
+| [Two](https://bubs.getarq.in/evals/#evals-round-2), 24 Dec | Skill choice, 9 pairs, a real team review, stress tests | 6 wins, 2 ties, 1 mixed, 0 losses; the team review found all 10 planted problems | +34%; team about 4×
+
+| [Three](https://bubs.getarq.in/evals/#evals-by-model), 25 Dec | 4 cases on Haiku 5.5, Sonnet 5.6 and Opus 5.5 | Bubs never scored lower | +28% to +33%
+
+| [Four](https://bubs.getarq.in/evals/#evals-round4), 25 Dec | Six skills never run before, 66 documented commands, the app's API | 13 bugs found and fixed; no general gain in a 38-run retest | not compared
+
+| [Five](https://bubs.getarq.in/evals/#evals-round5), 25 Dec | A fair test: 5 new tasks, 3 runs each, three models | No measurable gain | about +11%
+
+Methods, every task, the bugs we found and the 1,095 automated tests that run on every change: [the full evaluation](https://bubs.getarq.in/evals/).
+
+## Install
+
+Free under Apache 2.0. Pick where you work. The full table is in the [README](https://github.com/rachitjha20/bubs#-install).
+
+Public beta 5: [Plugin 1.6.4, app 2.0.0b13 and Bubs Desktop 0.6.3](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13): release notes, downloads and what has and hasn't been tested.
+
+Step-by-step guides: [Claude Code](https://bubs.getarq.in/claude-code/) [ChatGPT](https://bubs.getarq.in/chatgpt/) [Gemini](https://bubs.getarq.in/gemini/) [Cursor](https://bubs.getarq.in/cursor/) [GitHub Copilot](https://bubs.getarq.in/copilot/) [Codex](https://bubs.getarq.in/codex/) [Windsurf](https://bubs.getarq.in/windsurf/) [Cline](https://bubs.getarq.in/cline/) [Any model or a local one](https://bubs.getarq.in/local-ai/) [Bubs Desktop](https://bubs.getarq.in/desktop/)
+
+### Claude Code
+
+### Tested end to end
+
+Everything: 11 skills, 31 real subagents, hooks, status line, widget.
+
+In a session, run:
+
+```
+/plugin install bubs --marketplace rachitjha20/bubs
+```
+
+Older Claude Code: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`.
+
+Then run this once:
+
+```
+/bubs:bubs-setup
+```
+
+And just ask: use bubs to build me a CSV summarizer with tests.
+
+### Claude.ai / desktop
+
+### Not yet tested
+
+The skills; roles run one after another.
+
+In Settings, Capabilities, turn on Code execution.
+
+In Customize, Skills, upload [`dist/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/bubs.zip), then any quick-start zips from [`dist/`](https://github.com/rachitjha20/bubs/tree/main/dist).
+
+### ChatGPT
+
+### Not yet tested
+
+The skill, or a Custom GPT.
+
+In Skills, Create, upload [`dist/chatgpt/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs.zip) (one skill with every role and workflow).
+
+Or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](https://github.com/rachitjha20/bubs/blob/main/chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](https://github.com/rachitjha20/bubs/blob/main/dist/chatgpt/bubs-knowledge.md) as its knowledge file.
+
+### Gemini CLI
+
+### Not yet tested
+
+Skills and a context file.
+
+In a terminal, run:
+
+```
+gemini extensions install https://github.com/rachitjha20/bubs
+```
+
+### Cursor
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a cursor
+```
+
+Add `-g` to install for your user instead of this project. What works in Cursor and what doesn't: [the Cursor guide](https://bubs.getarq.in/cursor/).
+
+### GitHub Copilot
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a github-copilot
+```
+
+Add `-g` to install for your user instead of this project. What works in GitHub Copilot and what doesn't: [the GitHub Copilot guide](https://bubs.getarq.in/copilot/).
+
+### Codex
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a codex
+```
+
+Add `-g` to install for your user instead of this project. What works in Codex and what doesn't: [the Codex guide](https://bubs.getarq.in/codex/).
+
+### Windsurf
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a windsurf
+```
+
+Add `-g` to install for your user instead of this project. What works in Windsurf and what doesn't: [the Windsurf guide](https://bubs.getarq.in/windsurf/).
+
+### Cline
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a cline
+```
+
+Add `-g` to install for your user instead of this project. What works in Cline and what doesn't: [the Cline guide](https://bubs.getarq.in/cline/).
+
+### Local models: the Bubs app
+
+### Public beta, not yet tested live
+
+The same 31 roles on your own computer, with the AI service you choose: OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server. Python 3.10 or newer.
+
+Install it with one command. The installer checks the download's SHA-256, puts the app in its own Python environment and adds a `bubs-app` command. Linux and macOS:
+
+```
+curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```
+irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
+```
+
+New in the public beta. The one-command install passes automated tests on Linux, macOS and Windows; runs with real AI keys are still untested. You can also install a zip you downloaded: see the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md).
+
+In a new terminal, run setup. It asks for a provider or a local model and names the key to set:
+
+```
+bubs-app setup
+```
+
+Set the key in your terminal (never in a file), then check it. This uses no tokens:
+
+```
+bubs-app doctor
+```
+
+Open the web app in your browser. It starts the app first if it isn't running:
+
+```
+bubs-app open
+```
+
+Or run it in this terminal with `bubs-app serve`, at `http://127.0.0.1:8765/`.
+
+#### Or in Docker
+
+For a server, or to keep everything in a container. Build the image from the unzipped release zip, which carries the skill files the app needs:
+
+```
+unzip bubs-app-2.0.0b13.zip
+docker build -t bubs-app bubs-app/
+docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
+docker exec bubs bubs-app token
+```
+
+The last command prints the API token; then open `http://127.0.0.1:8765/`. To keep everything local, `bubs-app/compose.yaml` runs Ollama next to Bubs. The image was built and run on Linux with a demo run; the Ollama setup hasn't been run with a real model yet.
+
+Get the zip from the [2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
+
+What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app hasn't had a full run with a real provider key, and Bubs hasn't been tried inside ChatGPT or Gemini. See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
+
+## Bubs Desktop
+
+A Linux beta. A small native window that stays on top of your other apps. Collapsed, it's Pip, the Captain: a coral bird in a navy cap who reacts to what the team is doing. Click it and it opens into a team chat of the run, with every Bubs job on your computer listed by itself. No browser tab, no extension.
+
+The open panel during a Bubs app run, shown with sample data
+
+- Reads what you already run. The plugin's corner widget (`bubs.py serve`) or the Bubs app (`bubs-app serve`, app 2.0.0b4 or later). It finds out which one is there on its own.
+
+- Stays on your computer. It only talks to `localhost`. The app's token is read and sent by the native side, never by the page.
+
+- Out of the way. Drag it anywhere and it snaps to the edges and remembers its spot. Ctrl+Alt+B opens and collapses it from any app. A badge counts what needs you.
+
+- Nothing replaced. The corner widget and the app's web dashboard keep working as before.
+
+### Install on Linux
+
+Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13).
+
+[AppImage 78 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.AppImage) [.deb package 2.9 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.deb)
+
+Tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on [the Bubs Desktop page](https://bubs.getarq.in/desktop/).
+
+## Questions
+
+Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b13 (plugin 1.6.4).
+
+Claude Code, where it has been installed and tested end to end. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet.
+
+No. Bubs is free under the Apache 2.0 license. You pay only for the AI service you already use.
+
+Yes, compared with the same model working alone. In every evaluation round so far Bubs used more tokens, from about 8% to 57% more depending on the task. When it does build a team it keeps the cost down: in our Claude Code runs each new agent started with about 69k tokens of tool definitions and system prompt before doing any work, so small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens.
+
+Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the [privacy note](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md).
+
+Bubs builds on them: it uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done.
+
+No. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
+
+Yes, through the Bubs app, which runs the same roles with Ollama, LM Studio or any OpenAI-compatible server, as well as 9 hosted AI services such as Anthropic, OpenAI and Gemini. The app hasn't had a full run with a real provider key or a real local model yet.
+
+CrewAI and LangGraph are Python frameworks for building your own agent apps in code. Bubs is a ready-made team that you install in an AI assistant and use in plain words, with no code. We haven't benchmarked Bubs against them. [The full comparison](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/).
+
+---
+
+Source: https://bubs.getarq.in/claude-code/
+
+# A multi-agent team for Claude Code
+
+Bubs is a free, open-source Claude Code plugin. A Captain reads each request, decides whether it needs a team at all, briefs the fewest specialist subagents that can do it, and only marks work verified after a different role checks it.
+
+Tested end to end. Claude Code is the one place Bubs has been installed and exercised in full.
+
+## What you get
+
+- 11 skills for common jobs, such as building an MVP, a code review, a website audit, a pitch deck and a research report.
+
+- 31 real subagents, one for each role, in six groups: core, strategy, product, engineering, growth and operations.
+
+- Hooks, a status line and a small corner widget that shows each agent's work and tokens.
+
+- A ledger in your project, so tasks, decisions and checks survive between sessions.
+
+## Install
+
+In a Claude Code session, run:
+
+```
+/plugin install bubs --marketplace rachitjha20/bubs
+```
+
+Then run setup once:
+
+```
+/bubs:bubs-setup
+```
+
+Older Claude Code: run `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`. Then ask in plain words, for example use bubs to build me a CSV summarizer with tests.
+
+How Bubs handles one request: triage, short briefs, results back to the Captain and a check by a different role.
+
+## How the team works
+
+The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. [The six rules in full](https://bubs.getarq.in/#how).
+
+## Questions
+
+### How is Bubs different from Claude Code subagents?
+
+Bubs uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs of about 150 tokens, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done.
+
+### Does Bubs make Claude Code better at every task?
+
+No. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
+
+### Does it cost anything?
+
+No. Bubs is free under the Apache 2.0 license. You pay only for your Claude plan or API use.
+
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
+
+---
+
+Source: https://bubs.getarq.in/chatgpt/
+
+# An AI agent team for ChatGPT
+
+Bubs gives ChatGPT the same Captain and 31 specialist roles it uses in Claude Code. ChatGPT has no subagents, so the roles take their turns in one conversation, and the Captain still checks the work before calling it done.
+
+Not yet tested live. The files follow ChatGPT's published formats, but Bubs hasn't been tried inside ChatGPT yet. If you try it, please report what you see.
+
+## What you get
+
+- One skill with the Captain, the security policy, every role and every workflow.
+
+- Or a Custom GPT built from Bubs' instructions, with one knowledge file.
+
+- The same rules as everywhere else: triage first, short briefs, and a second role checks the result.
+
+## Install
+
+As a skill: in ChatGPT, open Skills, choose Create and upload [`dist/chatgpt/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs.zip).
+
+Or as a Custom GPT: paste [`chatgpt/custom-gpt-instructions.md`](https://github.com/rachitjha20/bubs/blob/main/chatgpt/custom-gpt-instructions.md) into the instructions and add [`dist/chatgpt/bubs-knowledge.md`](https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs-knowledge.md) as its knowledge file.
+
+Then ask for a job in plain words, for example use Bubs to plan the launch of my bakery.
+
+How Bubs handles one request: triage, short briefs, results back to the Captain and a check by a different role.
+
+## How the team works
+
+The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. [The six rules in full](https://bubs.getarq.in/#how).
+
+## Questions
+
+### Can ChatGPT run several agents at once with Bubs?
+
+No. ChatGPT runs one conversation, so Bubs' roles work one after another inside it. The Captain still triages, briefs each role and has a different role check the result.
+
+### Skill or Custom GPT: which should I use?
+
+Use the skill if your ChatGPT plan has Skills. Use the Custom GPT if it doesn't, or if you want to share Bubs with others as a GPT.
+
+### Is my data sent to Bubs?
+
+No. Bubs has no server, account or telemetry. Your prompts go only to ChatGPT.
+
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
+
+---
+
+Source: https://bubs.getarq.in/gemini/
+
+# An AI agent team for Gemini
+
+Bubs brings its Captain and 31 specialist roles to Google's Gemini: as an extension for Gemini CLI, a skill for the Gemini app, or a skill folder for Antigravity. Free and open source under Apache 2.0.
+
+Not yet tested live. Each route follows Google's published format, but Bubs hasn't been tried inside Gemini yet. If you try it, please report what you see.
+
+## What you get
+
+- Gemini CLI: the skills and a context file, installed as one extension.
+
+- The Gemini app: the portable Bubs skill, uploaded on the web.
+
+- Antigravity: the same skill folder, copied into your skills folder.
+
+## Install
+
+Gemini CLI, in a terminal:
+
+```
+gemini extensions install https://github.com/rachitjha20/bubs
+```
+
+The Gemini app: unzip [`dist/bubs-v2-skill.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/bubs-v2-skill.zip), then on the web open Customize, Skills, Upload and choose the `bubs` folder. Antigravity: copy that `bubs` folder into your Gemini skills folder or a project's agent skills folder. The [portable skill's README](https://github.com/rachitjha20/bubs/blob/main/bubs-v2/README.md) has the details.
+
+How Bubs handles one request: triage, short briefs, results back to the Captain and a check by a different role.
+
+## How the team works
+
+The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. [The six rules in full](https://bubs.getarq.in/#how).
+
+## Questions
+
+### Does Bubs work with Gemini models outside Google's apps?
+
+Yes, through the Bubs app, which runs the same roles on your computer with a Gemini API key or another AI service it supports. That route hasn't had a full run with a real key yet.
+
+### Does it cost anything?
+
+No. Bubs is free under the Apache 2.0 license. You pay only for your Gemini use.
+
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
+
+---
+
+Source: https://bubs.getarq.in/cursor/
+
+# A multi-agent team for Cursor
+
+Bubs is a free, open-source set of Agent Skills. Installed in Cursor, it gives Cursor's agent chat a Captain that triages each request, briefs the fewest of 31 specialist roles that can do it, and marks work verified only after a different role checks it.
+
+Not yet tested live in Cursor. The skills follow the open Agent Skills format that Cursor reads, but nobody has installed and run them there yet. Claude Code is the only route tested end to end. If you try it, [tell us what happens](https://github.com/rachitjha20/bubs/issues).
+
+## What you get
+
+- The `bubs` skill: the Captain's rules for triage, short briefs, the 31 roles and checking.
+
+- 11 skills for common jobs: build an MVP, a code review, an idea check, a research report, a website audit, a launch plan, a pitch deck, growing a company, discovery, an animated site and setup.
+
+- The ledger script, so tasks, decisions and checks are saved in a `.bubs` folder in your project and survive between sessions. Cursor can run it because it has a shell.
+
+## Install
+
+You need Node.js, for `npx`. In your project folder, run:
+
+```
+npx skills add rachitjha20/bubs -a cursor
+```
+
+Add `-g` to install for your user instead of this project.
+
+Check that the skills arrived. They go to `.agents/skills/` in the project (or in your home folder with `-g`), one folder per skill: bubs, bubs-build-mvp, bubs-code-review, bubs-idea-check, bubs-research-report, bubs-website-audit, bubs-launch-plan, bubs-pitch-deck, bubs-grow-company, bubs-discovery, bubs-animated-site and bubs-setup.
+
+Ask Cursor in plain words, for example use bubs to review this repository before I ship it. The agent loads a skill when your request matches its description.
+
+Older setups of Cursor may read skills from `.cursor/skills` (user-wide). The paths above are what the `skills` installer (version 1.12.2, checked 26 December 2026) uses. To remove Bubs, run `npx skills remove` and pick the Bubs skills.
+
+How Bubs handles one request. In Cursor, one agent plays each role in turn.
+
+## What works in Cursor, and what doesn't
+
+Cursor has its own subagents, but Bubs ships no agent files in Cursor's format yet. So the Captain plays each role in turn in one chat, and still writes each role's brief.
+
+| Part of Bubs | In Cursor | In Claude Code
+
+| Skills (SKILL.md) | Yes | Yes
+
+| A separate agent for each role | No, one agent plays each role | Yes, 31 subagents
+
+| Roles working at the same time | No | Yes
+
+| The ledger script and memory | Yes, through the shell | Yes
+
+| Hooks that update the ledger by themselves | No | Yes
+
+| A cheaper model for small roles | No | Yes
+
+| Corner widget | Yes, if you start it | Yes
+
+| Status line | No | Yes
+
+From the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md). A "yes" outside Claude Code comes from Cursor's documentation, not from a test of ours.
+
+## Good first requests
+
+- use bubs-code-review on src/ and reproduce each problem you report
+
+- use bubs-build-mvp: a CLI that summarizes a CSV, with tests
+
+- use bubs-research-report to compare three PDF libraries, with links
+
+- quick question: what does this regex do? Bubs should answer it straight, with no team.
+
+Expect more tokens than Cursor working alone. In our evaluations Bubs used between 8% and 57% more, depending on the task, and in the latest fair test on fresh one-agent tasks it scored no higher. [See the numbers](https://bubs.getarq.in/evals/).
+
+## Questions
+
+### Has Bubs been tested in Cursor?
+
+No. The skills follow the Agent Skills format that Cursor reads, but they have not been installed and run in Cursor yet. Only Claude Code has been tested end to end.
+
+### Does Cursor run each Bubs role as its own agent?
+
+Not yet. Cursor has subagents, but Bubs ships no agent files in Cursor's format, so one agent plays each role in turn and still writes every brief.
+
+### Does it cost anything?
+
+No. Bubs is free under the Apache 2.0 license. You pay only for your Cursor plan.
+
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
+
+---
+
+Source: https://bubs.getarq.in/copilot/
+
+# A multi-agent team for GitHub Copilot
+
+Bubs is a free, open-source set of Agent Skills. Installed in GitHub Copilot, it gives Copilot's agent mode a Captain that triages each request, briefs the fewest of 31 specialist roles that can do it, and marks work verified only after a different role checks it.
+
+Not yet tested live in GitHub Copilot. The skills follow the open Agent Skills format that GitHub Copilot reads, but nobody has installed and run them there yet. Claude Code is the only route tested end to end. If you try it, [tell us what happens](https://github.com/rachitjha20/bubs/issues).
+
+## What you get
+
+- The `bubs` skill: the Captain's rules for triage, short briefs, the 31 roles and checking.
+
+- 11 skills for common jobs: build an MVP, a code review, an idea check, a research report, a website audit, a launch plan, a pitch deck, growing a company, discovery, an animated site and setup.
+
+- The ledger script, so tasks, decisions and checks are saved in a `.bubs` folder in your project and survive between sessions. GitHub Copilot can run it because it has a shell.
+
+## Install
+
+You need Node.js, for `npx`. In your project folder, run:
+
+```
+npx skills add rachitjha20/bubs -a github-copilot
+```
+
+Add `-g` to install for your user instead of this project.
+
+Check that the skills arrived. They go to `.agents/skills/` in the project (or in your home folder with `-g`), one folder per skill: bubs, bubs-build-mvp, bubs-code-review, bubs-idea-check, bubs-research-report, bubs-website-audit, bubs-launch-plan, bubs-pitch-deck, bubs-grow-company, bubs-discovery, bubs-animated-site and bubs-setup.
+
+Ask GitHub Copilot in plain words, for example use bubs to review this repository before I ship it. The agent loads a skill when your request matches its description.
+
+Older setups of GitHub Copilot may read skills from `.github/skills` in a project, `.copilot/skills` for your user. The paths above are what the `skills` installer (version 1.12.2, checked 26 December 2026) uses. To remove Bubs, run `npx skills remove` and pick the Bubs skills.
+
+How Bubs handles one request. In GitHub Copilot, one agent plays each role in turn.
+
+## What works in GitHub Copilot, and what doesn't
+
+Copilot has custom agents, but Bubs ships no agent files in Copilot's format yet. So the Captain plays each role in turn in one chat, and still writes each role's brief.
+
+| Part of Bubs | In GitHub Copilot | In Claude Code
+
+| Skills (SKILL.md) | Yes | Yes
+
+| A separate agent for each role | No, one agent plays each role | Yes, 31 subagents
+
+| Roles working at the same time | No | Yes
+
+| The ledger script and memory | Yes, through the shell | Yes
+
+| Hooks that update the ledger by themselves | No | Yes
+
+| A cheaper model for small roles | No | Yes
+
+| Corner widget | Yes, if you start it | Yes
+
+| Status line | No | Yes
+
+From the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md). A "yes" outside Claude Code comes from GitHub Copilot's documentation, not from a test of ours.
+
+## Good first requests
+
+- use bubs-code-review on src/ and reproduce each problem you report
+
+- use bubs-build-mvp: a CLI that summarizes a CSV, with tests
+
+- use bubs-research-report to compare three PDF libraries, with links
+
+- quick question: what does this regex do? Bubs should answer it straight, with no team.
+
+Expect more tokens than GitHub Copilot working alone. In our evaluations Bubs used between 8% and 57% more, depending on the task, and in the latest fair test on fresh one-agent tasks it scored no higher. [See the numbers](https://bubs.getarq.in/evals/).
+
+## Questions
+
+### Has Bubs been tested in GitHub Copilot?
+
+No. The skills follow the Agent Skills format that GitHub Copilot reads, but they have not been installed and run in GitHub Copilot yet. Only Claude Code has been tested end to end.
+
+### Does Copilot run each Bubs role as its own agent?
+
+Not yet. Copilot has custom agents, but Bubs ships no agent files in Copilot's format, so one agent plays each role in turn and still writes every brief.
+
+### Does it cost anything?
+
+No. Bubs is free under the Apache 2.0 license. You pay only for your GitHub Copilot plan.
+
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
+
+---
+
+Source: https://bubs.getarq.in/codex/
+
+# A multi-agent team for Codex
+
+Bubs is a free, open-source set of Agent Skills. Installed in Codex, it gives Codex a Captain that triages each request, briefs the fewest of 31 specialist roles that can do it, and marks work verified only after a different role checks it.
+
+Not yet tested live in Codex. The skills follow the open Agent Skills format that Codex reads, but nobody has installed and run them there yet. Claude Code is the only route tested end to end. If you try it, [tell us what happens](https://github.com/rachitjha20/bubs/issues).
+
+## What you get
+
+- The `bubs` skill: the Captain's rules for triage, short briefs, the 31 roles and checking.
+
+- 11 skills for common jobs: build an MVP, a code review, an idea check, a research report, a website audit, a launch plan, a pitch deck, growing a company, discovery, an animated site and setup.
+
+- The ledger script, so tasks, decisions and checks are saved in a `.bubs` folder in your project and survive between sessions. Codex can run it because it has a shell.
+
+## Install
+
+You need Node.js, for `npx`. In your project folder, run:
+
+```
+npx skills add rachitjha20/bubs -a codex
+```
+
+Add `-g` to install for your user instead of this project.
+
+Check that the skills arrived. They go to `.agents/skills/` in the project (or in your home folder with `-g`), one folder per skill: bubs, bubs-build-mvp, bubs-code-review, bubs-idea-check, bubs-research-report, bubs-website-audit, bubs-launch-plan, bubs-pitch-deck, bubs-grow-company, bubs-discovery, bubs-animated-site and bubs-setup.
+
+Ask Codex in plain words, for example use bubs to review this repository before I ship it. The agent loads a skill when your request matches its description.
+
+Older setups of Codex may read skills from `.codex/skills` (or `$CODEX_HOME/skills`). The paths above are what the `skills` installer (version 1.12.2, checked 26 December 2026) uses. To remove Bubs, run `npx skills remove` and pick the Bubs skills.
+
+How Bubs handles one request. In Codex, one agent plays each role in turn.
+
+## What works in Codex, and what doesn't
+
+Codex has no subagents that Bubs can target, so the Captain plays each role in turn in one session, and still writes each role's brief.
+
+| Part of Bubs | In Codex | In Claude Code
+
+| Skills (SKILL.md) | Yes | Yes
+
+| A separate agent for each role | No, one agent plays each role | Yes, 31 subagents
+
+| Roles working at the same time | No | Yes
+
+| The ledger script and memory | Yes, through the shell | Yes
+
+| Hooks that update the ledger by themselves | No | Yes
+
+| A cheaper model for small roles | No | Yes
+
+| Corner widget | Yes, if you start it | Yes
+
+| Status line | No | Yes
+
+From the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md). A "yes" outside Claude Code comes from Codex's documentation, not from a test of ours.
+
+## Good first requests
+
+- use bubs-code-review on src/ and reproduce each problem you report
+
+- use bubs-build-mvp: a CLI that summarizes a CSV, with tests
+
+- use bubs-research-report to compare three PDF libraries, with links
+
+- quick question: what does this regex do? Bubs should answer it straight, with no team.
+
+Expect more tokens than Codex working alone. In our evaluations Bubs used between 8% and 57% more, depending on the task, and in the latest fair test on fresh one-agent tasks it scored no higher. [See the numbers](https://bubs.getarq.in/evals/).
+
+## Questions
+
+### Has Bubs been tested in Codex?
+
+No. The skills follow the Agent Skills format that Codex reads, but they have not been installed and run in Codex yet. Only Claude Code has been tested end to end.
+
+### Does Codex run each Bubs role as its own agent?
+
+No. Codex gives Bubs no subagents to target, so one agent plays each role in turn and still writes every brief. Roles don't run in parallel there.
+
+### Does it cost anything?
+
+No. Bubs is free under the Apache 2.0 license. You pay only for your Codex plan.
+
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
+
+---
+
+Source: https://bubs.getarq.in/windsurf/
+
+# A multi-agent team for Windsurf
+
+Bubs is a free, open-source set of Agent Skills. Installed in Windsurf, it gives Windsurf's agent a Captain that triages each request, briefs the fewest of 31 specialist roles that can do it, and marks work verified only after a different role checks it.
+
+Not yet tested live in Windsurf. The skills follow the open Agent Skills format that Windsurf reads, but nobody has installed and run them there yet. Claude Code is the only route tested end to end. If you try it, [tell us what happens](https://github.com/rachitjha20/bubs/issues).
+
+## What you get
+
+- The `bubs` skill: the Captain's rules for triage, short briefs, the 31 roles and checking.
+
+- 11 skills for common jobs: build an MVP, a code review, an idea check, a research report, a website audit, a launch plan, a pitch deck, growing a company, discovery, an animated site and setup.
+
+- The ledger script, so tasks, decisions and checks are saved in a `.bubs` folder in your project and survive between sessions. Windsurf can run it because it has a shell.
+
+## Install
+
+You need Node.js, for `npx`. In your project folder, run:
+
+```
+npx skills add rachitjha20/bubs -a windsurf
+```
+
+Add `-g` to install for your user instead of this project.
+
+Check that the skills arrived. They go to `.agents/skills/` in the project (or in your home folder with `-g`), one folder per skill: bubs, bubs-build-mvp, bubs-code-review, bubs-idea-check, bubs-research-report, bubs-website-audit, bubs-launch-plan, bubs-pitch-deck, bubs-grow-company, bubs-discovery, bubs-animated-site and bubs-setup.
+
+Ask Windsurf in plain words, for example use bubs to review this repository before I ship it. The agent loads a skill when your request matches its description.
+
+Older setups of Windsurf may read skills from `.windsurf/skills` in a project, `.codeium/windsurf/skills` for your user. The paths above are what the `skills` installer (version 1.12.2, checked 26 December 2026) uses. To remove Bubs, run `npx skills remove` and pick the Bubs skills.
+
+How Bubs handles one request. In Windsurf, one agent plays each role in turn.
+
+## What works in Windsurf, and what doesn't
+
+Whether Windsurf gives Bubs subagents is unknown, and Bubs ships no agent files for it. So the Captain plays each role in turn in one chat, and still writes each role's brief.
+
+| Part of Bubs | In Windsurf | In Claude Code
+
+| Skills (SKILL.md) | Yes | Yes
+
+| A separate agent for each role | No, one agent plays each role | Yes, 31 subagents
+
+| Roles working at the same time | No | Yes
+
+| The ledger script and memory | Yes, through the shell | Yes
+
+| Hooks that update the ledger by themselves | No | Yes
+
+| A cheaper model for small roles | No | Yes
+
+| Corner widget | Yes, if you start it | Yes
+
+| Status line | No | Yes
+
+From the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md). A "yes" outside Claude Code comes from Windsurf's documentation, not from a test of ours.
+
+## Good first requests
+
+- use bubs-code-review on src/ and reproduce each problem you report
+
+- use bubs-build-mvp: a CLI that summarizes a CSV, with tests
+
+- use bubs-research-report to compare three PDF libraries, with links
+
+- quick question: what does this regex do? Bubs should answer it straight, with no team.
+
+Expect more tokens than Windsurf working alone. In our evaluations Bubs used between 8% and 57% more, depending on the task, and in the latest fair test on fresh one-agent tasks it scored no higher. [See the numbers](https://bubs.getarq.in/evals/).
+
+## Questions
+
+### Has Bubs been tested in Windsurf?
+
+No. The skills follow the Agent Skills format that Windsurf reads, but they have not been installed and run in Windsurf yet. Only Claude Code has been tested end to end.
+
+### Does Windsurf run each Bubs role as its own agent?
+
+Not as far as we know. Bubs ships no agent files for Windsurf, so one agent plays each role in turn and still writes every brief.
+
+### Does it cost anything?
+
+No. Bubs is free under the Apache 2.0 license. You pay only for your Windsurf plan.
+
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
+
+---
+
+Source: https://bubs.getarq.in/cline/
+
+# A multi-agent team for Cline
+
+Bubs is a free, open-source set of Agent Skills. Installed in Cline, it gives Cline a Captain that triages each request, briefs the fewest of 31 specialist roles that can do it, and marks work verified only after a different role checks it.
+
+Not yet tested live in Cline. The skills follow the open Agent Skills format that Cline reads, but nobody has installed and run them there yet. Claude Code is the only route tested end to end. If you try it, [tell us what happens](https://github.com/rachitjha20/bubs/issues).
+
+## What you get
+
+- The `bubs` skill: the Captain's rules for triage, short briefs, the 31 roles and checking.
+
+- 11 skills for common jobs: build an MVP, a code review, an idea check, a research report, a website audit, a launch plan, a pitch deck, growing a company, discovery, an animated site and setup.
+
+- The ledger script, so tasks, decisions and checks are saved in a `.bubs` folder in your project and survive between sessions. Cline can run it because it has a shell.
+
+## Install
+
+You need Node.js, for `npx`. In your project folder, run:
+
+```
+npx skills add rachitjha20/bubs -a cline
+```
+
+Add `-g` to install for your user instead of this project.
+
+Check that the skills arrived. They go to `.agents/skills/` in the project (or in your home folder with `-g`), one folder per skill: bubs, bubs-build-mvp, bubs-code-review, bubs-idea-check, bubs-research-report, bubs-website-audit, bubs-launch-plan, bubs-pitch-deck, bubs-grow-company, bubs-discovery, bubs-animated-site and bubs-setup.
+
+Ask Cline in plain words, for example use bubs to review this repository before I ship it. The agent loads a skill when your request matches its description.
+
+Older setups of Cline may read skills from `.cline/skills`. The paths above are what the `skills` installer (version 1.12.2, checked 26 December 2026) uses. To remove Bubs, run `npx skills remove` and pick the Bubs skills.
+
+How Bubs handles one request. In Cline, one agent plays each role in turn.
+
+## What works in Cline, and what doesn't
+
+Whether Cline gives Bubs subagents is unknown, and Bubs ships no agent files for it. So the Captain plays each role in turn in one chat, and still writes each role's brief.
+
+| Part of Bubs | In Cline | In Claude Code
+
+| Skills (SKILL.md) | Yes | Yes
+
+| A separate agent for each role | No, one agent plays each role | Yes, 31 subagents
+
+| Roles working at the same time | No | Yes
+
+| The ledger script and memory | Yes, through the shell | Yes
+
+| Hooks that update the ledger by themselves | No | Yes
+
+| A cheaper model for small roles | No | Yes
+
+| Corner widget | Yes, if you start it | Yes
+
+| Status line | No | Yes
+
+From the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md). A "yes" outside Claude Code comes from Cline's documentation, not from a test of ours.
+
+## Good first requests
+
+- use bubs-code-review on src/ and reproduce each problem you report
+
+- use bubs-build-mvp: a CLI that summarizes a CSV, with tests
+
+- use bubs-research-report to compare three PDF libraries, with links
+
+- quick question: what does this regex do? Bubs should answer it straight, with no team.
+
+Expect more tokens than Cline working alone. In our evaluations Bubs used between 8% and 57% more, depending on the task, and in the latest fair test on fresh one-agent tasks it scored no higher. [See the numbers](https://bubs.getarq.in/evals/).
+
+## Questions
+
+### Has Bubs been tested in Cline?
+
+No. The skills follow the Agent Skills format that Cline reads, but they have not been installed and run in Cline yet. Only Claude Code has been tested end to end.
+
+### Does Cline run each Bubs role as its own agent?
+
+Not as far as we know. Bubs ships no agent files for Cline, so one agent plays each role in turn and still writes every brief.
+
+### Does it cost anything?
+
+No. Bubs is free under the Apache 2.0 license. You pay only for your Cline plan.
+
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
+
+---
+
+Source: https://bubs.getarq.in/local-ai/
+
+# An AI agent team on any model, even a local one
+
+The Bubs app runs the same Captain and 31 roles on your own computer, with the AI service you choose or a local model through Ollama or LM Studio. It keeps local memory, shows tokens and cost, caps spending per run, and asks before a tool acts.
+
+Public beta, not yet tested live. The one-command install passes automated tests on Linux, macOS and Windows, and the app has 567 offline tests, but it hasn't had a full run with a real provider key yet.
+
+## What you get
+
+- 13 choices: Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo.
+
+- Keys read from your environment or the system keyring, never stored in a file.
+
+- A web app on your computer, an API, Docker, and Bubs Desktop for Linux.
+
+## Install
+
+Linux and macOS:
+
+```
+curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```
+irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
+```
+
+In a new terminal, choose a provider or a local model:
+
+```
+bubs-app setup
+```
+
+Check the key without spending tokens, then open the web app:
+
+```
+bubs-app doctor
+bubs-app open
+```
+
+Python 3.10 or newer. The installer checks the download's SHA-256 and puts the app in its own Python environment. More in the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
+
+The Bubs web app during a run with the offline demo model, not a real AI service
+
+## How the team works
+
+The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. [The six rules in full](https://bubs.getarq.in/#how).
+
+## Questions
+
+### Can Bubs run fully offline?
+
+Yes, with a local model through Ollama or LM Studio. A Docker setup that runs Ollama next to Bubs is included, but it hasn't been run with a real model yet.
+
+### Where are my API keys kept?
+
+In your environment or your system's keyring. The app never writes them to a file and has no server of its own.
+
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
+
+---
+
+Source: https://bubs.getarq.in/desktop/
+
+# Bubs Desktop, for Linux
+
+Bubs Desktop is a free, open-source native window (built with Tauri 2) that stays on top of your other apps. Collapsed, it's Pip, the Captain: a coral bird in a navy cap who reacts to what the team is doing. Click Pip and it opens into a team chat of the run, with every Bubs job on your computer listed by itself.
+
+Public beta, version 0.6.3, Linux only. Tested in a virtual X display and on one real Linux desktop. GNOME and KDE, native Wayland, the tray and several monitors haven't been checked yet, and there are no Windows or macOS builds.
+
+The open panel during a Bubs app run, shown with sample data
+
+## What it shows
+
+- Every Bubs job on this computer. With plugin 1.5.7 or later, each job you start in Claude Code lists itself, in any folder, with nothing to start.
+
+- A run from the Bubs app (2.0.0b4 or later) as a team chat: the Captain's plan, each role's progress and the final answer, from real run events only.
+
+- What needs you first. A badge counts approvals and questions across every project, and the panel follows whichever project is working.
+
+- Two or three projects at once, each with its own tasks and tokens.
+
+## Install
+
+Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13):
+
+[AppImage 78 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.AppImage) [.deb package 2.9 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.deb)
+
+Check the download against the published checksums:
+
+```
+sha256sum -c bubs-desktop-0.6.3-SHA256SUMS --ignore-missing
+```
+
+Get [`bubs-desktop-0.6.3-SHA256SUMS`](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/bubs-desktop-0.6.3-SHA256SUMS) from the same release.
+
+Run the AppImage, with no install:
+
+```
+chmod +x Bubs_0.6.3_amd64.AppImage
+./Bubs_0.6.3_amd64.AppImage
+```
+
+Or install the Debian and Ubuntu package:
+
+```
+sudo apt install ./Bubs_0.6.3_amd64.deb
+bubs-desktop
+```
+
+It needs something to show: the [Claude Code plugin](https://bubs.getarq.in/claude-code/) or the [Bubs app](https://bubs.getarq.in/local-ai/).
+
+## Using it
+
+- Drag Pip anywhere. It snaps to the screen edges and remembers its spot.
+
+- Ctrl+Alt+B opens and collapses it from any app. Esc goes back, then collapses.
+
+- Give the team work from the message box when the Bubs app is connected.
+
+- Settings are saved in `~/.config/dev.bubs.desktop/settings.json`.
+
+## What it sends
+
+Nothing leaves your computer. Bubs Desktop reads the plugin's files in your projects, or talks to the Bubs app on `localhost`. The app's token is read and sent by the native side, never by the page.
+
+## X11 and Wayland
+
+| | X11 | Wayland through XWayland (default) | Native Wayland
+
+| See-through window | With a compositor | Yes | Yes
+
+| Always on top | Yes | Yes on GNOME and KDE | No
+
+| Saved position | Yes | Yes | No
+
+| Global shortcut | Yes | While an X11 app has focus | No, bind `bubs-desktop --toggle`
+
+On Wayland, also bind `bubs-desktop --toggle` as a desktop shortcut. Settings, This desktop lists what works on yours.
+
+## If something looks wrong
+
+- A blank or flickering window on an NVIDIA card: start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1 bubs-desktop`. That's a known WebKitGTK issue.
+
+- No tray icon on GNOME: install the AppIndicator extension. The shortcut works without it.
+
+- A solid square behind Pip: your window manager has no compositor, so the window can't be see-through.
+
+More, and how to build it yourself, in [`desktop/`](https://github.com/rachitjha20/bubs/tree/main/desktop). If you try it, [tell us what you see](https://github.com/rachitjha20/bubs/issues).
+
+## Questions
+
+### Is there a Windows or macOS version of Bubs Desktop?
+
+No. Bubs Desktop 0.6.3 is a Linux beta. Windows and macOS builds don't exist yet.
+
+### Does Bubs Desktop send my data anywhere?
+
+No. It reads your projects' Bubs files and talks only to the Bubs app on localhost. Bubs has no server, account or telemetry.
+
+### Do I need the plugin or the app?
+
+Yes. Bubs Desktop shows the work of the Claude Code plugin (1.5.7 or later) or the Bubs app (2.0.0b4 or later). On its own it has nothing to show.
+
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
+
+---
+
+Source: https://bubs.getarq.in/evals/
+
+# How we tested Bubs, with the numbers and the limits
+
 We ran five rounds on 24 and 25 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. It's a signal, not a benchmark, on Claude models only. Below them is the automated testing that runs on every change.
+
+## Key numbers
+
+- Latest fair test (round five): no measurable gain on fresh one-agent tasks, for about 11% more tokens.
+
+- Earlier rounds: wins came on tasks that scored habits Bubs asks for, such as source links and reproduced findings. Bubs lost no case in rounds one to three.
+
+- Tokens: 8% to 57% more than the same model alone, depending on the task.
+
+- A real multi-role team review found all 10 planted problems, for about 4 times the tokens.
+
+- 1,095 offline automated tests run on Linux, Windows and macOS. Real AI keys, real MCP servers and an outside security review are not tested yet.
 
 ### The latest result: no measurable gain on fresh one-agent tasks
 
@@ -950,462 +2000,136 @@ The CI setup is in [`.github/workflows/bubs-app.yml`](https://github.com/rachitj
 
 The prompts, graders and the first round's summary are in [`evals/README.md`](https://github.com/rachitjha20/bubs/blob/main/evals/README.md). Round two's criteria, results, scripts and data are in [`evals/round2/`](https://github.com/rachitjha20/bubs/tree/main/evals/round2), with the full write-up in [`RESULTS.md`](https://github.com/rachitjha20/bubs/blob/main/evals/round2/RESULTS.md).
 
-## Install
-
-Free under Apache 2.0. Pick where you work. The full table is in the [README](https://github.com/rachitjha20/bubs#-install).
-
-Public beta 5: [Plugin 1.6.4, app 2.0.0b13 and Bubs Desktop 0.6.3](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13): release notes, downloads and what has and hasn't been tested.
-
-Step-by-step guides: [Claude Code](https://bubs.getarq.in/claude-code/) [ChatGPT](https://bubs.getarq.in/chatgpt/) [Gemini](https://bubs.getarq.in/gemini/) [Any model or a local one](https://bubs.getarq.in/local-ai/)
-
-### Claude Code
-
-### Tested end to end
-
-Everything: 11 skills, 31 real subagents, hooks, status line, widget.
-
-In a session, run:
-
-```
-/plugin install bubs --marketplace rachitjha20/bubs
-```
-
-Older Claude Code: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`.
-
-Then run this once:
-
-```
-/bubs:bubs-setup
-```
-
-And just ask: use bubs to build me a CSV summarizer with tests.
-
-### Claude.ai / desktop
-
-### Not yet tested
-
-The skills; roles run one after another.
-
-In Settings, Capabilities, turn on Code execution.
-
-In Customize, Skills, upload [`dist/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/bubs.zip), then any quick-start zips from [`dist/`](https://github.com/rachitjha20/bubs/tree/main/dist).
-
-### ChatGPT
-
-### Not yet tested
-
-The skill, or a Custom GPT.
-
-In Skills, Create, upload [`dist/chatgpt/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs.zip) (one skill with every role and workflow).
-
-Or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](https://github.com/rachitjha20/bubs/blob/main/chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](https://github.com/rachitjha20/bubs/blob/main/dist/chatgpt/bubs-knowledge.md) as its knowledge file.
-
-### Gemini CLI
-
-### Not yet tested
-
-Skills and a context file.
-
-In a terminal, run:
-
-```
-gemini extensions install https://github.com/rachitjha20/bubs
-```
-
-### Cursor
-
-### Not yet tested
-
-The skills, in the open Agent Skills format.
-
-In your project, run:
-
-```
-npx skills add rachitjha20/bubs -a cursor
-```
-
-Add `-g` to install for your user instead of this project.
-
-### GitHub Copilot
-
-### Not yet tested
-
-The skills, in the open Agent Skills format.
-
-In your project, run:
-
-```
-npx skills add rachitjha20/bubs -a github-copilot
-```
-
-Add `-g` to install for your user instead of this project.
-
-### Codex
-
-### Not yet tested
-
-The skills, in the open Agent Skills format.
-
-In your project, run:
-
-```
-npx skills add rachitjha20/bubs -a codex
-```
-
-Add `-g` to install for your user instead of this project.
-
-### Windsurf
-
-### Not yet tested
-
-The skills, in the open Agent Skills format.
-
-In your project, run:
-
-```
-npx skills add rachitjha20/bubs -a windsurf
-```
-
-Add `-g` to install for your user instead of this project.
-
-### Cline
-
-### Not yet tested
-
-The skills, in the open Agent Skills format.
-
-In your project, run:
-
-```
-npx skills add rachitjha20/bubs -a cline
-```
-
-Add `-g` to install for your user instead of this project.
-
-### Local models: the Bubs app
-
-### Public beta, not yet tested live
-
-The same 31 roles on your own computer, with the AI service you choose: OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server. Python 3.10 or newer.
-
-Install it with one command. The installer checks the download's SHA-256, puts the app in its own Python environment and adds a `bubs-app` command. Linux and macOS:
-
-```
-curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
-```
-
-Windows (PowerShell):
-
-```
-irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
-```
-
-New in the public beta. The one-command install passes automated tests on Linux, macOS and Windows; runs with real AI keys are still untested. You can also install a zip you downloaded: see the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md).
-
-In a new terminal, run setup. It asks for a provider or a local model and names the key to set:
-
-```
-bubs-app setup
-```
-
-Set the key in your terminal (never in a file), then check it. This uses no tokens:
-
-```
-bubs-app doctor
-```
-
-Open the web app in your browser. It starts the app first if it isn't running:
-
-```
-bubs-app open
-```
-
-Or run it in this terminal with `bubs-app serve`, at `http://127.0.0.1:8765/`.
-
-#### Or in Docker
-
-For a server, or to keep everything in a container. Build the image from the unzipped release zip, which carries the skill files the app needs:
-
-```
-unzip bubs-app-2.0.0b13.zip
-docker build -t bubs-app bubs-app/
-docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
-docker exec bubs bubs-app token
-```
-
-The last command prints the API token; then open `http://127.0.0.1:8765/`. To keep everything local, `bubs-app/compose.yaml` runs Ollama next to Bubs. The image was built and run on Linux with a demo run; the Ollama setup hasn't been run with a real model yet.
-
-Get the zip from the [2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
-
-What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app hasn't had a full run with a real provider key, and Bubs hasn't been tried inside ChatGPT or Gemini. See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
-
-## Bubs Desktop
-
-A Linux beta. A small native window that stays on top of your other apps. Collapsed, it's Pip, the Captain: a coral bird in a navy cap who reacts to what the team is doing. Click it and it opens into a team chat of the run, with every Bubs job on your computer listed by itself. No browser tab, no extension.
-
-The open panel during a Bubs app run, shown with sample data
-
-- Reads what you already run. The plugin's corner widget (`bubs.py serve`) or the Bubs app (`bubs-app serve`, app 2.0.0b4 or later). It finds out which one is there on its own.
-
-- Stays on your computer. It only talks to `localhost`. The app's token is read and sent by the native side, never by the page.
-
-- Out of the way. Drag it anywhere and it snaps to the edges and remembers its spot. Ctrl+Alt+B opens and collapses it from any app. A badge counts what needs you.
-
-- Nothing replaced. The corner widget and the app's web dashboard keep working as before.
-
-### Install on Linux
-
-Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13).
-
-[AppImage 78 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.AppImage) [.deb package 2.9 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.deb)
-
-AppImage: no install needed
-
-```
-chmod +x Bubs_0.6.3_amd64.AppImage
-./Bubs_0.6.3_amd64.AppImage
-```
-
-Or the Debian / Ubuntu package
-
-```
-sudo apt install ./Bubs_0.6.3_amd64.deb
-bubs-desktop
-```
-
-Check the download against [`bubs-desktop-0.6.3-SHA256SUMS`](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/bubs-desktop-0.6.3-SHA256SUMS). On GNOME the tray icon needs the AppIndicator extension; the shortcut works without it. Settings, Wayland notes and building it yourself are in [`desktop/`](https://github.com/rachitjha20/bubs/tree/main/desktop).
-
-### Tested
-
-Ubuntu 24.04 in a virtual X display with a compositor, against the real plugin server and the real Bubs app (with its offline stand-in AI service): the see-through window, staying on top, dragging and snapping, the shortcut, the saved spot after a restart, the installed `.deb`, a live app run, and reconnecting. And on one real Linux desktop, where it worked.
-
-### Not tested yet
-
-A full check on GNOME or KDE, native Wayland, the tray, launch at login, two or more monitors, and monitors with different scaling. Windows and macOS builds don't exist yet. If you try it, [tell us what you see](https://github.com/rachitjha20/bubs/issues).
-
 ## Questions
 
-A free, open-source plugin and skill set that turns one AI assistant into a small team. A Captain triages each request, picks the smallest team of specialist roles that can do it, and only marks work as verified after a different role checks it with evidence.
+### Does Bubs make the AI better?
 
-Claude Code, where it has been installed and tested end to end. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet.
+Not on every task. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
 
-No. Bubs is free under the Apache 2.0 license. You pay only for the AI service you already use.
+### Which models were tested?
 
-Yes, compared with the same model working alone. In every evaluation round so far Bubs used more tokens, from about 8% to 57% more depending on the task. When it does build a team it keeps the cost down: in our Claude Code runs each new agent started with about 69k tokens of tool definitions and system prompt before doing any work, so small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens.
+Claude Haiku 5.5, Claude Sonnet 5.6 and Claude Opus 5.5. No other model families have been evaluated yet.
 
-Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the [privacy note](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md).
+### Can I rerun the evaluations?
 
-Bubs uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done.
+Yes. Every prompt, grader and raw score is in the evals folder of the GitHub repository, and the automated tests run with python3 -m unittest discover -s tests.
 
-No. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
-
-Yes, through the Bubs app, which runs the same roles with Ollama, LM Studio or any OpenAI-compatible server, as well as 9 hosted AI services such as Anthropic, OpenAI and Gemini. The app hasn't had a full run with a real provider key or a real local model yet.
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
 
 ---
 
-Source: https://bubs.getarq.in/claude-code/
+Source: https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/
 
-# A multi-agent team for Claude Code
+# Bubs vs Claude Code subagents
 
-Bubs is a free, open-source Claude Code plugin. A Captain reads each request, decides whether it needs a team at all, briefs the fewest specialist subagents that can do it, and only marks work verified after a different role checks it.
+Bubs isn't a replacement for Claude Code subagents. It is built on them: 31 ready-made subagent files plus the rules a Captain follows to decide when to use them, what to tell them and who checks their work. Plain subagents are cheaper and simpler. Bubs adds structure, for more tokens.
 
-Tested end to end. Claude Code is the one place Bubs has been installed and exercised in full.
+We haven't measured Bubs against hand-written subagents. Our evaluations compare Claude Code with and without Bubs. On fresh one-agent tasks, Bubs scored no higher and used about 11% more tokens.
 
-## What you get
+## The short answer
 
-- 11 skills for common jobs, such as building an MVP, a code review, a website audit, a pitch deck and a research report.
+- Use plain subagents if you already know which specialists you want and how they should hand work back. You write their files yourself and pay nothing extra.
 
-- 31 real subagents, one for each role, in six groups: core, strategy, product, engineering, growth and operations.
+- Use Bubs if you want a team that is already written, a rule that small questions get no team, and a second role that has to check each result before it counts as done.
 
-- Hooks, a status line and a small corner widget that shows each agent's work and tokens.
+## Side by side
 
-- A ledger in your project, so tasks, decisions and checks survive between sessions.
+| | Plain subagents | Bubs
 
-## Install
+| What it is | A Claude Code feature: agents you define in Markdown files, each with its own instructions, tools, model and context | A plugin that ships 31 of those files, 12 skills, hooks and a ledger
 
-In a Claude Code session, run:
+| Who decides to use a team | Claude, or you, case by case | The Captain triages first: steps, unknowns and risk. A small question gets no team
 
-```
-/plugin install bubs --marketplace rachitjha20/bubs
-```
+| What each agent is told | Whatever the main agent writes | A brief of about 150 tokens: the goal, the inputs and what done means
 
-Then run setup once:
+| Checking the work | Up to you | A task counts as verified only after a different role checks it with evidence. Some checks are still self-checks, and they're marked
 
-```
-/bubs:bubs-setup
-```
+| Memory between sessions | None built in | A ledger in `.bubs/`: tasks, decisions, findings and failed approaches
 
-Older Claude Code: run `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`. Then ask in plain words, for example use bubs to build me a CSV summarizer with tests.
+| Model per role | Yes, set in each file | Yes, set for each of the 31 roles, cheaper models for small jobs
 
-## How the team works
+| Tokens | Only what the agents use | More: 8% to 57% more in our tests, depending on the task. A full team review used about 4 times the tokens of one agent
 
-The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. [The six rules in full](https://bubs.getarq.in/#how).
+| Cost | Free, built in | Free, Apache 2.0
+
+What Bubs adds on top of subagents: triage, short briefs, results back to one Captain and a check by someone else.
+
+## What our tests found
+
+- The wins in the first three rounds came from Bubs' own rules, such as citing sources as links and reproducing each finding, not from a team.
+
+- A real multi-role code review found all 10 planted problems, for about 4 times the tokens.
+
+- In the fifth round, a fair test on five new tasks with 3 runs each on three Claude models, Bubs scored the same as no Bubs and used about 11% more tokens.
+
+Every round, with the prompts and scores, is on [the evaluation page](https://bubs.getarq.in/../evals/).
 
 ## Questions
 
-### How is Bubs different from Claude Code subagents?
+### Does Bubs replace Claude Code subagents?
 
-Bubs uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs of about 150 tokens, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done.
+No. Bubs uses Claude Code's own subagents. It adds 31 ready-made ones and the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, a model per role and a check by a different role.
 
-### Does Bubs make Claude Code better at every task?
+### Is Bubs better than writing my own subagents?
 
-No. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
+We don't know yet. We haven't tested Bubs against hand-written subagents. Against Claude Code alone, Bubs scored no higher on fresh one-agent tasks and used about 11% more tokens.
 
-### Does it cost anything?
+### Can I use both?
 
-No. Bubs is free under the Apache 2.0 license. You pay only for your Claude plan or API use.
+Yes. Bubs' agents are ordinary subagent files named bubs-<role>, so they sit next to your own.
 
-Bubs on other assistants: [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Local AI app](https://bubs.getarq.in/local-ai/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/#evals).
+Guides: [Claude Code](https://bubs.getarq.in/../claude-code/), [ChatGPT](https://bubs.getarq.in/../chatgpt/), [Gemini](https://bubs.getarq.in/../gemini/), [Cursor](https://bubs.getarq.in/../cursor/), [GitHub Copilot](https://bubs.getarq.in/../copilot/), [Codex](https://bubs.getarq.in/../codex/), [Windsurf](https://bubs.getarq.in/../windsurf/), [Cline](https://bubs.getarq.in/../cline/), [Local AI app](https://bubs.getarq.in/../local-ai/), [Bubs Desktop](https://bubs.getarq.in/../desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/../compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/../compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/../evals/).
 
 ---
 
-Source: https://bubs.getarq.in/chatgpt/
+Source: https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/
 
-# An AI agent team for ChatGPT
+# Bubs vs CrewAI and LangGraph
 
-Bubs gives ChatGPT the same Captain and 31 specialist roles it uses in Claude Code. ChatGPT has no subagents, so the roles take their turns in one conversation, and the Captain still checks the work before calling it done.
+CrewAI and LangGraph are Python frameworks: you write code to build your own agents and decide how they work together. Bubs is a ready-made team that you install in an AI assistant you already use, such as Claude Code, and talk to in plain words. If you're building a product on agents, start with a framework. If you want a team inside your assistant today, Bubs is the shorter path.
 
-Not yet tested live. The files follow ChatGPT's published formats, but Bubs hasn't been tried inside ChatGPT yet. If you try it, please report what you see.
+We haven't benchmarked Bubs against CrewAI or LangGraph. The facts about them below come from their PyPI pages, checked on 26 December 2026. Tell us on [GitHub](https://github.com/rachitjha20/bubs/issues) if anything is out of date.
 
-## What you get
+## Side by side
 
-- One skill with the Captain, the security policy, every role and every workflow.
+| | Bubs | CrewAI | LangGraph
 
-- Or a Custom GPT built from Bubs' instructions, with one knowledge file.
+| What it is | A team of 31 roles and 12 skills for an AI assistant, plus an optional local app | A Python framework for crews of role-playing agents | A Python library for stateful, multi-actor apps built as graphs
 
-- The same rules as everywhere else: triage first, short briefs, and a second role checks the result.
+| How you use it | Install it, then ask in plain words | Write Python: agents, tasks and a crew | Write Python: nodes, edges and state
 
-## Install
+| Needs code | No | Yes | Yes
 
-As a skill: in ChatGPT, open Skills, choose Create and upload [`dist/chatgpt/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs.zip).
+| Runs inside | Claude Code (tested), other assistants (not tested yet), or the Bubs app | Your Python program | Your Python program
 
-Or as a Custom GPT: paste [`chatgpt/custom-gpt-instructions.md`](https://github.com/rachitjha20/bubs/blob/main/chatgpt/custom-gpt-instructions.md) into the instructions and add [`dist/chatgpt/bubs-knowledge.md`](https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs-knowledge.md) as its knowledge file.
+| AI services | Your assistant's model, or in the app 9 cloud services, Ollama, LM Studio and any OpenAI-compatible server | Many, through its own settings | Many, through LangChain integrations or your own code
 
-Then ask for a job in plain words, for example use Bubs to plan the launch of my bakery.
+| Built-in rules for checking work | Yes: a different role must check a result before it counts as verified | You design it | You design it
 
-## How the team works
+| License | Apache 2.0 | MIT | MIT
 
-The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. [The six rules in full](https://bubs.getarq.in/#how).
+| Version checked | Plugin 1.6.4, app 2.0.0b13 | 1.15.54, Python 3.10 to 3.13 | 1.3.6, Python 3.11 or newer
 
-## Questions
+## Which one to pick
 
-### Can ChatGPT run several agents at once with Bubs?
+- Pick CrewAI or LangGraph if agents are part of a product you're shipping, you need to control every step in code, or you want the graph, retries and state in your own service.
 
-No. ChatGPT runs one conversation, so Bubs' roles work one after another inside it. The Captain still triages, briefs each role and has a different role check the result.
+- Pick Bubs if you want help with your own work now, such as a code review, an MVP, a research report or a launch plan, inside the assistant you already use, with no code to write.
 
-### Skill or Custom GPT: which should I use?
-
-Use the skill if your ChatGPT plan has Skills. Use the Custom GPT if it doesn't, or if you want to share Bubs with others as a GPT.
-
-### Is my data sent to Bubs?
-
-No. Bubs has no server, account or telemetry. Your prompts go only to ChatGPT.
-
-Bubs on other assistants: [Claude Code](https://bubs.getarq.in/claude-code/), [Gemini](https://bubs.getarq.in/gemini/), [Local AI app](https://bubs.getarq.in/local-ai/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/#evals).
-
----
-
-Source: https://bubs.getarq.in/gemini/
-
-# An AI agent team for Gemini
-
-Bubs brings its Captain and 31 specialist roles to Google's Gemini: as an extension for Gemini CLI, a skill for the Gemini app, or a skill folder for Antigravity. Free and open source under Apache 2.0.
-
-Not yet tested live. Each route follows Google's published format, but Bubs hasn't been tried inside Gemini yet. If you try it, please report what you see.
-
-## What you get
-
-- Gemini CLI: the skills and a context file, installed as one extension.
-
-- The Gemini app: the portable Bubs skill, uploaded on the web.
-
-- Antigravity: the same skill folder, copied into your skills folder.
-
-## Install
-
-Gemini CLI, in a terminal:
-
-```
-gemini extensions install https://github.com/rachitjha20/bubs
-```
-
-The Gemini app: unzip [`dist/bubs-v2-skill.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/bubs-v2-skill.zip), then on the web open Customize, Skills, Upload and choose the `bubs` folder. Antigravity: copy that `bubs` folder into your Gemini skills folder or a project's agent skills folder. The [portable skill's README](https://github.com/rachitjha20/bubs/blob/main/bubs-v2/README.md) has the details.
-
-## How the team works
-
-The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. [The six rules in full](https://bubs.getarq.in/#how).
+- Bubs costs tokens. In our tests it used 8% to 57% more than the same model alone, and on fresh one-agent tasks it scored no higher. [See the numbers](https://bubs.getarq.in/../evals/).
 
 ## Questions
 
-### Does Bubs work with Gemini models outside Google's apps?
+### Is Bubs a framework like CrewAI or LangGraph?
 
-Yes, through the Bubs app, which runs the same roles on your computer with a Gemini API key or another AI service it supports. That route hasn't had a full run with a real key yet.
+No. CrewAI and LangGraph are Python frameworks for building agent apps in code. Bubs is a ready-made team of 31 roles that you install in an AI assistant and use in plain words.
 
-### Does it cost anything?
+### Has Bubs been benchmarked against CrewAI or LangGraph?
 
-No. Bubs is free under the Apache 2.0 license. You pay only for your Gemini use.
+No. Our evaluations compare an assistant with and without Bubs. We haven't run the same tasks on CrewAI or LangGraph.
 
-Bubs on other assistants: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Local AI app](https://bubs.getarq.in/local-ai/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/#evals).
+### Can Bubs run on local models like CrewAI can?
 
----
+Yes, through the Bubs app, with Ollama, LM Studio or any OpenAI-compatible server. A run with a real local model hasn't been tested yet.
 
-Source: https://bubs.getarq.in/local-ai/
-
-# An AI agent team on any model, even a local one
-
-The Bubs app runs the same Captain and 31 roles on your own computer, with the AI service you choose or a local model through Ollama or LM Studio. It keeps local memory, shows tokens and cost, caps spending per run, and asks before a tool acts.
-
-Public beta, not yet tested live. The one-command install passes automated tests on Linux, macOS and Windows, and the app has 567 offline tests, but it hasn't had a full run with a real provider key yet.
-
-## What you get
-
-- 13 choices: Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo.
-
-- Keys read from your environment or the system keyring, never stored in a file.
-
-- A web app on your computer, an API, Docker, and Bubs Desktop for Linux.
-
-## Install
-
-Linux and macOS:
-
-```
-curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
-```
-
-Windows (PowerShell):
-
-```
-irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
-```
-
-In a new terminal, choose a provider or a local model:
-
-```
-bubs-app setup
-```
-
-Check the key without spending tokens, then open the web app:
-
-```
-bubs-app doctor
-bubs-app open
-```
-
-Python 3.10 or newer. The installer checks the download's SHA-256 and puts the app in its own Python environment. More in the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
-
-## How the team works
-
-The Captain triages every request first. A small question gets a straight answer and no team. A bigger job gets a solo, a duo or a squad of up to four roles, each with a brief of about 150 tokens: the goal, the inputs and what done means. Results go back to the Captain, and nothing counts as done until a different role has checked it with evidence. [The six rules in full](https://bubs.getarq.in/#how).
-
-## Questions
-
-### Can Bubs run fully offline?
-
-Yes, with a local model through Ollama or LM Studio. A Docker setup that runs Ollama next to Bubs is included, but it hasn't been run with a real model yet.
-
-### Where are my API keys kept?
-
-In your environment or your system's keyring. The app never writes them to a file and has no server of its own.
-
-Bubs on other assistants: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/#evals).
+Guides: [Claude Code](https://bubs.getarq.in/../claude-code/), [ChatGPT](https://bubs.getarq.in/../chatgpt/), [Gemini](https://bubs.getarq.in/../gemini/), [Cursor](https://bubs.getarq.in/../cursor/), [GitHub Copilot](https://bubs.getarq.in/../copilot/), [Codex](https://bubs.getarq.in/../codex/), [Windsurf](https://bubs.getarq.in/../windsurf/), [Cline](https://bubs.getarq.in/../cline/), [Local AI app](https://bubs.getarq.in/../local-ai/), [Bubs Desktop](https://bubs.getarq.in/../desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/../compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/../compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/../evals/).
