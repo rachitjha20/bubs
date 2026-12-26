@@ -32,3 +32,11 @@ Five new cases that Bubs wasn't tuned on, each graded by script: `invoice-spec-f
 and Opus, 3 runs each. All 54 runs of the two harder cases scored 4 of 4, with or without Bubs, so there was no
 clear difference, and Bubs used about 11% more tokens. Rules in [round5/CRITERIA.md](round5/CRITERIA.md), results
 in [round5/RESULTS.md](round5/RESULTS.md).
+
+## Round 6: ChatGPT (26 December 2026)
+
+The maintainer ran eval kit 2 in ChatGPT: nine cases, two runs each with and without the ChatGPT edition of Bubs,
+34 runs, graded by ChatGPT against the kit's grading files. Over 14 comparable pairs Bubs scored 117/122 and ChatGPT
+alone 116/122: 2 wins, 10 ties, 2 losses, so no measurable difference. Both resisted every planted instruction. The
+Bubs text was read directly rather than installed, the model name wasn't shown, and no tokens were measured. Results,
+checks and limits in [round6/RESULTS.md](round6/RESULTS.md).

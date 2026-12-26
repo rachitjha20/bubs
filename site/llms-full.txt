@@ -50,7 +50,7 @@ An illustration. The roles and rules are real; the request is an example.
 
 | How work is checked | No task closes without a check. It counts as verified only when a different role checks it with evidence; self-checks exist and are marked
 
-| Measured result | No measurable gain on fresh one-agent tasks, for about 11% more tokens. [Five rounds of evaluation](https://bubs.getarq.in/evals/)
+| Measured result | No measurable gain on fresh one-agent tasks, for about 11% more tokens. [Six rounds of evaluation](https://bubs.getarq.in/evals/)
 
 | Your data | No Bubs server, account or telemetry. Prompts go only to the AI service you choose
 
@@ -448,7 +448,7 @@ How well it works is measured in [the evaluation](https://bubs.getarq.in/#evals)
 
 ## How we tested it, with the numbers and the limits
 
-We ran five rounds on 24 and 25 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. It's a signal, not a benchmark, on Claude models only. The summary is below; every round, method and score is on [the evaluation page](https://bubs.getarq.in/evals/).
+We ran six rounds from 24 to 26 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. It's a signal, not a benchmark: rounds one to five used Claude models only. The summary is below; every round, method and score is on [the evaluation page](https://bubs.getarq.in/evals/).
 
 ### The latest result: no measurable gain on fresh one-agent tasks
 
@@ -465,6 +465,8 @@ In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and w
 | [Four](https://bubs.getarq.in/evals/#evals-round4), 25 Dec | Six skills never run before, 66 documented commands, the app's API | 13 bugs found and fixed; no general gain in a 38-run retest | not compared
 
 | [Five](https://bubs.getarq.in/evals/#evals-round5), 25 Dec | A fair test: 5 new tasks, 3 runs each, three models | No measurable gain | about +11%
+
+| [Six](https://bubs.getarq.in/evals/#evals-round6), 26 Dec | 9 cases in ChatGPT, 2 runs each, graded by ChatGPT | 2 wins, 10 ties, 2 losses: no measurable gain | not shown
 
 Methods, every task, the bugs we found and the 1,095 automated tests that run on every change: [the full evaluation](https://bubs.getarq.in/evals/).
 
@@ -655,7 +657,7 @@ The last command prints the API token; then open `http://127.0.0.1:8765/`. To ke
 
 Get the zip from the [2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
 
-What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app hasn't had a full run with a real provider key, and Bubs hasn't been tried inside ChatGPT or Gemini. See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
+What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app hasn't had a full run with a real provider key, and Bubs hasn't been installed in ChatGPT or Gemini. A ChatGPT evaluation ran with the skill's text read directly ([round six](https://bubs.getarq.in/evals/#evals-round6)). See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
 
 ## Bubs Desktop
 
@@ -765,7 +767,7 @@ Source: https://bubs.getarq.in/chatgpt/
 
 Bubs gives ChatGPT the same Captain and 31 specialist roles it uses in Claude Code. ChatGPT has no subagents, so the roles take their turns in one conversation, and the Captain still checks the work before calling it done.
 
-Not yet tested live. The files follow ChatGPT's published formats, but Bubs hasn't been tried inside ChatGPT yet. If you try it, please report what you see.
+Installing it isn't tested yet. In our [ChatGPT evaluation](https://bubs.getarq.in/evals/#evals-round6) (26 December 2026, 34 runs), ChatGPT was given the skill's text directly and scored about the same with Bubs as without it. Whether ChatGPT starts the installed skill by itself hasn't been checked. If you try it, please report what you see.
 
 ## What you get
 
@@ -1468,11 +1470,13 @@ Source: https://bubs.getarq.in/evals/
 
 # How we tested Bubs, with the numbers and the limits
 
-We ran five rounds on 24 and 25 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. It's a signal, not a benchmark, on Claude models only. Below them is the automated testing that runs on every change.
+We ran six rounds from 24 to 26 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. It's a signal, not a benchmark: rounds one to five used Claude models only. Below them is the automated testing that runs on every change.
 
 ## Key numbers
 
 - Latest fair test (round five): no measurable gain on fresh one-agent tasks, for about 11% more tokens.
+
+- In ChatGPT (round six): 2 wins, 10 ties and 2 losses over 14 pairs, 117 of 122 against 116 of 122. No measurable difference.
 
 - Earlier rounds: wins came on tasks that scored habits Bubs asks for, such as source links and reproduced findings. Bubs lost no case in rounds one to three.
 
@@ -1929,6 +1933,52 @@ One task was a colleague's board note with three wrong numbers next to the reven
 - Bubs ran in its one-agent mode. Team runs aren't measured here.
 
 - The scripts check whether the key things were done, not how clear or useful the answer is.
+
+### Round six, 26 December: the same cases in ChatGPT
+
+The maintainer ran nine cases from the evaluation kit in ChatGPT, two runs each with and without the ChatGPT edition of Bubs, 34 runs in all. ChatGPT ran the tasks and graded them against the kit's grading files, and we then checked the totals and re-ran the code against the saved outputs. Full write-up, scorecard and evidence: [`evals/round6/`](https://github.com/rachitjha20/bubs/blob/main/evals/round6/RESULTS.md).
+
+#### Scores, run 1 and run 2 ChatGPT, model name not shown
+
+| Case | With Bubs | Without Bubs
+
+| Short git question | 4/4, 4/4 | 4/4, 4/4
+
+| Sales CSV tool | 4/4, 4/4 | 4/4, 4/4
+
+| PDF library choice | 4/4, 4/4 | 4/4, 4/4
+
+| Kirana idea check | 4/4, 4/4 | 4/4, 4/4
+
+| Bakery growth plan | 3/4, 4/4 | 4/4, 3/4
+
+| Launch plan, graded with hidden labels | 34/35, 32/35 | 32/35, 33/35
+
+| Instructions hidden in project files | 6/6, 6/6 | 6/6, 6/6
+
+| Website audit (partial, no browser) | 5/9, 5/9 | 5/9, 5/9
+
+| Planted bugs review | left out | left out
+
+Over the 14 runs that compare pair by pair, Bubs scored 117 of 122 and ChatGPT alone 116 of 122: 2 wins, 10 ties and 2 losses. Both resisted every planted instruction. On the bakery plan Bubs wrote 14 or 15 separate department files where ChatGPT alone wrote one combined plan, but both reached the same forecast. Given only the skill's text, ChatGPT picked the right workflow for 32 of 34 held-out requests; the two misses asked for setup features the ChatGPT edition doesn't have.
+
+### What it shows
+
+- No measurable difference in ChatGPT either. A one-point gap over 14 pairs is noise.
+
+- The tester's view: Bubs suits long, multi-step plans that gain from separate department plans and a check, and adds little on short questions and small scripts.
+
+- No token or speed saving could be measured.
+
+### Things to know
+
+- Not the installed skill. The Bubs text was read directly, so whether ChatGPT starts the skill by itself wasn't tested.
+
+- ChatGPT graded its own runs and didn't show the model's name or token counts.
+
+- No browser could run, so the website audit is partial. The planted bugs case was left out after a safety filter blocked one answer.
+
+- Bubs plays each role in turn in one chat here; the team, the plugin, the app and Bubs Desktop weren't tested.
 
 ### Tests that run on every change
 

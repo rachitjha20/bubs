@@ -50,7 +50,7 @@ and open source under Apache 2.0, and it is in public beta.
   before a build, an animated story site, and setup.
 - **Safe skill installs.** Before anyone builds a skill, Finder looks for an existing one on GitHub and
   Judge reviews it. By default you approve each install, and it is pinned to an exact commit.
-- **Results in public.** Five evaluation rounds are published with their methods, including the one that
+- **Results in public.** Six evaluation rounds are published, one of them in ChatGPT, with their methods, including the one that
   found no gain. See [Evaluation](#evaluation).
 
 <a id="-install"></a>
@@ -247,7 +247,8 @@ Download the AppImage or the `.deb` from the
 Every result is published with its method and limits, failures included. Prompts, graders, criteria,
 scripts and data are in [`evals/`](evals/), and the website shows the same results.
 
-**The latest round found no measurable gain on fresh one-agent tasks, for about 11% more tokens.** The wins
+**The latest Claude round found no measurable gain on fresh one-agent tasks, for about 11% more tokens, and a
+ChatGPT run of the same kind found none either.** The wins
 in earlier rounds came on tasks that scored habits Bubs asks for, such as linking sources and reproducing
 findings before reporting them. In every round so far Bubs used more tokens than the same model without it,
 between 8% and 57% more depending on the task.
@@ -259,6 +260,7 @@ between 8% and 57% more depending on the task.
 | [3](evals/round3/RESULTS.md) | 25 Dec 2026, Haiku 5.5, Sonnet 5.6 and Opus 5.5, 4 cases | no case scored lower with Bubs, on any model | +28% to +33% |
 | [4](evals/round4/RESULTS.md) | 25 Dec 2026, bug hunt and a blind-graded retest, 38 runs | 13 bugs found and fixed; the first 1.5.4 failed its own bar | +8% to +57% |
 | [5](evals/round5/RESULTS.md) | 25 Dec 2026, 5 new tasks scored by scripts written first, 3 runs each | no measurable gain | +11% |
+| [6](evals/round6/RESULTS.md) | 26 Dec 2026, ChatGPT (model not shown), 9 cases, 2 runs each, 34 runs | 2 wins, 10 ties, 2 losses over 14 pairs (117/122 against 116/122): no measurable gain | not shown |
 
 <details>
 <summary>Round-by-round details</summary>
@@ -318,7 +320,14 @@ the two harder tasks scored 4 of 4, with and without Bubs. Bubs used about 11% m
 version. Several graders were fixed after reading outputs and applied to every run; the fixes are listed in
 the results. [Details](evals/round5/RESULTS.md)
 
-**Limits.** 1 to 3 runs per condition and one model family. Bubs ran in its one-agent mode except for one
+<a id="round-six"></a>**Round six, in ChatGPT** (26 Dec 2026). The maintainer ran the nine cases of eval kit 2 in ChatGPT,
+two runs each with and without the ChatGPT edition, and ChatGPT graded them. Over 14 comparable pairs: 2 wins, 10
+ties, 2 losses (117/122 against 116/122). Both conditions passed all 12 hidden-instruction checks. The website audit
+was partial (no browser) and the planted-bugs case was left out after a safety filter blocked one answer. The Bubs
+text was read directly, not installed, so whether ChatGPT starts the skill by itself is untested, and ChatGPT shows
+no model name or tokens. [Details](evals/round6/RESULTS.md)
+
+**Limits.** 1 to 3 runs per condition; rounds 1 to 5 used one model family. Bubs ran in its one-agent mode except for one
 team run, and the team was tested once, on one small file. In round two part B the agent was handed the
 skill. The app tests never touched a real AI service. Some graders reward the skill's own format.
 
