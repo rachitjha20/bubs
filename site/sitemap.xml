@@ -2,22 +2,58 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://bubs.getarq.in/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://bubs.getarq.in/claude-code/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://bubs.getarq.in/chatgpt/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://bubs.getarq.in/gemini/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://bubs.getarq.in/cursor/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://bubs.getarq.in/copilot/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://bubs.getarq.in/codex/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://bubs.getarq.in/windsurf/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://bubs.getarq.in/cline/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://bubs.getarq.in/local-ai/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://bubs.getarq.in/desktop/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://bubs.getarq.in/evals/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
 </urlset>

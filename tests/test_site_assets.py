@@ -16,8 +16,8 @@ BASE = "https://bubs.getarq.in/"
 
 
 def pages():
-    """Every indexable page: site/index.html and each site/<guide>/index.html."""
-    return [SITE / "index.html"] + sorted(SITE.glob("*/index.html"))
+    """Every indexable page: site/index.html and each site/<guide>/index.html, nested ones included."""
+    return [SITE / "index.html"] + sorted(p for p in SITE.rglob("*/index.html") if "img" not in p.parts)
 
 
 def text_of(src):
@@ -34,7 +34,7 @@ class SiteAssetVersion(unittest.TestCase):
         want = hashlib.sha256((SITE / "style.css").read_bytes() + (SITE / "script.js").read_bytes()).hexdigest()[:8]
         for page in pages():
             html_ = page.read_text(encoding="utf-8")
-            found = re.findall(r'(?:href|src)="(?:\.\./)?(style\.css|script\.js)(?:\?v=([0-9a-f]+))?"', html_)
+            found = re.findall(r'(?:href|src)="(?:\.\./)*(style\.css|script\.js)(?:\?v=([0-9a-f]+))?"', html_)
             self.assertEqual(sorted(f for f, _ in found), ["script.js", "style.css"], f"{page} must link both files once")
             for name, v in found:
                 self.assertEqual(v, want, f"{page}: {name}?v= is stale: set it to {want} (sha256 of style.css + script.js, first 8 hex)")

@@ -842,3 +842,22 @@ h3, h4, .ev-sub { text-wrap: balance; }
   75%,79%,83%{transform:rotate(-42deg)}77%,81%,85%{transform:rotate(6deg)}93%{transform:rotate(-10deg)}95%{transform:rotate(0)}}
 @media (prefers-reduced-motion:reduce){.pp-all,.pp-squash,.pp-lean,.pp-lean,.pp-breath,.pp-head,.pp-eyes,.pp-eye,.pp-wing{animation:none}}
 .pip-moves { overflow: visible; }
+
+/* =========================================================== at a glance (home), figures and tables on guide pages */
+.sec-glance { padding-block: clamp(40px, 6vw, 72px); border-top: 1px solid var(--rule); }
+.glance-title { font: 400 clamp(28px, 3vw, 40px)/1.1 var(--serif); margin-bottom: 20px; }
+.glance { max-width: 980px; }
+.glance th[scope="row"] { width: 30%; text-align: left; vertical-align: top; font-weight: 600; }
+.glance td { vertical-align: top; }
+.guide-fig { margin: clamp(36px, 5vw, 56px) 0 0; max-width: 760px; }
+.guide-fig img { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 0 0 1px var(--rule); }
+.guide-fig-narrow { max-width: 380px; }
+.guide-fig figcaption { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.guide-part .ev-table-wrap { margin-top: 8px; }
+.guide .desk-dl { margin: 18px 0 8px; }
+.ev-keys { margin-top: 28px; max-width: 760px; padding: 22px 24px; background: var(--ivory); border-top: 2px solid var(--coral); }
+.ev-keys h2 { font: 400 clamp(24px, 2.6vw, 32px)/1.1 var(--serif); margin-bottom: 14px; }
+.guide-evals .ev-latest { margin-top: 32px; }
+.ev-rounds { margin-top: 36px; }
+.ev-rounds tbody th { white-space: nowrap; }
+.guide-part .guide-list + p, .guide-part .ev-table-wrap + p { margin-top: 18px; }

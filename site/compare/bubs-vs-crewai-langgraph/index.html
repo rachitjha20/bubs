@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubs vs CrewAI and LangGraph: a ready team or a framework</title>
+<meta name="description" content="Bubs, CrewAI and LangGraph all run several AI agents, but they solve different problems. CrewAI and LangGraph are Python frameworks for building agent apps; Bubs is a ready team for your assistant.">
+<link rel="canonical" href="https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F5F0E6">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32.png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="Bubs for AI assistants">
+<link rel="preload" href="../../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="../../style.css?v=f3f0c727">
+<script src="../../script.js?v=f3f0c727" defer></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="Bubs vs CrewAI and LangGraph: a ready team or a framework">
+<meta property="og:description" content="Bubs, CrewAI and LangGraph all run several AI agents, but they solve different problems. CrewAI and LangGraph are Python frameworks for building agent apps; Bubs is a ready team for your assistant.">
+<meta property="og:url" content="https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/">
+<meta property="og:image" content="https://bubs.getarq.in/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bubs vs CrewAI and LangGraph: a ready team or a framework">
+<meta name="twitter:description" content="Bubs, CrewAI and LangGraph all run several AI agents, but they solve different problems. CrewAI and LangGraph are Python frameworks for building agent apps; Bubs is a ready team for your assistant.">
+<meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebPage",
+   "@id": "https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/#page",
+   "url": "https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/",
+   "name": "Bubs vs CrewAI and LangGraph: a ready team or a framework",
+   "description": "Bubs, CrewAI and LangGraph all run several AI agents, but they solve different problems. CrewAI and LangGraph are Python frameworks for building agent apps; Bubs is a ready team for your assistant.",
+   "inLanguage": "en",
+   "dateModified": "2026-12-26",
+   "isPartOf": {
+    "@id": "https://bubs.getarq.in/#site"
+   },
+   "about": {
+    "@id": "https://bubs.getarq.in/#app"
+   },
+   "publisher": {
+    "@id": "https://getarq.in/#org"
+   },
+   "breadcrumb": {
+    "@id": "https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/#crumbs"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/#crumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Bubs",
+     "item": "https://bubs.getarq.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Bubs vs CrewAI and LangGraph",
+     "item": "https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Is Bubs a framework like CrewAI or LangGraph?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. CrewAI and LangGraph are Python frameworks for building agent apps in code. Bubs is a ready-made team of 31 roles that you install in an AI assistant and use in plain words."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Has Bubs been benchmarked against CrewAI or LangGraph?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Our evaluations compare an assistant with and without Bubs. We haven't run the same tasks on CrewAI or LangGraph."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can Bubs run on local models like CrewAI can?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes, through the Bubs app, with Ollama, LM Studio or any OpenAI-compatible server. A run with a real local model hasn't been tested yet."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="../../" aria-label="Bubs home"><svg class="brand-bot" viewBox="12 16 96 96" aria-hidden="true" focusable="false"><g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g></svg><span class="brand-word">Bubs</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <a href="../../#how">How it works</a><a href="../../#team">The team</a><a href="../../#jobs">Skills</a><a href="../../evals/">Evals</a><a href="../../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a class="btn btn-sm nav-cta" href="../../#install">Install</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="sec guide">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Bubs</a> <span aria-hidden="true">/</span> <span aria-current="page">Bubs vs CrewAI and LangGraph</span></nav>
+    <header class="sec-head">
+      <h1>Bubs vs CrewAI and LangGraph</h1>
+      <p class="sec-lede">CrewAI and LangGraph are Python frameworks: you write code to build your own agents and decide how they work together. Bubs is a ready-made team that you install in an AI assistant you already use, such as Claude Code, and talk to in plain words. If you're building a product on agents, start with a framework. If you want a team inside your assistant today, Bubs is the shorter path.</p>
+    </header>
+    <p class="honest guide-status">We haven't benchmarked Bubs against CrewAI or LangGraph. The facts about them below come from their PyPI pages, checked on 26 December 2026. Tell us on <a href="https://github.com/rachitjha20/bubs/issues">GitHub</a> if anything is out of date.</p>
+    <section class="guide-part" aria-labelledby="table">
+      <h2 id="table">Side by side</h2>
+      <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Bubs compared with CrewAI and LangGraph">
+        <table class="ev-table glance">
+          <thead><tr><th scope="col"></th><th scope="col">Bubs</th><th scope="col">CrewAI</th><th scope="col">LangGraph</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">What it is</th><td>A team of 31 roles and 12 skills for an AI assistant, plus an optional local app</td><td>A Python framework for crews of role-playing agents</td><td>A Python library for stateful, multi-actor apps built as graphs</td></tr>
+            <tr><th scope="row">How you use it</th><td>Install it, then ask in plain words</td><td>Write Python: agents, tasks and a crew</td><td>Write Python: nodes, edges and state</td></tr>
+            <tr><th scope="row">Needs code</th><td>No</td><td>Yes</td><td>Yes</td></tr>
+            <tr><th scope="row">Runs inside</th><td>Claude Code (tested), other assistants (not tested yet), or the Bubs app</td><td>Your Python program</td><td>Your Python program</td></tr>
+            <tr><th scope="row">AI services</th><td>Your assistant's model, or in the app 9 cloud services, Ollama, LM Studio and any OpenAI-compatible server</td><td>Many, through its own settings</td><td>Many, through LangChain integrations or your own code</td></tr>
+            <tr><th scope="row">Built-in rules for checking work</th><td>Yes: a different role must check a result before it counts as verified</td><td>You design it</td><td>You design it</td></tr>
+            <tr><th scope="row">License</th><td>Apache 2.0</td><td>MIT</td><td>MIT</td></tr>
+            <tr><th scope="row">Version checked</th><td>Plugin 1.6.4, app 2.0.0b13</td><td>1.15.54, Python 3.10 to 3.13</td><td>1.3.6, Python 3.11 or newer</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="guide-part" aria-labelledby="pick">
+      <h2 id="pick">Which one to pick</h2>
+      <ul class="guide-list"><li><strong>Pick CrewAI or LangGraph</strong> if agents are part of a product you're shipping, you need to control every step in code, or you want the graph, retries and state in your own service.</li><li><strong>Pick Bubs</strong> if you want help with your own work now, such as a code review, an MVP, a research report or a launch plan, inside the assistant you already use, with no code to write.</li><li><strong>Bubs costs tokens.</strong> In our tests it used 8% to 57% more than the same model alone, and on fresh one-agent tasks it scored no higher. <a href="../../evals/">See the numbers</a>.</li></ul>
+    </section>
+    <section class="guide-part faq" aria-labelledby="faq">
+      <h2 id="faq">Questions</h2>
+      <div class="qa"><h3 class="q-static">Is Bubs a framework like CrewAI or LangGraph?</h3><div class="a"><p>No. CrewAI and LangGraph are Python frameworks for building agent apps in code. Bubs is a ready-made team of 31 roles that you install in an AI assistant and use in plain words.</p></div></div><div class="qa"><h3 class="q-static">Has Bubs been benchmarked against CrewAI or LangGraph?</h3><div class="a"><p>No. Our evaluations compare an assistant with and without Bubs. We haven&#x27;t run the same tasks on CrewAI or LangGraph.</p></div></div><div class="qa"><h3 class="q-static">Can Bubs run on local models like CrewAI can?</h3><div class="a"><p>Yes, through the Bubs app, with Ollama, LM Studio or any OpenAI-compatible server. A run with a real local model hasn&#x27;t been tested yet.</p></div></div>
+    </section>
+    <p class="guide-more">Guides: <a href="../../claude-code/">Claude Code</a>, <a href="../../chatgpt/">ChatGPT</a>, <a href="../../gemini/">Gemini</a>, <a href="../../cursor/">Cursor</a>, <a href="../../copilot/">GitHub Copilot</a>, <a href="../../codex/">Codex</a>, <a href="../../windsurf/">Windsurf</a>, <a href="../../cline/">Cline</a>, <a href="../../local-ai/">Local AI app</a>, <a href="../../desktop/">Bubs Desktop</a>. Comparisons: <a href="../../compare/bubs-vs-claude-code-subagents/">Bubs vs Claude Code subagents</a>, <a href="../../compare/bubs-vs-crewai-langgraph/">Bubs vs CrewAI and LangGraph</a>. All results, including the bad ones, are in <a href="../../evals/">the evaluation</a>.</p>
+  </div>
+</article>
+</main>
+<footer class="foot dark">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="../../">Home</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+    </nav>
+    <p class="colophon mono">Bubs is a product of <a href="https://getarq.in/">GetARQ</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

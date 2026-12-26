@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubs vs Claude Code subagents: what Bubs adds, and what it costs</title>
+<meta name="description" content="An honest comparison of Bubs and plain Claude Code subagents: Bubs uses the same subagents and adds a Captain, triage, short briefs, checks by a different role and a ledger, for more tokens.">
+<link rel="canonical" href="https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F5F0E6">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32.png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="Bubs for AI assistants">
+<link rel="preload" href="../../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="../../style.css?v=f3f0c727">
+<script src="../../script.js?v=f3f0c727" defer></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="Bubs vs Claude Code subagents: what Bubs adds, and what it costs">
+<meta property="og:description" content="An honest comparison of Bubs and plain Claude Code subagents: Bubs uses the same subagents and adds a Captain, triage, short briefs, checks by a different role and a ledger, for more tokens.">
+<meta property="og:url" content="https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/">
+<meta property="og:image" content="https://bubs.getarq.in/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bubs vs Claude Code subagents: what Bubs adds, and what it costs">
+<meta name="twitter:description" content="An honest comparison of Bubs and plain Claude Code subagents: Bubs uses the same subagents and adds a Captain, triage, short briefs, checks by a different role and a ledger, for more tokens.">
+<meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebPage",
+   "@id": "https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/#page",
+   "url": "https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/",
+   "name": "Bubs vs Claude Code subagents: what Bubs adds, and what it costs",
+   "description": "An honest comparison of Bubs and plain Claude Code subagents: Bubs uses the same subagents and adds a Captain, triage, short briefs, checks by a different role and a ledger, for more tokens.",
+   "inLanguage": "en",
+   "dateModified": "2026-12-26",
+   "isPartOf": {
+    "@id": "https://bubs.getarq.in/#site"
+   },
+   "about": {
+    "@id": "https://bubs.getarq.in/#app"
+   },
+   "publisher": {
+    "@id": "https://getarq.in/#org"
+   },
+   "breadcrumb": {
+    "@id": "https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/#crumbs"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/#crumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Bubs",
+     "item": "https://bubs.getarq.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Bubs vs Claude Code subagents",
+     "item": "https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Does Bubs replace Claude Code subagents?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Bubs uses Claude Code's own subagents. It adds 31 ready-made ones and the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, a model per role and a check by a different role."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is Bubs better than writing my own subagents?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "We don't know yet. We haven't tested Bubs against hand-written subagents. Against Claude Code alone, Bubs scored no higher on fresh one-agent tasks and used about 11% more tokens."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can I use both?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Bubs' agents are ordinary subagent files named bubs-<role>, so they sit next to your own."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="../../" aria-label="Bubs home"><svg class="brand-bot" viewBox="12 16 96 96" aria-hidden="true" focusable="false"><g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g></svg><span class="brand-word">Bubs</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <a href="../../#how">How it works</a><a href="../../#team">The team</a><a href="../../#jobs">Skills</a><a href="../../evals/">Evals</a><a href="../../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a class="btn btn-sm nav-cta" href="../../#install">Install</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="sec guide">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Bubs</a> <span aria-hidden="true">/</span> <span aria-current="page">Bubs vs Claude Code subagents</span></nav>
+    <header class="sec-head">
+      <h1>Bubs vs Claude Code subagents</h1>
+      <p class="sec-lede">Bubs isn't a replacement for Claude Code subagents. It is built on them: 31 ready-made subagent files plus the rules a Captain follows to decide when to use them, what to tell them and who checks their work. Plain subagents are cheaper and simpler. Bubs adds structure, for more tokens.</p>
+    </header>
+    <p class="honest guide-status">We haven't measured Bubs against hand-written subagents. Our evaluations compare Claude Code with and without Bubs. On fresh one-agent tasks, Bubs scored no higher and used about 11% more tokens.</p>
+    <section class="guide-part" aria-labelledby="short">
+      <h2 id="short">The short answer</h2>
+      <ul class="guide-list"><li>Use plain subagents if you already know which specialists you want and how they should hand work back. You write their files yourself and pay nothing extra.</li><li>Use Bubs if you want a team that is already written, a rule that small questions get no team, and a second role that has to check each result before it counts as done.</li></ul>
+    </section>
+    <section class="guide-part" aria-labelledby="table">
+      <h2 id="table">Side by side</h2>
+      <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Bubs compared with plain Claude Code subagents">
+        <table class="ev-table glance">
+          <thead><tr><th scope="col"></th><th scope="col">Plain subagents</th><th scope="col">Bubs</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">What it is</th><td>A Claude Code feature: agents you define in Markdown files, each with its own instructions, tools, model and context</td><td>A plugin that ships 31 of those files, 12 skills, hooks and a ledger</td></tr>
+            <tr><th scope="row">Who decides to use a team</th><td>Claude, or you, case by case</td><td>The Captain triages first: steps, unknowns and risk. A small question gets no team</td></tr>
+            <tr><th scope="row">What each agent is told</th><td>Whatever the main agent writes</td><td>A brief of about 150 tokens: the goal, the inputs and what done means</td></tr>
+            <tr><th scope="row">Checking the work</th><td>Up to you</td><td>A task counts as verified only after a different role checks it with evidence. Some checks are still self-checks, and they're marked</td></tr>
+            <tr><th scope="row">Memory between sessions</th><td>None built in</td><td>A ledger in <code>.bubs/</code>: tasks, decisions, findings and failed approaches</td></tr>
+            <tr><th scope="row">Model per role</th><td>Yes, set in each file</td><td>Yes, set for each of the 31 roles, cheaper models for small jobs</td></tr>
+            <tr><th scope="row">Tokens</th><td>Only what the agents use</td><td>More: 8% to 57% more in our tests, depending on the task. A full team review used about 4 times the tokens of one agent</td></tr>
+            <tr><th scope="row">Cost</th><td>Free, built in</td><td>Free, Apache 2.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <figure class="guide-fig">
+      <picture><source srcset="../../img/team-flow.webp" type="image/webp"><img src="../../img/team-flow.png" width="1404" height="962" loading="lazy" decoding="async" alt="A request goes to the Captain, which briefs Research, Strategy, Engineering and Review. Their results return to the Captain, and the work is marked as a verified result only after a different role has checked it."></picture>
+      <figcaption>What Bubs adds on top of subagents: triage, short briefs, results back to one Captain and a check by someone else.</figcaption>
+    </figure>
+    <section class="guide-part" aria-labelledby="evidence">
+      <h2 id="evidence">What our tests found</h2>
+      <ul class="guide-list"><li>The wins in the first three rounds came from Bubs' own rules, such as citing sources as links and reproducing each finding, not from a team.</li><li>A real multi-role code review found all 10 planted problems, for about 4 times the tokens.</li><li>In the fifth round, a fair test on five new tasks with 3 runs each on three Claude models, Bubs scored the same as no Bubs and used about 11% more tokens.</li></ul>
+      <p>Every round, with the prompts and scores, is on <a href="../../evals/">the evaluation page</a>.</p>
+    </section>
+    <section class="guide-part faq" aria-labelledby="faq">
+      <h2 id="faq">Questions</h2>
+      <div class="qa"><h3 class="q-static">Does Bubs replace Claude Code subagents?</h3><div class="a"><p>No. Bubs uses Claude Code&#x27;s own subagents. It adds 31 ready-made ones and the Captain&#x27;s rules: triage before any team, short briefs, each role limited to the tools it needs, a model per role and a check by a different role.</p></div></div><div class="qa"><h3 class="q-static">Is Bubs better than writing my own subagents?</h3><div class="a"><p>We don&#x27;t know yet. We haven&#x27;t tested Bubs against hand-written subagents. Against Claude Code alone, Bubs scored no higher on fresh one-agent tasks and used about 11% more tokens.</p></div></div><div class="qa"><h3 class="q-static">Can I use both?</h3><div class="a"><p>Yes. Bubs&#x27; agents are ordinary subagent files named bubs-&lt;role&gt;, so they sit next to your own.</p></div></div>
+    </section>
+    <p class="guide-more">Guides: <a href="../../claude-code/">Claude Code</a>, <a href="../../chatgpt/">ChatGPT</a>, <a href="../../gemini/">Gemini</a>, <a href="../../cursor/">Cursor</a>, <a href="../../copilot/">GitHub Copilot</a>, <a href="../../codex/">Codex</a>, <a href="../../windsurf/">Windsurf</a>, <a href="../../cline/">Cline</a>, <a href="../../local-ai/">Local AI app</a>, <a href="../../desktop/">Bubs Desktop</a>. Comparisons: <a href="../../compare/bubs-vs-claude-code-subagents/">Bubs vs Claude Code subagents</a>, <a href="../../compare/bubs-vs-crewai-langgraph/">Bubs vs CrewAI and LangGraph</a>. All results, including the bad ones, are in <a href="../../evals/">the evaluation</a>.</p>
+  </div>
+</article>
+</main>
+<footer class="foot dark">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="../../">Home</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+    </nav>
+    <p class="colophon mono">Bubs is a product of <a href="https://getarq.in/">GetARQ</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

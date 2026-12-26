@@ -13,6 +13,14 @@
   var $$ = function (sel, ctx) { return (ctx || document).querySelectorAll(sel); };
   var hasIO = "IntersectionObserver" in window;
 
+  /* ---------------------------------------------------------------- old links to the evaluation rounds
+     The rounds moved from the home page to /evals/ (26 Dec 2026). A home-page link such as #evals-round5
+     goes to the same place on the new page. */
+  var moved = "ev-m ev-what ev-not ev-owasp evals-round-2 ev-r2 ev-m2 ev-d ev-e ev-bugs ev-what2 ev-not2 evals-by-model ev-r3 ev-what3 ev-not3 evals-round4 ev-r4 ev-what4 ev-not4 evals-round5 ev-r5 ev-what5 ev-not5 testing ev-t ev-tm ev-untested ev-run".split(" ");
+  if (location.hash && document.getElementById("at-a-glance") && moved.indexOf(location.hash.slice(1)) !== -1) {
+    location.replace("evals/" + location.hash);
+  }
+
   /* ---------------------------------------------------------------- navigation */
   var nav = $(".nav");
   var onScroll = function () { if (nav) nav.classList.toggle("scrolled", window.scrollY > 12); };
