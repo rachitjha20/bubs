@@ -18,7 +18,7 @@ Claude Code, tested end to end
 
 [Install on your assistant](https://bubs.getarq.in/#install) [Source on GitHub](https://github.com/rachitjha20/bubs)
 
-31 specialist roles in six teams. Each one gets a brief of about 150 tokens, and a small question gets no team at all.
+31 specialist roles in six teams. Each one gets a brief of about 150 tokens, and a small question gets no team at all. Bubs is a product of [GetARQ](https://getarq.in/).
 
 One request, from start to verified
 
