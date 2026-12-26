@@ -441,7 +441,7 @@
           <tr><th scope="row">Works in</th><td><a href="claude-code/">Claude Code</a> (tested end to end); <a href="chatgpt/">ChatGPT</a>, <a href="gemini/">Gemini</a>, <a href="cursor/">Cursor</a>, <a href="copilot/">GitHub Copilot</a>, <a href="codex/">Codex</a>, <a href="windsurf/">Windsurf</a> and <a href="cline/">Cline</a> (not yet tested live); <a href="local-ai/">the Bubs app</a> for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server</td></tr>
           <tr><th scope="row">Latest versions</th><td>Public beta v2.0.0b13: plugin 1.6.4, app 2.0.0b13, <a href="desktop/">Bubs Desktop</a> 0.6.3 for Linux</td></tr>
           <tr><th scope="row">How work is checked</th><td>No task closes without a check. It counts as verified only when a different role checks it with evidence; self-checks exist and are marked</td></tr>
-          <tr><th scope="row">Measured result</th><td>No measurable gain on fresh one-agent tasks, for about 11% more tokens. <a href="evals/">Five rounds of evaluation</a></td></tr>
+          <tr><th scope="row">Measured result</th><td>No measurable gain on fresh one-agent tasks, for about 11% more tokens. <a href="evals/">Six rounds of evaluation</a></td></tr>
           <tr><th scope="row">Your data</th><td>No Bubs server, account or telemetry. Prompts go only to the AI service you choose</td></tr>
           <tr><th scope="row">Made by</th><td><a href="https://getarq.in/">GetARQ</a>. Source on <a href="https://github.com/rachitjha20/bubs">GitHub</a></td></tr>
         </tbody>
@@ -870,7 +870,7 @@
   <div class="wrap">
     <header class="sec-head evals-head reveal">
       <h2 id="evals-title">How we tested it, with the numbers and the limits</h2>
-      <p class="sec-lede">We ran five rounds on 24 and 25 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. It's a signal, not a benchmark, on Claude models only. The summary is below; every round, method and score is on <a href="evals/">the evaluation page</a>.</p>
+      <p class="sec-lede">We ran six rounds from 24 to 26 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. It's a signal, not a benchmark: rounds one to five used Claude models only. The summary is below; every round, method and score is on <a href="evals/">the evaluation page</a>.</p>
     </header>
 
     <div class="ev-latest reveal">
@@ -878,7 +878,7 @@
       <p>In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and without Bubs, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Bubs used about 11% more tokens. The wins in earlier rounds came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings. <a href="evals/#evals-round5">Round five in full</a>.</p>
     </div>
 
-    <div class="ev-table-wrap ev-rounds reveal" tabindex="0" role="region" aria-label="The five evaluation rounds in one table">
+    <div class="ev-table-wrap ev-rounds reveal" tabindex="0" role="region" aria-label="The six evaluation rounds in one table">
       <table class="ev-table">
         <thead><tr><th scope="col">Round</th><th scope="col">What we tested</th><th scope="col">Result</th><th scope="col">Tokens vs no Bubs</th></tr></thead>
         <tbody>
@@ -887,6 +887,7 @@
           <tr><th scope="row"><a href="evals/#evals-by-model">Three</a>, 25 Dec</th><td>4 cases on Haiku 5.5, Sonnet 5.6 and Opus 5.5</td><td>Bubs never scored lower</td><td class="mono">+28% to +33%</td></tr>
           <tr><th scope="row"><a href="evals/#evals-round4">Four</a>, 25 Dec</th><td>Six skills never run before, 66 documented commands, the app's API</td><td>13 bugs found and fixed; no general gain in a 38-run retest</td><td class="mono">not compared</td></tr>
           <tr><th scope="row"><a href="evals/#evals-round5">Five</a>, 25 Dec</th><td>A fair test: 5 new tasks, 3 runs each, three models</td><td>No measurable gain</td><td class="mono">about +11%</td></tr>
+          <tr><th scope="row"><a href="evals/#evals-round6">Six</a>, 26 Dec</th><td>9 cases in ChatGPT, 2 runs each, graded by ChatGPT</td><td>2 wins, 10 ties, 2 losses: no measurable gain</td><td class="mono">not shown</td></tr>
         </tbody>
       </table>
     </div>
@@ -1094,7 +1095,7 @@ docker exec bubs bubs-app token" aria-label="Copy the Docker commands">Copy</but
         </div>
       </details>
 
-      <p class="honest reveal"><strong>What's been tested.</strong> Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app hasn't had a full run with a real provider key, and Bubs hasn't been tried inside ChatGPT or Gemini. See the <a href="https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md">compatibility matrix</a>, and <a href="https://github.com/rachitjha20/bubs/issues">report what you find</a>.</p>
+      <p class="honest reveal"><strong>What's been tested.</strong> Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app hasn't had a full run with a real provider key, and Bubs hasn't been installed in ChatGPT or Gemini. A ChatGPT evaluation ran with the skill's text read directly (<a href="evals/#evals-round6">round six</a>). See the <a href="https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md">compatibility matrix</a>, and <a href="https://github.com/rachitjha20/bubs/issues">report what you find</a>.</p>
     </div>
   </div>
   <p class="toast mono" id="copy-status" role="status" aria-live="polite"></p>

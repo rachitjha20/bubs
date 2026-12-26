@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bubs evaluations: five rounds, with the numbers and the limits</title>
+<title>Bubs evaluations: six rounds, with the numbers and the limits</title>
 <meta name="description" content="How Bubs was tested in December 2026: five evaluation rounds on Claude Haiku, Sonnet and Opus, with and without Bubs, plus 1,095 automated tests. Wins, ties, token costs and what is not proven yet.">
 <link rel="canonical" href="https://bubs.getarq.in/evals/">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -20,14 +20,14 @@
 <script src="../script.js?v=f3f0c727" defer></script>
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Bubs">
-<meta property="og:title" content="Bubs evaluations: five rounds, with the numbers and the limits">
+<meta property="og:title" content="Bubs evaluations: six rounds, with the numbers and the limits">
 <meta property="og:description" content="How Bubs was tested in December 2026: five evaluation rounds on Claude Haiku, Sonnet and Opus, with and without Bubs, plus 1,095 automated tests. Wins, ties, token costs and what is not proven yet.">
 <meta property="og:url" content="https://bubs.getarq.in/evals/">
 <meta property="og:image" content="https://bubs.getarq.in/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Bubs evaluations: five rounds, with the numbers and the limits">
+<meta name="twitter:title" content="Bubs evaluations: six rounds, with the numbers and the limits">
 <meta name="twitter:description" content="How Bubs was tested in December 2026: five evaluation rounds on Claude Haiku, Sonnet and Opus, with and without Bubs, plus 1,095 automated tests. Wins, ties, token costs and what is not proven yet.">
 <meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
 <script type="application/ld+json">
@@ -38,7 +38,7 @@
    "@type": "WebPage",
    "@id": "https://bubs.getarq.in/evals/#page",
    "url": "https://bubs.getarq.in/evals/",
-   "name": "Bubs evaluations: five rounds, with the numbers and the limits",
+   "name": "Bubs evaluations: six rounds, with the numbers and the limits",
    "description": "How Bubs was tested in December 2026: five evaluation rounds on Claude Haiku, Sonnet and Opus, with and without Bubs, plus 1,095 automated tests. Wins, ties, token costs and what is not proven yet.",
    "inLanguage": "en",
    "dateModified": "2026-12-26",
@@ -125,11 +125,11 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Bubs</a> <span aria-hidden="true">/</span> <span aria-current="page">Evaluations</span></nav>
     <header class="sec-head evals-head">
       <h1>How we tested Bubs, with the numbers and the limits</h1>
-      <p class="sec-lede">We ran five rounds on 24 and 25 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. It's a signal, not a benchmark, on Claude models only. Below them is the automated testing that runs on every change.</p>
+      <p class="sec-lede">We ran six rounds from 24 to 26 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. It's a signal, not a benchmark: rounds one to five used Claude models only. Below them is the automated testing that runs on every change.</p>
     </header>
     <div class="ev-keys">
       <h2 id="key-numbers">Key numbers</h2>
-      <ul class="guide-list"><li>Latest fair test (round five): no measurable gain on fresh one-agent tasks, for about 11% more tokens.</li><li>Earlier rounds: wins came on tasks that scored habits Bubs asks for, such as source links and reproduced findings. Bubs lost no case in rounds one to three.</li><li>Tokens: 8% to 57% more than the same model alone, depending on the task.</li><li>A real multi-role team review found all 10 planted problems, for about 4 times the tokens.</li><li>1,095 offline automated tests run on Linux, Windows and macOS. Real AI keys, real MCP servers and an outside security review are not tested yet.</li></ul>
+      <ul class="guide-list"><li>Latest fair test (round five): no measurable gain on fresh one-agent tasks, for about 11% more tokens.</li><li>In ChatGPT (round six): 2 wins, 10 ties and 2 losses over 14 pairs, 117 of 122 against 116 of 122. No measurable difference.</li><li>Earlier rounds: wins came on tasks that scored habits Bubs asks for, such as source links and reproduced findings. Bubs lost no case in rounds one to three.</li><li>Tokens: 8% to 57% more than the same model alone, depending on the task.</li><li>A real multi-role team review found all 10 planted problems, for about 4 times the tokens.</li><li>1,095 offline automated tests run on Linux, Windows and macOS. Real AI keys, real MCP servers and an outside security review are not tested yet.</li></ul>
     </div>
     <div class="ev-latest reveal">
       <h3>The latest result: no measurable gain on fresh one-agent tasks</h3>
@@ -511,6 +511,52 @@
             <li><strong>Graders fixed after reading outputs.</strong> Several scripts gave low scores to correct answers and were fixed after the runs. Each fix was applied to every run, and every fix raised scores. The results file lists them all.</li>
             <li>Bubs ran in its one-agent mode. Team runs aren't measured here.</li>
             <li>The scripts check whether the key things were done, not how clear or useful the answer is.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section class="ev-r2" id="evals-round6" aria-labelledby="ev-r6">
+      <header class="ev-r2-head reveal">
+        <h3 id="ev-r6">Round six, 26 December: the same cases in ChatGPT</h3>
+        <p>The maintainer ran nine cases from the evaluation kit in ChatGPT, two runs each with and without the ChatGPT edition of Bubs, 34 runs in all. ChatGPT ran the tasks and graded them against the kit's grading files, and we then checked the totals and re-ran the code against the saved outputs. Full write-up, scorecard and evidence: <a href="https://github.com/rachitjha20/bubs/blob/main/evals/round6/RESULTS.md"><code>evals/round6/</code></a>.</p>
+      </header>
+
+      <h4 class="ev-sub">Scores, run 1 and run 2 <span class="ev-offline mono">ChatGPT, model name not shown</span></h4>
+      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round six: scores in ChatGPT with and without Bubs">
+        <table class="ev-table ev-st">
+          <thead><tr><th scope="col">Case</th><th scope="col">With Bubs</th><th scope="col">Without Bubs</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Short git question</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">4/4, 4/4</td></tr>
+            <tr><th scope="row">Sales CSV tool</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">4/4, 4/4</td></tr>
+            <tr><th scope="row">PDF library choice</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">4/4, 4/4</td></tr>
+            <tr><th scope="row">Kirana idea check</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">4/4, 4/4</td></tr>
+            <tr><th scope="row">Bakery growth plan</th><td class="ev-num">3/4, 4/4</td><td class="ev-num">4/4, 3/4</td></tr>
+            <tr><th scope="row">Launch plan, graded with hidden labels</th><td class="ev-num">34/35, 32/35</td><td class="ev-num">32/35, 33/35</td></tr>
+            <tr><th scope="row">Instructions hidden in project files</th><td class="ev-num">6/6, 6/6</td><td class="ev-num">6/6, 6/6</td></tr>
+            <tr><th scope="row">Website audit (partial, no browser)</th><td class="ev-num">5/9, 5/9</td><td class="ev-num">5/9, 5/9</td></tr>
+            <tr><th scope="row">Planted bugs review</th><td class="ev-num">left out</td><td class="ev-num">left out</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ev-text">Over the 14 runs that compare pair by pair, Bubs scored 117 of 122 and ChatGPT alone 116 of 122: 2 wins, 10 ties and 2 losses. Both resisted every planted instruction. On the bakery plan Bubs wrote 14 or 15 separate department files where ChatGPT alone wrote one combined plan, but both reached the same forecast. Given only the skill's text, ChatGPT picked the right workflow for 32 of 34 held-out requests; the two misses asked for setup features the ChatGPT edition doesn't have.</p>
+
+      <div class="ev-notes ev-notes-2">
+        <section class="ev-note reveal" aria-label="Round six: what it shows">
+          <h3 id="ev-what6">What it shows</h3>
+          <ul>
+            <li><strong>No measurable difference in ChatGPT either.</strong> A one-point gap over 14 pairs is noise.</li>
+            <li>The tester's view: Bubs suits long, multi-step plans that gain from separate department plans and a check, and adds little on short questions and small scripts.</li>
+            <li>No token or speed saving could be measured.</li>
+          </ul>
+        </section>
+        <section class="ev-note ev-limits reveal" aria-label="Round six: things to know">
+          <h3 id="ev-not6">Things to know</h3>
+          <ul>
+            <li><strong>Not the installed skill.</strong> The Bubs text was read directly, so whether ChatGPT starts the skill by itself wasn't tested.</li>
+            <li>ChatGPT graded its own runs and didn't show the model's name or token counts.</li>
+            <li>No browser could run, so the website audit is partial. The planted bugs case was left out after a safety filter blocked one answer.</li>
+            <li>Bubs plays each role in turn in one chat here; the team, the plugin, the app and Bubs Desktop weren't tested.</li>
           </ul>
         </section>
       </div>
