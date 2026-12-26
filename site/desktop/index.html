@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubs Desktop: a floating window for your AI agent team (Linux beta)</title>
+<meta name="description" content="Bubs Desktop 0.6.3 is a free Linux beta: a small always-on-top window with Pip, the Captain, that shows every Bubs job on your computer as a live team chat. AppImage and .deb downloads.">
+<link rel="canonical" href="https://bubs.getarq.in/desktop/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F5F0E6">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="32x32" href="../img/favicon-32.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="Bubs for AI assistants">
+<link rel="preload" href="../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="../style.css?v=f3f0c727">
+<script src="../script.js?v=f3f0c727" defer></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="Bubs Desktop: a floating window for your AI agent team (Linux beta)">
+<meta property="og:description" content="Bubs Desktop 0.6.3 is a free Linux beta: a small always-on-top window with Pip, the Captain, that shows every Bubs job on your computer as a live team chat. AppImage and .deb downloads.">
+<meta property="og:url" content="https://bubs.getarq.in/desktop/">
+<meta property="og:image" content="https://bubs.getarq.in/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bubs Desktop: a floating window for your AI agent team (Linux beta)">
+<meta name="twitter:description" content="Bubs Desktop 0.6.3 is a free Linux beta: a small always-on-top window with Pip, the Captain, that shows every Bubs job on your computer as a live team chat. AppImage and .deb downloads.">
+<meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebPage",
+   "@id": "https://bubs.getarq.in/desktop/#page",
+   "url": "https://bubs.getarq.in/desktop/",
+   "name": "Bubs Desktop: a floating window for your AI agent team (Linux beta)",
+   "description": "Bubs Desktop 0.6.3 is a free Linux beta: a small always-on-top window with Pip, the Captain, that shows every Bubs job on your computer as a live team chat. AppImage and .deb downloads.",
+   "inLanguage": "en",
+   "dateModified": "2026-12-26",
+   "isPartOf": {
+    "@id": "https://bubs.getarq.in/#site"
+   },
+   "about": {
+    "@id": "https://bubs.getarq.in/#app"
+   },
+   "publisher": {
+    "@id": "https://getarq.in/#org"
+   },
+   "breadcrumb": {
+    "@id": "https://bubs.getarq.in/desktop/#crumbs"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://bubs.getarq.in/desktop/#crumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Bubs",
+     "item": "https://bubs.getarq.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Bubs Desktop",
+     "item": "https://bubs.getarq.in/desktop/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://bubs.getarq.in/desktop/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Is there a Windows or macOS version of Bubs Desktop?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Bubs Desktop 0.6.3 is a Linux beta. Windows and macOS builds don't exist yet."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Bubs Desktop send my data anywhere?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. It reads your projects' Bubs files and talks only to the Bubs app on localhost. Bubs has no server, account or telemetry."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Do I need the plugin or the app?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Bubs Desktop shows the work of the Claude Code plugin (1.5.7 or later) or the Bubs app (2.0.0b4 or later). On its own it has nothing to show."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="../" aria-label="Bubs home"><svg class="brand-bot" viewBox="12 16 96 96" aria-hidden="true" focusable="false"><g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g></svg><span class="brand-word">Bubs</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <a href="../#how">How it works</a><a href="../#team">The team</a><a href="../#jobs">Skills</a><a href="../evals/">Evals</a><a href="../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a class="btn btn-sm nav-cta" href="../#install">Install</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="sec guide">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Bubs</a> <span aria-hidden="true">/</span> <span aria-current="page">Bubs Desktop</span></nav>
+    <header class="sec-head">
+      <h1>Bubs Desktop, for Linux</h1>
+      <p class="sec-lede">Bubs Desktop is a free, open-source native window (built with Tauri 2) that stays on top of your other apps. Collapsed, it's Pip, the Captain: a coral bird in a navy cap who reacts to what the team is doing. Click Pip and it opens into a team chat of the run, with every Bubs job on your computer listed by itself.</p>
+    </header>
+    <p class="honest guide-status">Public beta, version 0.6.3, Linux only. Tested in a virtual X display and on one real Linux desktop. GNOME and KDE, native Wayland, the tray and several monitors haven't been checked yet, and there are no Windows or macOS builds.</p>
+    <figure class="guide-fig guide-fig-narrow">
+      <img src="../img/desktop-team-chat.png" width="380" height="590" loading="lazy" decoding="async" alt="The Bubs Desktop panel: Pip and the crew along the top, 2 of 6 tasks done, and the team chat where Quill has finished the launch offer and Lens is still working.">
+      <figcaption>The open panel during a Bubs app run, shown with sample data</figcaption>
+    </figure>
+    <section class="guide-part" aria-labelledby="what">
+      <h2 id="what">What it shows</h2>
+      <ul class="guide-list"><li>Every Bubs job on this computer. With plugin 1.5.7 or later, each job you start in Claude Code lists itself, in any folder, with nothing to start.</li><li>A run from the Bubs app (2.0.0b4 or later) as a team chat: the Captain's plan, each role's progress and the final answer, from real run events only.</li><li>What needs you first. A badge counts approvals and questions across every project, and the panel follows whichever project is working.</li><li>Two or three projects at once, each with its own tasks and tokens.</li></ul>
+    </section>
+    <section class="guide-part" aria-labelledby="install">
+      <h2 id="install">Install</h2>
+      <p>Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13">v2.0.0b13 release</a>:</p>
+      <div class="desk-dl"><a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.AppImage">AppImage <span class="mono">78 MB</span></a> <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.deb">.deb package <span class="mono">2.9 MB</span></a></div>
+      <ol class="inst-steps"><li><p>Check the download against the published checksums:</p><div class="cmd"><pre><code>sha256sum -c bubs-desktop-0.6.3-SHA256SUMS --ignore-missing</code></pre><button class="copy" type="button" data-copy="sha256sum -c bubs-desktop-0.6.3-SHA256SUMS --ignore-missing" aria-label="Copy the checksum command">Copy</button></div><p class="hint">Get <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/bubs-desktop-0.6.3-SHA256SUMS"><code>bubs-desktop-0.6.3-SHA256SUMS</code></a> from the same release.</p></li><li><p>Run the AppImage, with no install:</p><div class="cmd"><pre><code>chmod +x Bubs_0.6.3_amd64.AppImage
+./Bubs_0.6.3_amd64.AppImage</code></pre><button class="copy" type="button" data-copy="chmod +x Bubs_0.6.3_amd64.AppImage
+./Bubs_0.6.3_amd64.AppImage" aria-label="Copy the AppImage commands">Copy</button></div></li><li><p>Or install the Debian and Ubuntu package:</p><div class="cmd"><pre><code>sudo apt install ./Bubs_0.6.3_amd64.deb
+bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo apt install ./Bubs_0.6.3_amd64.deb
+bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div></li></ol>
+      <p class="hint">It needs something to show: the <a href="../claude-code/">Claude Code plugin</a> or the <a href="../local-ai/">Bubs app</a>.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="use">
+      <h2 id="use">Using it</h2>
+      <ul class="guide-list"><li>Drag Pip anywhere. It snaps to the screen edges and remembers its spot.</li><li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> opens and collapses it from any app. <kbd>Esc</kbd> goes back, then collapses.</li><li>Give the team work from the message box when the Bubs app is connected.</li><li>Settings are saved in <code>~/.config/dev.bubs.desktop/settings.json</code>.</li></ul>
+    </section>
+    <section class="guide-part" aria-labelledby="privacy">
+      <h2 id="privacy">What it sends</h2>
+      <p>Nothing leaves your computer. Bubs Desktop reads the plugin's files in your projects, or talks to the Bubs app on <code>localhost</code>. The app's token is read and sent by the native side, never by the page.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="x11">
+      <h2 id="x11">X11 and Wayland</h2>
+      <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Bubs Desktop on X11 and Wayland">
+        <table class="ev-table glance">
+          <thead><tr><th scope="col"></th><th scope="col">X11</th><th scope="col">Wayland through XWayland (default)</th><th scope="col">Native Wayland</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">See-through window</th><td>With a compositor</td><td>Yes</td><td>Yes</td></tr>
+            <tr><th scope="row">Always on top</th><td>Yes</td><td>Yes on GNOME and KDE</td><td>No</td></tr>
+            <tr><th scope="row">Saved position</th><td>Yes</td><td>Yes</td><td>No</td></tr>
+            <tr><th scope="row">Global shortcut</th><td>Yes</td><td>While an X11 app has focus</td><td>No, bind <code>bubs-desktop --toggle</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">On Wayland, also bind <code>bubs-desktop --toggle</code> as a desktop shortcut. Settings, This desktop lists what works on yours.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="fix">
+      <h2 id="fix">If something looks wrong</h2>
+      <ul class="guide-list"><li>A blank or flickering window on an NVIDIA card: start it with <code>WEBKIT_DISABLE_DMABUF_RENDERER=1 bubs-desktop</code>. That's a known WebKitGTK issue.</li><li>No tray icon on GNOME: install the AppIndicator extension. The shortcut works without it.</li><li>A solid square behind Pip: your window manager has no compositor, so the window can't be see-through.</li></ul>
+      <p class="hint">More, and how to build it yourself, in <a href="https://github.com/rachitjha20/bubs/tree/main/desktop"><code>desktop/</code></a>. If you try it, <a href="https://github.com/rachitjha20/bubs/issues">tell us what you see</a>.</p>
+    </section>
+    <section class="guide-part faq" aria-labelledby="faq">
+      <h2 id="faq">Questions</h2>
+      <div class="qa"><h3 class="q-static">Is there a Windows or macOS version of Bubs Desktop?</h3><div class="a"><p>No. Bubs Desktop 0.6.3 is a Linux beta. Windows and macOS builds don&#x27;t exist yet.</p></div></div><div class="qa"><h3 class="q-static">Does Bubs Desktop send my data anywhere?</h3><div class="a"><p>No. It reads your projects&#x27; Bubs files and talks only to the Bubs app on localhost. Bubs has no server, account or telemetry.</p></div></div><div class="qa"><h3 class="q-static">Do I need the plugin or the app?</h3><div class="a"><p>Yes. Bubs Desktop shows the work of the Claude Code plugin (1.5.7 or later) or the Bubs app (2.0.0b4 or later). On its own it has nothing to show.</p></div></div>
+    </section>
+    <p class="guide-more">Guides: <a href="../claude-code/">Claude Code</a>, <a href="../chatgpt/">ChatGPT</a>, <a href="../gemini/">Gemini</a>, <a href="../cursor/">Cursor</a>, <a href="../copilot/">GitHub Copilot</a>, <a href="../codex/">Codex</a>, <a href="../windsurf/">Windsurf</a>, <a href="../cline/">Cline</a>, <a href="../local-ai/">Local AI app</a>, <a href="../desktop/">Bubs Desktop</a>. Comparisons: <a href="../compare/bubs-vs-claude-code-subagents/">Bubs vs Claude Code subagents</a>, <a href="../compare/bubs-vs-crewai-langgraph/">Bubs vs CrewAI and LangGraph</a>. All results, including the bad ones, are in <a href="../evals/">the evaluation</a>.</p>
+  </div>
+</article>
+</main>
+<footer class="foot dark">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="../">Home</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+    </nav>
+    <p class="colophon mono">Bubs is a product of <a href="https://getarq.in/">GetARQ</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

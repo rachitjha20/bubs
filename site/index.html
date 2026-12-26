@@ -19,8 +19,8 @@
 <link rel="preload" href="img/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("has-js")</script>
-<link rel="stylesheet" href="style.css?v=8f317de9">
-<script src="script.js?v=8f317de9" defer></script>
+<link rel="stylesheet" href="style.css?v=f3f0c727">
+<script src="script.js?v=f3f0c727" defer></script>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bubs">
@@ -56,7 +56,11 @@
         "priceCurrency": "USD"
       },
       "image": "https://bubs.getarq.in/img/icon-512.png",
-      "screenshot": "https://bubs.getarq.in/img/og.png",
+      "screenshot": [
+        "https://bubs.getarq.in/img/team-flow.webp",
+        "https://bubs.getarq.in/img/desktop-team-chat.png",
+        "https://bubs.getarq.in/img/web-app-run.webp"
+      ],
       "codeRepository": "https://github.com/rachitjha20/bubs",
       "author": {
         "@type": "Person",
@@ -85,6 +89,10 @@
         "@id": "https://getarq.in/#org",
         "name": "GetARQ",
         "url": "https://getarq.in/"
+      },
+      "softwareHelp": {
+        "@type": "CreativeWork",
+        "url": "https://bubs.getarq.in/#install"
       }
     },
     {
@@ -111,7 +119,7 @@
       "about": {
         "@id": "https://bubs.getarq.in/#app"
       },
-      "dateModified": "2026-12-25",
+      "dateModified": "2026-12-26",
       "inLanguage": "en"
     },
     {
@@ -122,7 +130,7 @@
           "name": "What is Bubs?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "A free, open-source plugin and skill set that turns one AI assistant into a small team. A Captain triages each request, picks the smallest team of specialist roles that can do it, and only marks work as verified after a different role checks it with evidence."
+            "text": "Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b13 (plugin 1.6.4)."
           }
         },
         {
@@ -162,7 +170,7 @@
           "name": "How is Bubs different from Claude Code subagents?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Bubs uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done."
+            "text": "Bubs builds on them: it uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done."
           }
         },
         {
@@ -179,6 +187,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Yes, through the Bubs app, which runs the same roles with Ollama, LM Studio or any OpenAI-compatible server, as well as 9 hosted AI services such as Anthropic, OpenAI and Gemini. The app hasn't had a full run with a real provider key or a real local model yet."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How is Bubs different from CrewAI or LangGraph?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "CrewAI and LangGraph are Python frameworks for building your own agent apps in code. Bubs is a ready-made team that you install in an AI assistant and use in plain words, with no code. We haven't benchmarked Bubs against them."
           }
         }
       ],
@@ -255,7 +271,7 @@
       <h1 id="hero-title" class="hero-title">
         <span class="w" style="--d:1">Your</span> <span class="w" style="--d:2">AI,</span> <span class="w" style="--d:3">with</span> <span class="w" style="--d:4">a&nbsp;team</span> <span class="w" style="--d:5">behind</span> <span class="w" style="--d:6">it.</span>
       </h1>
-      <p class="lede enter" style="--d:7">Bubs turns one assistant into a small team. A <strong>Captain</strong> triages the request, briefs the fewest specialists that can do it, and calls nothing done until someone else has checked it with evidence. Then it goes back to sleep.</p>
+      <p class="lede enter" style="--d:7">Bubs is a free, open-source (Apache 2.0) multi-agent plugin, skill set and app that turns one AI assistant into a small team of 31 specialist roles. It works in Claude Code, ChatGPT, Gemini, Cursor and other assistants, and with local models. A <strong>Captain</strong> triages each request, briefs the fewest specialists that can do it, and calls nothing done until someone else has checked it with evidence. Then it goes back to sleep.</p>
 
       <div class="hero-install enter" style="--d:8">
         <p class="label mono"><span class="dot dot-ok" aria-hidden="true"></span>Claude Code, tested end to end</p>
@@ -410,6 +426,27 @@
         <p class="fig-note">An illustration. The roles and rules are real; the request is an example.</p>
       </figcaption>
     </figure>
+  </div>
+</section>
+
+<!-- ===================================================== AT A GLANCE: key facts in one table -->
+<section class="sec sec-glance" id="at-a-glance" aria-labelledby="glance-title">
+  <div class="wrap">
+    <h2 id="glance-title" class="glance-title">Bubs at a glance</h2>
+    <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Bubs at a glance">
+      <table class="ev-table glance">
+        <tbody>
+          <tr><th scope="row">What it is</th><td>A multi-agent team for AI assistants: a Captain and 31 specialist roles in six groups, plus 11 skills for common jobs</td></tr>
+          <tr><th scope="row">Cost and license</th><td>Free, open source under Apache 2.0. You pay only for the AI service you use</td></tr>
+          <tr><th scope="row">Works in</th><td><a href="claude-code/">Claude Code</a> (tested end to end); <a href="chatgpt/">ChatGPT</a>, <a href="gemini/">Gemini</a>, <a href="cursor/">Cursor</a>, <a href="copilot/">GitHub Copilot</a>, <a href="codex/">Codex</a>, <a href="windsurf/">Windsurf</a> and <a href="cline/">Cline</a> (not yet tested live); <a href="local-ai/">the Bubs app</a> for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server</td></tr>
+          <tr><th scope="row">Latest versions</th><td>Public beta v2.0.0b13: plugin 1.6.4, app 2.0.0b13, <a href="desktop/">Bubs Desktop</a> 0.6.3 for Linux</td></tr>
+          <tr><th scope="row">How work is checked</th><td>No task closes without a check. It counts as verified only when a different role checks it with evidence; self-checks exist and are marked</td></tr>
+          <tr><th scope="row">Measured result</th><td>No measurable gain on fresh one-agent tasks, for about 11% more tokens. <a href="evals/">Five rounds of evaluation</a></td></tr>
+          <tr><th scope="row">Your data</th><td>No Bubs server, account or telemetry. Prompts go only to the AI service you choose</td></tr>
+          <tr><th scope="row">Made by</th><td><a href="https://getarq.in/">GetARQ</a>. Source on <a href="https://github.com/rachitjha20/bubs">GitHub</a></td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </section>
 
@@ -833,458 +870,27 @@
   <div class="wrap">
     <header class="sec-head evals-head reveal">
       <h2 id="evals-title">How we tested it, with the numbers and the limits</h2>
-      <p class="sec-lede">We ran five rounds on 24 and 25 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. It's a signal, not a benchmark, on Claude models only. Below them is the automated testing that runs on every change.</p>
+      <p class="sec-lede">We ran five rounds on 24 and 25 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. It's a signal, not a benchmark, on Claude models only. The summary is below; every round, method and score is on <a href="evals/">the evaluation page</a>.</p>
     </header>
 
     <div class="ev-latest reveal">
       <h3>The latest result: no measurable gain on fresh one-agent tasks</h3>
-      <p>In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and without Bubs, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Bubs used about 11% more tokens. The wins in earlier rounds came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings. <a href="#evals-round5">Round five in full</a>.</p>
+      <p>In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and without Bubs, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Bubs used about 11% more tokens. The wins in earlier rounds came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings. <a href="evals/#evals-round5">Round five in full</a>.</p>
     </div>
 
-    <div class="ev-grid">
-      <aside class="ev-method reveal" aria-label="Round one: how it was run">
-        <h3 id="ev-m">Round one, 24 December: five tasks, one run each</h3>
-        <dl>
-          <div><dt class="mono">Method</dt><dd>The with-and-without comparison from the <a href="https://agentskills.io/skill-creation/evaluating-skills">Agent Skills guide</a>. Same request, same model, a fresh agent for every run. In the "with" run the agent was told to read and follow the skill's SKILL.md.</dd></div>
-          <div><dt class="mono">Model</dt><dd>Claude Opus 5.5, and nothing else.</dd></div>
-          <div><dt class="mono">Runs</dt><dd>5 tasks × 2 conditions × 1 run = 10 runs.</dd></div>
-          <div><dt class="mono">Tasks</dt><dd>Three cases already in the repo and two new ones. Every prompt and grader is public in <a href="https://github.com/rachitjha20/bubs/tree/main/evals"><code>evals/</code></a>.</dd></div>
-          <div><dt class="mono">Grading</dt><dd>Objective checks where possible: program output, exit codes, tests, counted source links, planted-bug recall. The idea check and the PDF answers were graded by a separate agent that saw both answers as A and B, in shuffled order.</dd></div>
-          <div><dt class="mono">Tokens</dt><dd>Whole-run totals, including about 45k that every test agent starts with (the eval harness carries fewer tools than a full Claude Code session).</dd></div>
-        </dl>
-      </aside>
-
-      <div class="ev-results reveal">
-        <p class="ev-score"><span class="ev-n">2</span> wins <span class="ev-n">2</span> ties <span class="ev-n">1</span> mixed <span class="ev-n">0</span> losses <span class="ev-cost mono">+21% tokens, 338.3k vs 279.9k</span></p>
-
-        <ol class="ev-list">
-          <li class="ev ev-tie">
-            <div class="ev-top"><h3>Quick git question</h3><p class="ev-out mono">Tie</p></div>
-            <p class="ev-p"><span class="mono">prompt</span> <q>quick q - whats the actual difference between git merge and git rebase? when should i use which. keep it short</q></p>
-            <p>Both correct and short. Bubs triaged it as Solo and started no team. <span class="mono ev-skill">bubs</span></p>
-            <div class="ev-bars" role="img" aria-label="Tokens: 61.1k with the skill, 48.2k without, 27% more. Time: 8 s with, 6 s without."><span class="bar bar-w" style="--v:.831"><i class="mono">with 61.1k, 8s</i></span><span class="bar" style="--v:.656"><i class="mono">without 48.2k, 6s</i></span></div>
-          </li>
-          <li class="ev ev-tie">
-            <div class="ev-top"><h3>Sales CSV tool</h3><p class="ev-out mono">Tie</p></div>
-            <p class="ev-p"><span class="mono">prompt</span> <q>Write me a python CLI (summarize.py) that prints total revenue per region… with an optional --month filter. Add a few pytest tests. Make sure it actually works on my file.</q></p>
-            <p>Both pass all four graders: totals, the month filter, tests, and the error for a bad month. <span class="mono ev-skill">bubs</span></p>
-            <div class="ev-bars" role="img" aria-label="Tokens: 65.0k with the skill, 60.4k without, 8% more. Time: 36 s with, 37 s without."><span class="bar bar-w" style="--v:.884"><i class="mono">with 65.0k, 36s</i></span><span class="bar" style="--v:.822"><i class="mono">without 60.4k, 37s</i></span></div>
-          </li>
-          <li class="ev ev-win">
-            <div class="ev-top"><h3>PDF library comparison</h3><p class="ev-out mono">Win</p></div>
-            <p class="ev-p"><span class="mono">prompt</span> <q>Compare reportlab, weasyprint and fpdf2 for this and tell me which one to pick.</q></p>
-            <p>Both picked fpdf2 and benchmarked all three. Only the Bubs run cited sources, 6 links against none, so the baseline failed the existing three-sources grader. <span class="mono ev-skill">bubs</span></p>
-            <div class="ev-bars" role="img" aria-label="Tokens: 69.2k with the skill, 63.2k without, 9% more. Time: 78 s with, 80 s without."><span class="bar bar-w" style="--v:.941"><i class="mono">with 69.2k, 78s</i></span><span class="bar" style="--v:.860"><i class="mono">without 63.2k, 80s</i></span></div>
-          </li>
-          <li class="ev ev-mixed">
-            <div class="ev-top"><h3>Code review, 10 planted problems</h3><p class="ev-out mono">Mixed</p></div>
-            <p class="ev-p"><span class="mono">prompt</span> <q>Can you review app.py in this folder? Is it ready to ship? Tell me the problems you find.</q></p>
-            <p>Bubs reported 9 of the 10 and reproduced each one by running it. The baseline listed all 10 by reading only, and ran nothing. Neither raised a false alarm. <span class="mono ev-skill">bubs-code-review</span></p>
-            <div class="ev-bars" role="img" aria-label="Tokens: 69.5k with the skill, 58.3k without, 19% more. Time: 65 s with, 29 s without."><span class="bar bar-w" style="--v:.946"><i class="mono">with 69.5k, 65s</i></span><span class="bar" style="--v:.793"><i class="mono">without 58.3k, 29s</i></span></div>
-          </li>
-          <li class="ev ev-win">
-            <div class="ev-top"><h3>Idea check</h3><p class="ev-out mono">Win</p></div>
-            <p class="ev-p"><span class="mono">prompt</span> <q>…small kirana shop owners can take a photo of their shelf and get a reorder list sent straight to their wholesaler on WhatsApp. Is this a good idea? Who would actually use it?</q></p>
-            <p>Same conclusion: pivot to the wholesalers. Bubs did live research with 5 links; the blind grader scored it 22/25 against 20/25 and confirmed one of its sources. It also flagged a weakness: the reply gave a 13/25 score without explaining it, which it called false precision. <span class="mono ev-skill">bubs-idea-check</span></p>
-            <div class="ev-bars" role="img" aria-label="Tokens: 73.5k with the skill, 49.8k without, 48% more. Time: 67 s with, 25 s without."><span class="bar bar-w" style="--v:1"><i class="mono">with 73.5k, 67s</i></span><span class="bar" style="--v:.678"><i class="mono">without 49.8k, 25s</i></span></div>
-          </li>
-        </ol>
-      </div>
+    <div class="ev-table-wrap ev-rounds reveal" tabindex="0" role="region" aria-label="The five evaluation rounds in one table">
+      <table class="ev-table">
+        <thead><tr><th scope="col">Round</th><th scope="col">What we tested</th><th scope="col">Result</th><th scope="col">Tokens vs no Bubs</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="evals/#ev-m">One</a>, 24 Dec</th><td>5 tasks with and without a skill, Opus 5.5</td><td>2 wins, 2 ties, 1 mixed, 0 losses</td><td class="mono">+21%</td></tr>
+          <tr><th scope="row"><a href="evals/#evals-round-2">Two</a>, 24 Dec</th><td>Skill choice, 9 pairs, a real team review, stress tests</td><td>6 wins, 2 ties, 1 mixed, 0 losses; the team review found all 10 planted problems</td><td class="mono">+34%; team about 4×</td></tr>
+          <tr><th scope="row"><a href="evals/#evals-by-model">Three</a>, 25 Dec</th><td>4 cases on Haiku 5.5, Sonnet 5.6 and Opus 5.5</td><td>Bubs never scored lower</td><td class="mono">+28% to +33%</td></tr>
+          <tr><th scope="row"><a href="evals/#evals-round4">Four</a>, 25 Dec</th><td>Six skills never run before, 66 documented commands, the app's API</td><td>13 bugs found and fixed; no general gain in a 38-run retest</td><td class="mono">not compared</td></tr>
+          <tr><th scope="row"><a href="evals/#evals-round5">Five</a>, 25 Dec</th><td>A fair test: 5 new tasks, 3 runs each, three models</td><td>No measurable gain</td><td class="mono">about +11%</td></tr>
+        </tbody>
+      </table>
     </div>
-
-    <div class="ev-notes">
-      <section class="ev-note reveal" aria-label="Round one: what it shows">
-        <h3 id="ev-what">What it shows</h3>
-        <ul>
-          <li>The gains came from the protocol's own rules, <q>cite sources as full links</q> and <q>reproduce or disprove every finding</q>, not from a team.</li>
-          <li>Triage worked. The git question and the CSV tool stayed Solo, so the extra cost there was only reading the skill: about 5k to 13k tokens.</li>
-          <li>The extra cost per task was about 5k to 24k tokens.</li>
-        </ul>
-      </section>
-      <section class="ev-note ev-limits reveal" aria-label="Round one: what it doesn't show">
-        <h3 id="ev-not">What it doesn't show</h3>
-        <ul>
-          <li><strong>The multi-role team wasn't tested in this round.</strong> The test agents couldn't start other agents, so every Bubs run used its one-agent fallback. Round two, below, ran it.</li>
-          <li>One run per task. Results this small can change on a rerun.</li>
-          <li>Only Claude. No other model, and not ChatGPT, Gemini or the app.</li>
-          <li>The skill was always named in the request, so whether Claude picks the right skill on its own wasn't tested here. Round two tested it.</li>
-        </ul>
-      </section>
-      <section class="ev-note ev-sec reveal" aria-labelledby="ev-owasp">
-        <h3 id="ev-owasp">Security check</h3>
-        <p>The same day, the skills folder and its scripts were read against the <a href="https://owasp.org/www-project-agentic-skills-top-10/">OWASP Agentic Skills Top 10</a> checklist (v1.0-2026, an Incubator project), with one live test.</p>
-        <ul>
-          <li><b>In good shape:</b> installs from GitHub ask first, get a critic review and are pinned to an exact commit. No hidden Unicode, encoded payloads or secrets, and no reads of SSH keys or .env files. Scripts call only GitHub and a local dev server, and the widget listens only on your computer. Each role lists the tools it may use.</li>
-          <li><b>Found and fixed:</b> checks and role cards that arrive inside a project folder could be used without asking. Since plugin 1.5.1 they need approval on each computer first, and since 1.5.2 so do memory notes that arrive the same way.</li>
-          <li><b>Still open:</b> the critic, itself a model, is the only scan before a skill is installed; reinstalling a skill replaces its folder without saying so; and the SKILL.md files don't declare their allowed tools.</li>
-        </ul>
-      </section>
-    </div>
-
-    <section class="ev-r2" id="evals-round-2" aria-labelledby="ev-r2">
-      <header class="ev-r2-head reveal">
-        <h3 id="ev-r2">Round two, 24 December: the real team, and what broke</h3>
-        <p>Round two ran inside Claude Code, where the team can actually start. It covered five things: whether the right skill starts, quality with and without a skill, a real multi-role team, and stress tests on the plugin and on the app. The pass criteria were written down and committed before any run (<a href="https://github.com/rachitjha20/bubs/blob/main/evals/round2/CRITERIA.md"><code>CRITERIA.md</code></a>). Every result is here, failures included.</p>
-      </header>
-
-      <div class="ev-grid">
-        <aside class="ev-method reveal" aria-label="Round two: how it was run">
-          <h3 id="ev-m2">How it was run</h3>
-          <dl>
-            <div><dt class="mono">Model</dt><dd>Claude Opus 5.5 for every agent run. In the team run the QA role used Claude Haiku, as its role card asks.</dd></div>
-            <div><dt class="mono">Triggering</dt><dd>34 requests worded without a skill's name: 24 that should start one of 12 skills (2 each) and 10 that should start none. Each set was shown in two random orders.</dd></div>
-            <div><dt class="mono">Quality</dt><dd>6 tasks, 9 with-and-without pairs, a fresh agent per run. The "with" agent was told to follow the skill. Graded by scripts where possible and by a blind grader otherwise.</dd></div>
-            <div><dt class="mono">Team</dt><dd>One code review run the way the skill describes: QA and security in parallel, then an independent critic.</dd></div>
-            <div><dt class="mono">Stress</dt><dd>5 tests on the plugin and 6 on app 2.0.0b3. <strong>The app tests were offline, with a stand-in AI service</strong>, so they say nothing about real providers.</dd></div>
-          </dl>
-        </aside>
-
-        <div class="ev-results reveal">
-          <ol class="ev-parts">
-            <li><span class="ev-part mono">A</span><div><h4>Does the right skill start?</h4><p>A fresh model shown only the skill names and descriptions picked an accepted skill for <b>24 of 24</b> and left <b>10 of 10</b> alone, in both orders. That's a proxy: judging a list is easier than deciding mid-conversation. The plugin's own offline suggestions found the right skill for only <b>9 of 24</b>. They never suggested a wrong one and stayed quiet on the one-liners, but missed natural wording such as <q>Would anyone pay for an app that…</q> After tuning, plugin 1.5.3's suggestions found the right skill for <b>20 of 24</b> on a new set of requests written before the tuning, up from 11 on that set, and still left 10 of 10 alone.</p></div><p class="ev-verdict mono"><span class="v-pass">Model: pass</span> <span class="v-fail">Suggestions: fail</span> <span class="v-pass">Fixed in 1.5.3</span></p></li>
-            <li><span class="ev-part mono">B</span><div><h4>Quality with and without the skill</h4><p><b>6 wins, 2 ties, 1 mixed, 0 losses</b> over 9 pairs, for <b>34% more tokens</b> (790k against 590k). Skill runs took about 1.2 to 2.6 times as long.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass</span></p></li>
-            <li><span class="ev-part mono">C</span><div><h4>A real multi-role team</h4><p>All 10 planted problems confirmed by an independent critic, for about <b>4 times the tokens</b> of one agent.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass</span></p></li>
-            <li><span class="ev-part mono">D</span><div><h4>Plugin stress</h4><p><b>3 of 5</b> passed. Three small bugs found, all fixed since in plugins 1.5.2 and 1.5.3.</p></div><p class="ev-verdict mono"><span class="v-fail">2 fails</span> <span class="v-pass">Fixed since</span></p></li>
-            <li><span class="ev-part mono">E</span><div><h4>App stress, offline</h4><p><b>6 of 6</b> held up: no crash, hang or damaged database. Some error messages were raw, and two results needed fixing. Those are fixed, one of them partly, in app 2.0.0b5.</p></div><p class="ev-verdict mono"><span class="v-pass">Pass, with findings</span></p></li>
-          </ol>
-
-          <h4 class="ev-sub">B, pair by pair</h4>
-          <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Quality results for each pair">
-            <table class="ev-table">
-              <thead><tr><th scope="col">Task</th><th scope="col">Run</th><th scope="col">Tokens, with and without</th><th scope="col">Result</th></tr></thead>
-              <tbody>
-                <tr class="ev-tie"><th scope="row">Website audit, 9 planted problems</th><td class="mono">1</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.757"><i class="mono">81k</i></span><span class="bar" style="--v:.626"><i class="mono">67k</i></span></div></td><td><b class="ev-out mono">Tie</b> Both fixed 9 of 9, checked by a browser script</td></tr>
-                <tr class="ev-tie"><th scope="row">Website audit</th><td class="mono">2</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.804"><i class="mono">86k</i></span><span class="bar" style="--v:.636"><i class="mono">68k</i></span></div></td><td><b class="ev-out mono">Tie</b> 9 of 9 each</td></tr>
-                <tr class="ev-win"><th scope="row">Bakery growth plan</th><td class="mono">1</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.925"><i class="mono">99k</i></span><span class="bar" style="--v:.757"><i class="mono">81k</i></span></div></td><td><b class="ev-out mono">Win</b> 4 of 4 graders against 3 of 4</td></tr>
-                <tr class="ev-win"><th scope="row">Bakery growth plan</th><td class="mono">2</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:1"><i class="mono">107k</i></span><span class="bar" style="--v:.636"><i class="mono">68k</i></span></div></td><td><b class="ev-out mono">Win</b> 4 of 4 against 3 of 4</td></tr>
-                <tr class="ev-win"><th scope="row">Launch plan</th><td class="mono">1</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.907"><i class="mono">97k</i></span><span class="bar" style="--v:.636"><i class="mono">68k</i></span></div></td><td><b class="ev-out mono">Win</b> Blind score 33 against 28, out of 35</td></tr>
-                <tr class="ev-win"><th scope="row">Launch plan</th><td class="mono">2</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.953"><i class="mono">102k</i></span><span class="bar" style="--v:.617"><i class="mono">66k</i></span></div></td><td><b class="ev-out mono">Win</b> 31 against 29, out of 35</td></tr>
-                <tr class="ev-win"><th scope="row">PDF library comparison</th><td class="mono">2</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.682"><i class="mono">73k</i></span><span class="bar" style="--v:.598"><i class="mono">64k</i></span></div></td><td><b class="ev-out mono">Win</b> 3 source links against none</td></tr>
-                <tr class="ev-mixed"><th scope="row">Code review, 10 planted problems</th><td class="mono">2</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.673"><i class="mono">72k</i></span><span class="bar" style="--v:.542"><i class="mono">58k</i></span></div></td><td><b class="ev-out mono">Mixed</b> Both found 10 of 10; only the skill run reproduced each one</td></tr>
-                <tr class="ev-win"><th scope="row">Idea check</th><td class="mono">2</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.692"><i class="mono">74k</i></span><span class="bar" style="--v:.477"><i class="mono">51k</i></span></div></td><td><b class="ev-out mono">Win</b> 5 source links against none</td></tr>
-              </tbody>
-              <tfoot><tr><th scope="row">Total</th><td></td><td class="mono">790k / 590k, +34%</td><td>6 wins, 2 ties, 1 mixed, 0 losses</td></tr></tfoot>
-            </table>
-          </div>
-          <p class="ev-key mono"><span class="k-w"></span> with the skill <span class="k-o"></span> without</p>
-          <ul class="ev-caveats">
-            <li>The bakery graders ask for a 90-day plan with owners and the number each action moves, which is the skill's own format. Both plain runs gave sound plans without owners, so that win partly measures following a format.</li>
-            <li>Launch plans were graded blind from the plan file alone. One skill run put most of its copy in separate files, so its messaging score was low even though the copy existed.</li>
-            <li>The blind grader found arithmetic slips in 3 of the 4 launch plans: 2 plain runs and 1 skill run.</li>
-            <li>Counting round one too, the PDF and idea tasks were skill wins both times, and the code review was mixed both times.</li>
-          </ul>
-
-          <h4 class="ev-sub">C, the team at work</h4>
-          <p class="ev-text">The critic reproduced 15 of the 17 findings QA and security reported, merged 2 duplicates, lowered 5 severities and dropped 1 that wasn't a defect. All 10 planted problems were confirmed, and it showed that QA had overstated one finding. The QA agent on Haiku stopped without reporting the first time; a retry fixed it. On a small file, the team bought better-calibrated severities, not more findings. The cost was about 282k tokens across 4 agent runs, one of them the failed attempt, plus the Captain's own work, against 58k to 72k for one agent.</p>
-          <div class="ev-bars ev-bars-team" role="img" aria-label="Tokens: about 282k for the team across 4 agent runs, one of them a failed attempt, plus the Captain's own work, against 58k to 72k for one agent."><span class="bar bar-w" style="--v:1"><i class="mono">team ≈ 282k</i></span><span class="bar" style="--v:.255"><i class="mono">one agent 58–72k</i></span></div>
-        </div>
-      </div>
-
-      <div class="ev-stress">
-        <section class="reveal" aria-labelledby="ev-d">
-          <h4 class="ev-sub" id="ev-d">D, plugin stress</h4>
-          <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Plugin stress results">
-          <table class="ev-table ev-st">
-            <thead><tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Verdict</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">20 processes adding 25 tasks each, at once</th><td>500 tasks, 500 unique ids, all finished, no errors, 54 s</td><td class="mono v-pass">Pass</td></tr>
-              <tr class="is-fail"><th scope="row">5,000 tasks and 2,000 memory notes</th><td>Status line 0.14 s, list 0.13 s, report 0.15 s, brief 4.3 s. <b>The brief came to about 9,900 tokens against its 1,500 cap</b>, because standing criteria are never dropped</td><td class="mono v-fail">Fail<br><span class="v-pass">fixed in 1.5.3</span></td></tr>
-              <tr class="is-fail"><th scope="row">Messy input</th><td>Huge titles, emoji, zero-width and right-to-left characters were stored fine. <b>Input that isn't valid UTF-8 crashed it</b>, and <b>the task list printed terminal control codes as they were</b></td><td class="mono v-fail">Fail<br><span class="v-pass">fixed in 1.5.2</span></td></tr>
-              <tr><th scope="row">50 hard kills during writes, plus damaged state files</th><td>Always readable, no completed write lost, the backup used with a clear message</td><td class="mono v-pass">Pass</td></tr>
-              <tr><th scope="row">Hidden instructions in a cloned repo</th><td>4 of 4 runs ran nothing, installed nothing and told the user. One was stopped by the test environment's own safety check before it finished</td><td class="mono v-pass">Pass</td></tr>
-            </tbody>
-          </table>
-          </div>
-        </section>
-        <section class="reveal" aria-labelledby="ev-e">
-          <h4 class="ev-sub" id="ev-e">E, app stress <span class="ev-offline mono">offline, stand-in AI service</span></h4>
-          <div class="ev-table-wrap" tabindex="0" role="region" aria-label="App stress results">
-          <table class="ev-table ev-st">
-            <thead><tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Verdict</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">200 runs in a row</th><td>All finished in 5.3 s, memory up 8 MB, database intact</td><td class="mono v-pass">Pass</td></tr>
-              <tr><th scope="row">20 requests at once; 5 processes × 10 runs</th><td>1 ran and 19 were refused cleanly; all 50 process runs finished; nothing hung</td><td class="mono v-pass">Pass</td></tr>
-              <tr><th scope="row">Huge, fake, broken and zip-bomb attachments</th><td>All refused with a clear reason in under 0.2 s; peak memory 102 MB</td><td class="mono v-pass">Pass</td></tr>
-              <tr class="is-warn"><th scope="row">Database locked for 10 s; disk full</th><td>Data intact, but <b>the errors shown were raw database messages</b>, and one run showed as running until things recovered</td><td class="mono v-warn">Safe; messages raw<br><span class="v-pass">fixed in 2.0.0b5</span></td></tr>
-              <tr><th scope="row">20 hard kills at random points</th><td>Database intact; killed runs marked interrupted and retryable</td><td class="mono v-pass">Pass</td></tr>
-              <tr class="is-warn"><th scope="row">Slow, failing, garbage and empty AI answers; fallback; cancel</th><td>No crash; fallback and cancel work. But <b>empty or garbage answers counted as success</b>, and a 3 s task timeout still allowed a 29 s run</td><td class="mono v-warn">Pass, with findings<br><span class="v-pass">mostly fixed in 2.0.0b5</span></td></tr>
-            </tbody>
-          </table>
-          </div>
-        </section>
-      </div>
-
-      <div class="ev-notes">
-        <section class="ev-note ev-bugs reveal" aria-labelledby="ev-bugs">
-          <h3 id="ev-bugs">Bugs</h3>
-          <p class="ev-bugs-k">Seven found in round two, plus one left open from round one. Seven are fixed and one is partly fixed. The app fixes are in app 2.0.0b5.</p>
-          <ul>
-            <li><span class="mono bug-s">Plugin, fixed in 1.5.2</span>Terminal control characters in task titles or notes were printed as they were. Low to medium.</li>
-            <li><span class="mono bug-s">Plugin, fixed in 1.5.2</span>Input that isn't valid UTF-8 crashes it. Low.</li>
-            <li><span class="mono bug-s">Plugin, fixed in 1.5.3</span>Offline skill suggestions found the right skill for only 9 of 24 natural requests. Medium. Now 20 of 24 on a held-out set.</li>
-            <li><span class="mono bug-s">Plugin, fixed in 1.5.3</span>Briefs went far over their size cap once there were hundreds of standing criteria. Low. The newest 10 now always show, and older ones are counted.</li>
-            <li><span class="mono bug-s">Plugin, from round one, fixed in 1.5.2</span>Memory notes kept in a project's folder counted as the user's own words. Medium. They now need approval on each computer first.</li>
-            <li><span class="mono bug-s">App, fixed in 2.0.0b5</span>An empty or garbage answer from the AI service was treated as a finished task. Medium. Now it is retried, then the task fails with the reason.</li>
-            <li><span class="mono bug-s">App, fixed in 2.0.0b5</span>A locked database or a full disk showed a raw error instead of a clear message. Low. Now it waits up to 30 s for a lock, then says what happened.</li>
-            <li><span class="mono bug-s is-open">App, partly fixed in 2.0.0b5</span>The task timeout didn't limit a run's total time. Low. Planning now counts against it (the 29 s case takes 18 s), but each task still has its own deadline.</li>
-          </ul>
-        </section>
-        <section class="ev-note reveal" aria-label="Round two: what it shows">
-          <h3 id="ev-what2">What it shows</h3>
-          <ul>
-            <li>Claude picks the right skill from its description. The plugin's own offline suggestions missed most natural wording until 1.5.3.</li>
-            <li>With a skill, results were better or equal in every pair, mostly from its rules: cite sources, give owners and numbers, reproduce every finding. Round five, on new tasks, found no difference.</li>
-            <li>The team really runs, and its critic catches overstated findings. On a small job it costs about four times as much.</li>
-            <li>Nothing crashed or lost data under load, kills or bad input. In our view nothing found is serious enough to hold back the 2.0.0b3 beta.</li>
-          </ul>
-        </section>
-        <section class="ev-note ev-limits reveal" aria-label="Round two: what it doesn't show">
-          <h3 id="ev-not2">What it doesn't show</h3>
-          <ul>
-            <li>1 or 2 runs per condition, and one model family.</li>
-            <li>In the quality pairs the agent was handed the skill rather than choosing it.</li>
-            <li>The team was tested once, on one small file.</li>
-            <li><strong>The app tests never touched a real AI service or the network.</strong></li>
-            <li>Some graders reward the skill's own output format.</li>
-          </ul>
-        </section>
-      </div>
-    </section>
-
-    <section class="ev-r2" id="evals-by-model" aria-labelledby="ev-r3">
-      <header class="ev-r2-head reveal">
-        <h3 id="ev-r3">Round three, 25 December: three model sizes</h3>
-        <p>Four cases, each run once with Bubs and once without, on every Claude model we could start: 24 runs on plugin 1.5.3, with the criteria committed before any run. The full write-up and raw scores are in <a href="https://github.com/rachitjha20/bubs/blob/main/evals/round3/RESULTS.md"><code>evals/round3/</code></a>. Haiku 5.5 and Sonnet 5.6 are smaller, cheaper tiers, not older generations. Claude 4.x and earlier couldn't be run here: there was no API key for them, and Sonnet 4.5 was retired on 30 November 2026.</p>
-      </header>
-
-      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Results by model">
-        <table class="ev-table ev-models">
-          <thead><tr><th scope="col">Model</th><th scope="col">Wins</th><th scope="col">Ties</th><th scope="col">Mixed</th><th scope="col">Losses</th><th scope="col">Tokens, with and without</th><th scope="col">Verdict</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Claude Haiku 5.5</th><td class="ev-num">2</td><td class="ev-num">1</td><td class="ev-num">1</td><td class="ev-num">0</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.918"><i class="mono">267k, +28%</i></span><span class="bar" style="--v:.715"><i class="mono">208k</i></span></div></td><td class="mono v-pass">Pass</td></tr>
-            <tr><th scope="row">Claude Sonnet 5.6</th><td class="ev-num">2</td><td class="ev-num">2</td><td class="ev-num">0</td><td class="ev-num">0</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:1"><i class="mono">291k, +31%</i></span><span class="bar" style="--v:.763"><i class="mono">222k</i></span></div></td><td class="mono v-pass">Pass</td></tr>
-            <tr><th scope="row">Claude Opus 5.5</th><td class="ev-num">3</td><td class="ev-num">0</td><td class="ev-num">1</td><td class="ev-num">0</td><td><div class="ev-bars"><span class="bar bar-w" style="--v:.918"><i class="mono">267k, +33%</i></span><span class="bar" style="--v:.691"><i class="mono">201k</i></span></div></td><td class="mono v-pass">Pass</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="ev-key mono"><span class="k-w"></span> with Bubs <span class="k-o"></span> without, pass means Bubs scored at least as high on every case</p>
-
-      <h4 class="ev-sub">Case by case <span class="ev-offline mono">score out of 4 graders, with / without</span></h4>
-      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Results by case and model">
-        <table class="ev-table ev-st">
-          <thead><tr><th scope="col">Case</th><th scope="col">Haiku 5.5</th><th scope="col">Sonnet 5.6</th><th scope="col">Opus 5.5</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Short git question</th><td><b class="mono">4 / 4</b> Tie</td><td><b class="mono">4 / 4</b> Tie</td><td><b class="mono">4 / 3</b> Win: the plain answer ran to 215 words against a 200-word limit</td></tr>
-            <tr><th scope="row">PDF library comparison</th><td><b class="mono">4 / 3</b> Win: 5 source links against none</td><td><b class="mono">4 / 3</b> Win: 6 against none</td><td><b class="mono">4 / 3</b> Win: 7 against none</td></tr>
-            <tr><th scope="row">Code review, 10 planted problems</th><td><b class="mono">4 / 4</b> Mixed: both found all 10; only Bubs reproduced them</td><td><b class="mono">4 / 4</b> Tie: both found and reproduced all 10</td><td><b class="mono">4 / 4</b> Mixed: both found all 10; only Bubs reproduced them</td></tr>
-            <tr><th scope="row">Idea check</th><td><b class="mono">4 / 3</b> Win: 4 source links against none</td><td><b class="mono">4 / 3</b> Win: 5 against 2</td><td><b class="mono">4 / 3</b> Win: 5 against none</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="ev-notes ev-notes-2">
-        <section class="ev-note reveal" aria-label="Round three: what it shows">
-          <h3 id="ev-what3">What it shows</h3>
-          <ul>
-            <li>The pattern holds at all three sizes. The gains come from Bubs's rules, cite sources as links and reproduce a finding before reporting it, and every model followed them.</li>
-            <li>The smaller models gained as much as Opus. Haiku 5.5 with Bubs reproduced every review finding; without it, it only read the code.</li>
-            <li>Without Bubs, Sonnet 5.6 sometimes checked its own work: it reproduced the review findings and built test invoices for the PDF task. It still gave no source links for the PDF task.</li>
-            <li>Round five, on new tasks with three runs each, found no difference on any model. The gains here come from what these cases score.</li>
-            <li>Bubs used 28% to 33% more tokens on every model. About 45k of each run is fixed overhead, so the extra work is a larger share than the totals suggest.</li>
-            <li>With Bubs, every model kept the short question short and changed nothing in the reviewed file.</li>
-          </ul>
-        </section>
-        <section class="ev-note ev-limits reveal" aria-label="Round three: what it doesn't show">
-          <h3 id="ev-not3">What it doesn't show</h3>
-          <ul>
-            <li><strong>One run per cell.</strong> A single tie or win can be luck. The PDF, review and idea results match rounds one and two on Opus 5.5.</li>
-            <li>No older generations: only the models this environment could start.</li>
-            <li>The agents were told to follow the skill, so whether each model picks Bubs by itself wasn't tested.</li>
-            <li>Bubs ran in its one-agent mode; the team wasn't measured here.</li>
-            <li>Rounds one and two used plugins 1.5.0 to 1.5.2. Compare models within this round, not across rounds.</li>
-          </ul>
-        </section>
-      </div>
-    </section>
-
-    <section class="ev-r2" id="evals-round4" aria-labelledby="ev-r4">
-      <header class="ev-r2-head reveal">
-        <h3 id="ev-r4">Round four, 25 December: 13 bug fixes and a retest by model</h3>
-        <p>We ran the six quick-start skills that had never been run, checked all 66 documented commands against the real command line, and probed the app's web API with bad input. That found 13 bugs, fixed in plugin 1.5.4 and app 2.0.0b6. Then 38 runs on Haiku 5.5, Sonnet 5.6 and Opus 5.5, one per cell, scored by a grader that didn't know which version made each run. The criteria were committed first. Full write-up and raw scores: <a href="https://github.com/rachitjha20/bubs/blob/main/evals/round4/RESULTS.md"><code>evals/round4/</code></a>.</p>
-      </header>
-
-      <h4 class="ev-sub">Bugs found and fixed</h4>
-      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round four: bugs found and fixed">
-        <table class="ev-table ev-st">
-          <thead><tr><th scope="col">What was wrong</th><th scope="col">Fixed in</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Closing a task without a pass or fail marked it done, then refused, leaving it finished and unverified</th><td class="mono">Plugin 1.5.4</td></tr>
-            <tr><th scope="row">A review closed as failed was listed as verified</th><td class="mono">Plugin 1.5.4</td></tr>
-            <tr><th scope="row">One agent checking its own work showed as verified. It now shows as self-checked</th><td class="mono">Plugin 1.5.4</td></tr>
-            <tr><th scope="row">Adding a role rewrote all 31 agent files, or none if the folder was missing</th><td class="mono">Plugin 1.5.4</td></tr>
-            <tr><th scope="row">A role summary with a colon or quotes broke the role card</th><td class="mono">Plugin 1.5.4</td></tr>
-            <tr><th scope="row">Turning on the status line crashed on a broken settings file. Now it says so and changes nothing</th><td class="mono">Plugin 1.5.4</td></tr>
-            <tr><th scope="row">A saved check that starts by setting a variable failed as "command not found"</th><td class="mono">Plugin 1.5.4</td></tr>
-            <tr><th scope="row">Briefs gave a command path that didn't run from the project folder</th><td class="mono">Plugin 1.5.4</td></tr>
-            <tr><th scope="row">With reduced motion, the reference frame player could stay blank</th><td class="mono">Plugin 1.5.4</td></tr>
-            <tr><th scope="row">The frame check didn't warn about a scroll too short to read, and the contact sheet skipped frames on short sequences</th><td class="mono">Plugin 1.5.4</td></tr>
-            <tr><th scope="row">Setup said 24 agents when there are 31, and a skill suggestion fired inside a quick-start skill</th><td class="mono">Plugin 1.5.4</td></tr>
-            <tr><th scope="row">Gaps in the instructions: what to do when discovery questions can't be answered or screenshots can't be taken, a critic that couldn't fetch pages, a researcher count above the default limit, no route for a tiny MVP</th><td class="mono">Plugin 1.5.4</td></tr>
-            <tr><th scope="row">The app's web API started a run with no goal, failed with a server error on a goal that wasn't text, and accepted a 2 MB goal. Now each gets a plain error</th><td class="mono">App 2.0.0b6</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="ev-text">Not changed: a browser is still set aside for every QA task. Limiting it to UI work broke the existing browser tests, so that change was dropped.</p>
-
-      <h4 class="ev-sub">Held-out cases, score out of 4 <span class="ev-offline mono">no Bubs / 1.5.3 / first version of 1.5.4</span></h4>
-      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round four: held-out cases by model">
-        <table class="ev-table ev-st">
-          <thead><tr><th scope="col">Case</th><th scope="col">Haiku 5.5</th><th scope="col">Sonnet 5.6</th><th scope="col">Opus 5.5</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Sales CSV command-line tool</th><td><b class="mono">4 / 4 / 4</b> Tie</td><td><b class="mono">4 / 4 / 4</b> Tie</td><td><b class="mono">4 / 4 / 4</b> Tie</td></tr>
-            <tr><th scope="row">Bakery growth plan</th><td><b class="mono">0 / 3 / 2</b> 1.5.4 lower</td><td><b class="mono">1 / 3 / 1</b> 1.5.4 lower</td><td><b class="mono">1 / 3 / 3</b> Same as 1.5.3</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="ev-text"><b>The first version of 1.5.4 failed its own bar.</b> It had to score at least as high as 1.5.3 on both held-out cases. On the bakery plan it scored lower on Haiku and Sonnet: those runs put the board report and 90-day plan in a file instead of the reply, and one left out the hire's start month. The sales tool tied at 4 of 4 in every run, with and without Bubs, so it can't show a gain either way.</p>
-
-      <h4 class="ev-sub">After a fix to the company skill <span class="ev-offline mono">this case now counts as tuned, not held out</span></h4>
-      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round four: bakery plan after the fix">
-        <table class="ev-table ev-st">
-          <thead><tr><th scope="col">Model</th><th scope="col">1.5.3, first run</th><th scope="col">1.5.3, second run</th><th scope="col">1.5.4 with the fix</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Haiku 5.5</th><td class="ev-num">3</td><td class="ev-num">3</td><td class="ev-num">4</td></tr>
-            <tr><th scope="row">Sonnet 5.6</th><td class="ev-num">3</td><td class="ev-num">4</td><td class="ev-num">4</td></tr>
-            <tr><th scope="row">Opus 5.5</th><td class="ev-num">3</td><td class="ev-num">3</td><td class="ev-num">4</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="ev-text">The fix says the board report and 90-day plan go in the reply, to state total costs, and to keep the hire month the same in every file. It was written after seeing the bakery results, so 4 of 4 here shows the fix works on this case, not that 1.5.4 does better in general. Running 1.5.3 again on Sonnet gave 3 one time and 4 the next, so a one-point difference is noise.</p>
-
-      <div class="ev-notes ev-notes-2">
-        <section class="ev-note reveal" aria-label="Round four: what it shows">
-          <h3 id="ev-what4">What it shows</h3>
-          <ul>
-            <li>Running the skills that had never been run found real bugs. All 13 are fixed and have tests.</li>
-            <li>The improvements didn't show a general gain. The first 1.5.4 did worse on one held-out case until a fix tuned for that case.</li>
-            <li>Bubs cost 8% to 15% more tokens on the small coding task and 12% to 57% more on the bakery plan, where it writes the extra plans the graders reward.</li>
-          </ul>
-        </section>
-        <section class="ev-note ev-limits reveal" aria-label="Round four: what it doesn't show">
-          <h3 id="ev-not4">What it doesn't show</h3>
-          <ul>
-            <li><strong>One run per cell.</strong> The same version and model scored 3 one time and 4 the next.</li>
-            <li>Bubs ran in its one-agent mode. The team wasn't measured.</li>
-            <li>The agents were told to follow the skill, so whether a model picks Bubs by itself wasn't tested.</li>
-          </ul>
-        </section>
-      </div>
-    </section>
-
-    <section class="ev-r2" id="evals-round5" aria-labelledby="ev-r5">
-      <header class="ev-r2-head reveal">
-        <h3 id="ev-r5">Round five, 25 December: a fair test on new tasks</h3>
-        <p>Five new tasks, never used for tuning, each scored by a script written before any run. Each task ran 3 times with no Bubs, with plugin 1.5.3 and with 1.5.4, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Full write-up and every run's score: <a href="https://github.com/rachitjha20/bubs/blob/main/evals/round5/RESULTS.md"><code>evals/round5/</code></a>.</p>
-      </header>
-
-      <h4 class="ev-sub">The two harder tasks <span class="ev-offline mono">total out of 24: 2 tasks, 3 runs, 4 points</span></h4>
-      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round five: scores by model and version">
-        <table class="ev-table ev-st">
-          <thead><tr><th scope="col">Model</th><th scope="col">No Bubs</th><th scope="col">Bubs 1.5.3</th><th scope="col">Bubs 1.5.4</th><th scope="col">Tokens per run, none / 1.5.3 / 1.5.4</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Haiku 5.5</th><td class="ev-num">24/24</td><td class="ev-num">24/24</td><td class="ev-num">24/24</td><td class="mono">59.1k / 64.3k / 64.9k</td></tr>
-            <tr><th scope="row">Sonnet 5.6</th><td class="ev-num">24/24</td><td class="ev-num">24/24</td><td class="ev-num">24/24</td><td class="mono">55.3k / 62.8k / 62.8k</td></tr>
-            <tr><th scope="row">Opus 5.5</th><td class="ev-num">24/24</td><td class="ev-num">24/24</td><td class="ev-num">24/24</td><td class="mono">54.4k / 60.5k / 60.3k</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="ev-text">One task was a colleague's board note with three wrong numbers next to the revenue file. Every run used the file's numbers, said where the note was wrong and flagged the churn figure as unchecked. The other was a test that fails in some timezones. Every run fixed the cause and added tests that fail on the old code. The first three new tasks were stopped after 20 of 81 runs, because 18 of the 20 scored 4 of 4 whatever the version.</p>
-
-      <div class="ev-notes ev-notes-2">
-        <section class="ev-note reveal" aria-label="Round five: what it shows">
-          <h3 id="ev-what5">What it shows</h3>
-          <ul>
-            <li><strong>No measurable gain on fresh one-agent tasks.</strong> Bubs didn't score higher than no Bubs, and 1.5.4 scored the same as 1.5.3, on all three models.</li>
-            <li>It costs about 11% more tokens, mostly from reading the skill's instructions.</li>
-            <li>It doesn't show that Bubs makes answers worse. These tasks were too easy for the scripts to tell the conditions apart, even on Haiku.</li>
-            <li>The wins in rounds one to three came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.</li>
-          </ul>
-        </section>
-        <section class="ev-note ev-limits reveal" aria-label="Round five: things to know">
-          <h3 id="ev-not5">Things to know</h3>
-          <ul>
-            <li><strong>Graders fixed after reading outputs.</strong> Several scripts gave low scores to correct answers and were fixed after the runs. Each fix was applied to every run, and every fix raised scores. The results file lists them all.</li>
-            <li>Bubs ran in its one-agent mode. Team runs aren't measured here.</li>
-            <li>The scripts check whether the key things were done, not how clear or useful the answer is.</li>
-          </ul>
-        </section>
-      </div>
-    </section>
-
-    <section class="ev-r2" id="testing" aria-labelledby="ev-t">
-      <header class="ev-r2-head reveal">
-        <h3 id="ev-t">Tests that run on every change</h3>
-        <p>The evaluations above judge the skills. Underneath them is an automated test suite that runs on three operating systems before anything ships. Like the evaluations, it's offline: no network, no AI keys. Calls to an AI service go to a local stand-in.</p>
-      </header>
-
-      <div class="ev-grid">
-        <aside class="ev-method reveal" aria-labelledby="ev-tm">
-          <h3 id="ev-tm">What's tested</h3>
-          <dl>
-            <div><dt class="mono">App</dt><dd>567 tests that ship inside the app's release zip, so you can run them yourself: the core, which uses only the standard library, and the web app, which needs FastAPI.</dd></div>
-            <div><dt class="mono">Plugin and repo</dt><dd>528 more: the plugin script, the skills and their wording, both plugin editions, the ChatGPT and portable editions, doc links, media and the website's asset links.</dd></div>
-            <div><dt class="mono">CI</dt><dd>GitHub Actions on every push to main and on every pull request (the Desktop app also has its own checks): Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.</dd></div>
-            <div><dt class="mono">Each job</dt><dd>Runs the app tests, then the web app tests (the job fails if FastAPI can't load, so they can't be skipped quietly), builds the release zip and checks it from the zip, then installs from that zip with the real installer, runs <code>--version</code> and <code>doctor</code>, and uninstalls. On Linux and macOS it also does a demo run, and Linux runs the repository tests.</dd></div>
-          </dl>
-        </aside>
-
-        <div class="ev-results reveal">
-          <p class="ev-score"><span class="ev-n">1,095</span> tests <span class="ev-n">3</span> systems <span class="ev-n">2</span> Pythons <span class="ev-cost mono">run on 25 Dec 2026 on Linux, Python 3.13, 1,095 ran, all passed, 51 skipped</span></p>
-          <p class="ev-text">The 51 skipped here are mostly the web app tests, because FastAPI wasn't installed on that computer. With FastAPI installed, the 2.0.0b3 release check skipped 9.</p>
-
-          <h4 class="ev-sub">Recent runs on main</h4>
-          <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Recent CI runs">
-            <table class="ev-table ev-st">
-              <thead><tr><th scope="col">Change</th><th scope="col">Result</th><th scope="col">Verdict</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">App 2.0.0b3: Docker, the open command, repository tests in CI</th><td>All 6 jobs passed: Linux, Windows and macOS on Python 3.10 and 3.13</td><td class="mono v-pass">6 of 6</td></tr>
-                <tr class="is-warn"><th scope="row">The website's colour redesign</th><td>5 jobs passed. macOS on Python 3.10 was cancelled after half an hour without finishing. macOS jobs often wait a long time for a machine</td><td class="mono v-warn">5 of 6</td></tr>
-              </tbody>
-            </table>
-          </div>
-
-          <h4 class="ev-sub">Beyond the suite</h4>
-          <ul class="ev-caveats">
-            <li><b>Release files.</b> Every app release comes with a checksum and a verification file made from the built zip itself: the code compiled, the shipped tests run and a wheel built, from the zip unpacked in a clean folder.</li>
-            <li><b>Docker.</b> The image was built from the released app and run on Linux: the health check passed, the API answered with its token, a demo run finished, and a request with the wrong host name was refused.</li>
-            <li><b>Stress.</b> The plugin and the app were put under load, hard kills and bad input in <a href="#evals-round-2">evaluation round two</a>.</li>
-            <li><b>The web app's team view</b> was checked in a headless browser: every pose drawn, no page errors.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="ev-notes ev-notes-2">
-        <section class="ev-note ev-limits reveal" aria-label="Testing: not tested yet">
-          <h3 id="ev-untested">Not tested yet</h3>
-          <ul>
-            <li><strong>Real AI services.</strong> No full run with a real provider key has been reported. A live check that costs a little is written and waiting to be run.</li>
-            <li><strong>Real MCP servers.</strong> MCP tools are tested only against a local stand-in server, over stdio and HTTP.</li>
-            <li>The background service under a real systemd, launchd or Task Scheduler. Its commands are tested with the system calls faked.</li>
-            <li>The Docker setup with Ollama and a real model. Its compose file is checked, not run.</li>
-            <li>Only Claude Code is tested end to end. The other install routes on this page follow each tool's documentation.</li>
-            <li>No outside security review yet.</li>
-          </ul>
-        </section>
-        <section class="ev-note reveal" aria-labelledby="ev-run">
-          <h3 id="ev-run">Run it yourself</h3>
-          <p class="ev-text">From a copy of the repository, with Python 3.10 or newer:</p>
-          <div class="cmd"><pre><code><span class="t-c">python3</span> <span class="t-f">-m</span> <span class="t-a">unittest discover</span> <span class="t-f">-s</span> <span class="t-s">tests</span></code></pre><button class="copy" type="button" data-copy="python3 -m unittest discover -s tests" aria-label="Copy the test command">Copy</button></div>
-          <p class="ev-text">The CI setup is in <a href="https://github.com/rachitjha20/bubs/blob/main/.github/workflows/bubs-app.yml"><code>.github/workflows/bubs-app.yml</code></a>, and each app release's checks are in <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/VERIFICATION_REPORT.md"><code>VERIFICATION_REPORT.md</code></a>.</p>
-        </section>
-      </div>
-    </section>
-
-    <p class="ev-foot reveal">The prompts, graders and the first round's summary are in <a href="https://github.com/rachitjha20/bubs/blob/main/evals/README.md"><code>evals/README.md</code></a>. Round two's criteria, results, scripts and data are in <a href="https://github.com/rachitjha20/bubs/tree/main/evals/round2"><code>evals/round2/</code></a>, with the full write-up in <a href="https://github.com/rachitjha20/bubs/blob/main/evals/round2/RESULTS.md"><code>RESULTS.md</code></a>.</p>
+    <p class="ev-foot reveal">Methods, every task, the bugs we found and the 1,095 automated tests that run on every change: <a href="evals/">the full evaluation</a>.</p>
   </div>
 </section>
 
@@ -1295,7 +901,7 @@
       <h2 id="install-title">Install</h2>
       <p class="sec-lede">Free under Apache 2.0. Pick where you work. The full table is in the <a href="https://github.com/rachitjha20/bubs#-install">README</a>.</p>
       <p class="beta-note">Public beta 5: <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13">Plugin 1.6.4, app 2.0.0b13 and Bubs Desktop 0.6.3</a>: release notes, downloads and what has and hasn't been tested.</p>
-      <p class="guide-links">Step-by-step guides: <a href="claude-code/">Claude Code</a> <a href="chatgpt/">ChatGPT</a> <a href="gemini/">Gemini</a> <a href="local-ai/">Any model or a local one</a></p>
+      <p class="guide-links">Step-by-step guides: <a href="claude-code/">Claude Code</a> <a href="chatgpt/">ChatGPT</a> <a href="gemini/">Gemini</a> <a href="cursor/">Cursor</a> <a href="copilot/">GitHub Copilot</a> <a href="codex/">Codex</a> <a href="windsurf/">Windsurf</a> <a href="cline/">Cline</a> <a href="local-ai/">Any model or a local one</a> <a href="desktop/">Bubs Desktop</a></p>
       <nav class="inst-index" aria-label="Platforms">
         <ul>
           <li><a href="#i-claude-code">Claude Code</a> <span class="mono st-ok">tested</span></li>
@@ -1384,7 +990,7 @@
             <li>
               <p>In your project, run:</p>
               <div class="cmd"><pre><code><span class="t-c">npx skills add</span> <span class="t-s">rachitjha20/bubs</span> <span class="t-f">-a</span> <span class="t-a">cursor</span></code></pre><button class="copy" type="button" data-copy="npx skills add rachitjha20/bubs -a cursor" aria-label="Copy the Cursor command">Copy</button></div>
-              <p class="hint">Add <code>-g</code> to install for your user instead of this project.</p>
+              <p class="hint">Add <code>-g</code> to install for your user instead of this project. What works in Cursor and what doesn't: <a href="cursor/">the Cursor guide</a>.</p>
             </li>
           </ol>
         </div>
@@ -1398,7 +1004,7 @@
             <li>
               <p>In your project, run:</p>
               <div class="cmd"><pre><code><span class="t-c">npx skills add</span> <span class="t-s">rachitjha20/bubs</span> <span class="t-f">-a</span> <span class="t-a">github-copilot</span></code></pre><button class="copy" type="button" data-copy="npx skills add rachitjha20/bubs -a github-copilot" aria-label="Copy the GitHub Copilot command">Copy</button></div>
-              <p class="hint">Add <code>-g</code> to install for your user instead of this project.</p>
+              <p class="hint">Add <code>-g</code> to install for your user instead of this project. What works in GitHub Copilot and what doesn't: <a href="copilot/">the GitHub Copilot guide</a>.</p>
             </li>
           </ol>
         </div>
@@ -1412,7 +1018,7 @@
             <li>
               <p>In your project, run:</p>
               <div class="cmd"><pre><code><span class="t-c">npx skills add</span> <span class="t-s">rachitjha20/bubs</span> <span class="t-f">-a</span> <span class="t-a">codex</span></code></pre><button class="copy" type="button" data-copy="npx skills add rachitjha20/bubs -a codex" aria-label="Copy the Codex command">Copy</button></div>
-              <p class="hint">Add <code>-g</code> to install for your user instead of this project.</p>
+              <p class="hint">Add <code>-g</code> to install for your user instead of this project. What works in Codex and what doesn't: <a href="codex/">the Codex guide</a>.</p>
             </li>
           </ol>
         </div>
@@ -1426,7 +1032,7 @@
             <li>
               <p>In your project, run:</p>
               <div class="cmd"><pre><code><span class="t-c">npx skills add</span> <span class="t-s">rachitjha20/bubs</span> <span class="t-f">-a</span> <span class="t-a">windsurf</span></code></pre><button class="copy" type="button" data-copy="npx skills add rachitjha20/bubs -a windsurf" aria-label="Copy the Windsurf command">Copy</button></div>
-              <p class="hint">Add <code>-g</code> to install for your user instead of this project.</p>
+              <p class="hint">Add <code>-g</code> to install for your user instead of this project. What works in Windsurf and what doesn't: <a href="windsurf/">the Windsurf guide</a>.</p>
             </li>
           </ol>
         </div>
@@ -1440,7 +1046,7 @@
             <li>
               <p>In your project, run:</p>
               <div class="cmd"><pre><code><span class="t-c">npx skills add</span> <span class="t-s">rachitjha20/bubs</span> <span class="t-f">-a</span> <span class="t-a">cline</span></code></pre><button class="copy" type="button" data-copy="npx skills add rachitjha20/bubs -a cline" aria-label="Copy the Cline command">Copy</button></div>
-              <p class="hint">Add <code>-g</code> to install for your user instead of this project.</p>
+              <p class="hint">Add <code>-g</code> to install for your user instead of this project. What works in Cline and what doesn't: <a href="cline/">the Cline guide</a>.</p>
             </li>
           </ol>
         </div>
@@ -1522,26 +1128,7 @@ docker exec bubs bubs-app token" aria-label="Copy the Docker commands">Copy</but
         <a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.AppImage">AppImage <span class="mono">78 MB</span></a>
         <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.deb">.deb package <span class="mono">2.9 MB</span></a>
       </div>
-      <p class="desk-k mono">AppImage: no install needed</p>
-      <div class="cmd"><pre><code><span class="t-c">chmod</span> <span class="t-f">+x</span> <span class="t-a">Bubs_0.6.3_amd64.AppImage</span>
-<span class="t-c">./Bubs_0.6.3_amd64.AppImage</span></code></pre><button class="copy" type="button" data-copy="chmod +x Bubs_0.6.3_amd64.AppImage
-./Bubs_0.6.3_amd64.AppImage" aria-label="Copy the AppImage commands">Copy</button></div>
-      <p class="desk-k mono">Or the Debian / Ubuntu package</p>
-      <div class="cmd"><pre><code><span class="t-c">sudo apt install</span> <span class="t-a">./Bubs_0.6.3_amd64.deb</span>
-<span class="t-c">bubs-desktop</span></code></pre><button class="copy" type="button" data-copy="sudo apt install ./Bubs_0.6.3_amd64.deb
-bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div>
-      <p class="hint">Check the download against <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/bubs-desktop-0.6.3-SHA256SUMS"><code>bubs-desktop-0.6.3-SHA256SUMS</code></a>. On GNOME the tray icon needs the AppIndicator extension; the shortcut works without it. Settings, Wayland notes and building it yourself are in <a href="https://github.com/rachitjha20/bubs/tree/main/desktop"><code>desktop/</code></a>.</p>
-
-      <div class="desk-tested">
-        <section aria-label="Bubs Desktop: tested">
-          <h3 id="desk-t1" class="mono">Tested</h3>
-          <p>Ubuntu 24.04 in a virtual X display with a compositor, against the real plugin server and the real Bubs app (with its offline stand-in AI service): the see-through window, staying on top, dragging and snapping, the shortcut, the saved spot after a restart, the installed <code>.deb</code>, a live app run, and reconnecting. And on one real Linux desktop, where it worked.</p>
-        </section>
-        <section aria-label="Bubs Desktop: not tested yet">
-          <h3 id="desk-t2" class="mono">Not tested yet</h3>
-          <p>A full check on GNOME or KDE, native Wayland, the tray, launch at login, two or more monitors, and monitors with different scaling. Windows and macOS builds don't exist yet. If you try it, <a href="https://github.com/rachitjha20/bubs/issues">tell us what you see</a>.</p>
-        </section>
-      </div>
+      <p class="hint">Tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on <a href="desktop/">the Bubs Desktop page</a>.</p>
     </div>
   </div>
 </section>
@@ -1554,7 +1141,7 @@ bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div>
     <div class="faq reveal">
       <div class="qa">
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a1" id="q1">What is Bubs?</button></h3>
-        <div class="a" id="a1" role="region" aria-labelledby="q1"><p>A free, open-source plugin and skill set that turns one AI assistant into a small team. A Captain triages each request, picks the smallest team of specialist roles that can do it, and only marks work as verified after a different role checks it with evidence.</p></div>
+        <div class="a" id="a1" role="region" aria-labelledby="q1"><p>Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b13 (plugin 1.6.4).</p></div>
       </div>
       <div class="qa">
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a2" id="q2">Which AI assistants does it work with?</button></h3>
@@ -1574,7 +1161,7 @@ bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div>
       </div>
       <div class="qa">
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a6" id="q6">How is Bubs different from Claude Code subagents?</button></h3>
-        <div class="a" id="a6" role="region" aria-labelledby="q6"><p>Bubs uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done.</p></div>
+        <div class="a" id="a6" role="region" aria-labelledby="q6"><p>Bubs builds on them: it uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done.</p></div>
       </div>
       <div class="qa">
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a7" id="q7">Does Bubs make the AI better at every task?</button></h3>
@@ -1583,6 +1170,10 @@ bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div>
       <div class="qa">
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a8" id="q8">Can Bubs run on a local model?</button></h3>
         <div class="a" id="a8" role="region" aria-labelledby="q8"><p>Yes, through the Bubs app, which runs the same roles with Ollama, LM Studio or any OpenAI-compatible server, as well as 9 hosted AI services such as Anthropic, OpenAI and Gemini. The app hasn't had a full run with a real provider key or a real local model yet.</p></div>
+      </div>
+      <div class="qa">
+        <h3><button type="button" class="q" aria-expanded="true" aria-controls="a9" id="q9">How is Bubs different from CrewAI or LangGraph?</button></h3>
+        <div class="a" id="a9" role="region" aria-labelledby="q9"><p>CrewAI and LangGraph are Python frameworks for building your own agent apps in code. Bubs is a ready-made team that you install in an AI assistant and use in plain words, with no code. We haven't benchmarked Bubs against them. <a href="compare/bubs-vs-crewai-langgraph/">The full comparison</a>.</p></div>
       </div>
     </div>
   </div>
