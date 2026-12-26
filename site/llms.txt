@@ -2,6 +2,7 @@
 
 > Bubs is a free, open-source (Apache 2.0) multi-agent team for AI assistants. A Captain triages each request, picks the smallest team of 31 specialist roles that can do it, briefs each one briefly, and marks work verified only after a different role checks it with evidence.
 
+- Made by: GetARQ (https://getarq.in/). Bubs is a GetARQ product, free and open source.
 - Current versions: the latest public release is v2.0.0b13 (plugin 1.6.4, app 2.0.0b13, Bubs Desktop 0.6.3).
 - Works in: Claude Code (tested end to end), Claude.ai, ChatGPT, the Gemini app and Gemini CLI, Agent Skills tools (Cursor, Copilot, Codex, Windsurf, Cline), and a local app for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server.
 - Skills: idea check, build an MVP, grow a company, launch plan, pitch deck, research report, code review, website audit, animated site, discovery, setup.
