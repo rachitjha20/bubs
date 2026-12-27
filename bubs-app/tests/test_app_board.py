@@ -38,8 +38,11 @@ def is_critic(req):
 class Tracker:
     """A responder that records when each task's call started and ended, and the most calls at once."""
 
-    def __init__(self, delays=None, answer=None, roles_of=None):
-        self.delays, self.answer = delays or {}, answer
+    def __init__(self, delays=None, answer=None, gate=0):
+        # gate=n: each call waits (at most 3 s) until n calls are in at once, so a test that needs n at the
+        # same time doesn't depend on how fast the machine starts threads.
+        self.delays, self.answer, self.gate = delays or {}, answer, gate
+        self.cond = threading.Condition()
         self.lock, self.now, self.peak = threading.Lock(), 0, 0
         self.started, self.ended, self.order = {}, {}, []
         self.by_role_now, self.by_role_peak = {}, {}
@@ -55,6 +58,10 @@ class Tracker:
             self.started.setdefault(t, time.monotonic())
             self.order.append(t)
         try:
+            if self.gate:
+                with self.cond:
+                    self.cond.notify_all()
+                    self.cond.wait_for(lambda: self.peak >= self.gate, timeout=3)
             time.sleep(self.delays.get(t, 0.05))
             if self.answer:
                 return self.answer(req)
@@ -102,7 +109,7 @@ def fresh_run(db, run_id="r1"):
 # ---------------------------------------------------------------------------------------------- functional
 class FunctionalTest(Base):
     def test_idle_workers_get_independent_tasks_at_once(self):
-        tr = Tracker(delays={"a": 0.3, "b": 0.3, "c": 0.3})
+        tr = Tracker(gate=3)
         o = self.orch(tr)
         r = o.run(plan({"id": "a", "role": "researcher", "task": "one"}, {"id": "b", "role": "developer", "task": "two"},
                        {"id": "c", "role": "marketer", "task": "three"}))
@@ -112,7 +119,7 @@ class FunctionalTest(Base):
         self.assertEqual(sorted(c["task_id"] for c in claims), ["a", "b", "c"])
 
     def test_no_wave_barrier_a_ready_task_does_not_wait_for_unrelated_work(self):
-        tr = Tracker(delays={"a": 0.05, "slow": 0.8, "b": 0.05})
+        tr = Tracker(delays={"a": 0.05, "slow": 1.5, "b": 0.05})
         o = self.orch(tr)
         o.run(plan({"id": "a", "role": "researcher", "task": "fast"}, {"id": "slow", "role": "marketer", "task": "slow"},
                    {"id": "b", "role": "developer", "task": "after a", "deps": ["a"]}))
@@ -128,7 +135,7 @@ class FunctionalTest(Base):
         self.assertEqual({t["status"] for t in r["tasks"].values()}, {"done"})
 
     def test_work_is_spread_over_workers_by_load(self):
-        tr = Tracker(delays={k: 0.3 for k in "abcd"})
+        tr = Tracker(gate=4)
         o = self.orch(tr, sched={"workers_per_role": 2, "max_active_per_worker": 2})
         r = o.run(plan(*({"id": k, "role": "developer", "task": k} for k in "abcd")))
         per = {}
@@ -272,7 +279,7 @@ class FunctionalTest(Base):
         self.assertEqual(r["status"], "ok")
 
     def test_workers_keep_working_while_the_critic_reviews(self):
-        tr = Tracker(delays={"a": 0.05, "c": 0.3, "other": 0.9})
+        tr = Tracker(delays={"a": 0.05, "c": 0.3, "other": 1.5})
         o = self.orch(tr)
         o.run(plan({"id": "a", "role": "researcher", "task": "x"}, {"id": "other", "role": "marketer", "task": "long"},
                    {"id": "c", "role": "critic", "task": "check a", "deps": ["a"]}))
@@ -286,7 +293,7 @@ class FunctionalTest(Base):
                 seen["n"] += 1
                 return "VERDICT: FIX\nFIX a: more" if seen["n"] == 1 else "VERDICT: PASS"
             return "x"
-        tr = Tracker(delays={"other": 1.0}, answer=answer)
+        tr = Tracker(delays={"other": 2.0}, answer=answer)
         o = self.orch(tr, revise=True)
         o.run(plan({"id": "a", "role": "researcher", "task": "x"}, {"id": "other", "role": "marketer", "task": "long"},
                    {"id": "c", "role": "critic", "task": "check a", "deps": ["a"]}))
@@ -562,7 +569,7 @@ class ResourceTest(Base):
         self.assertEqual(tr.peak, 1)
 
     def test_cloud_inference_is_not_limited_by_the_local_limit(self):
-        tr = Tracker(delays={f"t{k}": 0.15 for k in range(6)})
+        tr = Tracker(gate=4)
         self.orch(tr).run(self.six())
         self.assertEqual(tr.peak, 4)                                     # the default parallel
 
