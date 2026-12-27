@@ -178,7 +178,7 @@ In Claude Code, run them as `/bubs:bubs-idea-check` and so on, or just describe 
 The [Bubs app](bubs-app/) runs the same 31 roles on your own computer, with the AI service you choose. It
 works with 9 cloud services (Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter and
 Together), with Ollama or LM Studio, with any OpenAI-compatible server, or with an offline demo model. It is
-in public beta (2.0.0b13). The core is plain Python 3.10 or newer with no dependencies; the optional web app
+in public beta (2.0.0b20). The core is plain Python 3.10 or newer with no dependencies; the optional web app
 adds FastAPI.
 
 Install it with one command, which checks the download before running it:
@@ -237,8 +237,8 @@ shows every Bubs job on your computer, from the plugin or the app, with the team
 preview for Linux only, built with Tauri.
 
 Download the AppImage or the `.deb` from the
-[v2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13) and check it against
-`bubs-desktop-0.6.3-SHA256SUMS`, or build it from [`desktop/`](desktop/). It needs WebKitGTK 4.1 and GTK 3
+[v2.0.0b20 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b20) and check it against
+`bubs-desktop-0.8.1-SHA256SUMS`, or build it from [`desktop/`](desktop/). It needs WebKitGTK 4.1 and GTK 3
 (Ubuntu 22.04, Debian 12, Fedora 37 or later). Setup and options are in
 [`desktop/README.md`](desktop/README.md).
 

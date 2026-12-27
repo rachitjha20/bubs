@@ -46,7 +46,7 @@ An illustration. The roles and rules are real; the request is an example.
 
 | Works in | [Claude Code](https://bubs.getarq.in/claude-code/) (tested end to end); [Google Antigravity](https://bubs.getarq.in/gemini/) (used in [evaluation round eight](https://bubs.getarq.in/evals/round-8/)); [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini CLI and the Gemini app](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/) and [Cline](https://bubs.getarq.in/cline/) (not yet tested live); [the Bubs app](https://bubs.getarq.in/local-ai/) for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server
 
-| Latest versions | Public beta v2.0.0b13: plugin 1.6.4, app 2.0.0b13, [Bubs Desktop](https://bubs.getarq.in/desktop/) 0.6.3 for Linux
+| Latest versions | Public beta v2.0.0b20: plugin 1.6.5, app 2.0.0b20, [Bubs Desktop](https://bubs.getarq.in/desktop/) 0.8.1 for Linux
 
 | How work is checked | No task closes without a check. It counts as verified only when a different role checks it with evidence; self-checks exist and are marked
 
@@ -178,7 +178,7 @@ Methods, every task, the bugs we found and the 1,095 automated tests that run on
 
 Free under Apache 2.0. Pick where you work. The full table is in the [README](https://github.com/rachitjha20/bubs#-install).
 
-Public beta 5: [Plugin 1.6.4, app 2.0.0b13 and Bubs Desktop 0.6.3](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13): release notes, downloads and what has and hasn't been tested.
+Public beta 6: [Plugin 1.6.5, app 2.0.0b20 and Bubs Desktop 0.8.1](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b20): release notes, downloads and what has and hasn't been tested.
 
 Step-by-step guides: [Claude Code](https://bubs.getarq.in/claude-code/) [ChatGPT](https://bubs.getarq.in/chatgpt/) [Gemini](https://bubs.getarq.in/gemini/) [Cursor](https://bubs.getarq.in/cursor/) [GitHub Copilot](https://bubs.getarq.in/copilot/) [Codex](https://bubs.getarq.in/codex/) [Windsurf](https://bubs.getarq.in/windsurf/) [Cline](https://bubs.getarq.in/cline/) [Any model or a local one](https://bubs.getarq.in/local-ai/) [Bubs Desktop](https://bubs.getarq.in/desktop/)
 
@@ -224,15 +224,15 @@ The open panel during a Bubs app run, shown with sample data
 
 ### Install on Linux
 
-Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13).
+Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b20 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b20).
 
-[AppImage 78 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.AppImage) [.deb package 2.9 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.deb)
+[AppImage 97 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b20/Bubs_0.8.1_amd64.AppImage) [.deb package 24 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b20/Bubs_0.8.1_amd64.deb)
 
 Tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on [the Bubs Desktop page](https://bubs.getarq.in/desktop/).
 
 ## Questions
 
-Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b13 (plugin 1.6.4).
+Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b20 (plugin 1.6.5).
 
 Claude Code, where it has been installed and tested end to end. In Google Antigravity it was installed as an Agent Skill and run on 18 tasks for an evaluation. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet.
 
@@ -921,7 +921,7 @@ Source: https://bubs.getarq.in/desktop/
 
 Bubs Desktop is a free, open-source native window (built with Tauri 2) that stays on top of your other apps. Collapsed, it's Pip, the Captain: a coral bird in a navy cap who reacts to what the team is doing. Click Pip and it opens into a team chat of the run, with every Bubs job on your computer listed by itself.
 
-Public beta, version 0.6.3, Linux only. Tested in a virtual X display and on one real Linux desktop. GNOME and KDE, native Wayland, the tray and several monitors haven't been checked yet, and there are no Windows or macOS builds.
+Public beta, version 0.8.1, Linux only. Built and checked with its engine inside, and earlier 0.8 builds were tried in a virtual X display. Version 0.8.1 hasn't been installed on a real Linux desktop yet. GNOME and KDE, native Wayland, the tray and several monitors haven't been checked, and there are no Windows or macOS builds.
 
 The open panel during a Bubs app run, shown with sample data
 
@@ -937,29 +937,29 @@ The open panel during a Bubs app run, shown with sample data
 
 ## Install
 
-Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13):
+Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b20 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b20):
 
-[AppImage 78 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.AppImage) [.deb package 2.9 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.deb)
+[AppImage 97 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b20/Bubs_0.8.1_amd64.AppImage) [.deb package 24 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b20/Bubs_0.8.1_amd64.deb)
 
 Check the download against the published checksums:
 
 ```
-sha256sum -c bubs-desktop-0.6.3-SHA256SUMS --ignore-missing
+sha256sum -c bubs-desktop-0.8.1-SHA256SUMS --ignore-missing
 ```
 
-Get [`bubs-desktop-0.6.3-SHA256SUMS`](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/bubs-desktop-0.6.3-SHA256SUMS) from the same release.
+Get [`bubs-desktop-0.8.1-SHA256SUMS`](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b20/bubs-desktop-0.8.1-SHA256SUMS) from the same release.
 
 Run the AppImage, with no install:
 
 ```
-chmod +x Bubs_0.6.3_amd64.AppImage
-./Bubs_0.6.3_amd64.AppImage
+chmod +x Bubs_0.8.1_amd64.AppImage
+./Bubs_0.8.1_amd64.AppImage
 ```
 
 Or install the Debian and Ubuntu package:
 
 ```
-sudo apt install ./Bubs_0.6.3_amd64.deb
+sudo apt install ./Bubs_0.8.1_amd64.deb
 bubs-desktop
 ```
 
@@ -1007,7 +1007,7 @@ More, and how to build it yourself, in [`desktop/`](https://github.com/rachitjha
 
 ### Is there a Windows or macOS version of Bubs Desktop?
 
-No. Bubs Desktop 0.6.3 is a Linux beta. Windows and macOS builds don't exist yet.
+No. Bubs Desktop 0.8.1 is a Linux beta. Windows and macOS builds don't exist yet.
 
 ### Does Bubs Desktop send my data anywhere?
 
@@ -1027,7 +1027,7 @@ Source: https://bubs.getarq.in/install/
 
 Free under Apache 2.0. Pick where you work. The full table is in the [README](https://github.com/rachitjha20/bubs#-install).
 
-Public beta 5: [Plugin 1.6.4, app 2.0.0b13 and Bubs Desktop 0.6.3](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13): release notes, downloads and what has and hasn't been tested.
+Public beta 6: [Plugin 1.6.5, app 2.0.0b20 and Bubs Desktop 0.8.1](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b20): release notes, downloads and what has and hasn't been tested.
 
 Step-by-step guides: [Claude Code](https://bubs.getarq.in/claude-code/) [ChatGPT](https://bubs.getarq.in/chatgpt/) [Gemini](https://bubs.getarq.in/gemini/) [Cursor](https://bubs.getarq.in/cursor/) [GitHub Copilot](https://bubs.getarq.in/copilot/) [Codex](https://bubs.getarq.in/codex/) [Windsurf](https://bubs.getarq.in/windsurf/) [Cline](https://bubs.getarq.in/cline/) [Any model or a local one](https://bubs.getarq.in/local-ai/) [Bubs Desktop](https://bubs.getarq.in/desktop/)
 
@@ -1212,7 +1212,7 @@ Or run it in this terminal with `bubs-app serve`, at `http://127.0.0.1:8765/`.
 For a server, or to keep everything in a container. Build the image from the unzipped release zip, which carries the skill files the app needs:
 
 ```
-unzip bubs-app-2.0.0b13.zip
+unzip bubs-app-2.0.0b20.zip
 docker build -t bubs-app bubs-app/
 docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
 docker exec bubs bubs-app token
@@ -1220,7 +1220,7 @@ docker exec bubs bubs-app token
 
 The last command prints the API token; then open `http://127.0.0.1:8765/`. To keep everything local, `bubs-app/compose.yaml` runs Ollama next to Bubs. The image was built and run on Linux with a demo run; the Ollama setup hasn't been run with a real model yet.
 
-Get the zip from the [2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
+Get the zip from the [2.0.0b20 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b20). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
 
 What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app has run with a real Anthropic key only in small tests ([round seven](https://bubs.getarq.in/evals/round-7/#evals-round7)), and Bubs hasn't been installed in ChatGPT, Gemini CLI or the Gemini app. A ChatGPT evaluation ran with the skill's text read directly ([round six](https://bubs.getarq.in/evals/round-6/#evals-round6)), and the skill was installed in Google Antigravity for an evaluation ([round eight](https://bubs.getarq.in/evals/round-8/#evals-round8)). See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
 
