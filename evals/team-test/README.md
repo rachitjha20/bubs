@@ -4,6 +4,8 @@ Does the Bubs team beat one assistant on big, multi-step jobs? The rules are in 
 written before any paid run. Nine jobs live in `jobs/` (the first four, and five harder ones made after the pilot), each with its prompt, its files and a grader
 (`grade.py`, plus the answer key it uses). `make_files.py` rebuilds a job's files and key where there is one.
 
+Results so far: [RESULTS.md](RESULTS.md).
+
 ## Run it
 
 From a checkout of this repository, in a terminal, on a computer with Python 3.10 or newer:

@@ -1,0 +1,161 @@
+```python
+from datetime import date
+from decimal import Decimal, ROUND_HALF_UP, localcontext
+
+CATEGORIES = ("food", "apparel", "electronics", "books")
+COUPONS = ("BOOKS15", "FLAT200", "SAVE10")
+SAVE10_LAST_DAY = date(2026, 12, 31)
+ZERO = Decimal("0")
+PAISA = Decimal("0.01")
+
+def _round(value):
+    return value.quantize(PAISA, rounding=ROUND_HALF_UP)
+
+def _positive_number(value, name):
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+        raise ValueError(f"{name} must be a number above 0")
+    number = Decimal(str(value))
+    if not number.is_finite() or number <= 0:
+        raise ValueError(f"{name} must be a number above 0")
+    return number
+
+def _whole_points(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+        raise ValueError("points must be a whole number of 0 or more")
+    number = Decimal(str(value))
+    if not number.is_finite() or number < 0 or number != number.to_integral_value():
+        raise ValueError("points must be a whole number of 0 or more")
+    return int(number)
+
+def _validate(order):
+    items = order.get("items")
+    if not isinstance(items, (list, tuple)) or not items:
+        raise ValueError("items is missing or empty")
+    lines = []
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("each item must be a dict")
+        qty = item.get("qty")
+        if isinstance(qty, bool) or not isinstance(qty, int) or qty < 1:
+            raise ValueError("qty must be an integer of 1 or more")
+        price = _positive_number(item.get("unit_price"), "unit_price")
+        category = item.get("category")
+        if category not in CATEGORIES:
+            raise ValueError("unknown category")
+        lines.append({"category": category, "price": price, "qty": qty,
+                      "gift_wrap": bool(item.get("gift_wrap", False))})
+    coupon = order.get("coupon")
+    if coupon is not None and coupon not in COUPONS:
+        raise ValueError("unknown coupon")
+    currency = order.get("currency", "INR")
+    if currency not in ("INR", "USD"):
+        raise ValueError("currency must be INR or USD")
+    if currency == "USD":
+        fx = _positive_number(order.get("fx"), "fx")
+        for line in lines:
+            line["price"] = _round(line["price"] * fx)
+    points = _whole_points(order.get("points", 0))
+    if points > 0 and not order.get("member", False):
+        raise ValueError("only members can redeem points")
+    return lines, coupon, points
+
+def _apply_quantity_offers(lines, values):
+    values = list(values)
+    for i, line in enumerate(lines):
+        if line["qty"] >= 10 and line["category"] != "books":
+            values[i] = _round(values[i] * Decimal("0.90"))
+    books = sorted((i for i, line in enumerate(lines) if line["category"] == "books"),
+                   key=lambda i: lines[i]["price"], reverse=True)
+    position = 0
+    for i in books:
+        end = position + lines[i]["qty"]
+        free = end // 3 - position // 3
+        if free:
+            values[i] = _round(values[i] - lines[i]["price"] * free)
+        position = end
+    return values
+
+def _member_discount(lines, values):
+    return [value if line["category"] == "electronics" else _round(value * Decimal("0.95"))
+            for line, value in zip(lines, values)]
+
+def _spread(values, discount):
+    total = sum(values, ZERO)
+    if discount <= 0 or total <= 0:
+        return list(values)
+    shares = [_round(discount * value / total) for value in values[:-1]]
+    shares.append(discount - sum(shares, ZERO))
+    return [_round(value - share) if share else value for value, share in zip(values, shares)]
+
+def _save10(values, order_date):
+    if date.fromisoformat(order_date) > SAVE10_LAST_DAY:
+        return list(values)
+    discount = min(_round(sum(values, ZERO) * Decimal("0.10")), Decimal("500"))
+    return _spread(values, discount)
+
+def _apply_discounts(order, lines, values, coupon, points):
+    member = bool(order.get("member", False))
+    before_member = _apply_quantity_offers(lines, values)
+    current = _member_discount(lines, before_member) if member else before_member
+    if coupon == "BOOKS15":
+        current = [_round(value * Decimal("0.85")) if line["category"] == "books" else value
+                   for line, value in zip(lines, current)]
+    elif coupon == "FLAT200":
+        if sum(current, ZERO) >= Decimal("1000"):
+            current = _spread(current, Decimal("200"))
+    elif coupon == "SAVE10":
+        with_coupon = _save10(before_member, order["date"])
+        if not member or sum(with_coupon, ZERO) < sum(current, ZERO):
+            current = with_coupon
+    if points:
+        cap = _round(sum(current, ZERO) * Decimal("0.20"))
+        current = _spread(current, min(Decimal("0.25") * points, cap))
+    return current
+
+def _line_tax(line, value):
+    category = line["category"]
+    if category == "food":
+        rate = Decimal("0.05")
+    elif category == "apparel":
+        rate = Decimal("0.05") if line["price"] <= Decimal("1000") else Decimal("0.12")
+    elif category == "electronics":
+        rate = Decimal("0.18")
+    else:
+        rate = ZERO
+    return _round(value * rate)
+
+def _output(value):
+    return float(_round(value)) + 0.0
+
+def price_order(order):
+    with localcontext() as context:
+        context.prec = 100
+        lines, coupon, points = _validate(order)
+        member = bool(order.get("member", False))
+        start = [line["price"] * line["qty"] for line in lines]
+        final = _apply_discounts(order, lines, start, coupon, points)
+        goods = sum(start, ZERO)
+        net_goods = sum(final, ZERO)
+        line_tax = sum((_line_tax(l, v) for l, v in zip(lines, final)), ZERO)
+        gift_wrap = Decimal("30") * sum(l["qty"] for l in lines if l["gift_wrap"])
+        gift_wrap_tax = _round(gift_wrap * Decimal("0.18"))
+        shipping = ZERO
+        if not member and net_goods < Decimal("999"):
+            shipping += Decimal("49")
+        if any(l["category"] == "electronics" for l in lines):
+            shipping += Decimal("99")
+        if order.get("express", False):
+            shipping += Decimal("99") if member else Decimal("149")
+        shipping_tax = _round(shipping * Decimal("0.18"))
+        tax = line_tax + shipping_tax + gift_wrap_tax
+        cgst = sgst = igst = ZERO
+        if order["ship_state"] == order["home_state"]:
+            cgst = _round(tax / 2)
+            sgst = tax - cgst
+        else:
+            igst = tax
+        return {"goods": _output(goods), "discount": _output(goods - net_goods),
+                "shipping": _output(shipping), "gift_wrap": _output(gift_wrap),
+                "tax": _output(tax), "total": _output(net_goods + shipping + gift_wrap + tax),
+                "cgst": _output(cgst), "sgst": _output(sgst), "igst": _output(igst)}
+```

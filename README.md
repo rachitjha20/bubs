@@ -50,7 +50,7 @@ and open source under Apache 2.0, and it is in public beta.
   before a build, an animated story site, and setup.
 - **Safe skill installs.** Before anyone builds a skill, Finder looks for an existing one on GitHub and
   Judge reviews it. By default you approve each install, and it is pinned to an exact commit.
-- **Results in public.** Six evaluation rounds are published, one of them in ChatGPT, with their methods, including the one that
+- **Results in public.** Seven evaluation rounds are published, one of them in ChatGPT, with their methods, including the one that
   found no gain. See [Evaluation](#evaluation).
 
 <a id="-install"></a>
@@ -261,6 +261,7 @@ between 8% and 57% more depending on the task.
 | [4](evals/round4/RESULTS.md) | 25 Dec 2026, bug hunt and a blind-graded retest, 38 runs | 13 bugs found and fixed; the first 1.5.4 failed its own bar | +8% to +57% |
 | [5](evals/round5/RESULTS.md) | 25 Dec 2026, 5 new tasks scored by scripts written first, 3 runs each | no measurable gain | +11% |
 | [6](evals/round6/RESULTS.md) | 26 Dec 2026, ChatGPT (model not shown), 9 cases, 2 runs each, 34 runs | 2 wins, 10 ties, 2 losses over 14 pairs (117/122 against 116/122): no measurable gain | not shown |
+| [7](evals/team-test/RESULTS.md) | 27 Dec 2026, the app's full team against one request, Haiku 5.5 and Sonnet 5.6, 9 script-graded jobs | one assistant scored 9.8 to 10 on every job, so the team had nothing to improve | team about 12× to 17× |
 
 <details>
 <summary>Round-by-round details</summary>
@@ -326,6 +327,13 @@ ties, 2 losses (117/122 against 116/122). Both conditions passed all 12 hidden-i
 was partial (no browser) and the planted-bugs case was left out after a safety filter blocked one answer. The Bubs
 text was read directly, not installed, so whether ChatGPT starts the skill by itself is untested, and ChatGPT shows
 no model name or tokens. [Details](evals/round6/RESULTS.md)
+
+<a id="round-seven"></a>**Round seven, the full team** (27 Dec 2026). Does the app's team beat one plain request on big jobs? In a
+Haiku pilot, one assistant scored 10 of 10 on four script-graded jobs; the team matched it on three and scored 0 on the
+code job because of an app bug, now fixed in 2.0.0b15. Five harder jobs (a 427-line bank reconciliation, a 40-invoice
+refund audit, pricing code with 53 hidden orders, a 7-week plan with a proven best, a 45-paragraph memo) were screened
+with one assistant on Haiku 5.5 and Sonnet 5.6: every answer scored 9.8 to 10, so the paid team runs were dropped. Jobs
+that need running code, many files or research weren't tested. [Details](evals/team-test/RESULTS.md)
 
 **Limits.** 1 to 3 runs per condition; rounds 1 to 5 used one model family. Bubs ran in its one-agent mode except for one
 team run, and the team was tested once, on one small file. In round two part B the agent was handed the
