@@ -33,8 +33,8 @@ python3 openai-api/bubs_runner.py run plan.json --parallel 3
   critic's PASS, on the first VERDICT line of its reply, marks the tasks it reviewed **verified**), one call per task, running at most N independent tasks
   at once. Each call gets the role card, the security policy and the brief.
 - **Approval:** the runner gives the models no tools that act on the world. If a task's plan marks it
-  `side_effect: true`, the runner stops and asks you on the terminal before continuing, and records
-  your answer.
+  `side_effect: true`, or leaves the flag out, the runner stops and asks you on the terminal before
+  continuing, and records your answer. Only an explicit `false` skips the question.
 - **Honest report:** the runner writes `run.json` with each task's status, the model's text, and the
   `usage` numbers the API returned. The Bubs Card shows token figures only from those numbers, labelled
   "from API usage".

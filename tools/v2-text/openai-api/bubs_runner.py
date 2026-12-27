@@ -24,6 +24,7 @@ import concurrent.futures
 import hashlib
 import http.client
 import json
+import math
 import os
 import random
 import re
@@ -60,7 +61,7 @@ LIMITS = {
 ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 TASK_FIELDS = {"id": str, "role": str, "task": str, "deps": list, "check": str, "needs_web": bool,
                "side_effect": bool}
-PLAN_FIELDS = {"goal", "tasks", "request", "usage"}
+PLAN_FIELDS = {"goal", "tasks", "request", "usage", "repaired"}
 DONE = ("done", "verified")
 STATUS_ICON = {"verified": "✓ verified", "done": "✓ done", "failed": "✗ failed", "skipped": "⊘ skipped",
                "needs-approval": "⊘ needs approval", "todo": "○ not started", "interrupted": "⊘ interrupted",
@@ -75,6 +76,7 @@ SECRET_TEXT = [
     re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*"),     # a key cut off before its END line
     re.compile(r"(?i)\b(api[_-]?key|token|secret|password)\s*[:=]\s*['\"]?[^\s'\",;]{6,}"),
 ]
 
@@ -110,6 +112,12 @@ def redact(value, _depth=0):
     return value
 
 
+def has_side_effect(task):
+    """Only an explicit false means no side effect. A missing or unclear flag counts as a side effect
+    (security policy), so the task stops for approval."""
+    return task.get("side_effect") is not False
+
+
 def short(text, n):
     text = str(text)
     return text if len(text) <= n else text[:n] + f"… [{len(text) - n} more characters]"
@@ -140,9 +148,11 @@ def _wait(attempt, retry_after=None, limits=LIMITS):
     cap = limits["max_backoff_seconds"]
     if retry_after is not None:
         try:
-            return min(max(float(retry_after), 0.0), cap)
+            wait = float(retry_after)
         except (TypeError, ValueError):
-            pass
+            wait = None
+        if wait is not None and math.isfinite(wait):
+            return min(max(wait, 0.0), cap)
     return min(cap, (2 ** attempt) + random.uniform(0, 0.25))
 
 
@@ -183,20 +193,20 @@ def call(instructions, user_input, web=False, retries=None, limits=LIMITS, sleep
             except Exception:  # noqa: BLE001 - the body is only for the message
                 detail = ""
             what = "rate limited" if e.code == 429 else "API error"
-            raise BubsError(f"{what} {e.code}: {redact(short(detail, limits['max_error_chars']))}") from None
+            raise BubsError(f"{what} {e.code}: {short(redact(detail), limits['max_error_chars'])}") from None
         except (urllib.error.URLError, http.client.HTTPException, socket.timeout, TimeoutError, ConnectionError,
                 OSError) as e:
             if attempt < retries:
                 sleep(_wait(attempt, limits=limits))
                 continue
             reason = getattr(e, "reason", e)
-            raise BubsError(f"network error: {redact(short(reason, limits['max_error_chars']))}") from None
+            raise BubsError(f"network error: {short(redact(str(reason)), limits['max_error_chars'])}") from None
     if not isinstance(resp, dict):
         raise BubsError("the API response isn't a JSON object")
     if resp.get("error"):
         err = resp["error"]
         msg = err.get("message") if isinstance(err, dict) else err
-        raise BubsError(f"API error: {redact(short(msg, limits['max_error_chars']))}")
+        raise BubsError(f"API error: {short(redact(str(msg)), limits['max_error_chars'])}")
     output = resp.get("output", [])
     if not isinstance(output, list):
         raise BubsError("the API response has no output list")
@@ -295,6 +305,8 @@ def _validate(plan, limits, known_roles):
     goal = plan.get("goal", "")
     if not isinstance(goal, str) or len(goal) > limits["max_field_chars"]:
         raise BubsError(f"goal must be text of at most {limits['max_field_chars']} characters")
+    if "repaired" in plan and (not isinstance(plan["repaired"], str) or len(plan["repaired"]) > limits["max_field_chars"]):
+        raise BubsError(f"repaired must be text of at most {limits['max_field_chars']} characters")
     tasks = plan.get("tasks")
     if not isinstance(tasks, list) or not tasks:
         raise BubsError("the plan has no tasks")
@@ -400,7 +412,10 @@ def make_plan(request, limits=LIMITS):
         text, more = call(instructions + "\n\n" + rules, retry, limits=limits)
         plan = validate(extract_json(text), limits)
         plan["repaired"] = str(e)[:300]
-        usage = {k: _add(usage.get(k), more.get(k)) for k in {**usage, **more}}
+        if usage is None or more is None:
+            usage = usage if more is None else more
+        else:
+            usage = {k: _add(usage.get(k), more.get(k)) for k in {**usage, **more}}
     plan["request"] = request
     plan["usage"] = usage
     return plan
@@ -469,13 +484,13 @@ def _resume_results(plan, state, tasks):
     out = {}
     for i, t in tasks.items():
         old = state["tasks"].get(i)
-        if not isinstance(old, dict) or old.get("status") not in STATUS_ICON:
+        if not isinstance(old, dict) or old.get("status") not in (*STATUS_ICON, "running"):
             out[i] = {"role": t["role"], "status": "todo"}
             continue
         r = {k: v for k, v in old.items() if k in ("role", "status", "output", "usage", "reason", "approved",
                                                     "approval", "verified_by", "key", "attempts")}
         if r["status"] in ("running", "interrupted"):
-            if t.get("side_effect") and old.get("approved"):
+            if has_side_effect(t) and old.get("approved"):
                 r.update(status="unresolved", reason="this side-effect task may have run before the stop; "
                          "check what happened and resolve it yourself, then edit the run file or start a new run")
             else:
@@ -490,7 +505,7 @@ def _resume_results(plan, state, tasks):
     # Work that builds on something being redone is redone too (a side effect is never redone silently).
     for i in order(list(tasks.values())):
         if out[i]["status"] == "done" and any(out[d]["status"] in ("todo", "unresolved") for d in tasks[i]["deps"]):
-            if tasks[i].get("side_effect"):
+            if has_side_effect(tasks[i]):
                 out[i].update(status="unresolved", reason="it ran on work that is being redone; check it yourself")
             else:
                 out[i] = {"role": tasks[i]["role"], "status": "todo"}
@@ -553,7 +568,7 @@ def run_plan(plan, parallel=1, ask=input, limits=LIMITS, resume=None, save=None,
                 break
             batch = []
             for i in ready:
-                if tasks[i].get("side_effect"):
+                if has_side_effect(tasks[i]):
                     if not approve(tasks[i], ask):
                         results[i].update(status="needs-approval", approval="denied",
                                           reason="the user did not approve this side effect")

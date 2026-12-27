@@ -1,5 +1,19 @@
 # Bubs V2 changelog
 
+## 2.1.1: runner fixes
+
+Six faults in `openai-api/bubs_runner.py`, reported by an outside test run on 27 December 2026, are fixed:
+
+- **Approval:** a task whose `side_effect` flag is missing now stops for your approval, as the security
+  policy says. Only an explicit `false` runs without asking.
+- **Redaction:** error messages are redacted before they are shortened, and a private key cut off before
+  its last line is redacted too.
+- **Resume:** a side-effect task that was still marked running when the runner stopped becomes
+  "unresolved" on resume and is not run again.
+- **Retry-After:** a value that isn't a finite number falls back to the normal backoff.
+- **Plan repair:** a repaired plan no longer fails when the API returns no usage numbers, and a repaired
+  plan can be run.
+
 ## 2.1.0: ChatGPT compatibility, safety and runner hardening
 
 - **Captain:** an explicit order of authority (platform, developer, user, Captain, roles, workflows,

@@ -51,10 +51,10 @@ def setUpModule():
 
 
 PLAN = {"goal": "check an idea", "tasks": [
-    {"id": "T1", "role": "researcher", "task": "trends", "deps": [], "check": "3 sources", "needs_web": True},
-    {"id": "T2", "role": "data-analyst", "task": "market size", "deps": [], "check": "sourced"},
-    {"id": "T3", "role": "idea-analyst", "task": "verdict", "deps": ["T1", "T2"], "check": "verdict block"},
-    {"id": "T4", "role": "critic", "task": "review", "deps": ["T3"], "check": "PASS"}]}
+    {"id": "T1", "role": "researcher", "task": "trends", "deps": [], "check": "3 sources", "needs_web": True, "side_effect": False},
+    {"id": "T2", "role": "data-analyst", "task": "market size", "deps": [], "check": "sourced", "side_effect": False},
+    {"id": "T3", "role": "idea-analyst", "task": "verdict", "deps": ["T1", "T2"], "check": "verdict block", "side_effect": False},
+    {"id": "T4", "role": "critic", "task": "review", "deps": ["T3"], "check": "PASS", "side_effect": False}]}
 
 
 def plan(**over):
@@ -569,7 +569,7 @@ class RunTest(FakeAPITest):
 
     def test_resume_never_reruns_a_side_effect_that_may_have_happened(self):
         p = {"goal": "g", "tasks": [{"id": "T1", "role": "sales", "task": "send the offer", "side_effect": True},
-                                    {"id": "T2", "role": "critic", "task": "review", "deps": ["T1"]}]}
+                                    {"id": "T2", "role": "critic", "task": "review", "deps": ["T1"], "side_effect": False}]}
         saved = []
         real = R.call
 
@@ -645,6 +645,64 @@ class RunTest(FakeAPITest):
 
 
 # ------------------------------------------------------------------------------------------- secrets, files
+class ReportedRunnerBugsTest(FakeAPITest):
+    """Regressions for six runner bugs reported by an outside test run (December 2026)."""
+
+    def test_a_side_effect_flag_that_is_missing_counts_as_a_side_effect(self):
+        p = {"goal": "g", "tasks": [{"id": "T1", "role": "sales", "task": "send the offer"}]}
+        asked = []
+        run = R.run_plan(p, ask=lambda q: asked.append(q) or "n")
+        self.assertEqual(len(asked), 1)
+        self.assertEqual(run["tasks"]["T1"]["status"], "needs-approval")
+        self.assertEqual(Script.calls, [])
+
+    def test_an_error_body_is_redacted_before_it_is_cut_short(self):
+        pem = "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAsecretdata\n-----END RSA PRIVATE KEY-----"
+        for body in ("E" * 240 + pem, "E" * 280 + FAKE_KEY):
+            Script.queue = [("raw", 400, body.encode())]
+            with self.assertRaises(R.BubsError) as e:
+                self.call()
+            self.assertNotIn("PRIVATE KEY", str(e.exception))
+            self.assertNotIn("SYNTHETIC", str(e.exception))
+        self.assertEqual(R.redact("x -----BEGIN PRIVATE KEY-----\nMIIE cut off"), "x [REDACTED]")
+
+    def test_a_crashed_side_effect_left_running_is_never_rerun(self):
+        p = R.validate({"goal": "g", "tasks": [{"id": "T1", "role": "developer", "task": "deploy",
+                                                "side_effect": True}]})
+        saved = {"version": R.STATE_VERSION, "goal": "g", "request": "", "plan_hash": R._plan_hash(p),
+                 "tasks": {"T1": {"role": "developer", "status": "running", "approved": True}}}
+        run = R.run_plan(p, resume=saved, ask=lambda q: "y")
+        self.assertEqual(run["tasks"]["T1"]["status"], "unresolved")
+        self.assertEqual(Script.calls, [])
+        saved["tasks"]["T1"] = {"role": "developer", "status": "running"}     # never approved: ask again
+        run = R.run_plan(p, resume=saved, ask=lambda q: "n")
+        self.assertEqual(run["tasks"]["T1"]["status"], "needs-approval")
+
+    def test_a_retry_after_that_is_not_a_number_falls_back_to_backoff(self):
+        for value in ("NaN", "inf", "-inf", "soon"):
+            Script.queue = [("json", 429, {"error": {"message": "slow"}}, {"Retry-After": value}), ok("fine")]
+            self.slept = []
+            self.assertEqual(self.call()[0], "fine")
+            self.assertTrue(0 <= self.slept[0] <= R.LIMITS["max_backoff_seconds"], (value, self.slept))
+
+    def test_a_repaired_plan_without_usage_validates_and_runs(self):
+        good = json.dumps(plan(tasks=[{"id": "T1", "role": "researcher", "task": "a", "side_effect": False}]))
+        Script.queue = [("json", 200, {"output": [{"type": "message", "content": [
+            {"type": "output_text", "text": "not a plan"}]}]}), ok(good)]
+        p = R.make_plan("check an idea", limits=self.fast)
+        self.assertIn("repaired", p)
+        self.assertEqual(p["usage"], {"input_tokens": 1, "output_tokens": 1})
+        Script.queue = [("json", 200, {"output": [{"type": "message", "content": [
+            {"type": "output_text", "text": "not a plan"}]}]}),
+            ("json", 200, {"output": [{"type": "message", "content": [{"type": "output_text", "text": good}]}]})]
+        p = R.make_plan("check an idea", limits=self.fast)
+        self.assertIsNone(p["usage"])
+        self.assertEqual(R.run_plan(p)["tasks"]["T1"]["status"], "done")
+        bad = dict(p, repaired=7)
+        with self.assertRaisesRegex(R.BubsError, "repaired"):
+            R.validate(bad)
+
+
 class RedactionTest(unittest.TestCase):
     def test_nested_structures_and_key_names(self):
         data = {"apiKey": "abc123456", "X-Api-Key": "zzz999999", "authorization": "Bearer qwertyuiop",

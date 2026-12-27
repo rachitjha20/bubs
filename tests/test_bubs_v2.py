@@ -234,10 +234,10 @@ class FakeAPI(http.server.BaseHTTPRequestHandler):
 
 
 PLAN = {"goal": "check an idea", "tasks": [
-    {"id": "T1", "role": "researcher", "task": "trends", "deps": [], "check": "3 sources", "needs_web": True},
-    {"id": "T2", "role": "data-analyst", "task": "market size", "deps": [], "check": "sourced"},
-    {"id": "T3", "role": "idea-analyst", "task": "verdict", "deps": ["T1", "T2"], "check": "verdict block"},
-    {"id": "T4", "role": "critic", "task": "review", "deps": ["T3"], "check": "PASS"}]}
+    {"id": "T1", "role": "researcher", "task": "trends", "deps": [], "check": "3 sources", "needs_web": True, "side_effect": False},
+    {"id": "T2", "role": "data-analyst", "task": "market size", "deps": [], "check": "sourced", "side_effect": False},
+    {"id": "T3", "role": "idea-analyst", "task": "verdict", "deps": ["T1", "T2"], "check": "verdict block", "side_effect": False},
+    {"id": "T4", "role": "critic", "task": "review", "deps": ["T3"], "check": "PASS", "side_effect": False}]}
 
 
 class Runner(unittest.TestCase):
@@ -327,8 +327,8 @@ class Runner(unittest.TestCase):
         self.assertEqual(run["tasks"]["T3"]["status"], "done")
 
     def test_token_economist_gets_measured_usage(self):
-        plan = {"goal": "g", "tasks": [{"id": "T1", "role": "researcher", "task": "a", "deps": []},
-                                       {"id": "T2", "role": "token-economist", "task": "audit", "deps": ["T1"]}]}
+        plan = {"goal": "g", "tasks": [{"id": "T1", "role": "researcher", "task": "a", "deps": [], "side_effect": False},
+                                       {"id": "T2", "role": "token-economist", "task": "audit", "deps": ["T1"], "side_effect": False}]}
         self.r.run_plan(plan)
         self.assertIn("USAGE SO FAR (measured, from API responses): 10 input and 5 output tokens",
                       FakeAPI.calls[1]["body"]["input"])
@@ -347,7 +347,7 @@ class Runner(unittest.TestCase):
 
     def test_side_effect_needs_the_users_yes(self):
         plan = {"goal": "launch", "tasks": [
-            {"id": "T1", "role": "marketer", "task": "write the plan", "deps": []},
+            {"id": "T1", "role": "marketer", "task": "write the plan", "deps": [], "side_effect": False},
             {"id": "T2", "role": "content-writer", "task": "post the launch tweet", "deps": ["T1"], "side_effect": True}]}
         asked = []
         run = self.r.run_plan(json.loads(json.dumps(plan)), ask=lambda q: asked.append(q) or "n")
