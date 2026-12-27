@@ -244,6 +244,33 @@ class FunctionalTest(Base):
         self.assertEqual(r["tasks"]["a"]["status"], "done")             # never verified
         self.assertNotIn("done", {rows[k]["state"] for k in ("a", "a.fix1", "a.fix2")})
 
+    def test_a_run_with_rejected_work_is_partial_not_ok(self):
+        # Third cafe run (2.0.0b20): the critic said FIX and the run still ended "ok".
+        def runs(verdicts, **kw):
+            seen = {"n": 0}
+
+            def answer(req):
+                if is_critic(req):
+                    v = verdicts[min(seen["n"], len(verdicts) - 1)]
+                    seen["n"] += 1
+                    return f"VERDICT: {v}\nnotes" if v else "looks fine, I think"
+                return "work"
+            o = self.orch(Tracker(answer=answer), **kw)
+            return o.run(plan({"id": "a", "role": "researcher", "task": "x"},
+                              {"id": "c", "role": "critic", "task": "check", "deps": ["a"]}))
+        self.assertEqual(runs(["PASS"])["status"], "ok")
+        self.assertEqual(runs(["FIX", "PASS"], revise=True)["status"], "ok")          # the correction settled it
+        r = runs(["FIX", "FIX"], revise=True)
+        self.assertEqual(r["status"], "partial")                                      # still rejected after the limit
+        self.assertTrue(self.db.q("SELECT 1 FROM trace WHERE run_id = ? AND event = 'not_approved'", (r["id"],)))
+        self.assertEqual(runs(["FIX"], revise=False)["status"], "partial")           # rejected, no correction
+        self.assertEqual(runs(["FAIL"], revise=True)["status"], "partial")
+        self.assertEqual(runs([None])["status"], "partial")                          # a review with no verdict
+
+    def test_a_run_without_a_critic_can_still_be_ok(self):
+        r = self.orch(Tracker()).run(plan({"id": "a", "role": "researcher", "task": "x"}))
+        self.assertEqual(r["status"], "ok")
+
     def test_workers_keep_working_while_the_critic_reviews(self):
         tr = Tracker(delays={"a": 0.05, "c": 0.3, "other": 0.9})
         o = self.orch(tr)

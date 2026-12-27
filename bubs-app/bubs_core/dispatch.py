@@ -54,6 +54,7 @@ class Dispatcher:
         self.groups = {}                 # critic plan task -> its current correction round
         self.approvals = {}              # plan task -> {"answer": None | True | False}
         self.applied = set()             # critics whose decisions were applied
+        self.unapproved = set()          # plan tasks a critic checked and did not (or not yet) approve
         self.corrected = {}              # plan task -> correction rounds used (across critics)
         self.in_rework = set()           # plan tasks with a correction pending or running
         self.current = {}                # plan task -> board id holding its latest output
@@ -467,7 +468,9 @@ class Dispatcher:
                 o._save(rid, d, rd)
             if passed:
                 self._approve(d, cid, cr["verdict"], 0)
-            elif d in flagged:
+                continue
+            self.unapproved.add(d)
+            if d in flagged:
                 targets.append(d)
             else:
                 decision = "needs_clarification" if cr["verdict"] is None else "human_review"
@@ -476,6 +479,7 @@ class Dispatcher:
             self._send_to_correction(cid, targets, out, round_no=1)
 
     def _approve(self, d, critic_bid, verdict, round_no):
+        self.unapproved.discard(d)
         rid, bid = self.run_id, self.current[d]
         row = self.board.get(rid, bid)
         if row is None or row["state"] != "review":

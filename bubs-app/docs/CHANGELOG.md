@@ -23,8 +23,11 @@
   (1 s doubling, or the service's Retry-After). A restart releases the board of a run that stopped.
 - The run page has a Task board (Kanban, workers, critic decisions, assignment history), updated live, and
   Home shows board totals. New read-only calls: `GET /api/runs/{id}/board`, `GET /api/board`.
+- A run ends `ok` only when every task finished and nothing a critic checked was left unapproved. A FIX that
+  its correction didn't settle, a FAIL, or a review with no verdict now makes the run `partial` (trace
+  event `not_approved`). Before, the third real cafe run (2.0.0b20) ended `ok` after the critic said FIX.
 - New setting `scheduler` (all optional): see docs/SCHEDULING.md. The audit behind this is in
-  docs/SCHEDULING_AUDIT.md. 46 new tests in tests/test_app_board.py.
+  docs/SCHEDULING_AUDIT.md. 48 new tests in tests/test_app_board.py.
 
 ## 2.0.0b20 (2026-12-27): big builds are written file by file
 

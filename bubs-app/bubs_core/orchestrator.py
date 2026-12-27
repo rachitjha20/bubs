@@ -1079,8 +1079,13 @@ class Orchestrator:
             if results[i]["status"] == "verified":
                 self._save(run_id, i, results[i])
         d.finalize()
+        # "ok" only when everything finished AND nothing a critic checked was left unapproved: a FIX that
+        # its correction didn't settle, a FAIL, or a review with no verdict makes the run partial.
+        unapproved = sorted(i for i in d.unapproved if results[i]["status"] != "verified")
+        if unapproved:
+            self.trace(run_id, "not_approved", {"tasks": unapproved})
         status = "cancelled" if self.cancelled.is_set() else (
-            "ok" if all(r["status"] in FINISHED for r in results.values()) else "partial")
+            "ok" if all(r["status"] in FINISHED for r in results.values()) and not unapproved else "partial")
         final = self._synthesis(run_id, tasks, plan, results) if self.synthesize else None
         with self.db.tx():
             for i, r in results.items():

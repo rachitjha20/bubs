@@ -45,7 +45,7 @@ Files:
 | `bubs_core/config.py`, `bubs_core/app.py` | Changed. The `scheduler` setting, validated, passed to the orchestrator, changeable while the app runs. |
 | `bubs_app/server.py` | Changed. `GET /api/runs/{id}/board`, `GET /api/board`, and `board` in `GET /api/runs/{id}`. |
 | `bubs_app/static/index.html` | Changed. Task board on a run's page (Kanban, workers, critic decisions, assignment history); totals on Home. |
-| `tests/test_app_board.py` | New. 46 tests (functional, concurrency, transitions, resources, scoring, backoff, API). |
+| `tests/test_app_board.py` | New. 48 tests (functional, concurrency, transitions, resources, scoring, backoff, API). |
 
 ## Workers
 
@@ -155,6 +155,9 @@ table is refused; a worker can only move a task it owns; work reaches Done only 
 | `FIX` for the task | rejected | the task moves to Rework, `superseded_by` names the correction `<id>.fix<n>`; the correction (kind `correction`, `parent_id` the original, `retry_count` n, the critic's reasons) goes through normal scheduling; then a second review `<critic>.review<n>` |
 | `FAIL`, or `FIX` past `max_rework` | human_review | stays in Review: a person decides |
 | no verdict | needs_clarification | stays in Review |
+
+A run ends `ok` only if every task finished and every task a critic checked was approved in the end;
+otherwise it is `partial`, and the trace names the unapproved tasks (`not_approved`).
 
 `max_rework` (default 1, as before) bounds the correction rounds per task. Side-effect tasks are never rerun
 (they could repeat what they did). Work no critic checks stays in Review with `human_review` and the reason
