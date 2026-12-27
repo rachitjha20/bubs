@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubs automated tests: what runs on every change</title>
+<meta name="description" content="The evaluations above judge the skills. Underneath them is an automated test suite that runs on three operating systems before anything ships. Like the…">
+<link rel="canonical" href="https://bubs.getarq.in/evals/testing/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F5F0E6">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32.png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="Bubs for AI assistants">
+<link rel="preload" href="../../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="../../style.css?v=941965d3">
+<script src="../../script.js?v=941965d3" defer></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="Bubs automated tests: what runs on every change">
+<meta property="og:description" content="The evaluations above judge the skills. Underneath them is an automated test suite that runs on three operating systems before anything ships. Like the…">
+<meta property="og:url" content="https://bubs.getarq.in/evals/testing/">
+<meta property="og:image" content="https://bubs.getarq.in/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bubs automated tests: what runs on every change">
+<meta name="twitter:description" content="The evaluations above judge the skills. Underneath them is an automated test suite that runs on three operating systems before anything ships. Like the…">
+<meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebPage",
+   "@id": "https://bubs.getarq.in/evals/testing/#page",
+   "url": "https://bubs.getarq.in/evals/testing/",
+   "name": "Bubs automated tests: what runs on every change",
+   "description": "The evaluations above judge the skills. Underneath them is an automated test suite that runs on three operating systems before anything ships. Like the…",
+   "inLanguage": "en",
+   "dateModified": "2026-12-27",
+   "isPartOf": {
+    "@id": "https://bubs.getarq.in/#site"
+   },
+   "about": {
+    "@id": "https://bubs.getarq.in/#app"
+   },
+   "publisher": {
+    "@id": "https://getarq.in/#org"
+   },
+   "breadcrumb": {
+    "@id": "https://bubs.getarq.in/evals/testing/#crumbs"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://bubs.getarq.in/evals/testing/#crumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Bubs",
+     "item": "https://bubs.getarq.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Evaluations",
+     "item": "https://bubs.getarq.in/evals/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Automated tests",
+     "item": "https://bubs.getarq.in/evals/testing/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="../../" aria-label="Bubs home"><svg class="brand-bot" viewBox="12 16 96 96" aria-hidden="true" focusable="false"><g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g></svg><span class="brand-word">Bubs</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <a href="../../#how">How it works</a><a href="../../team/">The team</a><a href="../../skills/">Skills</a><a href="../../evals/">Evals</a><a href="../../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a class="btn btn-sm nav-cta" href="../../install/">Install</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="sec guide sec-evals guide-evals ev-page">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Bubs</a> <span aria-hidden="true">/</span> <a href="../">Evaluations</a> <span aria-hidden="true">/</span> <span aria-current="page">Automated tests</span></nav>
+    <section class="ev-r2 ev-solo" id="testing" aria-labelledby="ev-t">
+      <header class="ev-r2-head reveal">
+        <h1 id="ev-t">Tests that run on every change</h1>
+        <p>The evaluations above judge the skills. Underneath them is an automated test suite that runs on three operating systems before anything ships. Like the evaluations, it's offline: no network, no AI keys. Calls to an AI service go to a local stand-in.</p>
+      </header>
+
+      <div class="ev-grid">
+        <aside class="ev-method reveal" aria-labelledby="ev-tm">
+          <h2 id="ev-tm">What's tested</h2>
+          <dl>
+            <div><dt class="mono">App</dt><dd>567 tests that ship inside the app's release zip, so you can run them yourself: the core, which uses only the standard library, and the web app, which needs FastAPI.</dd></div>
+            <div><dt class="mono">Plugin and repo</dt><dd>528 more: the plugin script, the skills and their wording, both plugin editions, the ChatGPT and portable editions, doc links, media and the website's asset links.</dd></div>
+            <div><dt class="mono">CI</dt><dd>GitHub Actions on every push to main and on every pull request (the Desktop app also has its own checks): Linux, Windows and macOS, each on Python 3.10 and 3.13. That's 6 jobs.</dd></div>
+            <div><dt class="mono">Each job</dt><dd>Runs the app tests, then the web app tests (the job fails if FastAPI can't load, so they can't be skipped quietly), builds the release zip and checks it from the zip, then installs from that zip with the real installer, runs <code>--version</code> and <code>doctor</code>, and uninstalls. On Linux and macOS it also does a demo run, and Linux runs the repository tests.</dd></div>
+          </dl>
+        </aside>
+
+        <div class="ev-results reveal">
+          <p class="ev-score"><span class="ev-n">1,095</span> tests <span class="ev-n">3</span> systems <span class="ev-n">2</span> Pythons <span class="ev-cost mono">run on 25 Dec 2026 on Linux, Python 3.13, 1,095 ran, all passed, 51 skipped</span></p>
+          <p class="ev-text">The 51 skipped here are mostly the web app tests, because FastAPI wasn't installed on that computer. With FastAPI installed, the 2.0.0b3 release check skipped 9.</p>
+
+          <h2 class="ev-sub">Recent runs on main</h2>
+          <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Recent CI runs">
+            <table class="ev-table ev-st">
+              <thead><tr><th scope="col">Change</th><th scope="col">Result</th><th scope="col">Verdict</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">App 2.0.0b3: Docker, the open command, repository tests in CI</th><td>All 6 jobs passed: Linux, Windows and macOS on Python 3.10 and 3.13</td><td class="mono v-pass">6 of 6</td></tr>
+                <tr class="is-warn"><th scope="row">The website's colour redesign</th><td>5 jobs passed. macOS on Python 3.10 was cancelled after half an hour without finishing. macOS jobs often wait a long time for a machine</td><td class="mono v-warn">5 of 6</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h2 class="ev-sub">Beyond the suite</h2>
+          <ul class="ev-caveats">
+            <li><b>Release files.</b> Every app release comes with a checksum and a verification file made from the built zip itself: the code compiled, the shipped tests run and a wheel built, from the zip unpacked in a clean folder.</li>
+            <li><b>Docker.</b> The image was built from the released app and run on Linux: the health check passed, the API answered with its token, a demo run finished, and a request with the wrong host name was refused.</li>
+            <li><b>Stress.</b> The plugin and the app were put under load, hard kills and bad input in <a href="../round-2/#evals-round-2">evaluation round two</a>.</li>
+            <li><b>The web app's team view</b> was checked in a headless browser: every pose drawn, no page errors.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ev-notes ev-notes-2">
+        <section class="ev-note ev-limits reveal" aria-label="Testing: not tested yet">
+          <h2 id="ev-untested">Not tested yet</h2>
+          <ul>
+            <li><strong>Real AI services.</strong> A live check and round seven's pilot ran with a real Anthropic key (Haiku 5.5). Other services and local models haven't been run live.</li>
+            <li><strong>Real MCP servers.</strong> MCP tools are tested only against a local stand-in server, over stdio and HTTP.</li>
+            <li>The background service under a real systemd, launchd or Task Scheduler. Its commands are tested with the system calls faked.</li>
+            <li>The Docker setup with Ollama and a real model. Its compose file is checked, not run.</li>
+            <li>Only Claude Code is tested end to end. The other install routes on this page follow each tool's documentation.</li>
+            <li>No outside security review yet.</li>
+          </ul>
+        </section>
+        <section class="ev-note reveal" aria-labelledby="ev-run">
+          <h2 id="ev-run">Run it yourself</h2>
+          <p class="ev-text">From a copy of the repository, with Python 3.10 or newer:</p>
+          <div class="cmd"><pre><code><span class="t-c">python3</span> <span class="t-f">-m</span> <span class="t-a">unittest discover</span> <span class="t-f">-s</span> <span class="t-s">tests</span></code></pre><button class="copy" type="button" data-copy="python3 -m unittest discover -s tests" aria-label="Copy the test command">Copy</button></div>
+          <p class="ev-text">The CI setup is in <a href="https://github.com/rachitjha20/bubs/blob/main/.github/workflows/bubs-app.yml"><code>.github/workflows/bubs-app.yml</code></a>, and each app release's checks are in <a href="https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/VERIFICATION_REPORT.md"><code>VERIFICATION_REPORT.md</code></a>.</p>
+        </section>
+      </div>
+    </section>
+
+    <nav class="ev-pager" aria-label="Evaluation rounds">
+      <a class="ev-prev" href="../round-8/"><span class="mono">Previous</span> Round eight</a>
+      <a class="ev-all" href="../">All rounds</a>
+      <span></span>
+    </nav>
+  </div>
+</article>
+</main>
+<footer class="foot dark">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="../../">Home</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+    </nav>
+    <p class="colophon mono">Bubs is a product of <a href="https://getarq.in/">GetARQ</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

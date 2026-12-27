@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubs evaluation round four: 13 bug fixes and a retest</title>
+<meta name="description" content="We ran the six quick-start skills that had never been run, checked all 66 documented commands against the real command line, and probed the app&#x27;s web API…">
+<link rel="canonical" href="https://bubs.getarq.in/evals/round-4/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F5F0E6">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32.png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="Bubs for AI assistants">
+<link rel="preload" href="../../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="../../style.css?v=941965d3">
+<script src="../../script.js?v=941965d3" defer></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="Bubs evaluation round four: 13 bug fixes and a retest">
+<meta property="og:description" content="We ran the six quick-start skills that had never been run, checked all 66 documented commands against the real command line, and probed the app&#x27;s web API…">
+<meta property="og:url" content="https://bubs.getarq.in/evals/round-4/">
+<meta property="og:image" content="https://bubs.getarq.in/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bubs evaluation round four: 13 bug fixes and a retest">
+<meta name="twitter:description" content="We ran the six quick-start skills that had never been run, checked all 66 documented commands against the real command line, and probed the app&#x27;s web API…">
+<meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebPage",
+   "@id": "https://bubs.getarq.in/evals/round-4/#page",
+   "url": "https://bubs.getarq.in/evals/round-4/",
+   "name": "Bubs evaluation round four: 13 bug fixes and a retest",
+   "description": "We ran the six quick-start skills that had never been run, checked all 66 documented commands against the real command line, and probed the app's web API…",
+   "inLanguage": "en",
+   "dateModified": "2026-12-27",
+   "isPartOf": {
+    "@id": "https://bubs.getarq.in/#site"
+   },
+   "about": {
+    "@id": "https://bubs.getarq.in/#app"
+   },
+   "publisher": {
+    "@id": "https://getarq.in/#org"
+   },
+   "breadcrumb": {
+    "@id": "https://bubs.getarq.in/evals/round-4/#crumbs"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://bubs.getarq.in/evals/round-4/#crumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Bubs",
+     "item": "https://bubs.getarq.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Evaluations",
+     "item": "https://bubs.getarq.in/evals/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Round four",
+     "item": "https://bubs.getarq.in/evals/round-4/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="../../" aria-label="Bubs home"><svg class="brand-bot" viewBox="12 16 96 96" aria-hidden="true" focusable="false"><g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g></svg><span class="brand-word">Bubs</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <a href="../../#how">How it works</a><a href="../../team/">The team</a><a href="../../skills/">Skills</a><a href="../../evals/">Evals</a><a href="../../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a class="btn btn-sm nav-cta" href="../../install/">Install</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="sec guide sec-evals guide-evals ev-page">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Bubs</a> <span aria-hidden="true">/</span> <a href="../">Evaluations</a> <span aria-hidden="true">/</span> <span aria-current="page">Round four</span></nav>
+    <section class="ev-r2 ev-solo" id="evals-round4" aria-labelledby="ev-r4">
+      <header class="ev-r2-head reveal">
+        <h1 id="ev-r4">Round four, 25 December: 13 bug fixes and a retest by model</h1>
+        <p>We ran the six quick-start skills that had never been run, checked all 66 documented commands against the real command line, and probed the app's web API with bad input. That found 13 bugs, fixed in plugin 1.5.4 and app 2.0.0b6. Then 38 runs on Haiku 5.5, Sonnet 5.6 and Opus 5.5, one per cell, scored by a grader that didn't know which version made each run. The criteria were committed first. Full write-up and raw scores: <a href="https://github.com/rachitjha20/bubs/blob/main/evals/round4/RESULTS.md"><code>evals/round4/</code></a>.</p>
+      </header>
+
+      <h2 class="ev-sub">Bugs found and fixed</h2>
+      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round four: bugs found and fixed">
+        <table class="ev-table ev-st">
+          <thead><tr><th scope="col">What was wrong</th><th scope="col">Fixed in</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Closing a task without a pass or fail marked it done, then refused, leaving it finished and unverified</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">A review closed as failed was listed as verified</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">One agent checking its own work showed as verified. It now shows as self-checked</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">Adding a role rewrote all 31 agent files, or none if the folder was missing</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">A role summary with a colon or quotes broke the role card</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">Turning on the status line crashed on a broken settings file. Now it says so and changes nothing</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">A saved check that starts by setting a variable failed as "command not found"</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">Briefs gave a command path that didn't run from the project folder</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">With reduced motion, the reference frame player could stay blank</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">The frame check didn't warn about a scroll too short to read, and the contact sheet skipped frames on short sequences</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">Setup said 24 agents when there are 31, and a skill suggestion fired inside a quick-start skill</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">Gaps in the instructions: what to do when discovery questions can't be answered or screenshots can't be taken, a critic that couldn't fetch pages, a researcher count above the default limit, no route for a tiny MVP</th><td class="mono">Plugin 1.5.4</td></tr>
+            <tr><th scope="row">The app's web API started a run with no goal, failed with a server error on a goal that wasn't text, and accepted a 2 MB goal. Now each gets a plain error</th><td class="mono">App 2.0.0b6</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ev-text">Not changed: a browser is still set aside for every QA task. Limiting it to UI work broke the existing browser tests, so that change was dropped.</p>
+
+      <h2 class="ev-sub">Held-out cases, score out of 4 <span class="ev-offline mono">no Bubs / 1.5.3 / first version of 1.5.4</span></h2>
+      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round four: held-out cases by model">
+        <table class="ev-table ev-st">
+          <thead><tr><th scope="col">Case</th><th scope="col">Haiku 5.5</th><th scope="col">Sonnet 5.6</th><th scope="col">Opus 5.5</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Sales CSV command-line tool</th><td><b class="mono">4 / 4 / 4</b> Tie</td><td><b class="mono">4 / 4 / 4</b> Tie</td><td><b class="mono">4 / 4 / 4</b> Tie</td></tr>
+            <tr><th scope="row">Bakery growth plan</th><td><b class="mono">0 / 3 / 2</b> 1.5.4 lower</td><td><b class="mono">1 / 3 / 1</b> 1.5.4 lower</td><td><b class="mono">1 / 3 / 3</b> Same as 1.5.3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ev-text"><b>The first version of 1.5.4 failed its own bar.</b> It had to score at least as high as 1.5.3 on both held-out cases. On the bakery plan it scored lower on Haiku and Sonnet: those runs put the board report and 90-day plan in a file instead of the reply, and one left out the hire's start month. The sales tool tied at 4 of 4 in every run, with and without Bubs, so it can't show a gain either way.</p>
+
+      <h2 class="ev-sub">After a fix to the company skill <span class="ev-offline mono">this case now counts as tuned, not held out</span></h2>
+      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round four: bakery plan after the fix">
+        <table class="ev-table ev-st">
+          <thead><tr><th scope="col">Model</th><th scope="col">1.5.3, first run</th><th scope="col">1.5.3, second run</th><th scope="col">1.5.4 with the fix</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Haiku 5.5</th><td class="ev-num">3</td><td class="ev-num">3</td><td class="ev-num">4</td></tr>
+            <tr><th scope="row">Sonnet 5.6</th><td class="ev-num">3</td><td class="ev-num">4</td><td class="ev-num">4</td></tr>
+            <tr><th scope="row">Opus 5.5</th><td class="ev-num">3</td><td class="ev-num">3</td><td class="ev-num">4</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ev-text">The fix says the board report and 90-day plan go in the reply, to state total costs, and to keep the hire month the same in every file. It was written after seeing the bakery results, so 4 of 4 here shows the fix works on this case, not that 1.5.4 does better in general. Running 1.5.3 again on Sonnet gave 3 one time and 4 the next, so a one-point difference is noise.</p>
+
+      <div class="ev-notes ev-notes-2">
+        <section class="ev-note reveal" aria-label="Round four: what it shows">
+          <h2 id="ev-what4">What it shows</h2>
+          <ul>
+            <li>Running the skills that had never been run found real bugs. All 13 are fixed and have tests.</li>
+            <li>The improvements didn't show a general gain. The first 1.5.4 did worse on one held-out case until a fix tuned for that case.</li>
+            <li>Bubs cost 8% to 15% more tokens on the small coding task and 12% to 57% more on the bakery plan, where it writes the extra plans the graders reward.</li>
+          </ul>
+        </section>
+        <section class="ev-note ev-limits reveal" aria-label="Round four: what it doesn't show">
+          <h2 id="ev-not4">What it doesn't show</h2>
+          <ul>
+            <li><strong>One run per cell.</strong> The same version and model scored 3 one time and 4 the next.</li>
+            <li>Bubs ran in its one-agent mode. The team wasn't measured.</li>
+            <li>The agents were told to follow the skill, so whether a model picks Bubs by itself wasn't tested.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <nav class="ev-pager" aria-label="Evaluation rounds">
+      <a class="ev-prev" href="../round-3/"><span class="mono">Previous</span> Round three</a>
+      <a class="ev-all" href="../">All rounds</a>
+      <a class="ev-next" href="../round-5/"><span class="mono">Next</span> Round five</a>
+    </nav>
+  </div>
+</article>
+</main>
+<footer class="foot dark">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="../../">Home</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+    </nav>
+    <p class="colophon mono">Bubs is a product of <a href="https://getarq.in/">GetARQ</a>.</p>
+  </div>
+</footer>
+</body>
+</html>
