@@ -50,7 +50,8 @@ class Bubs:
                 self.tools.rules[name] = rule
         self.orch = Orchestrator(self.catalog, self.provider, self.db, self.store, self.ledger, self.tools,
                                  approver=approver, budget_tokens=int(self.cfg.get("budget_tokens", 12000)),
-                                 max_tokens=int(self.cfg.get("max_tokens", 2048)),
+                                 max_tokens=int(self.cfg.get("max_tokens", 8192)),
+                                 max_tokens_ceiling=int(self.cfg.get("max_tokens_ceiling") or 16384),
                                  parallel=int(self.cfg.get("parallel", 4)),
                                  task_timeout=float(self.cfg.get("task_timeout", 180)),
                                  synthesize=bool(self.cfg.get("synthesize", True)),
@@ -98,7 +99,8 @@ class Bubs:
         cfgmod.save(new)
         self.cfg.update(clean)
         self.provider = self.orch.provider = provider
-        for k, attr in (("budget_tokens", "budget"), ("max_tokens", "max_tokens"), ("parallel", "parallel"),
+        for k, attr in (("budget_tokens", "budget"), ("max_tokens", "max_tokens"),
+                        ("max_tokens_ceiling", "max_tokens_ceiling"), ("parallel", "parallel"),
                         ("task_timeout", "task_timeout"), ("synthesize", "synthesize"), ("revise", "revise"),
                         ("streaming", "streaming"), ("web_search", "web_search"),
                         ("captain_plans_teams", "captain_plans_teams")):

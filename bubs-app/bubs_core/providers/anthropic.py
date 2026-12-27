@@ -135,17 +135,32 @@ class Anthropic(Provider):
 
     @staticmethod
     def _close_input(block, raw):
+        """Parse a streamed tool call's input. False if it isn't valid JSON: a reply cut off at max_tokens
+        ends part way through a call's input, which is not an error of the service (see stream_events)."""
         try:
             block["input"] = json.loads(raw) if raw else (block.get("input") or {})
+            return True
         except ValueError:
-            raise ProviderError("anthropic stream: a tool call's input was not valid JSON", "server") from None
+            block["input"] = {}
+            return False
+
+    def _failed(self, message, usage_in, out_tokens):
+        """A stream error, carrying the tokens the service reported before it broke."""
+        e = ProviderError(message, "server")
+        u = dict(usage_in or {})
+        if out_tokens is not None:
+            u["output_tokens"] = out_tokens
+        usage = self._usage(u)
+        if usage.kind == "actual":
+            e.usage = usage
+        return e
 
     def stream_events(self, lines):
         """Rebuild every content block from the stream exactly as the non-streamed reply would hold it
         (thinking with its signature, text with citations, tool and server-tool blocks), so a streamed turn
         can be replayed like any other."""
         usage_in, out_tokens, model, stop = {}, None, "", ""
-        blocks, partial = {}, {}
+        blocks, partial, broken = {}, {}, []
         for event, d in sse(lines):
             t = d.get("type") or event
             if t == "message_start":
@@ -175,16 +190,22 @@ class Anthropic(Provider):
                 elif kind == "citations_delta" and delta.get("citation"):
                     b.setdefault("citations", []).append(delta["citation"])
             elif t == "content_block_stop" and d.get("index") in partial:
-                self._close_input(blocks[d["index"]], partial.pop(d["index"]))
+                if not self._close_input(blocks[d["index"]], partial.pop(d["index"])):
+                    broken.append(d["index"])
             elif t == "message_delta":
                 stop = (d.get("delta") or {}).get("stop_reason") or stop
                 out_tokens = (d.get("usage") or {}).get("output_tokens", out_tokens)
             elif t == "error":
-                raise ProviderError(f"anthropic stream: {d.get('error', {}).get('message')}", "server")
+                raise self._failed(f"anthropic stream: {d.get('error', {}).get('message')}", usage_in, out_tokens)
         for i, raw in partial.items():          # a stream that ended without the block's stop event
-            self._close_input(blocks[i], raw)
+            if not self._close_input(blocks[i], raw):
+                broken.append(i)
         u = dict(usage_in)
         if out_tokens is not None:
             u["output_tokens"] = out_tokens
+        # Half a tool call is expected when the reply hit max_tokens: the orchestrator sees the cut-off reply
+        # (its usage is counted) and asks again with room to finish. Any other broken input is a real error.
+        if broken and stop not in ("max_tokens", "model_context_window_exceeded"):
+            raise self._failed("anthropic stream: a tool call's input was not valid JSON", usage_in, out_tokens)
         ordered = [b for _, b in sorted(blocks.items(), key=lambda kv: kv[0] if isinstance(kv[0], int) else 0)]
         yield "done", self._result(ordered, self._usage(u), model, stop)

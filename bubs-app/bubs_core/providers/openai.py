@@ -88,7 +88,10 @@ class OpenAI(Provider):
         found = self.grounding(data.get("output", []))
         if found:
             state["grounding"] = found
-        return Result("".join(text), usage, data.get("model", ""), data.get("status", ""), calls, provider_data=state)
+        stop = data.get("status", "")
+        if stop == "incomplete":     # why it stopped early: max_output_tokens (a cut-off reply) or content_filter
+            stop = (data.get("incomplete_details") or {}).get("reason") or stop
+        return Result("".join(text), usage, data.get("model", ""), stop, calls, provider_data=state)
 
     @staticmethod
     def grounding(output):

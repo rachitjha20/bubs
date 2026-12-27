@@ -21,6 +21,10 @@ class ProviderError(BubsError):
     def __init__(self, message, kind="server", status=None, retry_after=None):
         super().__init__(message)
         self.kind, self.status, self.retry_after = kind, status, retry_after
+        # Tokens a call spent before it failed (a stream that broke part way, a reply that couldn't be read).
+        # Set by Provider.stream/generate, so the usage ledger and the spending limits count failed calls too.
+        self.usage = None
+        self.provider, self.model = "", ""
 
     @property
     def retryable(self):
@@ -39,6 +43,12 @@ class Usage:
         return dict(self.__dict__)
 
 
+# How each API says a reply stopped because it hit the output limit (max_tokens): Anthropic max_tokens (and
+# model_context_window_exceeded), OpenAI Chat Completions and Ollama "length", OpenAI Responses
+# incomplete_details.reason max_output_tokens, Gemini MAX_TOKENS.
+CUT_OFF = frozenset({"max_tokens", "model_context_window_exceeded", "length", "max_output_tokens", "MAX_TOKENS"})
+
+
 @dataclass
 class Result:
     text: str
@@ -51,6 +61,12 @@ class Result:
     # Opaque data the provider needs back on the next step of a tool loop (Gemini thought signatures,
     # OpenAI reasoning items). Keyed by provider; kept in memory only, never logged or written to the DB.
     provider_data: dict = field(default_factory=dict)
+
+    @property
+    def cut_off(self):
+        """True when the reply stopped at the output limit: its text is unfinished and any tool call in it
+        may be half written, so it must never run."""
+        return self.stop_reason in CUT_OFF
 
 
 @dataclass
@@ -171,7 +187,10 @@ class Provider:
         url, body = self.build(req)
         t0 = time.monotonic()
         data = self._retry(lambda: self._http("POST", url, body, req.timeout))
-        res = self.parse(data)
+        try:
+            res = self.parse(data)
+        except ProviderError as e:      # the service answered (and billed) but the reply can't be used
+            raise _spent(e, self, req, data_usage=data) from None
         res.latency_ms = int((time.monotonic() - t0) * 1000)
         res.provider, res.model = self.name, res.model or req.model
         return _fill_estimate(res, req)
@@ -182,16 +201,20 @@ class Provider:
         url, body = self.build(req, stream=True)
         t0 = time.monotonic()
         resp = self._retry(lambda: self._http("POST", url, body, req.timeout, stream=True))
-        final = None
-        with resp:
-            lines = (ln.decode("utf-8", "replace").rstrip("\r\n") for ln in resp)
-            for kind, value in self.stream_events(lines):
-                if kind == "text":
-                    yield value
-                elif kind == "done":
-                    final = value
-        if final is None:
-            raise ProviderError(f"{self.name}: stream ended without a final event", "server")
+        final, seen = None, []
+        try:
+            with resp:
+                lines = (ln.decode("utf-8", "replace").rstrip("\r\n") for ln in resp)
+                for kind, value in self.stream_events(lines):
+                    if kind == "text":
+                        seen.append(value)
+                        yield value
+                    elif kind == "done":
+                        final = value
+            if final is None:
+                raise ProviderError(f"{self.name}: stream ended without a final event", "server")
+        except ProviderError as e:      # the stream had started, so the call cost tokens: say roughly how many
+            raise _spent(e, self, req, text="".join(seen)) from None
         final.latency_ms = int((time.monotonic() - t0) * 1000)
         final.provider, final.model = self.name, final.model or req.model
         yield _fill_estimate(final, req)
@@ -206,6 +229,27 @@ class Provider:
             return {"ok": True, "detail": f"{len(models)} models", "models": models}
         except ProviderError as e:
             return {"ok": False, "detail": str(e), "models": [], "kind": e.kind}
+
+
+def _spent(e, provider, req, text="", data_usage=None):
+    """Attach to a failed call's error the tokens it most likely spent: the provider's own count when its
+    reply had one (and this adapter can read it), else an estimate labelled as one. Never overwrites a
+    count the adapter already set."""
+    e.provider, e.model = e.provider or provider.name, e.model or req.model
+    if e.usage is None:
+        u = None
+        reader = getattr(provider, "_usage", None)
+        if isinstance(data_usage, dict) and callable(reader):
+            raw = data_usage.get("usage") or data_usage.get("usageMetadata") or data_usage
+            try:
+                u = reader(raw)
+            except Exception:
+                u = None
+        if u is None or u.kind != "actual":
+            prompt = req.full_system() + "".join(m.get("content") or "" for m in req.messages)
+            u = Usage("estimated", estimate_tokens(prompt), estimate_tokens(text))
+        e.usage = u
+    return e
 
 
 def _fill_estimate(res, req):

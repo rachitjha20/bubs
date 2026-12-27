@@ -17,6 +17,10 @@ this version, has been reported yet. Please tell us what breaks.
 
 ## On main since this release (not released yet)
 
+- **App 2.0.0b16:** big jobs no longer fail when a reply hits the output limit. Bubs notices the cut-off
+  on every provider and asks again with more room (new setting `max_tokens_ceiling`), failed calls now count
+  in the cost and spending limits, and a software build that Bubs plans itself gets developers and a
+  designer in stages. Found by a real cafe-system run that produced nothing.
 - **App 2.0.0b15:** code a role writes keeps its indentation on its way to the critic and the final answer
   (it arrived flat, so copied Python didn't run), and the Captain's plan is found even with other JSON
   around it.

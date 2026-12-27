@@ -15,7 +15,7 @@ import uuid
 from . import BubsError, context, documents, planning, security
 from .events import EventBus
 from .memory import now
-from .providers.base import ProviderError, Request
+from .providers.base import ProviderError, Request, Result
 
 VERDICT = re.compile(r"^\W*VERDICT:\s*(PASS|FIX|FAIL)\b", re.M)
 # Per-task lines from a critic that checked several tasks: "PASS t1: evidence", "FIX t2: what to change".
@@ -54,14 +54,18 @@ BLOCKING = ("failed", "skipped", "needs-approval", "cancelled")
 
 class Orchestrator:
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
-                 budget_tokens=12000, max_tokens=2048, task_timeout=180, task_retries=1, parallel=4,
+                 budget_tokens=12000, max_tokens=8192, task_timeout=180, task_retries=1, parallel=4,
                  max_tool_steps=6, scope="global", synthesize=False, revise=False, streaming=True, events=None,
                  web_search=False, captain_plans_teams=False, model_tiers=None, run_token_limit=0,
-                 run_cost_limit=0):
+                 run_cost_limit=0, max_tokens_ceiling=16384):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
         self.approver = approver or (lambda task: False)
         self.budget, self.max_tokens = budget_tokens, max_tokens
+        # A reply that stops at max_tokens is unfinished (a plan's JSON, a file a tool call was writing), so
+        # Bubs asks again with twice the room, up to this many output tokens, instead of retrying the same
+        # cut-off call. Below max_tokens it means max_tokens: no growth.
+        self.max_tokens_ceiling = int(max_tokens_ceiling or 0)
         self.task_timeout, self.task_retries, self.parallel = task_timeout, task_retries, parallel
         self.max_tool_steps, self.scope = max_tool_steps, scope
         # The Captain's final answer and the one-round FIX revision. Off for a bare Orchestrator (so callers
@@ -300,14 +304,27 @@ class Orchestrator:
         # Both attempts share one deadline, like a task's, so a provider that ignores its timeout can't stall
         # the run before it starts: on timeout the run goes on with Bubs's own plan.
         deadline = time.monotonic() + self.task_timeout * 2 + min(5, self.task_timeout)
+        room = w["max_tokens"]
         for attempt in range(2):
-            req = Request(list(msgs), system=rules, cache_prefix=system, max_tokens=w["max_tokens"],
+            req = Request(list(msgs), system=rules, cache_prefix=system, max_tokens=room,
                           timeout=self.task_timeout, context_window=w["window"], cache_shared=len(head),
                           cache_rest=False)     # repairs are rare: a 1.25x write would usually be wasted
-            res = self._bounded(lambda: self.provider.generate(req), deadline, "planning")
-            if self.ledger:
-                rid = self.ledger.record(res, task_id="plan" if attempt == 0 else "plan-repair")
-                getattr(self._planning, "ids", []).append(rid)   # so the run that uses this plan counts it
+            tag = "plan" if attempt == 0 else "plan-repair"
+            while True:
+                try:
+                    res = self._bounded(lambda: self.provider.generate(req), deadline, "planning")
+                except ProviderError as e:
+                    self._count_failed(e, None, tag, planning=True)
+                    raise
+                if self.ledger:
+                    rid = self.ledger.record(res, task_id=tag)
+                    getattr(self._planning, "ids", []).append(rid)   # so the run that uses this plan counts it
+                self._count_fallback_spend(res, None, tag, planning=True)
+                # A plan cut off at the reply limit is half a JSON object: a repair at the same limit would be
+                # cut off at the same place, so ask again with more room first.
+                if not self._grow(None, "plan", req, res):
+                    break
+            room = req.max_tokens
             try:
                 plan = planning.extract_json(res.text)
                 planning.validate(plan, allowed)
@@ -557,11 +574,32 @@ class Orchestrator:
         should_stop = lambda: self.stop_reason(run_id, task["id"]) is not None  # noqa: E731
         while True:
             self._guard(run_id, task, "before provider call")
-            res = self._generate(run_id, task, req)
+            try:
+                res = self._generate(run_id, task, req)
+            except ProviderError as e:
+                self._count_failed(e, run_id, task["id"])      # a failed call can cost tokens too
+                raise
             if self.ledger:
                 self.ledger.record(res, run_id, task["id"])   # the tokens were spent either way
+            self._count_fallback_spend(res, run_id, task["id"])
             self._fell_back(run_id, task, res)
             self._guard(run_id, task, "after provider response")
+            if res.cut_off:
+                # Stopped at the reply limit: the text is unfinished and a tool call in it may be half
+                # written, so nothing in it runs. Ask the same step again with more room.
+                if self._grow(run_id, task, req, res):
+                    self.events.publish(run_id, "text_reset", task=task["id"], role=task["role"])
+                    continue
+                if res.tool_calls or not (res.text or "").strip():
+                    raise ProviderError(
+                        f"{self.provider.name}: the reply was cut off at the reply limit ({req.max_tokens:,} output "
+                        "tokens) before it finished, even after asking again with more room. Raise "
+                        "max_tokens_ceiling, or split the job into smaller requests.", "cut_off")
+                res.tool_calls = []
+                res.text += (f"\n\n[Bubs: this reply was cut off at the reply limit ({req.max_tokens:,} output "
+                             "tokens), so it is incomplete.]")
+                if run_id:
+                    self.trace(run_id, "reply_cut_off_kept", {"task": task["id"], "max_tokens": req.max_tokens})
             found = (res.provider_data or {}).get("grounding")
             if found and run_id:   # what was searched and which pages the answer rests on (no page content)
                 self.trace(run_id, "web_search", {"task": task["id"], "queries": found["queries"],
@@ -597,6 +635,56 @@ class Orchestrator:
                                       should_stop=should_stop)
                 req.messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
                                      "content": security.untrusted(f"TOOL {c['name']}", json.dumps(out, ensure_ascii=False)[:8000])})
+
+    # ------------------------------------------------------------ reply limit and failed-call usage
+    def reply_ceiling(self):
+        """The most output tokens one reply may be given after cut-offs: max_tokens_ceiling, never below the
+        configured max_tokens, and never more than the model's context window leaves (where it is known)."""
+        w = self.window()
+        cap = max(self.max_tokens_ceiling, w["max_tokens"])
+        if w.get("limit"):
+            cap = min(cap, max(w["max_tokens"], w["limit"] - w["budget"] - 512))
+        return cap
+
+    def _grow(self, run_id, task, req, res):
+        """If res stopped at the reply limit and there is room to grow, double req.max_tokens (up to
+        reply_ceiling) and return True: the caller sends the same request again."""
+        if not res.cut_off:
+            return False
+        cap = self.reply_ceiling()
+        if req.max_tokens >= cap:
+            return False
+        before, req.max_tokens = req.max_tokens, min(cap, max(req.max_tokens * 2, 1024))
+        if req.context_window:          # a window Bubs asked for (Ollama) must hold the larger reply too
+            limit = self.window().get("limit")
+            grown = req.context_window + (req.max_tokens - before)
+            req.context_window = min(grown, limit) if limit else grown
+        who = task if isinstance(task, str) else task["id"]
+        if run_id:
+            self.trace(run_id, "reply_cut_off", {"task": who, "max_tokens": before, "retry_with": req.max_tokens})
+            self.events.publish(run_id, "reply_cut_off", task=who, max_tokens=before, retry_with=req.max_tokens)
+        return True
+
+    def _spend_row(self, usage, provider, model, run_id, task_id, planning=False):
+        if not self.ledger or usage is None or usage.kind not in ("actual", "estimated"):
+            return
+        rid = self.ledger.record(Result("", usage, model or "", provider=provider or self.provider.name),
+                                 run_id, task_id)
+        if planning:
+            getattr(self._planning, "ids", []).append(rid)
+
+    def _count_failed(self, e, run_id, task_id, planning=False):
+        """Record what a failed call spent (its own count, or Bubs's labelled estimate), and what any models
+        tried before it spent, so the usage report and the token and cost limits count failures too."""
+        for f in getattr(e, "spent", None) or []:
+            self._spend_row(f["usage"], f["provider"], f["model"], run_id, task_id, planning)
+        self._spend_row(getattr(e, "usage", None), getattr(e, "provider", ""), getattr(e, "model", ""),
+                        run_id, task_id, planning)
+
+    def _count_fallback_spend(self, res, run_id, task_id, planning=False):
+        """A backup model answered: record what the models that failed before it spent."""
+        for f in (res.provider_data or {}).pop("spent", None) or []:
+            self._spend_row(f["usage"], f["provider"], f["model"], run_id, task_id, planning)
 
     def _fell_back(self, run_id, task, res):
         """A backup model answered (see providers/fallback.py): say which one failed and which answered."""
@@ -656,7 +744,7 @@ class Orchestrator:
             except ProviderError as e:
                 last = e
                 self.trace(run_id, "task_error", {"task": task["id"], "kind": e.kind, "error": str(e)})
-                if e.kind in ("auth", "config", "refusal", "bad_request"):
+                if e.kind in ("auth", "config", "refusal", "bad_request", "cut_off"):
                     break
             except BubsError as e:
                 last = e
@@ -1140,7 +1228,7 @@ class Orchestrator:
         secs = self._synthesis_sections(tasks, plan, results)
         kept, report = context.fit(secs, self.budget)
         prefix, suffix, _ = context.split_for_cache(kept)
-        req = Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=self.max_tokens,
+        req = Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=self.window()["max_tokens"],
                       timeout=self.task_timeout, cache_shared=context.shared_len(kept), cache_rest=False)
         self.trace(run_id, "synthesis_start", {"tasks": len(with_output), "fits": report["fits"]})
 
@@ -1148,11 +1236,23 @@ class Orchestrator:
         self.events.publish(run_id, "task_start", task=SYNTHESIS_ID, role="captain", phase="synthesis")
 
         def call():
-            self._guard(run_id, captain, "before synthesis")
-            res = self._generate(run_id, captain, req)
-            if self.ledger:
-                self.ledger.record(res, run_id, SYNTHESIS_ID)
-            self._fell_back(run_id, captain, res)
+            while True:
+                self._guard(run_id, captain, "before synthesis")
+                try:
+                    res = self._generate(run_id, captain, req)
+                except ProviderError as e:
+                    self._count_failed(e, run_id, SYNTHESIS_ID)
+                    raise
+                if self.ledger:
+                    self.ledger.record(res, run_id, SYNTHESIS_ID)
+                self._count_fallback_spend(res, run_id, SYNTHESIS_ID)
+                self._fell_back(run_id, captain, res)
+                if not self._grow(run_id, captain, req, res):
+                    break
+                self.events.publish(run_id, "text_reset", task=SYNTHESIS_ID, role="captain")
+            if res.cut_off:
+                res.text += (f"\n\n[Bubs: this answer was cut off at the reply limit ({req.max_tokens:,} output "
+                             "tokens), so it is incomplete. Each role's full work is in its task output.]")
             return res
         kind, value = self._await(run_id, SYNTHESIS_ID, call)
         if kind == "ok":
