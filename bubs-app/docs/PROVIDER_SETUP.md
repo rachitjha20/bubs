@@ -87,7 +87,8 @@ Desktop sets this under Settings, More AI options.
   so none of its tool calls run. Bubs asks the same step again with twice the room, up to
   `max_tokens_ceiling` (default 16,384; never past what the model's context window leaves). At the ceiling,
   cut-off text is kept and marked incomplete; a cut-off tool call fails the task with a clear reason. The
-  plan and the final answer grow the same way. `max_tokens` (the first limit) is 8,192 for new installs.
+  plan and the final answer grow the same way. A role that can write files is first asked, up to 3 times, to
+  go on one file at a time at the same limit (2.0.0b20), since a whole app in one reply passes any limit. `max_tokens` (the first limit) is 8,192 for new installs.
 - **Failed calls count**: a call that broke part way (a stream error, a reply that couldn't be read) is
   recorded in the usage ledger with the provider's own count where it sent one, else Bubs's estimate,
   labelled so. So the run's cost and the token and cost limits include it. What a model spent before a

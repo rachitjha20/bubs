@@ -26,13 +26,23 @@ class Tool:
         return {"name": self.name, "description": self.description, "parameters": self.parameters}
 
 
+def _no_one(tool, args):
+    return False
+
+
 class Registry:
     def __init__(self, db, mode="restricted", approver=None, rules=None):
         if mode not in MODES:
             raise BubsError(f"unknown tool mode {mode!r}; use one of {', '.join(MODES)}")
         self.db, self.mode, self.tools = db, mode, {}
         self.rules = dict(rules or {})          # per-tool override: allow | ask | deny
-        self.approver = approver or (lambda tool, args: False)   # default: no one said yes
+        self.approver = approver or _no_one   # default: nobody to ask (the web app sets its own later)
+
+    @property
+    def can_ask(self):
+        """False when no approver was ever set (a run from a script or a non-interactive terminal): an "ask"
+        action is then refused as "no-one-to-ask", never logged as if a person had said no."""
+        return self.approver is not _no_one
 
     def register(self, tool):
         self.tools[tool.name] = tool
@@ -73,6 +83,11 @@ class Registry:
             self.audit(actor, "tool", name, "unknown")
             return {"error": f"no tool named {name}"}
         d = self.decision(tool)
+        if d == "ask" and not self.can_ask:
+            self.audit(actor, "tool", name, "no-one-to-ask", args)
+            return {"error": f"{name} needs a person's yes in {self.mode} mode, and nobody is here to ask (this run "
+                             "has no approver, for example it was started from a script). It was not run. Don't "
+                             "try it again in this task: put what it would have done in your reply instead."}
         if d == "ask":
             d = "allow" if self._ask(tool, args, should_stop) else "deny-by-user"
             self.audit("user", "approve", name, d, args)

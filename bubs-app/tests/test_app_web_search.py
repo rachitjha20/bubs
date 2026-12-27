@@ -97,6 +97,7 @@ class AnthropicTest(RunBase):
         self.assertNotIn("ENC", db_text(self.db))                                       # result payloads stay out
 
     def test_a_turn_cut_off_at_max_tokens_runs_no_tool_and_is_asked_again_with_more_room(self):
+        self.tools.mode = "read-only"        # no file writes: a cut-off reply just gets more room
         self.add(msg(text("I'll read"), call(), stop="max_tokens"))
         self.add(msg(text("Done without the tool.")))
         r = self.run_one(self.p, max_tokens=2048)
