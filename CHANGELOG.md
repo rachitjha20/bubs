@@ -1,6 +1,6 @@
 # Changelog
 
-## Bubs Desktop 0.7.0: chats, and setting the Bubs app up without a terminal
+## Unreleased: Bubs Desktop 0.7.0, chats and setting the Bubs app up without a terminal
 
 - Chats: a request and its follow-ups make one chat, and a follow-up sees the chat's last request and answer.
   *Chats* lists them, *New chat* starts one, and an old chat opens with its history. Needs the Bubs app

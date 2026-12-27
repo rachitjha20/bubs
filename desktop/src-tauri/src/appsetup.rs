@@ -170,6 +170,7 @@ pub fn slim_config(providers: &Value, settings: &Value) -> Value {
         "model": settings.get("model").and_then(Value::as_str).unwrap_or(""),
         "run_cost_limit": settings.get("run_cost_limit").and_then(Value::as_f64).unwrap_or(0.0),
         "max_tokens": settings.get("max_tokens").and_then(Value::as_u64).unwrap_or(0),
+        "max_tokens_ceiling": settings.get("max_tokens_ceiling").and_then(Value::as_u64).unwrap_or(0),
         "model_tiers": settings.get("model_tiers").filter(|v| v.is_object()).cloned().unwrap_or(json!({})),
         "fallbacks": settings.get("fallbacks").and_then(Value::as_array).map(|l| l.iter().take(3).map(|f| json!({
             "provider": f.get("provider").and_then(Value::as_str).unwrap_or(""),
@@ -194,7 +195,7 @@ pub async fn app_config(s: &Settings) -> Result<Value, String> {
 }
 
 /// The settings Bubs Desktop may change, each checked for shape here and fully by the app (config.validate).
-pub const CONFIG_KEYS: &[&str] = &["provider", "model", "run_cost_limit", "max_tokens", "model_tiers", "fallbacks"];
+pub const CONFIG_KEYS: &[&str] = &["provider", "model", "run_cost_limit", "max_tokens", "max_tokens_ceiling", "model_tiers", "fallbacks"];
 
 fn ok_name(x: &str) -> bool {
     x.len() <= 120 && x.chars().all(|c| c.is_ascii_alphanumeric() || "-_.:/@".contains(c))
@@ -219,7 +220,7 @@ pub fn check_config(patch: &Value) -> Result<Value, String> {
                 Some(x) if x.is_finite() && (0.0..=1000.0).contains(&x) => json!(x),
                 _ => return Err("Set the spending limit between $0 (no limit) and $1000 per request.".into()),
             },
-            "max_tokens" => match v.as_u64() {
+            "max_tokens" | "max_tokens_ceiling" => match v.as_u64() {
                 Some(x) if (256..=200_000).contains(&x) => json!(x),
                 _ => return Err("Set the reply length between 256 and 200000 tokens.".into()),
             },

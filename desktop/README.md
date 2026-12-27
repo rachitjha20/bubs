@@ -196,7 +196,7 @@ Settings starts with the Bubs app, so nobody needs a terminal:
 - **Start the Bubs app when I log in** installs the app's own login service (`bubs-app service install`),
   or removes it.
 - **AI provider, model and limit per run** in US dollars (0 = no limit). *More AI options*: the reply length
-  (the most tokens one reply may have), a different model for small, medium and large tasks from the same
+  (the most tokens a reply starts with, and the longest a cut-off reply may grow to), a different model for small, medium and large tasks from the same
   provider, and a backup AI that takes over when the main one is busy or down.
 - **API key**: paste it and press *Save key*. Bubs Desktop writes it to `~/.bubs/service.env`, a file only
   you can read (mode 600), and the app reads it again at once (app 2.0.0b17; older apps on their next

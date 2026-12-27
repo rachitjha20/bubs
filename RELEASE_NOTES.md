@@ -17,6 +17,10 @@ this version, has been reported yet. Please tell us what breaks.
 
 ## On main since this release (not released yet)
 
+- **Bubs Desktop 0.7.0 and app 2.0.0b17:** chats in Desktop (a chat list, new chat, old chats with their
+  history, follow-ups that remember), and the Bubs app set up from Desktop's Settings: start and stop it,
+  start at login, AI provider, model, limit per run, reply length, models by task size, a backup AI, and an
+  API key saved where only you can read it. The message box says why it's off and offers the fix.
 - **App 2.0.0b16:** big jobs no longer fail when a reply hits the output limit. Bubs notices the cut-off
   on every provider and asks again with more room (new setting `max_tokens_ceiling`), failed calls now count
   in the cost and spending limits, and a software build that Bubs plans itself gets developers and a

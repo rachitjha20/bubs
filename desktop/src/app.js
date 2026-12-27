@@ -1045,6 +1045,8 @@ function drawAppSetup() {
   const put = (id, v) => { const el = $("#" + id); if (document.activeElement !== el && !el.dataset.touched) el.value = v; };
   put("app-limit", String(c.run_cost_limit ?? 0));
   put("app-max-tokens", c.max_tokens ? String(c.max_tokens) : "");
+  put("app-max-ceiling", c.max_tokens_ceiling ? String(c.max_tokens_ceiling) : "");
+  $("#app-max-ceiling").closest("label").hidden = !c.max_tokens_ceiling;
   const tiers = c.model_tiers || {};
   for (const size of ["small", "medium", "large"]) put("app-tier-" + size, tiers[size] || "");
   const fb = (c.fallbacks || [])[0] || {};
@@ -1062,7 +1064,7 @@ function drawAppSetup() {
   $("#app-note").textContent = ui.appNote;
   $("#app-note").classList.toggle("err", ui.appNoteErr);
 }
-const AI_FIELDS = ["app-provider", "app-model", "app-limit", "app-max-tokens", "app-tier-small", "app-tier-medium", "app-tier-large", "app-fb-provider", "app-fb-model"];
+const AI_FIELDS = ["app-provider", "app-model", "app-limit", "app-max-tokens", "app-max-ceiling", "app-tier-small", "app-tier-medium", "app-tier-large", "app-fb-provider", "app-fb-model"];
 for (const id of AI_FIELDS) $("#" + id).addEventListener("input", (e) => { e.target.dataset.touched = "1"; if (id === "app-provider") drawAppSetup(); });
 async function appAction(fn) {
   setAppNote("…");
@@ -1081,6 +1083,7 @@ $("#btn-app-save").onclick = () => appAction(async () => {
     model_tiers: { small: v("app-tier-small"), medium: v("app-tier-medium"), large: v("app-tier-large") },
     fallbacks: v("app-fb-provider") ? [{ provider: v("app-fb-provider"), model: v("app-fb-model") }] : [] };
   if (v("app-max-tokens")) patch.max_tokens = Math.round(Number(v("app-max-tokens")));
+  if (v("app-max-ceiling") && ui.appCfg && ui.appCfg.max_tokens_ceiling) patch.max_tokens_ceiling = Math.round(Number(v("app-max-ceiling")));
   ui.appCfg = { ...ui.appCfg, ...(await invoke("set_app_config", { patch })) };
   for (const id of AI_FIELDS) delete $("#" + id).dataset.touched;
   return "Saved. New requests use it.";

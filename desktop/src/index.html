@@ -133,7 +133,9 @@
               <details class="more-ai" id="more-ai">
                 <summary>More AI options</summary>
                 <label class="field"><span>Reply length</span><input id="app-max-tokens" type="number" min="256" max="200000" step="256" inputmode="numeric"></label>
-                <p class="hint">The most tokens one teammate may write in one reply. Long jobs such as code need more; a cut-off reply fails its task.</p>
+                <p class="hint">The most tokens one teammate writes in one reply at first.</p>
+                <label class="field"><span>Longest reply</span><input id="app-max-ceiling" type="number" min="256" max="200000" step="256" inputmode="numeric"></label>
+                <p class="hint">When a reply is cut off, the Bubs app asks again with twice the room, up to this (app 2.0.0b16 and later).</p>
                 <p class="sub-h">A different model by task size (optional)</p>
                 <p class="hint">Small tasks (checks, short copy), medium ones and large ones (plans, code) can each use their own model from the same provider. Leave a box empty to use the main model.</p>
                 <label class="field"><span>Small tasks</span><input id="app-tier-small" type="text" spellcheck="false" autocomplete="off"></label>
