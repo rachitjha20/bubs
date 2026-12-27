@@ -190,17 +190,20 @@ class CutOffTest(RunBase):
                          ("actual", 50, 30))
 
     def test_at_the_ceiling_a_cut_off_tool_call_fails_clearly_and_is_not_retried(self):
-        for _ in range(5):
+        for _ in range(8):
             self.api.add(lambda r: (200, stream(self.write_call(400000), r["body"]["max_tokens"])))
         r = self.run_one(self.p, max_tokens=2048, max_tokens_ceiling=8192)
         a = r["tasks"]["a"]
         self.assertEqual(a["status"], "failed")
         self.assertIn("cut off at the reply limit (8,192", a["reason"])
-        self.assertEqual([q["body"]["max_tokens"] for q in self.api.requests], [2048, 4096, 8192])
+        # First asked three times to go on one file at a time, then with more room, never the same call again.
+        self.assertEqual([q["body"]["max_tokens"] for q in self.api.requests], [2048] * 4 + [4096, 8192])
+        self.assertEqual(len(self.db.q("SELECT 1 FROM trace WHERE event = 'reply_cut_off_split'")), 3)
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "ws", "big.py")))
-        self.assertEqual(len(self.db.q("SELECT 1 FROM usage WHERE task_id = 'a'")), 3)   # all three counted
+        self.assertEqual(len(self.db.q("SELECT 1 FROM usage WHERE task_id = 'a'")), 6)   # all six counted
 
     def test_at_the_ceiling_cut_off_text_is_kept_and_says_it_is_incomplete(self):
+        self.tools.mode = "read-only"        # no file writes: a cut-off reply just gets more room
         for _ in range(3):
             self.api.add(lambda r: (200, stream([{"type": "text", "text": "word " * 40000}], r["body"]["max_tokens"])))
         r = self.run_one(self.p, max_tokens=2048, max_tokens_ceiling=4096)
@@ -208,6 +211,7 @@ class CutOffTest(RunBase):
         self.assertIn("so it is incomplete", r["tasks"]["a"]["output"])
 
     def test_the_ceiling_never_goes_below_max_tokens(self):
+        self.tools.mode = "read-only"        # no file writes: a cut-off reply just gets more room
         self.api.add(lambda r: (200, stream([{"type": "text", "text": "word " * 40000}], r["body"]["max_tokens"])))
         r = self.run_one(self.p, max_tokens=2048, max_tokens_ceiling=256)
         self.assertEqual(len(self.api.requests), 1)

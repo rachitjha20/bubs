@@ -272,7 +272,11 @@ class ToolsTest(Base):
         self.assertIn("result", rs.call("write_file", {"path": "a.txt", "content": "b"}))
         full = self.reg("full")
         self.assertIn("result", full.call("write_file", {"path": "b.txt", "content": "c"}))
-        self.assertIn("deny-by-user", full.call("delete_file", {"path": "b.txt"})["error"])  # destructive asks even in full
+        # destructive asks even in full; with nobody to ask it is refused as such, never as a person's no
+        self.assertIn("nobody is here to ask", full.call("delete_file", {"path": "b.txt"})["error"])
+        self.assertEqual(full.log(1)[0]["decision"], "no-one-to-ask")
+        said_no = self.reg("full", approver=lambda t, a: False)
+        self.assertIn("deny-by-user", said_no.call("delete_file", {"path": "b.txt"})["error"])
 
     def test_rules_cannot_remove_approval_or_widen_mode(self):
         r = self.reg("full", rules={"delete_file": "allow"})

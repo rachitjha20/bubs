@@ -17,6 +17,10 @@ this version, has been reported yet. Please tell us what breaks.
 
 ## On main since this release (not released yet)
 
+- **App 2.0.0b20:** big builds are written file by file. A developer that tries to write a whole app in
+  one reply is asked to go on one file at a time, a role can take up to 20 tool steps and sums up when it
+  runs out, the critic checks what finished when one stage fails, and only one role decides the colours.
+  Found by the second real cafe-system run, which still saved no code.
 - **Bubs Desktop 0.8.1 and app 2.0.0b19:** a different AI for each kind of task, if you want one (code,
   design, strategy, marketing, operations, helpers, checking), with one main AI as the default for the rest
   and for the Captain. Set in Desktop's Settings, with a key picker for each provider.

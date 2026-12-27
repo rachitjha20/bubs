@@ -32,7 +32,9 @@ needs checking; the critic depends on what it checks. Keep the plan short: one o
 For a large build (an app, a system, a website), split it into stages that each deliver something usable
 on its own (for example the design and data model, then the core backend, then the pages, then extras),
 give each stage to the role that does that work (developer for code, designer for screens and theme), and
-keep each task small enough for one role to finish: a role writes its files with tools, a few at a time."""
+keep each task small enough for one role to finish: a role writes its files with tools, a few at a time.
+Give each decision to one role only (colours and look to the designer, structure and stack to the
+architect), so two roles never make the same choice differently."""
 
 
 def extract_json(text):
@@ -272,8 +274,9 @@ def build_plan(goal, catalog_roles, size):
     has = lambda r: r in catalog_roles        # noqa: E731
     stages = [
         ("architect", [], "Stage 0, the blueprint: list the pages and features of the smallest version that "
-                          "works, the data model, the stack, the file layout and the build stages. No code; keep "
-                          "it short so the developer can start from it."),
+                          "works, the data model, the stack, the file layout and the build stages. No code, and no "
+                          "colours or visual style (the designer owns those); keep it short so the developer can "
+                          "start from it."),
         ("developer", ["architect"], "Stage 1, the core: write the working backend as files (data model, the "
                                      "main actions, the admin side), runnable on its own, with how to run it. "
                                      "Leave anything not essential (integrations, extras) as clearly named stubs."),
