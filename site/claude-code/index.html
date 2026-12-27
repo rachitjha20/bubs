@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bubs for Claude Code: a multi-agent team plugin</title>
-<meta name="description" content="Install Bubs in Claude Code: a free plugin that adds a Captain and 31 specialist roles as real subagents, with 11 skills, verification by a second role and token limits.">
+<title>Bubs: a Claude Code plugin with 31 ready-made subagents</title>
+<meta name="description" content="Install Bubs in Claude Code: a free, open-source plugin for multi-agent orchestration. A Captain and 31 specialist roles run as real subagents, with 11 skills and checks by a second role.">
 <link rel="canonical" href="https://bubs.getarq.in/claude-code/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#F5F0E6">
@@ -20,15 +20,15 @@
 <script src="../script.js?v=f3f0c727" defer></script>
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Bubs">
-<meta property="og:title" content="Bubs for Claude Code: a multi-agent team plugin">
-<meta property="og:description" content="Install Bubs in Claude Code: a free plugin that adds a Captain and 31 specialist roles as real subagents, with 11 skills, verification by a second role and token limits.">
+<meta property="og:title" content="Bubs: a Claude Code plugin with 31 ready-made subagents">
+<meta property="og:description" content="Install Bubs in Claude Code: a free, open-source plugin for multi-agent orchestration. A Captain and 31 specialist roles run as real subagents, with 11 skills and checks by a second role.">
 <meta property="og:url" content="https://bubs.getarq.in/claude-code/">
 <meta property="og:image" content="https://bubs.getarq.in/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Bubs for Claude Code: a multi-agent team plugin">
-<meta name="twitter:description" content="Install Bubs in Claude Code: a free plugin that adds a Captain and 31 specialist roles as real subagents, with 11 skills, verification by a second role and token limits.">
+<meta name="twitter:title" content="Bubs: a Claude Code plugin with 31 ready-made subagents">
+<meta name="twitter:description" content="Install Bubs in Claude Code: a free, open-source plugin for multi-agent orchestration. A Captain and 31 specialist roles run as real subagents, with 11 skills and checks by a second role.">
 <meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
 <script type="application/ld+json">
 {
@@ -38,10 +38,10 @@
    "@type": "WebPage",
    "@id": "https://bubs.getarq.in/claude-code/#page",
    "url": "https://bubs.getarq.in/claude-code/",
-   "name": "Bubs for Claude Code: a multi-agent team plugin",
-   "description": "Install Bubs in Claude Code: a free plugin that adds a Captain and 31 specialist roles as real subagents, with 11 skills, verification by a second role and token limits.",
+   "name": "Bubs: a Claude Code plugin with 31 ready-made subagents",
+   "description": "Install Bubs in Claude Code: a free, open-source plugin for multi-agent orchestration. A Captain and 31 specialist roles run as real subagents, with 11 skills and checks by a second role.",
    "inLanguage": "en",
-   "dateModified": "2026-12-26",
+   "dateModified": "2026-12-27",
    "isPartOf": {
     "@id": "https://bubs.getarq.in/#site"
    },
@@ -97,6 +97,14 @@
       "@type": "Answer",
       "text": "No. Bubs is free under the Apache 2.0 license. You pay only for your Claude plan or API use."
      }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Bubs work with Claude Code agent teams?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Bubs doesn't need them: it uses ordinary subagents, which work without any setting. Agent teams are experimental and off by default. Claude Code lets a teammate use a plugin's subagent definition, so a Bubs role could join a team, but we haven't tested that."
+     }
     }
    ]
   }
@@ -145,6 +153,7 @@
     <section class="guide-part faq" aria-labelledby="faq">
       <h2 id="faq">Questions</h2>
       <div class="qa"><h3 class="q-static">How is Bubs different from Claude Code subagents?</h3><div class="a"><p>Bubs uses Claude Code&#x27;s own subagents. What it adds is the Captain&#x27;s rules: triage before any team, short briefs of about 150 tokens, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done.</p></div></div><div class="qa"><h3 class="q-static">Does Bubs make Claude Code better at every task?</h3><div class="a"><p>No. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.</p></div></div><div class="qa"><h3 class="q-static">Does it cost anything?</h3><div class="a"><p>No. Bubs is free under the Apache 2.0 license. You pay only for your Claude plan or API use.</p></div></div>
+    <div class="qa"><h3 class="q-static">Does Bubs work with Claude Code agent teams?</h3><div class="a"><p>Bubs doesn&#x27;t need them: it uses ordinary subagents, which work without any setting. Agent teams are experimental and off by default. Claude Code lets a teammate use a plugin&#x27;s subagent definition, so a Bubs role could join a team, but we haven&#x27;t tested that. <a href="../compare/bubs-vs-claude-code-subagents/#teams">More in the comparison</a>.</p></div></div>
     </section>
     <p class="guide-more">Guides: <a href="../claude-code/">Claude Code</a>, <a href="../chatgpt/">ChatGPT</a>, <a href="../gemini/">Gemini</a>, <a href="../cursor/">Cursor</a>, <a href="../copilot/">GitHub Copilot</a>, <a href="../codex/">Codex</a>, <a href="../windsurf/">Windsurf</a>, <a href="../cline/">Cline</a>, <a href="../local-ai/">Local AI app</a>, <a href="../desktop/">Bubs Desktop</a>. Comparisons: <a href="../compare/bubs-vs-claude-code-subagents/">Bubs vs Claude Code subagents</a>, <a href="../compare/bubs-vs-crewai-langgraph/">Bubs vs CrewAI and LangGraph</a>. All results, including the bad ones, are in <a href="../evals/">the evaluation</a>.</p>
   </div>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bubs vs Claude Code subagents: what Bubs adds, and what it costs</title>
-<meta name="description" content="An honest comparison of Bubs and plain Claude Code subagents: Bubs uses the same subagents and adds a Captain, triage, short briefs, checks by a different role and a ledger, for more tokens.">
+<title>Bubs vs Claude Code subagents and agent teams: an honest comparison</title>
+<meta name="description" content="How Bubs compares with plain Claude Code subagents and with experimental agent teams: Bubs uses subagents and adds a Captain, triage, short briefs and checks by a different role, for more tokens.">
 <link rel="canonical" href="https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#F5F0E6">
@@ -20,15 +20,15 @@
 <script src="../../script.js?v=f3f0c727" defer></script>
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Bubs">
-<meta property="og:title" content="Bubs vs Claude Code subagents: what Bubs adds, and what it costs">
-<meta property="og:description" content="An honest comparison of Bubs and plain Claude Code subagents: Bubs uses the same subagents and adds a Captain, triage, short briefs, checks by a different role and a ledger, for more tokens.">
+<meta property="og:title" content="Bubs vs Claude Code subagents and agent teams: an honest comparison">
+<meta property="og:description" content="How Bubs compares with plain Claude Code subagents and with experimental agent teams: Bubs uses subagents and adds a Captain, triage, short briefs and checks by a different role, for more tokens.">
 <meta property="og:url" content="https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/">
 <meta property="og:image" content="https://bubs.getarq.in/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Bubs vs Claude Code subagents: what Bubs adds, and what it costs">
-<meta name="twitter:description" content="An honest comparison of Bubs and plain Claude Code subagents: Bubs uses the same subagents and adds a Captain, triage, short briefs, checks by a different role and a ledger, for more tokens.">
+<meta name="twitter:title" content="Bubs vs Claude Code subagents and agent teams: an honest comparison">
+<meta name="twitter:description" content="How Bubs compares with plain Claude Code subagents and with experimental agent teams: Bubs uses subagents and adds a Captain, triage, short briefs and checks by a different role, for more tokens.">
 <meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
 <script type="application/ld+json">
 {
@@ -38,10 +38,10 @@
    "@type": "WebPage",
    "@id": "https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/#page",
    "url": "https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/",
-   "name": "Bubs vs Claude Code subagents: what Bubs adds, and what it costs",
-   "description": "An honest comparison of Bubs and plain Claude Code subagents: Bubs uses the same subagents and adds a Captain, triage, short briefs, checks by a different role and a ledger, for more tokens.",
+   "name": "Bubs vs Claude Code subagents and agent teams: an honest comparison",
+   "description": "How Bubs compares with plain Claude Code subagents and with experimental agent teams: Bubs uses subagents and adds a Captain, triage, short briefs and checks by a different role, for more tokens.",
    "inLanguage": "en",
-   "dateModified": "2026-12-26",
+   "dateModified": "2026-12-27",
    "isPartOf": {
     "@id": "https://bubs.getarq.in/#site"
    },
@@ -100,6 +100,14 @@
       "@type": "Answer",
       "text": "Yes. Bubs' agents are ordinary subagent files named bubs-<role>, so they sit next to your own."
      }
+    },
+    {
+     "@type": "Question",
+     "name": "Does Bubs use Claude Code agent teams?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. Bubs uses ordinary subagents that report back to one Captain. Agent teams are a separate, experimental Claude Code feature in which teammates message each other directly. We haven't tested Bubs roles as teammates."
+     }
     }
    ]
   }
@@ -124,7 +132,7 @@
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Bubs</a> <span aria-hidden="true">/</span> <span aria-current="page">Bubs vs Claude Code subagents</span></nav>
     <header class="sec-head">
-      <h1>Bubs vs Claude Code subagents</h1>
+      <h1>Bubs vs Claude Code subagents and agent teams</h1>
       <p class="sec-lede">Bubs isn't a replacement for Claude Code subagents. It is built on them: 31 ready-made subagent files plus the rules a Captain follows to decide when to use them, what to tell them and who checks their work. Plain subagents are cheaper and simpler. Bubs adds structure, for more tokens.</p>
     </header>
     <p class="honest guide-status">We haven't measured Bubs against hand-written subagents. Our evaluations compare Claude Code with and without Bubs. On fresh one-agent tasks, Bubs scored no higher and used about 11% more tokens.</p>
@@ -154,6 +162,12 @@
       <picture><source srcset="../../img/team-flow.webp" type="image/webp"><img src="../../img/team-flow.png" width="1404" height="962" loading="lazy" decoding="async" alt="A request goes to the Captain, which briefs Research, Strategy, Engineering and Review. Their results return to the Captain, and the work is marked as a verified result only after a different role has checked it."></picture>
       <figcaption>What Bubs adds on top of subagents: triage, short briefs, results back to one Captain and a check by someone else.</figcaption>
     </figure>
+    <section class="guide-part" aria-labelledby="teams">
+      <h2 id="teams">And Claude Code agent teams?</h2>
+      <p>Agent teams are a separate, experimental Claude Code feature. They are off by default and turn on with the <code>CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS</code> setting. Each teammate is a full Claude Code session with its own context, teammates message each other directly and share a task list, and Claude Code's documentation says they use significantly more tokens than a single session.</p>
+      <ul class="guide-list"><li><strong>Bubs doesn't use agent teams.</strong> Its roles are subagents that report back to one Captain, and they don't talk to each other.</li><li><strong>Agent teams fit work that needs discussion</strong>, such as reviewers challenging each other's findings. Bubs fits work where one lead should decide who does what and check the result.</li><li><strong>Bubs' roles could be teammates.</strong> The documentation lets a teammate use a subagent definition, including one from a plugin, so a Bubs role such as the critic could in principle join a team. We haven't tried this.</li></ul>
+      <p class="hint">Facts about agent teams are from <a href="https://code.claude.com/docs/en/agent-teams">Claude Code's agent teams documentation</a>, checked on 27 December 2026.</p>
+    </section>
     <section class="guide-part" aria-labelledby="evidence">
       <h2 id="evidence">What our tests found</h2>
       <ul class="guide-list"><li>The wins in the first three rounds came from Bubs' own rules, such as citing sources as links and reproducing each finding, not from a team.</li><li>A real multi-role code review found all 10 planted problems, for about 4 times the tokens.</li><li>In the fifth round, a fair test on five new tasks with 3 runs each on three Claude models, Bubs scored the same as no Bubs and used about 11% more tokens.</li></ul>
@@ -162,6 +176,7 @@
     <section class="guide-part faq" aria-labelledby="faq">
       <h2 id="faq">Questions</h2>
       <div class="qa"><h3 class="q-static">Does Bubs replace Claude Code subagents?</h3><div class="a"><p>No. Bubs uses Claude Code&#x27;s own subagents. It adds 31 ready-made ones and the Captain&#x27;s rules: triage before any team, short briefs, each role limited to the tools it needs, a model per role and a check by a different role.</p></div></div><div class="qa"><h3 class="q-static">Is Bubs better than writing my own subagents?</h3><div class="a"><p>We don&#x27;t know yet. We haven&#x27;t tested Bubs against hand-written subagents. Against Claude Code alone, Bubs scored no higher on fresh one-agent tasks and used about 11% more tokens.</p></div></div><div class="qa"><h3 class="q-static">Can I use both?</h3><div class="a"><p>Yes. Bubs&#x27; agents are ordinary subagent files named bubs-&lt;role&gt;, so they sit next to your own.</p></div></div>
+    <div class="qa"><h3 class="q-static">Does Bubs use Claude Code agent teams?</h3><div class="a"><p>No. Bubs uses ordinary subagents that report back to one Captain. Agent teams are a separate, experimental Claude Code feature in which teammates message each other directly. We haven&#x27;t tested Bubs roles as teammates.</p></div></div>
     </section>
     <p class="guide-more">Guides: <a href="../../claude-code/">Claude Code</a>, <a href="../../chatgpt/">ChatGPT</a>, <a href="../../gemini/">Gemini</a>, <a href="../../cursor/">Cursor</a>, <a href="../../copilot/">GitHub Copilot</a>, <a href="../../codex/">Codex</a>, <a href="../../windsurf/">Windsurf</a>, <a href="../../cline/">Cline</a>, <a href="../../local-ai/">Local AI app</a>, <a href="../../desktop/">Bubs Desktop</a>. Comparisons: <a href="../../compare/bubs-vs-claude-code-subagents/">Bubs vs Claude Code subagents</a>, <a href="../../compare/bubs-vs-crewai-langgraph/">Bubs vs CrewAI and LangGraph</a>. All results, including the bad ones, are in <a href="../../evals/">the evaluation</a>.</p>
   </div>

@@ -693,7 +693,7 @@ Yes, compared with the same model working alone. In every evaluation round so fa
 
 Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the [privacy note](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md).
 
-Bubs builds on them: it uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done.
+Bubs builds on them: it uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done. [The full comparison, agent teams included](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/).
 
 No. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
 
@@ -756,6 +756,10 @@ No. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same 
 ### Does it cost anything?
 
 No. Bubs is free under the Apache 2.0 license. You pay only for your Claude plan or API use.
+
+### Does Bubs work with Claude Code agent teams?
+
+Bubs doesn't need them: it uses ordinary subagents, which work without any setting. Agent teams are experimental and off by default. Claude Code lets a teammate use a plugin's subagent definition, so a Bubs role could join a team, but we haven't tested that. [More in the comparison](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/#teams).
 
 Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
 
@@ -2070,7 +2074,7 @@ Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bu
 
 Source: https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/
 
-# Bubs vs Claude Code subagents
+# Bubs vs Claude Code subagents and agent teams
 
 Bubs isn't a replacement for Claude Code subagents. It is built on them: 31 ready-made subagent files plus the rules a Captain follows to decide when to use them, what to tell them and who checks their work. Plain subagents are cheaper and simpler. Bubs adds structure, for more tokens.
 
@@ -2104,6 +2108,18 @@ We haven't measured Bubs against hand-written subagents. Our evaluations compare
 
 What Bubs adds on top of subagents: triage, short briefs, results back to one Captain and a check by someone else.
 
+## And Claude Code agent teams?
+
+Agent teams are a separate, experimental Claude Code feature. They are off by default and turn on with the `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` setting. Each teammate is a full Claude Code session with its own context, teammates message each other directly and share a task list, and Claude Code's documentation says they use significantly more tokens than a single session.
+
+- Bubs doesn't use agent teams. Its roles are subagents that report back to one Captain, and they don't talk to each other.
+
+- Agent teams fit work that needs discussion, such as reviewers challenging each other's findings. Bubs fits work where one lead should decide who does what and check the result.
+
+- Bubs' roles could be teammates. The documentation lets a teammate use a subagent definition, including one from a plugin, so a Bubs role such as the critic could in principle join a team. We haven't tried this.
+
+Facts about agent teams are from [Claude Code's agent teams documentation](https://code.claude.com/docs/en/agent-teams), checked on 27 December 2026.
+
 ## What our tests found
 
 - The wins in the first three rounds came from Bubs' own rules, such as citing sources as links and reproducing each finding, not from a team.
@@ -2127,6 +2143,10 @@ We don't know yet. We haven't tested Bubs against hand-written subagents. Agains
 ### Can I use both?
 
 Yes. Bubs' agents are ordinary subagent files named bubs-<role>, so they sit next to your own.
+
+### Does Bubs use Claude Code agent teams?
+
+No. Bubs uses ordinary subagents that report back to one Captain. Agent teams are a separate, experimental Claude Code feature in which teammates message each other directly. We haven't tested Bubs roles as teammates.
 
 Guides: [Claude Code](https://bubs.getarq.in/../claude-code/), [ChatGPT](https://bubs.getarq.in/../chatgpt/), [Gemini](https://bubs.getarq.in/../gemini/), [Cursor](https://bubs.getarq.in/../cursor/), [GitHub Copilot](https://bubs.getarq.in/../copilot/), [Codex](https://bubs.getarq.in/../codex/), [Windsurf](https://bubs.getarq.in/../windsurf/), [Cline](https://bubs.getarq.in/../cline/), [Local AI app](https://bubs.getarq.in/../local-ai/), [Bubs Desktop](https://bubs.getarq.in/../desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/../compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/../compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/../evals/).
 
