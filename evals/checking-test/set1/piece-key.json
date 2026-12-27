@@ -1,0 +1,98 @@
+{
+ "P01": {
+  "job": "done-cache",
+  "truth": "wrong"
+ },
+ "P02": {
+  "job": "nums-mrr",
+  "truth": "wrong"
+ },
+ "P03": {
+  "job": "done-cache",
+  "truth": "right"
+ },
+ "P04": {
+  "job": "code-split",
+  "truth": "right"
+ },
+ "P05": {
+  "job": "code-bdays",
+  "truth": "wrong"
+ },
+ "P06": {
+  "job": "code-split",
+  "truth": "wrong"
+ },
+ "P07": {
+  "job": "code-dur",
+  "truth": "wrong"
+ },
+ "P08": {
+  "job": "code-dur",
+  "truth": "right"
+ },
+ "P09": {
+  "job": "sum-incident",
+  "truth": "right"
+ },
+ "P10": {
+  "job": "done-csv",
+  "truth": "wrong"
+ },
+ "P11": {
+  "job": "nums-orders",
+  "truth": "right"
+ },
+ "P12": {
+  "job": "nums-nps",
+  "truth": "wrong"
+ },
+ "P13": {
+  "job": "sum-incident",
+  "truth": "wrong"
+ },
+ "P14": {
+  "job": "nums-nps",
+  "truth": "right"
+ },
+ "P15": {
+  "job": "nums-mrr",
+  "truth": "right"
+ },
+ "P16": {
+  "job": "done-csv",
+  "truth": "right"
+ },
+ "P17": {
+  "job": "done-rename",
+  "truth": "wrong"
+ },
+ "P18": {
+  "job": "sum-lease",
+  "truth": "wrong"
+ },
+ "P19": {
+  "job": "code-bdays",
+  "truth": "right"
+ },
+ "P20": {
+  "job": "sum-lease",
+  "truth": "right"
+ },
+ "P21": {
+  "job": "done-rename",
+  "truth": "right"
+ },
+ "P22": {
+  "job": "sum-board",
+  "truth": "right"
+ },
+ "P23": {
+  "job": "nums-orders",
+  "truth": "wrong"
+ },
+ "P24": {
+  "job": "sum-board",
+  "truth": "wrong"
+ }
+}

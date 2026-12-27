@@ -49,3 +49,13 @@ bug (fixed in 2.0.0b15). Five harder jobs were then screened with one assistant 
 every answer scored 9.8 to 10 (one Haiku answer didn't come back), so no job was left for the team to improve and the
 paid team runs were dropped. Jobs that need running code, many files or research weren't tested. Results and limits in
 [team-test/RESULTS.md](team-test/RESULTS.md).
+
+## Checking test (27 December 2026)
+
+Does Bubs' check catch mistakes that a plain review misses? Pieces of finished AI work (code with a report,
+number reports, document summaries), half with one planted mistake, were checked by a plain reviewer and by
+Bubs' Critic instructions, with the same files and tools. On the harder set both caught 12 of 12 mistakes on
+Haiku 5.5, but Bubs' check called correct work wrong 13 times in 24 checks, against 2 for the plain review (Sonnet
+5.6: 6 of 12 against 4 of 12). Haiku made no natural mistakes on the 12 jobs, so every mistake was planted. By the
+rule set before the runs, Bubs' check does not help as written. Rules in
+[checking-test/CRITERIA.md](checking-test/CRITERIA.md), results in [checking-test/README.md](checking-test/README.md).

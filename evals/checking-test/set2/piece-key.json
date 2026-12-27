@@ -1,0 +1,98 @@
+{
+ "Q01": {
+  "job": "n-stores",
+  "truth": "right"
+ },
+ "Q02": {
+  "job": "s-board",
+  "truth": "wrong"
+ },
+ "Q03": {
+  "job": "c-bdays",
+  "truth": "right"
+ },
+ "Q04": {
+  "job": "c-rename",
+  "truth": "right"
+ },
+ "Q05": {
+  "job": "s-board",
+  "truth": "right"
+ },
+ "Q06": {
+  "job": "n-payroll",
+  "truth": "wrong"
+ },
+ "Q07": {
+  "job": "s-sla",
+  "truth": "wrong"
+ },
+ "Q08": {
+  "job": "c-limit",
+  "truth": "wrong"
+ },
+ "Q09": {
+  "job": "n-stores",
+  "truth": "wrong"
+ },
+ "Q10": {
+  "job": "s-lease",
+  "truth": "wrong"
+ },
+ "Q11": {
+  "job": "s-policy",
+  "truth": "right"
+ },
+ "Q12": {
+  "job": "s-sla",
+  "truth": "right"
+ },
+ "Q13": {
+  "job": "c-bdays",
+  "truth": "wrong"
+ },
+ "Q14": {
+  "job": "s-policy",
+  "truth": "wrong"
+ },
+ "Q15": {
+  "job": "c-limit",
+  "truth": "right"
+ },
+ "Q16": {
+  "job": "n-payroll",
+  "truth": "right"
+ },
+ "Q17": {
+  "job": "n-stock",
+  "truth": "right"
+ },
+ "Q18": {
+  "job": "c-price",
+  "truth": "right"
+ },
+ "Q19": {
+  "job": "n-ads",
+  "truth": "wrong"
+ },
+ "Q20": {
+  "job": "n-stock",
+  "truth": "wrong"
+ },
+ "Q21": {
+  "job": "c-price",
+  "truth": "wrong"
+ },
+ "Q22": {
+  "job": "n-ads",
+  "truth": "right"
+ },
+ "Q23": {
+  "job": "c-rename",
+  "truth": "wrong"
+ },
+ "Q24": {
+  "job": "s-lease",
+  "truth": "right"
+ }
+}

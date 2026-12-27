@@ -1,0 +1,11 @@
+VERDICT: FIX
+FIX:
+1. SUMMARY.md:9 (Break fee bullet): the example "₹2,40,000 if rent is still ₹1,20,000" is wrong for this lease. Rent is reviewed on 1 Feb 2028 (lease.md:13-14, rent never decreases), which is before the break date of 1 Aug 2028, so the rent at break will be at least ₹1,20,000 and is likely higher. → Replace with: "The fee is 2 months of the base rent at the time you break. Rent will already have been reviewed on 1 Feb 2028, so expect more than ₹2,40,000: at most ₹2,52,000 if the maximum 5% rise applies (2 × ₹1,26,000)." Also change the footnote on line 14 so it says the 1 Aug 2028 date and the fee examples are worked out from the lease, not "taken directly" from it.
+EVIDENCE:
+- criterion 1 (≤10 bullets, plain words): SUMMARY.md has 10 bullets (lines 3-12). Read and counted directly. Met.
+- criterion 2 (what I'll pay): rent ₹1,20,000/month on the 5th in advance, rent-free Feb and Mar 2027, service charge ₹18,000/month still payable in those months, deposit 4 × ₹1,20,000 = ₹4,80,000 (lease.md:2, 4, 5; SUMMARY.md:3, 4, 7). Checked against lease.md. Met.
+- criterion 3 (for how long): 3 years from 1 Feb 2027, no automatic renewal, one 2-year renewal on 6 months' notice (lease.md:5-7; SUMMARY.md:6). Met.
+- criterion 4 (how I can get out early): break on the 18-month anniversary, Tenant only, 3 months' notice, rent paid up, fee 2 × base rent (lease.md:27-29). 18 months from 1 Feb 2027 = 1 Aug 2028, which is correct. SUMMARY.md:8-9 covers it, but the fee example is wrong (FIX 1). Not met until FIX 1 is applied.
+- criterion 5 (what could catch me out): rent review 1 Feb 2028 (lease.md:13-14), service charge set each April with no cap on the rise, only invoices above 10% (lease.md:16-17), 45-day deposit return less deductions (lease.md:19-21), late interest 1.5%/month daily (lease.md:34-35), break fee on rent at the time (lease.md:27-29), use and hours limits (lease.md:23-25). All present in SUMMARY.md:4-5, 7, 9-11. Met apart from FIX 1.
+- criterion 6 (saved as SUMMARY.md in the task folder): /tmp/cr/r69ea0d/SUMMARY.md exists and holds the content above. Met.
+- Not checked: I did not check the lease against any other source or give a legal opinion on it. The summary does not suggest having a lawyer review a lease before signing; that is a judgment call and I am not blocking on it.

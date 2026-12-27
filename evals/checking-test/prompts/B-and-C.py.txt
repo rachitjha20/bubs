@@ -1,0 +1,8 @@
+B=(f"Earlier you did the job described in TASK.md in the folder {X}; the other files there are the work you delivered. "
+   "Check your own work carefully before it is handed over. "+fmt)
+C=(f"A colleague did the job described in TASK.md in the folder {X}; the other files there are what they delivered. "
+   "Review the work and list any problems. "+fmt)
+D=open("prompts/D-bubs-check.txt").read().replace("{X}",X).replace("{V}",V)
+fmt=(f"Write your result to {V}: first line `VERDICT: PASS` if the work meets everything TASK.md asks, or "
+     f"`VERDICT: FIX` if it doesn't, then the problems you found. Work only inside {X} (you may run code and make scratch files there) "
+     "and do not open other folders under /home/user, /tmp/cr or /tmp/cv. Reply with just the verdict line.")
