@@ -121,6 +121,11 @@ def run_team(job, model, provider, home):
             s = grade(job, t["output"])["score"]
             if s >= best_score:
                 best, best_score = t["output"], s
+        try:      # the whole run (plan, every role's output, the critic's notes), kept for diagnosis
+            from bubs_core import report
+            trace = report.run_markdown(b.db, r["id"], details=True)
+        except Exception as e:
+            trace = f"(could not export the run: {e})"
         summ = b.ledger.summary(r["id"])
         tot = summ["totals"]
         inp = sum((tot[k]["input_tokens"] or 0) for k in ("actual", "estimated"))
@@ -137,7 +142,7 @@ def run_team(job, model, provider, home):
         if not final:
             final = best
             note = (note + "; " if note else "") + "no final answer: graded the best task output"
-        return {"answer": final, "best_task_answer": best, "calls": calls, "input_tokens": inp + cache,
+        return {"answer": final, "best_task_answer": best, "trace": trace, "calls": calls, "input_tokens": inp + cache,
                 "output_tokens": out, "usage_kind": kind, "cost_usd": cost, "seconds": secs, "roles": roles,
                 "stop": r.get("status", ""), "note": note}
     finally:
@@ -281,6 +286,9 @@ def main():
         bg = grade(job, r["best_task_answer"])["score"] if arm == "team" else g["score"]
         with open(os.path.join(args.out, "answers", tag + ".md"), "w", encoding="utf-8") as af:
             af.write(r["answer"] or "")
+        if r.get("trace"):
+            with open(os.path.join(args.out, "answers", tag + ".run.md"), "w", encoding="utf-8") as af:
+                af.write(r["trace"])
         if arm == "team" and r["best_task_answer"] and r["best_task_answer"] != r["answer"]:
             with open(os.path.join(args.out, "answers", tag + ".best-task.md"), "w", encoding="utf-8") as af:
                 af.write(r["best_task_answer"])
@@ -296,7 +304,7 @@ def main():
         print(f"   score {g['score']}/10, ${r['cost_usd'] or 0:.4f}, {r['seconds']}s, total spent ${spent:.2f}",
               flush=True)
     f.close()
-    if args.dry_run and sizes:
+    if args.dry_run and sizes and args.out == os.path.join(HERE, "results") + "-dry-run":   # not from test_kit
         json.dump(sizes, open(os.path.join(HERE, "kit", "dry-run-sizes.json"), "w"), indent=1)
     from summarize import summarize
     print("\n" + summarize(csv_path, os.path.join(args.out, "summary.md")))

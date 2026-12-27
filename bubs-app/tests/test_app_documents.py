@@ -204,3 +204,32 @@ class RequestTest(Base):
         self.assertNotIn("request", p)
         o.run(p)
         self.assertNotIn("Request (the user's own words", self.provider.calls[-1].messages[0]["content"])
+
+
+class CodeOutputTest(Base):
+    """A role's code reaches the critic and the final answer with its indentation (it used to arrive flat,
+    so a final answer that copied it no longer ran)."""
+
+    CODE = "def price(x):\n    if x > 0:\n        return x * 2\n    raise ValueError('bad')"
+
+    def responder(self, req):
+        last = req.messages[-1]["content"] if req.messages else ""
+        if "You are planning only" in (req.system or ""):
+            return ('{"goal": "Write price()", "tasks": ['
+                    '{"id": "t1", "role": "developer", "task": "write it", "deps": []},'
+                    '{"id": "t2", "role": "qa-tester", "task": "list edge cases", "deps": []},'
+                    '{"id": "t3", "role": "critic", "task": "check t1 and t2", "deps": ["t1", "t2"]}]}')
+        if "ROLE: critic" in last:
+            return "PASS t1: ok\nPASS t2: ok\nVERDICT: PASS"
+        if "ROLE: developer" in last:
+            return "Here it is:\n\n```python\n" + self.CODE + "\n```"
+        return "ok"
+
+    def test_code_keeps_its_indentation_downstream(self):
+        o = self.orch(self.responder, synthesize=True)
+        o.run(o.plan("Write a price function", size="squad"))
+        later = [c for c in self.provider.calls if "ROLE: critic" in c.messages[-1]["content"]
+                 or "ROLE: captain" in c.messages[-1]["content"]]
+        self.assertEqual(len(later), 2)
+        for c in later:
+            self.assertIn(self.CODE, c.messages[-1]["content"])

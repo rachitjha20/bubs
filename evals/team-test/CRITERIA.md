@@ -54,3 +54,9 @@ replaced the user's request for every role, so data pasted into a request reache
 attached files reached each role as at most 8 short passages (about 1,000 tokens). 2.0.0b14 gives every
 task and the final answer the user's own request, and files in full when they fit in half the task's
 budget. The test runs on 2.0.0b14.
+
+## After the pilot (27 December 2026)
+The Haiku pilot ([pilot-2026-12-27](pilot-2026-12-27/README.md)) scored solo 10/10 on all four jobs, so the full
+run was not started: these jobs can't show a team win. They stay as a regression check. Harder jobs will be
+screened with solo runs first; new criteria for them will be written here before any team run is paid for.
+The pilot also found an app bug (code lost its indentation between roles), fixed in app 2.0.0b15.

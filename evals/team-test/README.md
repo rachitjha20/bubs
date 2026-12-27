@@ -20,7 +20,7 @@ python3 run_team_test.py --cap-usd 10  # the test: 48 runs, stops before it coul
 
 The pilot's runs are kept: the full test reuses them as Haiku's run 1. Stopping it (Ctrl+C) and running the same
 command again carries on where it stopped. Results go to `results/`: `runs.csv` (one row per run, no
-keys), `answers/` (every answer) and `summary.md`. Send `results/` back as it is.
+keys), `answers/` (every answer, and for team runs the whole run: plan, each role, the critic) and `summary.md`. Send `results/` back as it is.
 
 A Sonnet team run takes a few minutes, so the whole test takes about two to three hours.
 

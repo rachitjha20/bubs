@@ -73,6 +73,10 @@ class PlanningTest(unittest.TestCase):
 
     def test_extract_json_from_chatty_reply(self):
         self.assertEqual(planning.extract_json('Sure!\n{"goal": "x", "tasks": []}\nBye')["goal"], "x")
+        fenced = 'Plan:\n```json\n{"goal": "y", "tasks": [{"id": "t1"}]}\n```\nEach role ends with {"items": []}.'
+        self.assertEqual(planning.extract_json(fenced)["goal"], "y")          # a later object no longer breaks it
+        quoted = 'The user wants {"schedule": []} at the end.\n{"goal": "z", "tasks": []}'
+        self.assertEqual(planning.extract_json(quoted)["goal"], "z")          # the object with tasks wins
         with self.assertRaises(BubsError):
             planning.extract_json("no json here")
 
@@ -88,6 +92,17 @@ class ContextTest(unittest.TestCase):
     def S(self, *a, **k):
         return context.Section(*a, **k)
 
+
+    def test_squeeze_keeps_indentation_and_code(self):
+        code = "def f(x):\n    if x:\n        return  1\n    return 2"
+        text = f"Notes   with   spaces   \n\n\n\n```python\n{code}\n```\nplain\n    def g():\n        pass\n  - nested   item"
+        out = context.squeeze(text)
+        self.assertIn(f"```python\n{code}\n```", out)        # a fenced block keeps every space
+        self.assertIn("\n    def g():\n        pass", out)     # unfenced indentation is kept too
+        self.assertIn("  - nested item", out)                  # spaces inside a line still shrink
+        self.assertIn("Notes with spaces\n\n```", out)        # trailing spaces and blank runs go
+        kept, _ = context.fit([self.S("Output of t2", text, "dependencies")], 2000)
+        self.assertIn(code, kept[0].text)                       # what a role's output looks like downstream
     def test_estimate_is_four_chars_per_token_for_ascii(self):
         self.assertEqual(context.estimate_tokens("abcd" * 10), 10)
         self.assertEqual(context.estimate_tokens(""), 0)
