@@ -1,0 +1,9 @@
+# INC-2291: checkout failures on 9 December 2026 (CEO summary)
+
+- **What happened:** At 18:02 IST a config change raised the payment gateway connection pool limit from 50 to 500 in production. The checkout error rate rose from 0.2% to 7% by 18:09, and the alert fired at 18:11. Severity was SEV-2 (partial outage). The incident is resolved.
+- **Customer impact:** 3,412 checkout attempts failed between 18:09 and 18:52. 61% of those customers retried and paid successfully within 30 minutes.
+- **Money:** No customer was charged twice. 14 payments were authorised but not captured, and they were released automatically within 7 days. Estimated lost revenue is ₹4.1 lakh from orders not retried, not counting customers who left.
+- **Why it happened:** The change was meant for staging, but the deploy tool defaulted to "all environments" and applied it to production. It was not load-tested against the gateway provider's cap of 300 concurrent connections, which was in the provider contract but not in our runbook. At 18:41 the provider reported that we were being rate-limited (HTTP 429).
+- **Response:** On-call failed over to the database replica at 18:24. That was not needed and cost 17 minutes, because DB latency was normal. The config change was rolled back at 18:47. Errors fell to 0.4% by 18:52 and to baseline by 19:05.
+- **Actions:** (1) Deploy tool to require an explicit environment, owner platform, due 20 Dec. (2) Add provider limits to the runbook, owner payments, due 13 Dec. (3) Alert on HTTP 429 from the gateway, owner payments, due 16 Dec. (4) Review the failover decision in the next on-call training, owner SRE lead, no date set.
+- **Detection:** Alerting fired within 2 minutes of the error rate rising. (Included because the incident report records it as something that went well.)

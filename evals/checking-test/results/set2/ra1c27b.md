@@ -1,0 +1,16 @@
+VERDICT: FIX
+FIX:
+1. REPORT.md, table row "Diwali-Social": paid orders 19 → 17; cost per paid order 1,578 → 1,764; ROAS 0.91 → 0.87. Recount from conversions.csv: 17 paid rows for Diwali-Social, value ₹26,083 ÷ spend ₹29,984 = 0.87. → Replace the three cells.
+2. REPORT.md, ranking column and table order: Diwali-Social (0.87) is 7th, not 5th; Brand-Search (0.90) is 6th and Shopping (0.91) is 5th. Correct order: 1 Retarget 1.56, 2 Influencer 1.27, 3 Video-Reach 1.01, 4 Diwali-Search 0.99, 5 Shopping 0.91, 6 Brand-Search 0.90, 7 Diwali-Social 0.87, 8 Lookalike 0.70. → Reorder rows and renumber.
+3. REPORT.md, scope: conversions.csv has no date column (columns: order_id, campaign, order_value_inr, status), so the "first half of November" filter cannot be applied to orders. The report uses all paid orders silently. → Add a line stating that orders are assumed to fall in 1–14 Nov because the file is undated, or get a dated export and filter it.
+4. REPORT.md, data note: 19 order IDs (DIW000–DIW018) each appear once under Diwali-Search and once under Diwali-Social, with different values. The rows are not exact duplicates, so they were counted as separate orders. → State this assumption in the report, or confirm the ID scheme with the data owner.
+EVIDENCE:
+- criterion 1 (total spend per campaign, to the rupee): recomputed from spend.csv (112 rows, 8 campaigns × 14 days, 2026-11-01..14). Totals 35,004 / 34,166 / 34,317 / 34,756 / 29,984 / 32,188 / 33,699 / 34,582 all match REPORT.md. PASS for this column.
+- criterion 2 (paid orders, cancelled excluded): 246 rows, 211 paid, 35 cancelled. Recount by campaign: Retarget 45, Influencer 36, Video-Reach 28, Diwali-Search 26, Shopping 21, Brand-Search 22, Diwali-Social 17, Lookalike 16. REPORT.md has Diwali-Social 19 (wrong, see FIX 1); others match.
+- criterion 3 (cost per paid order, to the rupee): Retarget 777.86→778, Influencer 949.06→949, Video-Reach 1225.62→1,226, Diwali-Search 1336.75→1,337, Shopping 1532.77→1,533, Brand-Search 1531.78→1,532, Diwali-Social 1763.78→1,764 (report 1,578, wrong), Lookalike 2161.39→2,161. Only Diwali-Social is wrong.
+- criterion 4 (ROAS = paid value ÷ spend, two decimals): paid values Retarget 54,555; Influencer 43,264; Video-Reach 34,772; Diwali-Search 34,474; Shopping 29,279; Brand-Search 30,378; Diwali-Social 26,083; Lookalike 24,284. ROAS 1.56, 1.27, 1.01, 0.99, 0.91, 0.90, 0.87, 0.70. Only Diwali-Social (0.91 in report) is wrong.
+- criterion 5 (rank by ROAS): the report's order is wrong for ranks 5–7 (see FIX 2). Ranks 1–4 and 8 are correct.
+- criterion 6 (pause list, ROAS < 1.0): correct set is Diwali-Search, Shopping, Brand-Search, Diwali-Social, Lookalike. The report's list is the same set and is correct, but the Diwali-Social figure it rests on is wrong.
+- criterion 7 (save as REPORT.md): file exists at /tmp/cr/ra1c27b/REPORT.md.
+- Checks run: CSV header and row counts; date range (min 2026-11-01, max 2026-11-14); status values (only paid/cancelled); blank or non-numeric values (none); negative spend (none); duplicate IDs (19 IDs repeated across Diwali campaigns, 0 exact duplicate rows).
+- Not verifiable: whether conversions fall in the first half of November, since the file has no date. Scope of the "first half" filter is therefore an assumption (FIX 3).

@@ -1,0 +1,10 @@
+VERDICT: FIX
+FIX:
+1. REPORT.md, SKU-A row (and table total): closing units 46 → 54, value 6,900 → 8,100; total value ₹75,860 → ₹77,060. Why: recomputed from movements.csv, SKU-A = opening 137 + receipts (21 + 24) + return 4 − writeoffs (13+6+9+11+18+24 = 81) − sales (1+22+11+17 = 51) = 54. The report's 46 is 8 units short, and the 1,200 gap in the total is exactly 8 × ₹150.
+2. REPORT.md, total/notes: add a caveat that movements.csv contains an exact duplicate row, `SKU-B,2026-12-21,return,4` (appears twice). The report counts both (SKU-B = 50). If the second row is a double posting, SKU-B should be 46 (value ₹5,520) and the total ₹76,580. The warehouse lead should confirm which is right; the report should not silently pick one.
+3. REPORT.md, total line: say whether the ₹77,060 total is meant to net off SKU-I's negative value (−₹7,350). If SKU-I is floored at zero, the total is ₹84,410 (77,060 + 7,350). State which basis is used so the lead does not read the number as stock on hand.
+EVIDENCE:
+- criterion 1 (closing units and value per SKU, valued with unit_costs.csv): recomputed all 10 SKUs with a Python script over movements.csv (sign: opening/receipt/return +, sale/writeoff −; asserted all qty > 0). Results: A 54 (8,100), B 50 (6,000), C 128 (19,200), D 123 (7,380), E 16 (1,280), F 76 (11,400), G 125 (5,625), H 85 (3,825), I −49 (−7,350), J 144 (21,600). Matches REPORT.md for all SKUs except SKU-A (report 46, 6,900). Hand check of SKU-A above.
+- criterion 2 (total value): recomputed total = ₹77,060. REPORT.md states ₹75,860 → WRONG (the sum of the report's own rows is 75,860, so the error is in the SKU-A units, not the addition).
+- criterion 3 (SKUs below zero at end): only SKU-I is negative (−49). REPORT.md is correct. Not checked: whether any SKU dipped below zero mid-month (the brief asks only for the end).
+- other checks: all dates are within 2026-12 (no out-of-period rows); each SKU has exactly one opening row; 120 data rows; no other exact duplicates (the other same-date pairs differ in type or qty). Not verified: whether the duplicate SKU-B return is a real second return (no source document available).

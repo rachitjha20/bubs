@@ -40,3 +40,13 @@ The maintainer ran eval kit 2 in ChatGPT: nine cases, two runs each with and wit
 alone 116/122: 2 wins, 10 ties, 2 losses, so no measurable difference. Both resisted every planted instruction. The
 Bubs text was read directly rather than installed, the model name wasn't shown, and no tokens were measured. Results,
 checks and limits in [round6/RESULTS.md](round6/RESULTS.md).
+
+## Checking test (27 December 2026)
+
+Does Bubs' check catch mistakes that a plain review misses? Pieces of finished AI work (code with a report,
+number reports, document summaries), half with one planted mistake, were checked by a plain reviewer and by
+Bubs' Critic instructions, with the same files and tools. On the harder set both caught 12 of 12 mistakes on
+Haiku 5.5, but Bubs' check called correct work wrong 13 times in 24 checks, against 2 for the plain review (Sonnet
+5.6: 6 of 12 against 4 of 12). Haiku made no natural mistakes on the 12 jobs, so every mistake was planted. By the
+rule set before the runs, Bubs' check does not help as written. Rules in
+[checking-test/CRITERIA.md](checking-test/CRITERIA.md), results in [checking-test/README.md](checking-test/README.md).
