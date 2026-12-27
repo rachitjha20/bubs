@@ -67,6 +67,16 @@ uses no tokens).
   come back exactly as sent. Bubs keeps each tool-calling turn's original content blocks (thinking blocks
   and signatures included) in memory and replays them unchanged, streamed or not; they are never logged or
   saved. A turn cut off at `max_tokens` runs none of its partial tool calls.
+- **Replies cut off at the output limit**, on every provider (Anthropic `max_tokens`, OpenAI
+  `max_output_tokens`, Chat Completions and Ollama `length`, Gemini `MAX_TOKENS`): the reply is unfinished,
+  so none of its tool calls run. Bubs asks the same step again with twice the room, up to
+  `max_tokens_ceiling` (default 16,384; never past what the model's context window leaves). At the ceiling,
+  cut-off text is kept and marked incomplete; a cut-off tool call fails the task with a clear reason. The
+  plan and the final answer grow the same way. `max_tokens` (the first limit) is 8,192 for new installs.
+- **Failed calls count**: a call that broke part way (a stream error, a reply that couldn't be read) is
+  recorded in the usage ledger with the provider's own count where it sent one, else Bubs's estimate,
+  labelled so. So the run's cost and the token and cost limits include it. What a model spent before a
+  fallback answered is counted too.
 - The local and compatible providers ignore `web_search`.
 - **Ollama**: every request sets `num_ctx`. Bubs asks `/api/show` for the model's context length once, and
   if input budget + output is more than that, it lowers the input budget (output keeps at most half the

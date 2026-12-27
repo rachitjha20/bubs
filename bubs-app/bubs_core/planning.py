@@ -28,7 +28,11 @@ PLAN_RULES = """You are planning only. Return ONLY a JSON object, no prose, in t
 Use the fewest roles: at most {max_roles} roles doing the work, plus one critic if checking is
 needed. Known roles: {roles}. Mark side_effect true for anything that publishes, sends,
 deletes, deploys, pays or changes something outside this run. End with a critic task when the work
-needs checking; the critic depends on what it checks."""
+needs checking; the critic depends on what it checks. Keep the plan short: one or two sentences per task.
+For a large build (an app, a system, a website), split it into stages that each deliver something usable
+on its own (for example the design and data model, then the core backend, then the pages, then extras),
+give each stage to the role that does that work (developer for code, designer for screens and theme), and
+keep each task small enough for one role to finish: a role writes its files with tools, a few at a time."""
 
 
 def extract_json(text):
@@ -128,14 +132,15 @@ INTENTS = {
     "finance": "price pricing cost costs unit economics margin runway budget break even profit",
     "forecaster": "forecast projection project revenue scenario cash flow headcount",
     "marketer": "launch marketing market positioning message channel brand campaign audience go-to-market gtm",
-    "content-writer": "blog post copy seo landing page newsletter caption article write-up",
+    "content-writer": "blog post copy seo landing newsletter caption article write-up",
     "sales": "sales sell pitch deck outreach lead prospect email tier",
     "caller": "call script cold calling objection phone",
     "product-manager": "mvp scope feature roadmap user story requirement must-have",
-    "designer": "ux ui design screen layout wireframe flow",
+    "designer": "ux ui design screen layout wireframe flow theme colour color frontend",
     "design-critic": "look feel visual taste screenshot",
     "architect": "architecture system design stack component api",
-    "developer": "build code implement feature app website",
+    "developer": "build code implement feature app website software backend frontend admin panel dashboard "
+                 "portal api login checkout payment gateway",
     "builder": "script file code chunk",
     "db-engineer": "database schema migration index sql",
     "devops": "deploy deployment ci pipeline hosting monitoring docker",
@@ -241,9 +246,68 @@ def _role_task(goal, info):
     return f"Your part of: {goal}" + (f" (your focus: {does[:1].lower() + does[1:]})" if does else "")
 
 
+# A software build: a verb that makes something plus a thing made of code, or two such things. Matched as
+# whole words so "page" in "a page of notes" alone doesn't count.
+_BUILD_VERB = re.compile(r"(?i)\b(make|build|create|develop|code|implement|set up|program)\b")
+# Things made of words, not code: "make a pitch deck for my app" is a document about software.
+_DOCUMENT = re.compile(r"(?i)\b(deck|post|posts|blog|script|plan|strategy|report|copy|email|emails|pitch|"
+                       r"essay|analysis|proposal|brief|outline|summary|forecast|budget)\b")
+_SOFTWARE = re.compile(r"(?i)\b(app|apps|application|system|software|website|web ?site|site|web app|pages?|"
+                       r"admin ?panel|dashboard|backend|back-end|frontend|front-end|api|portal|platform|"
+                       r"database|login|checkout|payment gateway|qr|crud|saas|plugin|bot)\b")
+
+
+def is_build(goal):
+    """True when the request asks for working software (an app, a system, a website), not a document."""
+    things = {m.lower().replace(" ", "").replace("-", "") for m in _SOFTWARE.findall(goal or "")}
+    if len(things) >= 3:
+        return True
+    return bool(things) and bool(_BUILD_VERB.search(goal or "")) and not _DOCUMENT.search(goal or "")
+
+
+def build_plan(goal, catalog_roles, size):
+    """A staged plan for a software build, so a big job hands back something usable at each stage instead
+    of one all-or-nothing answer: a design and data model, the core code, the screens, then the pages
+    wired to the code, checked by a critic. Smaller sizes keep the first stages only."""
+    has = lambda r: r in catalog_roles        # noqa: E731
+    stages = [
+        ("architect", [], "Stage 0, the blueprint: list the pages and features of the smallest version that "
+                          "works, the data model, the stack, the file layout and the build stages. No code; keep "
+                          "it short so the developer can start from it."),
+        ("developer", ["architect"], "Stage 1, the core: write the working backend as files (data model, the "
+                                     "main actions, the admin side), runnable on its own, with how to run it. "
+                                     "Leave anything not essential (integrations, extras) as clearly named stubs."),
+        ("designer", ["architect"], "Design the user-facing screens and theme: colours, type, layout of each "
+                                    "page, as a short spec plus a stylesheet the developer can use."),
+        ("developer", ["developer", "designer"], "Stage 2, the pages: build the user-facing pages with the "
+                                                 "designer's theme, wired to the stage 1 backend, as files."),
+    ]
+    stages = [st for st in stages if has(st[0]) and all(has(d) for d in st[1])]
+    keep = {"solo": 1, "duo": 2}.get(size)
+    if size == "solo":                         # one role: the developer builds the smallest working version
+        stages = [("developer", [], "Build the smallest version that works, as files, with how to run it. "
+                                    "Leave extras as clearly named stubs.")] if has("developer") else stages[:1]
+    elif keep:
+        stages = [st for st in stages if st[0] != "architect"][:keep]
+        stages = [(r, [], t) for r, _, t in stages]
+    tasks, by_role = [], {}
+    for n, (role, deps, text) in enumerate(stages, 1):
+        tid = f"t{n}"
+        tasks.append({"id": tid, "role": role, "task": text, "deps": [by_role[d] for d in deps if d in by_role],
+                      "check": "the files exist and do what the task says"})
+        by_role[role] = tid
+    if "critic" in catalog_roles and size != "solo":
+        tasks.append({"id": f"t{len(tasks) + 1}", "role": "critic", "task": "Check every result against the goal",
+                      "deps": [t["id"] for t in tasks]})
+    return {"goal": goal, "tasks": tasks, "size": size, "trimmed": [], "staged": True}
+
+
 def fallback_plan(goal, catalog_roles, size):
     """A plan without a model: the roles whose cards fit the goal's words, plus a critic. Used when the
-    Captain's plan can't be used, so a run never fails only because planning did."""
+    Captain's plan can't be used, so a run never fails only because planning did. A software build gets
+    the staged build plan (build_plan), since its words alone would pick writers and planners, not coders."""
+    if is_build(goal) and "developer" in catalog_roles:
+        return build_plan(goal, catalog_roles, size)
     workers = [r for r in catalog_roles if r not in _NOT_WORKERS]
     cap = SIZES.get(size) or 4
     roles = pick_roles(goal, workers, catalog_roles, cap)

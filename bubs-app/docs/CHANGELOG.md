@@ -1,5 +1,28 @@
 # Changelog (Bubs app)
 
+## 2.0.0b16 (2026-12-27): big jobs no longer fail on a cut-off reply
+
+- A reply that stops at the output limit (`max_tokens`) is now noticed on every provider. Bubs asks the same
+  step again with twice the room, up to the new `max_tokens_ceiling` setting (16,384 by default), instead of
+  retrying at the same limit. This covers the Captain's plan, each role's turns and the final answer. A
+  cut-off reply's tool calls never run. At the ceiling, cut-off text is kept and marked incomplete, and a
+  cut-off tool call fails with a reason that says what to change.
+- On Anthropic, a file write cut off part way was reported as "a tool call's input was not valid JSON", a
+  server error, and retried at the same limit. It is now seen as a cut-off reply.
+- `max_tokens` is 8,192 for new installs (was 2,048). Existing settings are kept; the growth above covers them.
+- Failed calls are counted: a call that broke after it started is in the usage ledger (the provider's own
+  count, or a labelled estimate), so the run's cost and the token and cost limits include it. Before, only
+  calls that succeeded were counted. Spend on a model that failed before a fallback answered counts too.
+- When the Captain can't plan, a request to build software (an app, a system, a website) gets a staged
+  team: architect (blueprint), developer (core backend), designer (screens and theme), developer (pages on
+  top of both), then the critic. Each stage hands back something usable. Before, Bubs matched words and
+  could pick a caller and a content writer for a software build, with no developer.
+- The Captain is asked to split a large build into stages that each deliver something usable, and to keep
+  the plan short.
+- Found by a real run (Anthropic, Claude Haiku 5.5): a cafe management system request produced nothing,
+  because both planning calls and every role's file write stopped at 2,048 tokens. An offline test now runs
+  a job of that size end to end (tests/test_app_cut_off.py).
+
 ## 2.0.0b15 (2026-12-27): code keeps its indentation between roles
 
 - Bubs shrinks whitespace in role outputs, attached files and memory before sending them on. That step

@@ -19,7 +19,8 @@ DEFAULTS = {
     "tool_mode": "restricted",
     "workspace": None,
     "budget_tokens": 12000,
-    "max_tokens": 2048,
+    "max_tokens": 8192,           # output tokens one reply may use at first
+    "max_tokens_ceiling": 16384,  # a reply cut off at the limit is asked again with twice the room, up to this
     "num_ctx": None,              # Ollama only: your explicit context window; empty = read it from the model
     "web_search": False,          # let the provider search the web itself (Gemini, OpenAI, Anthropic); costs money
     "parallel": 4,
@@ -88,7 +89,8 @@ def tiers_for(cfg, provider):
     return {k: m for k, m in v.items() if k in SIZES and m} if isinstance(v, dict) else {}
 
 
-_INT_RANGES = {"budget_tokens": (500, 2_000_000), "max_tokens": (16, 200_000), "parallel": (1, 32),
+_INT_RANGES = {"budget_tokens": (500, 2_000_000), "max_tokens": (16, 200_000),
+               "max_tokens_ceiling": (256, 200_000), "parallel": (1, 32),
                "task_timeout": (5, 7200), "port": (1024, 65535)}
 
 

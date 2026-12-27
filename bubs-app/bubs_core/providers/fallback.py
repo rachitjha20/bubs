@@ -90,32 +90,43 @@ class FallbackProvider:
     def _moves_on(self, e):
         return e.kind in self.on
 
-    def _note(self, res, failed):
-        if failed:
+    def _note(self, res, failed, spent=()):
+        if failed or spent:
             res.provider_data = dict(res.provider_data or {})
+        if failed:
             res.provider_data["fallback"] = {"failed": failed, "answered_by": f"{res.provider}/{res.model}"}
+        if spent:      # tokens the failed models used before this one answered (the orchestrator records them)
+            res.provider_data["spent"] = list(spent)
         return res
 
+    @staticmethod
+    def _spent(spent, p, e):
+        if getattr(e, "usage", None) is not None:
+            spent.append({"provider": getattr(e, "provider", "") or p.name,
+                          "model": getattr(e, "model", "") or p.model or "", "usage": e.usage})
+
     def generate(self, req):
-        failed, last = [], None
+        failed, last, spent = [], None, []
         for p in self._order():
             try:
                 res = p.generate(self._req_for(p, req))
             except ProviderError as e:
                 if not self._moves_on(e):
+                    e.spent = spent
                     raise
+                self._spent(spent, p, e)
                 self._mark(p, False)
                 failed.append({"provider": p.name, "model": p.model or "", "kind": e.kind, "error": str(e)[:300]})
                 last = e
                 continue
             self._mark(p, True)
-            return self._note(res, failed)
-        raise _all_failed(last, failed)
+            return self._note(res, failed, spent)
+        raise _all_failed(last, failed, spent)
 
     def stream(self, req):
         """Stream from the first provider that starts answering. Once text has been sent, a failure is
         raised as it is (the orchestrator resets the live text and retries the task)."""
-        failed, last = [], None
+        failed, last, spent = [], None, []
         for p in self._order():
             sent = False
             r = self._req_for(p, req)
@@ -130,7 +141,7 @@ class FallbackProvider:
                                 yield item
                             else:
                                 self._mark(p, True)
-                                yield self._note(item, failed)
+                                yield self._note(item, failed, spent)
                                 return
                     finally:
                         gen.close()
@@ -139,7 +150,7 @@ class FallbackProvider:
                 self._mark(p, True)
                 if res.text:
                     yield res.text
-                yield self._note(res, failed)
+                yield self._note(res, failed, spent)
                 return
             except NotImplementedError:
                 if sent:
@@ -148,20 +159,23 @@ class FallbackProvider:
                 self._mark(p, True)
                 if res.text:
                     yield res.text
-                yield self._note(res, failed)
+                yield self._note(res, failed, spent)
                 return
             except ProviderError as e:
                 if sent or not self._moves_on(e):
+                    e.spent = spent
                     raise
+                self._spent(spent, p, e)
                 self._mark(p, False)
                 failed.append({"provider": p.name, "model": p.model or "", "kind": e.kind, "error": str(e)[:300]})
                 last = e
-        raise _all_failed(last, failed)
+        raise _all_failed(last, failed, spent)
 
 
-def _all_failed(last, failed):
+def _all_failed(last, failed, spent=()):
     names = ", ".join(f"{f['provider']} ({f['kind']})" for f in failed)
     err = ProviderError(f"every model failed: {names}. Last error: {last}", last.kind if last else "server")
+    err.spent = list(spent)       # what each failed model used, so the run still counts it
     return err
 
 

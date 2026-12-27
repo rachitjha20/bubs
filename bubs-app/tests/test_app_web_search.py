@@ -96,11 +96,15 @@ class AnthropicTest(RunBase):
         self.assertEqual(traced[0]["sources"][0]["uri"], "https://example.com/a")
         self.assertNotIn("ENC", db_text(self.db))                                       # result payloads stay out
 
-    def test_a_turn_cut_off_at_max_tokens_runs_no_tool(self):
+    def test_a_turn_cut_off_at_max_tokens_runs_no_tool_and_is_asked_again_with_more_room(self):
         self.add(msg(text("I'll read"), call(), stop="max_tokens"))
-        r = self.run_one(self.p)
-        self.assertEqual(len(self.api.requests), 1)
-        self.assertEqual(r["tasks"]["a"]["output"], "I'll read")
+        self.add(msg(text("Done without the tool.")))
+        r = self.run_one(self.p, max_tokens=2048)
+        self.assertEqual(len(self.api.requests), 2)
+        self.assertEqual([q["body"]["max_tokens"] for q in self.api.requests], [2048, 4096])
+        self.assertEqual(r["tasks"]["a"]["output"], "Done without the tool.")
+        self.assertFalse(self.db.q("SELECT 1 FROM trace WHERE event = 'tool_call'"))     # the half call never ran
+        self.assertEqual(len(self.db.q("SELECT 1 FROM trace WHERE event = 'reply_cut_off'")), 1)
 
 
 class AnthropicStreamingTest(AnthropicTest):
