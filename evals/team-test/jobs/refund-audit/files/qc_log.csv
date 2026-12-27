@@ -1,0 +1,8 @@
+invoice_id,sku,units_received,units_rejected,reason
+INV-2601,D510,12,0,-
+INV-2603,D500,18,2,cracked casing
+INV-2604,B300,150,0,-
+INV-2605,C400,45,0,-
+INV-2608,C400,25,3,cracked casing
+INV-2610,D510,15,0,-
+INV-2612,A100,150,0,-

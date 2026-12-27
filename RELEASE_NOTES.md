@@ -15,6 +15,12 @@ design, engineering, QA and security). It comes in three parts:
 "Beta" means it works and is tested offline, but no app run with a real AI key, and no full team run with
 this version, has been reported yet. Please tell us what breaks.
 
+## On main since this release (not released yet)
+
+- **App 2.0.0b14:** every role, the critic and the final answer now get the request in your own words, and
+  attached files in full when they fit. Before, anything pasted into a request reached only the Captain,
+  and each role saw at most 8 short passages of a file. Found while preparing the full-team test.
+
 ## Which download
 
 | You use | Get | Steps |

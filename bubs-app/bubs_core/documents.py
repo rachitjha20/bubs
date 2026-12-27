@@ -114,7 +114,17 @@ def passages(docs, query, limit=PASSAGES):
     return "\n\n".join(f"[{names[i]}]\n{chunks[i]}" for i in picked)
 
 
-def section(docs, query):
+def whole(docs):
+    """Every document in full, each labelled with its name."""
+    return "\n\n".join(f"[{d['name']}]\n{d['text']}" for d in docs or [] if d.get("text", "").strip())
+
+
+def section(docs, query, whole_tokens=0):
+    """The documents for one task: all of them in full when together they fit in whole_tokens (a share of
+    the task's context budget), or else the passages that best match the task."""
+    full = whole(docs)
+    if full and whole_tokens and context.estimate_tokens(full) <= whole_tokens:
+        return context.Section("Attached documents (in full)", security.untrusted("DOCUMENTS", full), "documents")
     body = passages(docs, query)
     if not body:
         return None

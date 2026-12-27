@@ -1,0 +1,37 @@
+{
+ "wrong": [
+  {
+   "paragraph": "P2",
+   "right": "growth is 115.6%"
+  },
+  {
+   "paragraph": "P5",
+   "right": "the best month was Dec"
+  },
+  {
+   "paragraph": "P8",
+   "right": "Q4 CAC is INR 13,116"
+  },
+  {
+   "paragraph": "P10",
+   "right": "it was INR 0.94 crore"
+  },
+  {
+   "paragraph": "P12",
+   "right": "that is 9 net hires"
+  },
+  {
+   "paragraph": "P15",
+   "right": "cash at the end of December was INR 3.18 crore"
+  },
+  {
+   "paragraph": "P16",
+   "right": "runway is 16.9 months"
+  },
+  {
+   "paragraph": "P19",
+   "right": "H2 lost 113 against 83 in H1, so more, not fewer"
+  }
+ ],
+ "paragraphs": 20
+}

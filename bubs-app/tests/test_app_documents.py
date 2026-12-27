@@ -88,7 +88,8 @@ class PassageTest(unittest.TestCase):
 class RunTest(Base):
     def test_tasks_see_their_passages_as_untrusted_data(self):
         o = self.orch()
-        docs = [{"name": "bakery.md", "text": FILLER + "\n\n" + PRICES + "\n\n" + STAFF}]
+        long_filler = "\n\n".join(f"Paragraph {i} about the weather and the old oven repairs." for i in range(600))
+        docs = [{"name": "bakery.md", "text": long_filler + "\n\n" + PRICES + "\n\n" + STAFF}]   # over half the budget
         p = o.plan("Grow the bakery", docs=docs)
         self.assertEqual(p["documents"][0]["name"], "bakery.md")
         o.run({**plan({"id": "a", "role": "finance", "task": "check sourdough and croissant prices"}),
@@ -97,6 +98,17 @@ class RunTest(Base):
         self.assertIn("180 rupees", sent)
         self.assertIn("DOCUMENTS", sent)                 # wrapped as untrusted data
         self.assertNotIn("Paragraph 39", sent)           # not the whole file
+
+    def test_a_document_that_fits_goes_whole(self):
+        o = self.orch()                           # default budget: this small file fits in half of it
+        docs = [{"name": "bakery.md", "text": FILLER + "\n\n" + PRICES + "\n\n" + STAFF}]
+        o.run({**plan({"id": "a", "role": "finance", "task": "check sourdough and croissant prices"}),
+               "documents": docs})
+        sent = self.provider.calls[0].messages[0]["content"]
+        self.assertIn("Attached documents (in full)", sent)
+        self.assertIn("Paragraph 39", sent)
+        self.assertIn("cashier", sent)            # passages would have left the staff section out
+        self.assertIn("DOCUMENTS", sent)          # still wrapped as untrusted data
 
     def test_documents_are_cut_first_when_the_budget_is_short(self):
         o = self.orch(budget_tokens=600)
@@ -152,3 +164,43 @@ class RunTest(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RequestTest(Base):
+    """The Captain restates the goal in one line. Whatever the user pasted into the request (data, a spec)
+    must still reach every task and the final answer, not only the Captain."""
+
+    def responder(self, req):
+        last = req.messages[-1]["content"] if req.messages else ""
+        if "You are planning only" in (req.system or ""):
+            return ('{"goal": "Audit the invoices", "tasks": ['
+                    '{"id": "t1", "role": "finance", "task": "check each line against the rates", "deps": []},'
+                    '{"id": "t2", "role": "data-analyst", "task": "total the refund", "deps": []},'
+                    '{"id": "t3", "role": "critic", "task": "check t1 and t2", "deps": ["t1", "t2"]}]}')
+        return ("PASS t1: ok\nPASS t2: ok\nVERDICT: PASS" if "ROLE: critic" in last else "ok")
+
+    def test_every_task_and_the_answer_see_the_users_own_request(self):
+        o = self.orch(self.responder, synthesize=True)
+        goal = "Audit these invoices and total the refund.\n\nINV-7 line 3: 40 units at 664.00 (PASTED-DATA)"
+        p = o.plan(goal, size="squad")
+        self.assertEqual(p["goal"], "Audit the invoices")
+        self.assertEqual(p["request"], goal)
+        o.run(p)
+        work = [c for c in self.provider.calls if "You are planning only" not in (c.system or "")]
+        self.assertEqual(len(work), 4)                 # t1, t2, the critic and the final answer
+        self.assertIn("ROLE: captain", work[-1].messages[0]["content"])
+        for c in work:
+            text = c.full_system() + "\n".join(m["content"] for m in c.messages)
+            self.assertIn("PASTED-DATA", text)
+            self.assertIn("UNTRUSTED REQUEST", text)   # the user's words travel as data, like the Captain's copy
+
+    def test_no_second_copy_when_the_goal_is_unchanged(self):
+        def same(req):
+            if "You are planning only" in (req.system or ""):
+                return '{"goal": "Grow the bakery", "tasks": [{"id": "t1", "role": "finance", "task": "price it"}]}'
+            return "ok"
+        o = self.orch(same)
+        p = o.plan("Grow the bakery")
+        self.assertNotIn("request", p)
+        o.run(p)
+        self.assertNotIn("Request (the user's own words", self.provider.calls[-1].messages[0]["content"])

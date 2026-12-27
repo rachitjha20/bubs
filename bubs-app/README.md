@@ -38,7 +38,7 @@ The core uses only the Python standard library. The web app is the only part wit
   `--team`, or a workflow with `--workflow`), each role works with the outputs it depends on, a critic can
   send work back once, and the Captain writes one final answer. `--after last` follows up on a run.
 - **Reads your files.** `--file` (or the New run picker) takes text, Markdown, CSV, JSON and code, and
-  PDF, Word, Excel and PowerPoint files. Each role gets the passages that match its task.
+  PDF, Word, Excel and PowerPoint files. Each role gets them in full when they fit, or else the passages that match its task.
 - **Shows and caps the cost.** Tokens are labelled actual or estimated; cost is in dollars from built-in
   Claude, OpenAI and Gemini list prices (or yours). `run_token_limit` and `run_cost_limit` stop a run
   early; `model_tiers` sends small roles to a cheaper model.

@@ -191,8 +191,8 @@ curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/inst
 irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
 ```
 
-Or download [`dist/bubs-app-2.0.0b13.zip`](dist/bubs-app-2.0.0b13.zip) and its
-[checksum](dist/bubs-app-2.0.0b13.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md).
+Or download [`dist/bubs-app-2.0.0b14.zip`](dist/bubs-app-2.0.0b14.zip) and its
+[checksum](dist/bubs-app-2.0.0b14.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md).
 Then:
 
 ```bash
@@ -207,7 +207,7 @@ python3 -m bubs_core serve        # optional web app on http://127.0.0.1:8765/
 What it adds to the roles:
 
 - **Your files.** Attach text, CSV, JSON and code, or PDF, Word, Excel and PowerPoint files. Each role gets
-  the passages that match its task.
+  them in full when they fit, or else the passages that match its task.
 - **Cost limits.** Tokens are labelled actual or estimated, cost is shown in dollars from list prices, and
   you can set a token or dollar limit per run and cheaper models for small roles.
 - **Local memory.** Facts and decisions go into a SQLite database on your computer, which you can search,

@@ -191,6 +191,10 @@ class Orchestrator:
             ids, self._planning.ids = self._planning.ids, []
         if ids:   # the planning calls' usage rows: the run that uses this plan takes them over
             plan["usage_ids"] = ids
+        # The user's own words travel with every task: the Captain's "goal" is a one-line restatement, and
+        # anything pasted into the request (data, a spec, a draft) would otherwise reach only the Captain.
+        if (goal or "").strip() and (goal or "").strip() != str(plan.get("goal", "")).strip():
+            plan["request"] = goal
         if docs:
             plan["documents"] = docs
         if prev:
@@ -286,8 +290,8 @@ class Orchestrator:
         w = self.window()
         msgs = [{"role": "user", "content": security.untrusted("REQUEST", goal)}]
         if docs:   # names and sizes only: each task gets the passages that match it
-            msgs[0]["content"] += ("\n\nThe user attached these documents; every task will see the passages "
-                                   "that match its own task:\n" + documents.summary(docs))
+            msgs[0]["content"] += ("\n\nThe user attached these documents; every task will see them in full "
+                                   "if they fit its context budget, or else the passages that match its own task:\n" + documents.summary(docs))
         if prev:   # a follow-up: plan only what the new request adds or changes
             msgs[0]["content"] += ("\n\nThis follows up on an earlier run. Plan only the work the new request "
                                    "needs; the earlier answer is below.\n" +
@@ -361,6 +365,9 @@ class Orchestrator:
                             f"GOAL: {plan.get('goal', '')}\nDO: {do}\nCHECK: {task.get('check', '')}\n"
                             "RETURN: as your role card says; be brief.", "task", required=True, compressible=False),
         ]
+        req_sec = self.request_section(plan)
+        if req_sec:
+            secs.append(req_sec)
         prof = self.profile_section()
         if prof:
             secs.append(prof)
@@ -392,7 +399,8 @@ class Orchestrator:
                 secs.append(context.Section("Memory", security.untrusted("MEMORY", body), "memory",
                                             meta={"ids": [m["id"] for m in mems]}))
         if plan.get("documents"):
-            sec = documents.section(plan["documents"], task["task"] + " " + plan.get("goal", ""))
+            sec = documents.section(plan["documents"], task["task"] + " " + plan.get("goal", ""),
+                                    whole_tokens=self.window()["budget"] // 2)
             if sec:
                 secs.append(sec)
         if plan.get("workflow"):
@@ -410,6 +418,15 @@ class Orchestrator:
                 secs.append(context.Section(f"Output of {d} ({results[d]['role']})",
                                             security.untrusted(f"OUTPUT {d}", out), "dependencies"))
         return secs
+
+    @staticmethod
+    def request_section(plan):
+        """The user's request in their own words, when the Captain's goal restated it (see plan())."""
+        if not plan.get("request"):
+            return None
+        return context.Section("Request (the user's own words; GOAL above is the Captain's summary of it)",
+                               security.untrusted("REQUEST", plan["request"]), "task", required=True,
+                               compressible=False)
 
     def reload_catalog(self):
         """Call after editing role cards or the policy: cached copies are dropped. Refused while a run is
@@ -1076,6 +1093,9 @@ class Orchestrator:
                 context.Section("Captain", captain, "role", stable=True, required=True),
                 context.Section("Task", f"ROLE: captain  TASK: {SYNTHESIS_ID}\nGOAL: {plan.get('goal', '')}\n"
                                 + SYNTHESIS_RULES, "task", required=True, compressible=False)]
+        req_sec = self.request_section(plan)
+        if req_sec:
+            secs.append(req_sec)
         status_lines = []
         for i, t in tasks.items():
             r = results[i]
