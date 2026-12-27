@@ -17,6 +17,11 @@ this version, has been reported yet. Please tell us what breaks.
 
 ## On main since this release (not released yet)
 
+- **Bubs Desktop 0.8.1 and app 2.0.0b19:** a different AI for each kind of task, if you want one (code,
+  design, strategy, marketing, operations, helpers, checking), with one main AI as the default for the rest
+  and for the Captain. Set in Desktop's Settings, with a key picker for each provider.
+- **Bubs Desktop 0.8.0:** Desktop is its own app, with the Bubs engine inside, a full window (chats, the
+  conversation, the team) and Pip as the small companion. It shares `~/.bubs` with the web app.
 - **Plugin 1.6.5 and app 2.0.0b18:** the Judge (critic) now blocks only on faults it can show and lists
   extra suggestions as notes that don't change the verdict. In the checking test it had called correct work
   wrong far more often than a plain review; after the change it raised fewer false alarms than a plain review

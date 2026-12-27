@@ -1,5 +1,17 @@
 # Changelog (Bubs app)
 
+## 2.0.0b19 (2026-12-27): a different AI for each kind of task
+
+- New setting `team_ai`: give a kind of task an AI of its own, as `{"engineering": {"provider": "openai",
+  "model": "gpt-6.2-sol"}, "checking": {"provider": "gemini"}}`. The kinds are `engineering`, `product`,
+  `strategy`, `growth`, `operations` and `core` (the role cards' teams) and `checking` (the Judge). A kind
+  left out uses the main AI, which also always runs the Captain (planning and the final answer) and custom
+  roles. A kind's own AI wins over `model_tiers`; each keeps the backup models (`fallbacks`), and one on the
+  main provider keeps its `base_url`. Its key is that provider's usual key.
+- The cost limit counts the kinds' models, the usage ledger records the AI that really answered, provider web
+  search is used only where the answering AI has it, and a reloaded key (`POST /api/keys/reload`) rebuilds them.
+- `doctor --json` adds `ai_by_kind`: the AI each kind runs on, and where its key comes from (never a key).
+
 ## 2.0.0b18 (2026-12-27): the Judge blocks only on real faults
 
 - The built-in skill carries plugin 1.6.5's Judge text: FIX only for a fault it can show that breaks a line

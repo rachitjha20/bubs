@@ -3,6 +3,31 @@
 // is never shown again: the page only hears where a key comes from.
 import { esc } from "./render.js";
 
+/** The kinds of task that may each have an AI of their own (the app's team_ai, 2.0.0b19), in plain words. */
+export const TEAM_KINDS = [
+  ["engineering", "Code, data and security"], ["product", "Product and design"], ["strategy", "Strategy and research"],
+  ["growth", "Marketing and sales"], ["operations", "Money, legal and people"], ["core", "Helpers (search, building)"],
+  ["checking", "Checking the work"],
+];
+
+/** team_ai to save, from {kind: {provider, model}} as picked: a kind on the main AI is left out. */
+export function teamAiPatch(picked) {
+  const out = {};
+  for (const [kind] of TEAM_KINDS) {
+    const p = picked[kind] || {};
+    const provider = String(p.provider || "").trim(), model = String(p.model || "").trim();
+    if (provider) out[kind] = model ? { provider, model } : { provider };
+  }
+  return out;
+}
+
+/** Providers the saved setup uses (main, backup, each kind's) that need a key and have none. */
+export function missingKeys(cfg) {
+  const c = cfg || {}, provs = c.providers || [];
+  const used = [c.provider, ...(c.fallbacks || []).map((f) => f.provider), ...Object.values(c.team_ai || {}).map((e) => e.provider)];
+  return [...new Set(used.filter(Boolean))].filter((n) => { const p = provs.find((x) => x.name === n); return p && p.needs_key && p.key === "missing"; });
+}
+
 export function aiSetup({ ui, $, invoke, redraw }) {
   let cfgBusy = false;
   async function loadAppConfig() {
@@ -65,14 +90,48 @@ export function aiSetup({ ui, $, invoke, redraw }) {
     const fbp = provs.find((p) => p.name === fbSel.value);
     $("#app-fb-model").placeholder = (fbp && fbp.default_model) || "";
     for (const size of ["small", "medium", "large"]) $("#app-tier-" + size).placeholder = $("#app-model").value || $("#app-model").placeholder;
-    $("#app-key-state").textContent = keyText(cur) + (cur && cur.needs_key ? ` It's kept in ${c.keys_file || "the app's keys file"}, which only you can read, and isn't shown again.` : "");
-    $("#app-key").closest("label").hidden = !(cur && cur.needs_key);
-    $("#btn-key-save").closest(".row-btns").hidden = !(cur && cur.needs_key);
+    // One AI per kind of task: a provider (or the main AI) and a model for each.
+    const team = c.team_ai || {}, tbox = $("#app-team-ai");
+    tbox.hidden = !c.team_ai_supported;
+    for (const el of [tbox.previousElementSibling, tbox.previousElementSibling.previousElementSibling]) el.hidden = !c.team_ai_supported;
+    const tOpts = `<option value="">Main AI</option>` + provs.filter((p) => p.name !== "mock").map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+    if (tbox.dataset.html !== tOpts) {
+      tbox.innerHTML = TEAM_KINDS.map(([k, label]) => `<div class="field team-row"><span>${esc(label)}</span><div class="team-pick">
+        <select id="app-team-${k}" aria-label="AI for ${esc(label)}">${tOpts}</select>
+        <input id="app-team-${k}-model" type="text" spellcheck="false" autocomplete="off" aria-label="Model for ${esc(label)}"></div></div>`).join("");
+      tbox.dataset.html = tOpts;
+      for (const [k] of TEAM_KINDS) for (const id of [`app-team-${k}`, `app-team-${k}-model`]) $("#" + id).addEventListener("input", (e) => { e.target.dataset.touched = "1"; drawAppSetup(); });
+    }
+    for (const [k] of TEAM_KINDS) {
+      put(`app-team-${k}`, (team[k] && team[k].provider) || "");
+      put(`app-team-${k}-model`, (team[k] && team[k].model) || "");
+      const tp = provs.find((p) => p.name === $(`#app-team-${k}`).value);
+      const mi = $(`#app-team-${k}-model`);
+      mi.disabled = !tp;
+      mi.placeholder = tp ? (tp.default_model || "its default model") : "";
+    }
+    // Keys: for the main AI by default, or any other provider in use.
+    const kf = $("#app-key-for");
+    const keyed = provs.filter((p) => p.needs_key);
+    const kOpts = keyed.map((p) => `<option value="${esc(p.name)}">${esc(p.name)}${p.key === "missing" ? " (no key yet)" : ""}</option>`).join("");
+    if (kf.dataset.html !== kOpts) { kf.innerHTML = kOpts; kf.dataset.html = kOpts; }
+    if (!kf.dataset.touched || !keyed.some((p) => p.name === kf.value)) {
+      const want = missingKeys(c)[0] || sel.value;
+      kf.value = keyed.some((p) => p.name === want) ? want : (keyed[0] ? keyed[0].name : "");
+    }
+    const kp = provs.find((p) => p.name === kf.value);
+    const missing = missingKeys(c);
+    $("#app-key-state").textContent = (kp ? keyText(kp) + ` It's kept in ${c.keys_file || "the app's keys file"}, which only you can read, and isn't shown again.` : keyText(cur))
+      + (missing.length ? ` Still without a key: ${missing.join(", ")}.` : "");
+    kf.closest("label").hidden = !keyed.length;
+    $("#app-key").closest("label").hidden = !kp;
+    $("#btn-key-save").closest(".row-btns").hidden = !kp;
     $("#app-note").textContent = ui.appNote;
     $("#app-note").classList.toggle("err", ui.appNoteErr);
   }
   const AI_FIELDS = ["app-provider", "app-model", "app-limit", "app-max-tokens", "app-max-ceiling", "app-tier-small", "app-tier-medium", "app-tier-large", "app-fb-provider", "app-fb-model"];
   for (const id of AI_FIELDS) $("#" + id).addEventListener("input", (e) => { e.target.dataset.touched = "1"; if (id === "app-provider") drawAppSetup(); });
+  $("#app-key-for").addEventListener("input", (e) => { e.target.dataset.touched = "1"; drawAppSetup(); });
   async function appAction(fn) {
     setAppNote("…");
     try { setAppNote(await fn()); } catch (err) { setAppNote(String(err), true); }
@@ -91,14 +150,21 @@ export function aiSetup({ ui, $, invoke, redraw }) {
       fallbacks: v("app-fb-provider") ? [{ provider: v("app-fb-provider"), model: v("app-fb-model") }] : [] };
     if (v("app-max-tokens")) patch.max_tokens = Math.round(Number(v("app-max-tokens")));
     if (v("app-max-ceiling") && ui.appCfg && ui.appCfg.max_tokens_ceiling) patch.max_tokens_ceiling = Math.round(Number(v("app-max-ceiling")));
+    if (ui.appCfg && ui.appCfg.team_ai_supported) {
+      patch.team_ai = teamAiPatch(Object.fromEntries(TEAM_KINDS.map(([k]) => [k, { provider: v(`app-team-${k}`), model: v(`app-team-${k}-model`) }])));
+    }
     ui.appCfg = { ...ui.appCfg, ...(await invoke("set_app_config", { patch })) };
     for (const id of AI_FIELDS) delete $("#" + id).dataset.touched;
-    return "Saved. New requests use it.";
+    for (const [k] of TEAM_KINDS) { delete $(`#app-team-${k}`).dataset.touched; delete $(`#app-team-${k}-model`).dataset.touched; }
+    const need = missingKeys(ui.appCfg);
+    return need.length ? `Saved. Add a key for ${need.join(", ")} below, or requests that need it will fail.` : "Saved. New requests use it.";
   });
   $("#btn-key-save").onclick = () => appAction(async () => {
     const el = $("#app-key"), key = el.value;
     el.value = "";                                    // the key leaves the page now, and isn't kept here
-    return await invoke("save_key", { provider: $("#app-provider").value, key });
+    const r = await invoke("save_key", { provider: $("#app-key-for").value || $("#app-provider").value, key });
+    delete $("#app-key-for").dataset.touched;
+    return r;
   });
   $("#app-key").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#btn-key-save").click(); } });
   return { loadAppConfig, drawAppSetup };

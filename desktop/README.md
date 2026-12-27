@@ -221,7 +221,10 @@ start or stop, so those two switches only show when Desktop uses a Bubs app you 
 - **AI provider, model and limit per run** in US dollars (0 = no limit). *More AI options*: the reply length
   (the most tokens a reply starts with, and the longest a cut-off reply may grow to), a different model for small, medium and large tasks from the same
   provider, and a backup AI that takes over when the main one is busy or down.
-- **API key**: paste it and press *Save key*. Bubs Desktop writes it to `~/.bubs/service.env`, a file only
+- **A different AI for each kind of task** (0.8.1, app 2.0.0b19), also under *More AI options*: code, product
+  and design, strategy, marketing and sales, money, legal and people, helpers, and checking the work can each
+  have their own provider and model, or stay on the main AI. Pip, the Captain, always uses the main AI.
+- **API key**: pick the provider under *Key for* (the main AI's, or another one in use), paste the key and press *Save key*. Bubs Desktop writes it to `~/.bubs/service.env`, a file only
   you can read (mode 600), and the app reads it again at once (app 2.0.0b17; older apps on their next
   start). The key is never shown again, logged, or sent anywhere but that file: the panel only learns where
   a key comes from, such as "environment variable ANTHROPIC_API_KEY".

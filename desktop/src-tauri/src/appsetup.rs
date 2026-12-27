@@ -176,6 +176,14 @@ pub fn slim_config(providers: &Value, settings: &Value) -> Value {
             "provider": f.get("provider").and_then(Value::as_str).unwrap_or(""),
             "model": f.get("model").and_then(Value::as_str).unwrap_or(""),
         })).collect::<Vec<_>>()).unwrap_or_default(),
+        "team_ai": settings.get("team_ai").and_then(Value::as_object).map(|m| m.iter()
+            .filter(|(g, _)| TEAM_GROUPS.contains(&g.as_str()))
+            .map(|(g, e)| (g.clone(), json!({
+                "provider": clip(e.get("provider").and_then(Value::as_str).unwrap_or(""), 40),
+                "model": clip(e.get("model").and_then(Value::as_str).unwrap_or(""), 80),
+            }))).collect::<serde_json::Map<_, _>>()).map(Value::Object).unwrap_or(json!({})),
+        // Older apps (before 2.0.0b19) don't know team_ai: Desktop then hides it.
+        "team_ai_supported": settings.get("team_ai").is_some(),
     })
 }
 
@@ -195,7 +203,10 @@ pub async fn app_config(s: &Settings) -> Result<Value, String> {
 }
 
 /// The settings Bubs Desktop may change, each checked for shape here and fully by the app (config.validate).
-pub const CONFIG_KEYS: &[&str] = &["provider", "model", "run_cost_limit", "max_tokens", "max_tokens_ceiling", "model_tiers", "fallbacks"];
+pub const CONFIG_KEYS: &[&str] = &["provider", "model", "run_cost_limit", "max_tokens", "max_tokens_ceiling", "model_tiers", "fallbacks", "team_ai"];
+
+/// The kinds of task that may each have an AI of their own (the app's team_ai, 2.0.0b19).
+pub const TEAM_GROUPS: &[&str] = &["checking", "engineering", "product", "strategy", "growth", "operations", "core"];
 
 fn ok_name(x: &str) -> bool {
     x.len() <= 120 && x.chars().all(|c| c.is_ascii_alphanumeric() || "-_.:/@".contains(c))
@@ -250,6 +261,21 @@ pub fn check_config(patch: &Value) -> Result<Value, String> {
                     o.push(if mo.is_empty() { json!({"provider": p}) } else { json!({"provider": p, "model": mo}) });
                 }
                 Value::Array(o)
+            }
+            "team_ai" => {
+                let t = v.as_object().ok_or("An AI per kind of task must be a provider and a model for each kind.")?;
+                let mut o = serde_json::Map::new();
+                for (g, e) in t {
+                    if !TEAM_GROUPS.contains(&g.as_str()) {
+                        return Err(format!("Bubs has no kind of task called {}.", clip(g, 30)));
+                    }
+                    let p = e.get("provider").and_then(Value::as_str).unwrap_or("");
+                    let mo = e.get("model").and_then(Value::as_str).unwrap_or("").trim();
+                    if p.is_empty() { continue; }      // the main AI
+                    if !ok_name(p) || !ok_name(mo) { return Err(format!("The AI for {g} has characters model names don't have.")); }
+                    o.insert(g.clone(), if mo.is_empty() { json!({"provider": p}) } else { json!({"provider": p, "model": mo}) });
+                }
+                Value::Object(o)
             }
             _ => unreachable!(),
         };
@@ -432,6 +458,11 @@ mod tests {
         assert_eq!(ok["model"], "claude-haiku-5-5");
         assert_eq!(ok["model_tiers"], json!({"small": "claude-haiku-5-5"}));
         assert_eq!(ok["fallbacks"], json!([{"provider": "openai", "model": "gpt-6.2-sol"}]));
+        let t = check_config(&json!({"team_ai": {"engineering": {"provider": "openai", "model": " gpt-x "}, "growth": {"provider": ""}}})).unwrap();
+        assert_eq!(t["team_ai"], json!({"engineering": {"provider": "openai", "model": "gpt-x"}}));
+        assert!(check_config(&json!({"team_ai": {"captain": {"provider": "openai"}}})).is_err());
+        assert!(check_config(&json!({"team_ai": {"checking": {"provider": "open ai"}}})).is_err());
+        assert!(check_config(&json!({"team_ai": "openai"})).is_err());
         assert_eq!(check_config(&json!({"model": ""})).unwrap()["model"], Value::Null);
         for bad in [json!({"tool_mode": "full"}), json!({"mcp_servers": {}}), json!({"max_tokens": 10}),
                     json!({"run_cost_limit": -1}), json!({"model_tiers": {"huge": "x"}}), json!({"provider": "a b"})] {

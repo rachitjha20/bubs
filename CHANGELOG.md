@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased: Bubs Desktop 0.8.0, its own app with the engine inside
+## Unreleased: Bubs Desktop 0.8.1 and app 2.0.0b19, a different AI for each kind of task
+
+- Settings → More AI options → *A different AI for each kind of task*: code, product and design, strategy,
+  marketing and sales, money, legal and people, helpers, and checking the work can each run on an AI of their
+  own, or stay on the main AI. Pip, the Captain, always uses the main AI.
+- *Key for* picks which provider a pasted key belongs to, and Settings names any AI in use that still has
+  no key. The app's new setting is `team_ai` (see the app's changelog).
+
+## Bubs Desktop 0.8.0, its own app with the engine inside
 
 - Bubs Desktop no longer needs the Bubs web app. The packages carry the Bubs engine (a private Python and the
   Bubs app engine from the same checkout), and Desktop starts it, restarts it if it stops, and stops it on quit. It shares

@@ -56,7 +56,7 @@ class Orchestrator:
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=8192, task_timeout=180, task_retries=1, parallel=4,
                  max_tool_steps=6, scope="global", synthesize=False, revise=False, streaming=True, events=None,
-                 web_search=False, captain_plans_teams=False, model_tiers=None, run_token_limit=0,
+                 web_search=False, captain_plans_teams=False, model_tiers=None, run_token_limit=0, team_providers=None,
                  run_cost_limit=0, max_tokens_ceiling=16384):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
@@ -82,6 +82,8 @@ class Orchestrator:
         # does its job; a size with no model here uses the main model. Planning, review and the final answer
         # always use the main model.
         self.model_tiers = {k: v for k, v in (model_tiers or {}).items() if v}
+        # An AI of its own per kind of task (team_ai): {group: provider}. Others use self.provider.
+        self.team_providers = dict(team_providers or {})
         # Most tokens (input + output, actual or estimated) one run, or one retry of it, may spend. 0 = no limit.
         # Checked before each task starts: running tasks finish, the rest are skipped and can be retried.
         self.run_token_limit = int(run_token_limit or 0)
@@ -457,6 +459,20 @@ class Orchestrator:
         for rid in list(self.catalog.roles()):
             self.cache.bump(f"role:{rid}")
 
+    def team_provider(self, role_id):
+        """The AI of this role's kind of task, if team_ai gives it one, else None (the main AI)."""
+        if not self.team_providers:
+            return None
+        from .config import group_of
+        try:
+            role = {"id": role_id, **self.catalog.role(role_id)}
+        except BubsError:
+            return None
+        return self.team_providers.get(group_of(role))
+
+    def provider_for(self, role_id):
+        return self.team_provider(role_id) or self.provider
+
     def model_for(self, role_id):
         """The model for a role, from its card's model size, or "" for the main model."""
         if not self.model_tiers:
@@ -486,7 +502,8 @@ class Orchestrator:
         from . import prices
         custom = getattr(self.ledger, "prices", None) or {}
         models = ([getattr(self.provider, "model", "") or ""] + list(self.model_tiers.values())
-                  + [getattr(f, "model", "") or "" for f in getattr(self.provider, "fallbacks", [])])
+                  + [getattr(f, "model", "") or "" for f in getattr(self.provider, "fallbacks", [])]
+                  + [getattr(t, "model", "") or "" for t in self.team_providers.values()])
         return sorted({m for m in models if not prices.lookup(m, custom)[0]})
 
     def check_cost_limit(self):
@@ -535,18 +552,20 @@ class Orchestrator:
             self.trace(run_id, "over_budget", {"task": task["id"], "after_est": report["after"],
                                                "budget": self.budget, "tools_est": tool_tokens})
         # A critic reviews with the main model whatever its card says: a check must not be weaker than the work.
-        model = "" if task["role"] == "critic" else self.model_for(task["role"])
+        # A kind of task with an AI of its own uses that AI's model.
+        model = "" if task["role"] == "critic" or self.team_provider(task["role"]) else self.model_for(task["role"])
         # The role card is worth caching only if this role is asked again in the run (a second task, a
         # revision round): a cache write costs more than plain input and is wasted if never read.
         again = sum(1 for t in plan.get("tasks", []) if t.get("role") == task["role"]) > 1 or bool(task.get("revision"))
         return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=w["max_tokens"],
                        tools=tools, timeout=self.task_timeout, context_window=w["window"],
-                       web_search=self.web_search_on(), model=model,
+                       web_search=self.web_search_on(task["role"]), model=model,
                        cache_shared=context.shared_len(kept), cache_rest=again)
 
-    def web_search_on(self):
-        """Provider-side web search only when the user turned it on AND this provider offers it."""
-        return bool(self.web_search and (getattr(self.provider, "capabilities", {}) or {}).get("web_search"))
+    def web_search_on(self, role_id=None):
+        """Provider-side web search only when the user turned it on AND the provider that answers offers it."""
+        p = self.provider_for(role_id) if role_id else self.provider
+        return bool(self.web_search and (getattr(p, "capabilities", {}) or {}).get("web_search"))
 
     # ------------------------------------------------------------ one task
     def stop_reason(self, run_id, task_id):
@@ -698,7 +717,7 @@ class Orchestrator:
         """One model call. Streams when the provider can, publishing each text chunk as a "text" event for
         this run and task, and falls back to a plain call when it can't. Between chunks it checks for a
         cancel or timeout and, if there is one, closes the stream (the provider stops sending) and stops."""
-        p = self.provider
+        p = self.provider_for(task["role"]) if isinstance(task, dict) and task.get("role") else self.provider
         caps = getattr(p, "capabilities", {}) or {}
         with self.abandon_lock:
             self._call_no[(run_id, task["id"])] = self._call_no.get((run_id, task["id"]), 0) + 1

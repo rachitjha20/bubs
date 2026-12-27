@@ -35,6 +35,21 @@ model name your account or server has: model names there change too often to bui
 built-in list prices except the OpenAI-compatible services, so set `prices` for those if you want costs; `doctor` or the Providers page lists them (it calls the provider's model-list endpoint, which
 uses no tokens).
 
+### A different AI for each kind of task (2.0.0b19)
+
+`team_ai` gives a kind of task its own provider and model; everything else, and the Captain, stays on the
+main AI. For example, code on OpenAI and the Judge on Gemini:
+
+```json
+"team_ai": {"engineering": {"provider": "openai", "model": "gpt-6.2-sol"}, "checking": {"provider": "gemini"}}
+```
+
+Kinds: `engineering` (developer, architect, database, devops, QA, security), `product` (product manager,
+designer, design critic), `strategy` (strategist, analysts, discovery research), `growth` (marketing,
+content, sales, customer success), `operations` (finance, legal, people, support, forecasting), `core`
+(researcher, builder and other helpers) and `checking` (the Judge). Each provider needs its own key. Bubs
+Desktop sets this under Settings, More AI options.
+
 ## Provider notes
 
 - **OpenAI**: requests send `store: false` and ask for `reasoning.encrypted_content`, so reasoning models

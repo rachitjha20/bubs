@@ -21,6 +21,19 @@ def make_provider(cfg):
     return fallback.wrap(_one(cfg), cfg, lambda e: _one({**e, "num_ctx": cfg.get("num_ctx")}))
 
 
+def team_providers(cfg, main):
+    """An AI per kind of task, from team_ai. Each keeps the backup models; one on the main provider keeps its
+    address (base_url) too. A kind left out uses the main AI."""
+    out = {}
+    for g, e in (cfg.get("team_ai") or {}).items():
+        if g not in cfgmod.TEAM_GROUPS or not isinstance(e, dict) or not e.get("provider"):
+            continue
+        same = e["provider"] == cfg.get("provider")
+        out[g] = make_provider({**cfg, "provider": e["provider"], "model": e.get("model"),
+                                "base_url": cfg.get("base_url") if same else None})
+    return out
+
+
 def _one(cfg):
     kw = {"num_ctx": cfg.get("num_ctx")} if cfg.get("provider") == "ollama" else {}
     return providers.make(cfg["provider"], model=cfg.get("model"), base_url=cfg.get("base_url"), **kw)
@@ -60,6 +73,7 @@ class Bubs:
                                  web_search=self.cfg.get("web_search") is True,
                                  captain_plans_teams=bool(self.cfg.get("captain_plans_teams", True)),
                                  model_tiers=cfgmod.tiers_for(self.cfg, self.provider),
+                                 team_providers=team_providers(self.cfg, self.provider),
                                  run_token_limit=int(self.cfg.get("run_token_limit") or 0),
                                  run_cost_limit=float(self.cfg.get("run_cost_limit") or 0))
 
@@ -96,6 +110,8 @@ class Bubs:
         provider = self.provider
         if {"provider", "model", "base_url", "num_ctx", "fallbacks", "fallback_on"} & set(clean):
             provider = make_provider(new)
+        if "team_ai" in clean:
+            team_providers(new, provider)        # a provider that can't be built fails here, before saving
         cfgmod.save(new)
         self.cfg.update(clean)
         self.provider = self.orch.provider = provider
@@ -108,6 +124,8 @@ class Bubs:
                 setattr(self.orch, attr, clean[k])
         if {"model_tiers", "provider"} & set(clean):
             self.orch.model_tiers = cfgmod.tiers_for(self.cfg, provider)
+        if {"team_ai", "provider", "base_url", "num_ctx", "fallbacks", "fallback_on"} & set(clean):
+            self.orch.team_providers = team_providers(self.cfg, provider)
         if "run_token_limit" in clean:
             self.orch.run_token_limit = clean["run_token_limit"]
         if "prices" in clean:
@@ -125,6 +143,7 @@ class Bubs:
         from . import keys, service as svc
         names = svc.load_env_file(override=True)
         self.provider = self.orch.provider = make_provider(self.cfg)
+        self.orch.team_providers = team_providers(self.cfg, self.provider)
         return {"loaded": names, "provider": self.cfg.get("provider"), "key": keys.where(self.cfg.get("provider"))}
 
     def _seed_legacy_settings(self):
@@ -173,6 +192,7 @@ def doctor(b):
         "context": context_check(b),
         "mcp": b.mcp_status,
         "models_by_role_size": models_by_size(b),
+        "ai_by_kind": ai_by_kind(b),
         "custom_roles": custom_roles(b),
         "run_token_limit": b.orch.run_token_limit or "none",
         "run_cost_limit": (f"${b.orch.run_cost_limit:g}" + (f" (no price for {', '.join(b.orch.unpriced_models())}: runs are refused)"
@@ -278,6 +298,17 @@ def custom_roles(b):
             "skipped": dict(b.catalog.custom_errors)}
 
 
+def ai_by_kind(b):
+    """Which AI each kind of task runs on (team_ai), with where its key would come from (never the key)."""
+    from . import keys
+    out = {}
+    for g in cfgmod.TEAM_GROUPS:
+        p = b.orch.team_providers.get(g)
+        out[g] = ({"provider": p.name, "model": p.model or "", "key": keys.where(p.name)} if p
+                  else {"provider": b.provider.name, "model": f"{b.provider.model or ''} (main)".strip(), "main": True})
+    return out
+
+
 def models_by_size(b):
     """Which model each role size runs on, and how many roles have that size."""
     sizes = {}
@@ -287,7 +318,8 @@ def models_by_size(b):
            for z in cfgmod.SIZES}
     if b.cfg.get("model_tiers") == "auto" and not b.orch.model_tiers:
         out["note"] = f"model_tiers is auto, but {b.provider.name} has no suggestions: every role uses the main model"
-    out["critic"] = "always the main model (a check must not be weaker than the work)"
+    out["critic"] = ("the checking AI in team_ai" if "checking" in b.orch.team_providers
+                     else "always the main model (a check must not be weaker than the work)")
     return out
 
 

@@ -559,3 +559,7 @@ legend { padding: 0 6px 0 0; font-size: 12px; font-weight: 600; color: var(--ink
 :root[data-motion="reduced"] .busy .halo, :root[data-motion="reduced"] .av[data-phase="active"]::after, :root[data-motion="reduced"] .active .mark { animation-duration: 4s; }
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { :root[data-motion="full"] .mascot-bot, :root[data-motion="full"] .agent .av svg, :root[data-motion="full"] .msg.enter { animation: none; } }
+/* An AI per kind of task: provider and model side by side */
+.team-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; min-width: 0; }
+.team-pick select, .team-pick input { width: 100%; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--ground); font-size: 12px; color: var(--ink); }
+.team-pick input:disabled { background: var(--ground-2); }
