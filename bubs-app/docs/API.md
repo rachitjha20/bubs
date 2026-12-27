@@ -33,6 +33,8 @@ curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/status
 | `GET /api/runs` | the last 100 runs, newest first; `after` names the run each follow-up continues, or null (2.0.0b17) |
 | `GET /api/runs/{id}` | status, tasks, the final answer, cost |
 | `GET /api/runs/{id}/events?after=0` | the live events as Server-Sent Events (see below) |
+| `GET /api/runs/{id}/board?after=0` | the run's task board: Kanban counts, tasks with owners and leases, workers with load and history, assignments, critic decisions, average times, and board events after `after` (2.0.0b21; read-only) |
+| `GET /api/board?limit=20` | board totals over the latest runs (2.0.0b21) |
 | `GET /api/runs/{id}/report.md` | the run as Markdown |
 | `GET /api/squad` | the squad of the run going now (else the latest): each role's state, task and tokens, the totals, efficiency and recent trace, in the plugin widget's `status.json` shape (2.0.0b4) |
 | `POST /api/runs/{id}/cancel` | stop new steps of that run |
@@ -85,6 +87,7 @@ from these, and an integration can use them the same way:
 | `fallback` | a backup model answered | `task`, `role`, `answered_by`, `failed` |
 | `approval_wanted` | a side effect waits for a yes | `task`, `role`, `what` |
 | `task_end` | a role finishes | `task`, `role`, `status`, `reason` |
+| `board` | the task board changed (2.0.0b21) | `event` (`task.claimed`, `task.approved`, `worker.available`, ...), `task`, `worker`, `state`, `decision`, `reason` |
 | `run_end` | the run is over | `status` |
 
 Pass `?after=<last id you saw>` to pick up where you left off.

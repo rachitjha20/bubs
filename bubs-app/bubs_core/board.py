@@ -162,7 +162,7 @@ class Board:
                    "submitted_at", "reviewed_at", "ended_at", "worker_id"}
         if set(fields) - allowed:
             raise BoardError(f"can't set {sorted(set(fields) - allowed)} on a board task")
-        with self.db.tx():
+        with self.db.tx(immediate=True):
             t = self.get(run_id, task_id)
             if t is None:
                 raise BoardError(f"no board task {task_id!r} in run {run_id}")
@@ -192,7 +192,7 @@ class Board:
         every dependency has usable work, the worker exists, can do the task's role, has room, and (for a
         review) did not do any of the work it would review."""
         now = self.clock()
-        with self.db.tx():
+        with self.db.tx(immediate=True):
             t = self.get(run_id, task_id)
             w = self.worker(run_id, worker_id)
             if t is None or w is None or t["state"] != "pending" or t["worker_id"] is not None:

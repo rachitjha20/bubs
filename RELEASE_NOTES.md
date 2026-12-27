@@ -17,6 +17,10 @@ this version, has been reported yet. Please tell us what breaks.
 
 ## On main since this release (not released yet)
 
+- **App 2.0.0b21:** workload balancing and a shared task board. Tasks start when their own inputs are
+  ready (no more waiting for a whole wave), work goes to the least-loaded worker of its role, finished work
+  waits in Review until a separate critic approves it, and a rejected task gets a linked correction task.
+  The run page shows the board live.
 - **App 2.0.0b20:** big builds are written file by file. A developer that tries to write a whole app in
   one reply is asked to go on one file at a time, a role can take up to 20 tool steps and sums up when it
   runs out, the critic checks what finished when one stage fails, and only one role decides the colours.

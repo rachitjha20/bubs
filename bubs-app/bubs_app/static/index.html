@@ -140,6 +140,10 @@ details>summary{cursor:pointer}
 .composer{display:flex;gap:8px;align-items:flex-end;margin-top:22px;max-width:780px;padding:8px 8px 8px 12px;border:1px solid var(--line-2);border-radius:12px;background:var(--bg)}
 .composer:focus-within{border-color:color-mix(in oklab,var(--acc) 70%,var(--line-2))}
 .composer input{border:0;padding:6px 0;min-height:32px;background:none}.composer input:focus{outline:0}
+.board{margin-top:18px}.board .kb{display:grid;grid-template-columns:repeat(8,minmax(110px,1fr));gap:8px;overflow-x:auto;padding-bottom:4px}
+.board .col{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:6px;min-height:60px}.board .col h5{margin:0 0 6px;font-size:11.5px;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-2);display:flex;justify-content:space-between}
+.board .tk{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 6px;margin-bottom:5px;font-size:12px;line-height:1.35}.board .tk b{font-family:var(--mono);font-weight:600}.board .tk .k{font-size:11px}
+.board .metrics{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;margin:6px 0 10px}.board table{font-size:12.5px}
 .extras{max-width:780px;margin-top:20px}.extras>details{border-top:1px solid var(--line);padding:10px 0}.extras>details>summary{font-weight:600;font-size:13.5px}
 .extras .row{margin-top:10px}
 @media (max-width:1100px){.room-grid{grid-template-columns:1fr}.room-side{position:static;order:-1}.home-grid{grid-template-columns:1fr}}
@@ -391,12 +395,12 @@ function rawToggle(id){const el=$(id);if(!el)return;const raw=el.dataset.raw==="
 const st=s=>`<span class="s-${esc(s)}">${esc(s)}</span>`;
 let CAT=null;async function catalog(){return CAT||(CAT=await api("/catalog"))}
 
-async function loadDash(){const s=await api("/status"),u=await api("/usage"),runs=await api("/runs");
+async function loadDash(){const s=await api("/status"),u=await api("/usage"),runs=await api("/runs"),bd=await api("/board").catch(()=>null);
 const ua=u.totals.actual,ue=u.totals.estimated;
 const row=(k,v,sub)=>`<dt>${k}</dt><dd>${v}${sub?`<small>${sub}</small>`:""}</dd>`;
 $("dash").innerHTML=`<dl class="facts">${row("AI service",`${esc(s.provider)}, ${esc(s.model||"no model set")}`,s.provider_health.ok?"reachable":esc(s.provider_health.detail))+row("Key",esc(s.key))+row("Memory",s.integrity.ok?"healthy":"check failed",esc(s.encryption))+row("Tools",esc(s.tool_mode)+" mode")
 +row("Tokens",ua.calls?`<span class="num">${ua.input_tokens.toLocaleString()}</span> in, <span class="num">${ua.output_tokens.toLocaleString()}</span> out ${tag("actual")}`:ue.calls?`<span class="num">~${ue.input_tokens.toLocaleString()}</span> in, <span class="num">~${ue.output_tokens.toLocaleString()}</span> out ${tag("estimated")}`:"none yet",ua.calls&&ue.calls?`plus ~${ue.input_tokens.toLocaleString()} in estimated`:"")
-+row("Runs",`<span class="num">${runs.length}</span>`)}</dl>`;
++row("Runs",`<span class="num">${runs.length}</span>`)+(bd&&bd.counts&&bd.counts.total?row("Task board",`<span class="num">${bd.counts.done}</span> approved, <span class="num">${bd.counts.review}</span> awaiting review, <span class="num">${bd.counts.in_progress}</span> active, <span class="num">${bd.counts.failed}</span> failed`,`latest ${bd.runs} runs · ${bd.counts.corrections} corrections · avg work ${secs(bd.avg_exec_seconds)}, review ${secs(bd.avg_review_seconds)}`):"")}</dl>`;
 const gs=$("getStarted");if(gs)gs.remove();
 if(s.provider==="mock")$("dashNow").insertAdjacentHTML("beforebegin",`<div class="card" id="getStarted"><b>You're on the offline demo model.</b> Runs show how Bubs works but the answers are placeholders. Pick a real AI service in <a href="#settings" onclick="show('settings');return false">Settings</a> (keys go in environment variables; see Providers), or a local model with Ollama or LM Studio.</div>`);
 const live=runs.find(r=>["running","starting"].includes(r.status)),wait=s.pending_approvals||0;
@@ -523,6 +527,7 @@ if(e.type==="text"){L.partial[e.task]=(L.partial[e.task]||"")+e.text;if(!L.activ
 else if(e.type==="task_start"){L.active[e.task]={role:e.role,phase:e.phase};L.partial[e.task]="";drawLive(id);refreshSoon(id)}
 else if(e.type==="text_reset"){L.partial[e.task]="";drawLive(id)}
 else if(e.type==="task_end"){delete L.active[e.task];delete L.partial[e.task];drawLive(id);refreshSoon(id)}
+else if(e.type==="board"){refreshSoon(id)}
 else if(e.type==="cancel_requested"){L.note="Cancel requested: nothing new starts; a step under way stops at its next chunk.";drawLive(id)}
 else if(e.type==="approval_wanted"){L.note=`${e.task} is waiting for your approval (see Approvals).`;drawLive(id)}
 else if(e.type==="gap"){refreshSoon(id)}
@@ -562,6 +567,20 @@ const done=plan.filter(p=>phaseOf(((r.tasks||[]).find(x=>x.task_id===p.id)||{}).
 return `<div><h3>Plan <span>${done} of ${plan.length} done</span></h3><div class="plan"><ol>${rows}</ol></div></div>`}
 function tokenSide(r){const u=r.usage;if(!u||!u.totals)return "";const a=u.totals.actual,e=u.totals.estimated;const used=(a.input_tokens||0)+(a.output_tokens||0)+(e.input_tokens||0)+(e.output_tokens||0);
 return `<div><h3>Tokens <span>${a.calls&&!e.calls?"from the AI service":e.calls&&!a.calls?"estimated by Bubs":"some estimated"}</span></h3><dl class="facts"><dt>Used</dt><dd class="num">${used.toLocaleString()}</dd><dt>Calls</dt><dd class="num">${(a.calls||0)+(e.calls||0)}</dd>${costText(u.cost)?`<dt>Cost</dt><dd class="num">${costText(u.cost)}</dd>`:""}</dl></div>`}
+const KB_STATES=[["backlog","Backlog"],["pending","Pending"],["in_progress","In progress"],["review","Review"],["rework","Rework"],["blocked","Blocked"],["done","Done"],["failed","Failed"]];
+const DECISION={approved:"approved",rejected:"rejected",needs_clarification:"needs clarification",human_review:"needs a person"};
+function secs(v){return v==null?"–":v<60?v.toFixed(1)+" s":(v/60).toFixed(1)+" min"}
+function boardBox(r){const b=r.board;if(!b||!b.counts||!b.counts.total)return "";const c=b.counts,w=b.workers;
+const cols=KB_STATES.map(([k,label])=>{const ts=b.tasks.filter(t=>t.state===k);return `<div class="col"><h5>${label}<span class="num">${ts.length}</span></h5>${ts.map(t=>`<div class="tk" title="${esc(t.reason||"")}"><b>${esc(t.task_id)}</b> <span class="k">${esc(t.kind==="work"?t.role:t.kind+" · "+t.role)}</span>${t.worker_id?`<div class="k">${esc(t.worker_id)}</div>`:""}${t.decision?`<div class="k">${esc(DECISION[t.decision]||t.decision)}</div>`:""}${t.parent_id?`<div class="k">for ${esc(t.parent_id)}</div>`:""}</div>`).join("")}</div>`}).join("");
+const workers=b.worker_list.map(x=>`<tr><td><b>${esc(x.worker_id)}</b></td><td>${esc(x.roles.join(", "))}</td><td>${esc(x.state)}</td><td class="num">${x.active}/${x.max_active}</td><td class="num">${(x.load||0).toFixed(2)}</td><td class="num">${x.completed}</td><td class="num">${x.failed}</td><td class="num">${secs(x.avg_seconds)}</td></tr>`).join("");
+const hist=b.assignments.map(a=>`${new Date(a.at*1000).toLocaleTimeString([],{hour12:false})}  ${a.task} → ${a.worker}`).join("\n");
+const revs=b.reviews.map(v=>`<tr><td>${esc(v.task_id)}</td><td>${esc(v.critic_task)}${v.critic_worker?` (${esc(v.critic_worker)})`:""}</td><td>${esc(DECISION[v.decision]||v.decision)}</td><td>${esc(v.verdict||"")}</td><td class="k">${esc(v.reasons||"")}</td></tr>`).join("");
+return `<div class="board" id="board-${esc(r.id)}"><h3>Task board</h3><div class="k">Done means a separate critic approved it. Review means the work is finished but not approved yet.</div>
+<div class="metrics"><span>Total <b class="num">${c.total}</b></span><span>Pending <b class="num">${c.pending+c.backlog}</b></span><span>Active <b class="num">${c.in_progress}</b></span><span>Awaiting review <b class="num">${c.review}</b></span><span>Rework <b class="num">${c.rework}</b> (${c.corrections} correction${c.corrections===1?"":"s"})</span><span>Approved <b class="num">${c.done}</b></span><span>Failed <b class="num">${c.failed}</b></span><span>Workers busy <b class="num">${w.busy}</b>, idle <b class="num">${w.idle}</b>, with room <b class="num">${w.available}</b></span><span>Avg work ${secs(b.avg_exec_seconds)}, avg review ${secs(b.avg_review_seconds)}</span></div>
+<div class="kb">${cols}</div>
+<details><summary>Workers</summary><table><tr><th>Worker</th><th>Roles</th><th>State</th><th>Active</th><th>Load</th><th>Done</th><th>Failed</th><th>Avg time</th></tr>${workers}</table></details>
+<details><summary>Critic decisions</summary>${revs?`<table><tr><th>Task</th><th>Reviewed by</th><th>Decision</th><th>Verdict</th><th>Why</th></tr>${revs}</table>`:'<div class="k">None yet.</div>'}</details>
+<details><summary>Assignment history</summary><pre>${esc(hist||"No assignments yet.")}</pre></details></div>`}
 let POLL=null,SEEN={};async function openRun(id){clearTimeout(POLL);if(CURRENT&&CURRENT!==id)stopLive(CURRENT);CURRENT=id;$("runs").classList.add("room");const r=await api("/runs/"+id);
 if(CURRENT!==id)return;
 if(SEEN[id]!==r.status){const first=!(id in SEEN);SEEN[id]=r.status;if(!first){loadRuns(true);navStatus()}}
@@ -584,7 +603,7 @@ ${r.status==="interrupted"?`<p class="err">Bubs stopped before this run finished
 ${ordered.filter(t=>!(activeLive.has(t.task_id)&&phaseOf(t.status)==="active")).map(t=>roleMsg(r,t,plan)).join("")}
 </div>
 <div id="live-${id}">${liveBox(id)}</div>
-<div class="thread" style="margin-top:18px">${finalBox(r)}</div>
+<div class="thread" style="margin-top:18px">${finalBox(r)}</div>${boardBox(r)}
 ${running||!(r.final_output||(r.tasks||[]).some(t=>t.output))?"":`<div class="composer"><input id="fu-${id}" placeholder="Ask for a change or a next step. Everyone sees this run's answer." onkeydown="if(event.key==='Enter')followUp('${id}',this.nextElementSibling)"><button onclick="followUp('${id}',this)">Run follow-up</button></div>`}
 <div class="extras">${r.card?`<details><summary>Bubs Card</summary><pre>${esc(r.card)}</pre></details>`:""}${running?"":`<details><summary>Feedback</summary><div class="row"><input id="fb-${id}" placeholder="What worked or didn't? Kept as memory you can review"><select id="fbr-${id}" style="flex:0 0 100px"><option value="">Rating</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join("")}</select><button onclick="sendFeedback('${id}')">Send</button></div></details>`}<details><summary>Trace</summary><pre>${(r.trace||[]).map(e=>esc(e.at+"  "+e.event+"  "+(e.detail||""))).join("\n")}</pre></details></div>
 </div><aside class="room-side">${planSide(r,plan)}<div id="stageHost"></div>${tokenSide(r)}</aside></div>`;

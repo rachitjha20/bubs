@@ -1,5 +1,31 @@
 # Changelog (Bubs app)
 
+## 2.0.0b21 (2026-12-27): workload balancing and a shared task board
+
+- Tasks no longer wait in waves. Each task starts as soon as its own dependencies have ended, a worker of its
+  role has room and the limits allow it. Before, a task whose input was ready still waited for every other
+  task at the previous dependency level, and a task queued behind `parallel` was marked running and could
+  time out before it started.
+- A shared task board, kept in the database (migration 006): Backlog, Pending, In progress, Review, Rework,
+  Blocked, Done, Failed. Done now means a separate critic approved the work; finished but unchecked work
+  stays in Review, and work no critic checks is marked for a person to review.
+- Named workers per run, with load, history and heartbeats. Work goes to the eligible worker with the lowest
+  workload score (the complexity of what it is doing, its failure rate and speed, how full it is), and ready
+  tasks go in priority order (the plan's `priority` and `deadline`, and how much other work waits for them).
+  Every claim is atomic; a worker never takes a role it doesn't list or reviews its own work.
+- A critic's decisions apply the moment it finishes, while the rest of the team keeps working. A rejected
+  task keeps its row as it was and a linked correction task (`<task>.fix1`) goes through the same
+  scheduling, then a second review. `scheduler.max_rework` (default 1) bounds the rounds; after that a
+  person decides.
+- Resource limits: at most one call at a time to a model on this machine (Ollama, LM Studio, localhost) by
+  default, optional limits per kind of task, and an optional memory or load gate that slows to one task.
+- An approval wait no longer holds up the rest of the plan. The orchestrator's task retry now backs off
+  (1 s doubling, or the service's Retry-After). A restart releases the board of a run that stopped.
+- The run page has a Task board (Kanban, workers, critic decisions, assignment history), updated live, and
+  Home shows board totals. New read-only calls: `GET /api/runs/{id}/board`, `GET /api/board`.
+- New setting `scheduler` (all optional): see docs/SCHEDULING.md. The audit behind this is in
+  docs/SCHEDULING_AUDIT.md. 46 new tests in tests/test_app_board.py.
+
 ## 2.0.0b20 (2026-12-27): big builds are written file by file
 
 - A role that can write files is told to write each file with its own `write_file` call, a few per reply,
