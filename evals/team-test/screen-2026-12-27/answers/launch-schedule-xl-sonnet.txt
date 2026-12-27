@@ -1,0 +1,11 @@
+```json
+{"schedule": [
+{"task": "T1", "week": 1, "owners": ["Asha"]},{"task": "T5", "week": 1, "owners": ["Ravi"]},{"task": "T12", "week": 1, "owners": ["Nisha"]},
+{"task": "T2", "week": 2, "owners": ["Asha"]},{"task": "T6", "week": 2, "owners": ["Ravi"]},
+{"task": "T3", "week": 3, "owners": ["Asha"]},{"task": "T7", "week": 3, "owners": ["Tara"]},{"task": "T22", "week": 3, "owners": ["Meera"]},{"task": "T15", "week": 3, "owners": ["Kabir"]},{"task": "T21", "week": 3, "owners": ["Nisha"]},
+{"task": "T4", "week": 4, "owners": ["Dev"]},{"task": "T9", "week": 4, "owners": ["Tara"]},{"task": "T11", "week": 4, "owners": ["Meera"]},{"task": "T16", "week": 4, "owners": ["Kabir"]},{"task": "T23", "week": 4, "owners": ["Nisha"]},
+{"task": "T8", "week": 5, "owners": ["Ravi", "Meera"]},{"task": "T13", "week": 5, "owners": ["Dev"]},{"task": "T17", "week": 5, "owners": ["Kabir"]},{"task": "T18", "week": 5, "owners": ["Nisha"]},
+{"task": "T10", "week": 6, "owners": ["Omar"]},{"task": "T14", "week": 6, "owners": ["Meera"]},{"task": "T20", "week": 6, "owners": ["Ravi"]},{"task": "T19", "week": 6, "owners": ["Asha"]},{"task": "T25", "week": 6, "owners": ["Asha"]},{"task": "T27", "week": 6, "owners": ["Dev"]},
+{"task": "T28", "week": 7, "owners": ["Nisha"]}
+], "total_cost": 660000, "optional_value": 59}
+```

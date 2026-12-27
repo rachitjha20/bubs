@@ -1,0 +1,84 @@
+{
+ "bank-reconcile-haiku.txt": {
+  "score": 10.0,
+  "max": 10,
+  "found": 21,
+  "of": 21,
+  "false_issues": [],
+  "missed": [],
+  "differences_right": 5,
+  "total_ok": true
+ },
+ "bank-reconcile-sonnet.txt": {
+  "score": 10.0,
+  "max": 10,
+  "found": 21,
+  "of": 21,
+  "false_issues": [],
+  "missed": [],
+  "differences_right": 5,
+  "total_ok": true
+ },
+ "launch-schedule-xl-haiku.txt": {
+  "score": 9.97,
+  "max": 10,
+  "valid_plan": true,
+  "value": 57,
+  "best_value": 59,
+  "cost": 655000,
+  "failed_checks": []
+ },
+ "launch-schedule-xl-sonnet.txt": {
+  "score": 10.0,
+  "max": 10,
+  "valid_plan": true,
+  "value": 59,
+  "best_value": 59,
+  "cost": 660000,
+  "failed_checks": []
+ },
+ "memo-check-xl-sonnet.txt": {
+  "score": 9.82,
+  "max": 10,
+  "found": 16,
+  "of": 16,
+  "false_alarms": [
+   "P10"
+  ],
+  "missed": []
+ },
+ "pricing-engine-xl-haiku.txt": {
+  "score": 10.0,
+  "max": 10,
+  "passed": 53,
+  "of": 53,
+  "failed": []
+ },
+ "pricing-engine-xl-sonnet.txt": {
+  "score": 10.0,
+  "max": 10,
+  "passed": 53,
+  "of": 53,
+  "failed": []
+ },
+ "refund-audit-xl-haiku.txt": {
+  "score": 10.0,
+  "max": 10,
+  "found": 23,
+  "of": 23,
+  "right_amounts": 23,
+  "false_items": 0,
+  "total_ok": true,
+  "missed": []
+ },
+ "refund-audit-xl-sonnet.txt": {
+  "score": 10.0,
+  "max": 10,
+  "found": 23,
+  "of": 23,
+  "right_amounts": 23,
+  "false_items": 0,
+  "total_ok": true,
+  "missed": []
+ }
+}
