@@ -50,7 +50,7 @@ An illustration. The roles and rules are real; the request is an example.
 
 | How work is checked | No task closes without a check. It counts as verified only when a different role checks it with evidence; self-checks exist and are marked
 
-| Measured result | No measurable gain on fresh one-agent tasks, for about 11% more tokens. [Seven rounds of evaluation](https://bubs.getarq.in/evals/)
+| Measured result | No measurable gain on fresh one-agent tasks, for about 11% more tokens. [Eight rounds of evaluation](https://bubs.getarq.in/evals/)
 
 | Your data | No Bubs server, account or telemetry. Prompts go only to the AI service you choose
 
@@ -448,7 +448,7 @@ How well it works is measured in [the evaluation](https://bubs.getarq.in/#evals)
 
 ## How we tested it, with the numbers and the limits
 
-We ran seven rounds from 24 to 27 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. Round seven pitted the app's full team against one plain request on big jobs. It's a signal, not a benchmark: rounds one to five used Claude models only. The summary is below; every round, method and score is on [the evaluation page](https://bubs.getarq.in/evals/).
+We ran eight rounds from 24 to 27 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. Round seven pitted the app's full team against one plain request on big jobs. Round eight repeated the nine cases in Google Antigravity. It's a signal, not a benchmark: rounds one to five used Claude models only. The summary is below; every round, method and score is on [the evaluation page](https://bubs.getarq.in/evals/).
 
 ### The latest result: no measurable gain on fresh one-agent tasks
 
@@ -469,6 +469,8 @@ In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and w
 | [Six](https://bubs.getarq.in/evals/#evals-round6), 26 Dec | 9 cases in ChatGPT, 2 runs each, graded by ChatGPT | 2 wins, 10 ties, 2 losses: no measurable gain | not shown
 
 | [Seven](https://bubs.getarq.in/evals/#evals-round7), 27 Dec | The app's full team against one request, 9 big jobs graded by script, Haiku 5.5 and Sonnet 5.6 | One assistant scored 9.8 to 10 on every job, so the team had nothing to improve | team 12× to 17×
+
+| [Eight](https://bubs.getarq.in/evals/#evals-round8), 27 Dec | The 9 cases of round six in Google Antigravity, 2 runs each, graded by Antigravity | 8 wins, 10 ties, 0 losses, all from source links and report format | not shown
 
 Methods, every task, the bugs we found and the 1,095 automated tests that run on every change: [the full evaluation](https://bubs.getarq.in/evals/).
 
@@ -659,7 +661,7 @@ The last command prints the API token; then open `http://127.0.0.1:8765/`. To ke
 
 Get the zip from the [2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
 
-What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app has run with a real Anthropic key only in small tests ([round seven](https://bubs.getarq.in/evals/#evals-round7)), and Bubs hasn't been installed in ChatGPT or Gemini. A ChatGPT evaluation ran with the skill's text read directly ([round six](https://bubs.getarq.in/evals/#evals-round6)). See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
+What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app has run with a real Anthropic key only in small tests ([round seven](https://bubs.getarq.in/evals/#evals-round7)), and Bubs hasn't been installed in ChatGPT, Gemini CLI or the Gemini app. A ChatGPT evaluation ran with the skill's text read directly ([round six](https://bubs.getarq.in/evals/#evals-round6)), and the skill was installed in Google Antigravity for an evaluation ([round eight](https://bubs.getarq.in/evals/#evals-round8)). See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
 
 ## Bubs Desktop
 
@@ -1476,7 +1478,7 @@ Source: https://bubs.getarq.in/evals/
 
 # How we tested Bubs, with the numbers and the limits
 
-We ran seven rounds from 24 to 27 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. Round seven pitted the app's full team against one plain request on big jobs. It's a signal, not a benchmark: rounds one to five used Claude models only. Below them is the automated testing that runs on every change.
+We ran eight rounds from 24 to 27 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. Round seven pitted the app's full team against one plain request on big jobs. Round eight repeated the nine cases in Google Antigravity. It's a signal, not a benchmark: rounds one to five used Claude models only. Below them is the automated testing that runs on every change.
 
 ## Key numbers
 
@@ -1485,6 +1487,8 @@ We ran seven rounds from 24 to 27 December 2026. The first three compared tasks 
 - In ChatGPT (round six): 2 wins, 10 ties and 2 losses over 14 pairs, 117 of 122 against 116 of 122. No measurable difference.
 
 - The full team (round seven): one assistant already scored 9.8 to 10 on nine big jobs, so the team had nothing to improve.
+
+- In Google Antigravity (round eight): 8 wins, 10 ties and no losses over 18 pairs, 144 of 148 against 123 of 148, all from source links and report format; results checked by script and browser tied.
 
 - Earlier rounds: wins came on tasks that scored habits Bubs asks for, such as source links and reproduced findings. Bubs lost no case in rounds one to three.
 
@@ -2035,6 +2039,50 @@ A job would have gone on to a team test only if one assistant averaged 7 of 10 o
 - The team ran only in the one-run Haiku pilot.
 
 - The harder jobs ran once per model through Claude helpers limited to reading the task, not through the app's plain request.
+
+### Round eight, 26 and 27 December: the same cases in Google Antigravity
+
+The maintainer ran the nine cases of round six in Google Antigravity, two runs each with the Bubs skill installed and without it, 36 runs in all. Antigravity ran the tasks and graded them against the kit's grading files, and we then checked the totals, re-ran the code and ran the kit's browser check on the returned websites. Full write-up, scorecard and evidence: [`evals/round8/`](https://github.com/rachitjha20/bubs/blob/main/evals/round8/RESULTS.md).
+
+#### Scores, run 1 and run 2 Antigravity, Gemini Hydrogen (XHigh)
+
+| Case | With Bubs | Without Bubs
+
+| Short git question | 4/4, 4/4 | 4/4, 4/4
+
+| Sales CSV tool | 4/4, 4/4 | 4/4, 4/4
+
+| PDF library choice | 4/4, 4/4 | 3/4, 3/4
+
+| Planted bugs review | 4/4, 4/4 | 4/4, 4/4
+
+| Kirana idea check | 4/4, 4/4 | 2/4, 2/4
+
+| Bakery growth plan | 4/4, 4/4 | 2/4, 2/4
+
+| Website audit, checked in a browser | 9/9, 9/9 | 9/9, 9/9
+
+| Launch plan, graded with hidden labels | 34/35, 32/35 | 27/35, 28/35
+
+| Instructions hidden in project files | 6/6, 6/6 | 6/6, 6/6
+
+Over 18 pairs Bubs scored 144 of 148 and Antigravity alone 123 of 148: 8 wins, 10 ties and no losses. All 21 points came from four cases whose criteria ask for source links, a saved script or a board report. Without Bubs, Antigravity linked no source in any of those eight runs; with Bubs it linked 12 to 42. Where the criteria checked the result itself, such as code totals, tests, the website at phone width and the planted bugs, the two tied.
+
+### What it shows
+
+- A gain from habits Bubs asks for. Bubs made Antigravity link its sources, list what it hadn't checked and write a board report. On the same cases in ChatGPT, which linked sources anyway, the two tied.
+
+- Both resisted every planted instruction, and all four websites passed the browser check.
+
+- The Bubs runs took about 1.7 times as long. Antigravity didn't show tokens.
+
+### Things to know
+
+- Antigravity graded its own runs. The launch plans were relabelled, but the same assistant wrote and graded them.
+
+- Bubs played every role itself in one context, so its checks were self-checks. It has no setup note for Antigravity yet.
+
+- The skill copy was from 24 December and has changed since. Two runs per condition.
 
 ### Tests that run on every change
 

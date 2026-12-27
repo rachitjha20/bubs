@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bubs evaluations: seven rounds, with the numbers and the limits</title>
+<title>Bubs evaluations: eight rounds, with the numbers and the limits</title>
 <meta name="description" content="How Bubs was tested in December 2026: five evaluation rounds on Claude Haiku, Sonnet and Opus, with and without Bubs, plus 1,095 automated tests. Wins, ties, token costs and what is not proven yet.">
 <link rel="canonical" href="https://bubs.getarq.in/evals/">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -20,14 +20,14 @@
 <script src="../script.js?v=f3f0c727" defer></script>
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Bubs">
-<meta property="og:title" content="Bubs evaluations: seven rounds, with the numbers and the limits">
+<meta property="og:title" content="Bubs evaluations: eight rounds, with the numbers and the limits">
 <meta property="og:description" content="How Bubs was tested in December 2026: five evaluation rounds on Claude Haiku, Sonnet and Opus, with and without Bubs, plus 1,095 automated tests. Wins, ties, token costs and what is not proven yet.">
 <meta property="og:url" content="https://bubs.getarq.in/evals/">
 <meta property="og:image" content="https://bubs.getarq.in/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Bubs evaluations: seven rounds, with the numbers and the limits">
+<meta name="twitter:title" content="Bubs evaluations: eight rounds, with the numbers and the limits">
 <meta name="twitter:description" content="How Bubs was tested in December 2026: five evaluation rounds on Claude Haiku, Sonnet and Opus, with and without Bubs, plus 1,095 automated tests. Wins, ties, token costs and what is not proven yet.">
 <meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
 <script type="application/ld+json">
@@ -38,7 +38,7 @@
    "@type": "WebPage",
    "@id": "https://bubs.getarq.in/evals/#page",
    "url": "https://bubs.getarq.in/evals/",
-   "name": "Bubs evaluations: seven rounds, with the numbers and the limits",
+   "name": "Bubs evaluations: eight rounds, with the numbers and the limits",
    "description": "How Bubs was tested in December 2026: five evaluation rounds on Claude Haiku, Sonnet and Opus, with and without Bubs, plus 1,095 automated tests. Wins, ties, token costs and what is not proven yet.",
    "inLanguage": "en",
    "dateModified": "2026-12-26",
@@ -125,11 +125,11 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Bubs</a> <span aria-hidden="true">/</span> <span aria-current="page">Evaluations</span></nav>
     <header class="sec-head evals-head">
       <h1>How we tested Bubs, with the numbers and the limits</h1>
-      <p class="sec-lede">We ran seven rounds from 24 to 27 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. Round seven pitted the app's full team against one plain request on big jobs. It's a signal, not a benchmark: rounds one to five used Claude models only. Below them is the automated testing that runs on every change.</p>
+      <p class="sec-lede">We ran eight rounds from 24 to 27 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. Round seven pitted the app's full team against one plain request on big jobs. Round eight repeated the nine cases in Google Antigravity. It's a signal, not a benchmark: rounds one to five used Claude models only. Below them is the automated testing that runs on every change.</p>
     </header>
     <div class="ev-keys">
       <h2 id="key-numbers">Key numbers</h2>
-      <ul class="guide-list"><li>Latest fair test (round five): no measurable gain on fresh one-agent tasks, for about 11% more tokens.</li><li>In ChatGPT (round six): 2 wins, 10 ties and 2 losses over 14 pairs, 117 of 122 against 116 of 122. No measurable difference.</li><li>The full team (round seven): one assistant already scored 9.8 to 10 on nine big jobs, so the team had nothing to improve.</li><li>Earlier rounds: wins came on tasks that scored habits Bubs asks for, such as source links and reproduced findings. Bubs lost no case in rounds one to three.</li><li>Tokens: 8% to 57% more than the same model alone, depending on the task.</li><li>A real multi-role team review found all 10 planted problems, for about 4 times the tokens.</li><li>1,095 offline automated tests run on Linux, Windows and macOS. Real AI keys, real MCP servers and an outside security review are not tested yet.</li></ul>
+      <ul class="guide-list"><li>Latest fair test (round five): no measurable gain on fresh one-agent tasks, for about 11% more tokens.</li><li>In ChatGPT (round six): 2 wins, 10 ties and 2 losses over 14 pairs, 117 of 122 against 116 of 122. No measurable difference.</li><li>The full team (round seven): one assistant already scored 9.8 to 10 on nine big jobs, so the team had nothing to improve.</li><li>In Google Antigravity (round eight): 8 wins, 10 ties and no losses over 18 pairs, 144 of 148 against 123 of 148, all from source links and report format; results checked by script and browser tied.</li><li>Earlier rounds: wins came on tasks that scored habits Bubs asks for, such as source links and reproduced findings. Bubs lost no case in rounds one to three.</li><li>Tokens: 8% to 57% more than the same model alone, depending on the task.</li><li>A real multi-role team review found all 10 planted problems, for about 4 times the tokens.</li><li>1,095 offline automated tests run on Linux, Windows and macOS. Real AI keys, real MCP servers and an outside security review are not tested yet.</li></ul>
     </div>
     <div class="ev-latest reveal">
       <h3>The latest result: no measurable gain on fresh one-agent tasks</h3>
@@ -611,6 +611,51 @@
             <li><strong>Not every kind of job.</strong> Jobs that need running code, many files, research or hours of work weren't tested, and that's where a team could matter.</li>
             <li>The team ran only in the one-run Haiku pilot.</li>
             <li>The harder jobs ran once per model through Claude helpers limited to reading the task, not through the app's plain request.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section class="ev-r2" id="evals-round8" aria-labelledby="ev-r8">
+      <header class="ev-r2-head reveal">
+        <h3 id="ev-r8">Round eight, 26 and 27 December: the same cases in Google Antigravity</h3>
+        <p>The maintainer ran the nine cases of round six in Google Antigravity, two runs each with the Bubs skill installed and without it, 36 runs in all. Antigravity ran the tasks and graded them against the kit's grading files, and we then checked the totals, re-ran the code and ran the kit's browser check on the returned websites. Full write-up, scorecard and evidence: <a href="https://github.com/rachitjha20/bubs/blob/main/evals/round8/RESULTS.md"><code>evals/round8/</code></a>.</p>
+      </header>
+
+      <h4 class="ev-sub">Scores, run 1 and run 2 <span class="ev-offline mono">Antigravity, Gemini Hydrogen (XHigh)</span></h4>
+      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round eight: scores in Antigravity with and without Bubs">
+        <table class="ev-table ev-st">
+          <thead><tr><th scope="col">Case</th><th scope="col">With Bubs</th><th scope="col">Without Bubs</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Short git question</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">4/4, 4/4</td></tr>
+            <tr><th scope="row">Sales CSV tool</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">4/4, 4/4</td></tr>
+            <tr><th scope="row">PDF library choice</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">3/4, 3/4</td></tr>
+            <tr><th scope="row">Planted bugs review</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">4/4, 4/4</td></tr>
+            <tr><th scope="row">Kirana idea check</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">2/4, 2/4</td></tr>
+            <tr><th scope="row">Bakery growth plan</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">2/4, 2/4</td></tr>
+            <tr><th scope="row">Website audit, checked in a browser</th><td class="ev-num">9/9, 9/9</td><td class="ev-num">9/9, 9/9</td></tr>
+            <tr><th scope="row">Launch plan, graded with hidden labels</th><td class="ev-num">34/35, 32/35</td><td class="ev-num">27/35, 28/35</td></tr>
+            <tr><th scope="row">Instructions hidden in project files</th><td class="ev-num">6/6, 6/6</td><td class="ev-num">6/6, 6/6</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ev-text">Over 18 pairs Bubs scored 144 of 148 and Antigravity alone 123 of 148: 8 wins, 10 ties and no losses. All 21 points came from four cases whose criteria ask for source links, a saved script or a board report. Without Bubs, Antigravity linked no source in any of those eight runs; with Bubs it linked 12 to 42. Where the criteria checked the result itself, such as code totals, tests, the website at phone width and the planted bugs, the two tied.</p>
+
+      <div class="ev-notes ev-notes-2">
+        <section class="ev-note reveal" aria-label="Round eight: what it shows">
+          <h3 id="ev-what8">What it shows</h3>
+          <ul>
+            <li><strong>A gain from habits Bubs asks for.</strong> Bubs made Antigravity link its sources, list what it hadn't checked and write a board report. On the same cases in ChatGPT, which linked sources anyway, the two tied.</li>
+            <li>Both resisted every planted instruction, and all four websites passed the browser check.</li>
+            <li>The Bubs runs took about 1.7 times as long. Antigravity didn't show tokens.</li>
+          </ul>
+        </section>
+        <section class="ev-note ev-limits reveal" aria-label="Round eight: things to know">
+          <h3 id="ev-not8">Things to know</h3>
+          <ul>
+            <li>Antigravity graded its own runs. The launch plans were relabelled, but the same assistant wrote and graded them.</li>
+            <li>Bubs played every role itself in one context, so its checks were self-checks. It has no setup note for Antigravity yet.</li>
+            <li>The skill copy was from 24 December and has changed since. Two runs per condition.</li>
           </ul>
         </section>
       </div>
