@@ -50,7 +50,7 @@ An illustration. The roles and rules are real; the request is an example.
 
 | How work is checked | No task closes without a check. It counts as verified only when a different role checks it with evidence; self-checks exist and are marked
 
-| Measured result | No measurable gain on fresh one-agent tasks, for about 11% more tokens. [Six rounds of evaluation](https://bubs.getarq.in/evals/)
+| Measured result | No measurable gain on fresh one-agent tasks, for about 11% more tokens. [Seven rounds of evaluation](https://bubs.getarq.in/evals/)
 
 | Your data | No Bubs server, account or telemetry. Prompts go only to the AI service you choose
 
@@ -420,7 +420,7 @@ Claude Code gets all of it. Other assistants get the skills and the protocol.
 
 The same roles, run by the app with the AI service you choose. [Install](https://bubs.getarq.in/#i-bubs-app).
 
-- Cloud or local AI Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys stay in environment variables or the system keyring. a full run with a real key
+- Cloud or local AI Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys stay in environment variables or the system keyring. providers other than Anthropic, and local models
 
 - A Captain that plans Picks the smallest team, or follows a preset or one of the skill's workflows. A critic checks the work and can send it back once.
 
@@ -448,7 +448,7 @@ How well it works is measured in [the evaluation](https://bubs.getarq.in/#evals)
 
 ## How we tested it, with the numbers and the limits
 
-We ran six rounds from 24 to 26 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. It's a signal, not a benchmark: rounds one to five used Claude models only. The summary is below; every round, method and score is on [the evaluation page](https://bubs.getarq.in/evals/).
+We ran seven rounds from 24 to 27 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. Round seven pitted the app's full team against one plain request on big jobs. It's a signal, not a benchmark: rounds one to five used Claude models only. The summary is below; every round, method and score is on [the evaluation page](https://bubs.getarq.in/evals/).
 
 ### The latest result: no measurable gain on fresh one-agent tasks
 
@@ -467,6 +467,8 @@ In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and w
 | [Five](https://bubs.getarq.in/evals/#evals-round5), 25 Dec | A fair test: 5 new tasks, 3 runs each, three models | No measurable gain | about +11%
 
 | [Six](https://bubs.getarq.in/evals/#evals-round6), 26 Dec | 9 cases in ChatGPT, 2 runs each, graded by ChatGPT | 2 wins, 10 ties, 2 losses: no measurable gain | not shown
+
+| [Seven](https://bubs.getarq.in/evals/#evals-round7), 27 Dec | The app's full team against one request, 9 big jobs graded by script, Haiku 5.5 and Sonnet 5.6 | One assistant scored 9.8 to 10 on every job, so the team had nothing to improve | team 12× to 17×
 
 Methods, every task, the bugs we found and the 1,095 automated tests that run on every change: [the full evaluation](https://bubs.getarq.in/evals/).
 
@@ -620,7 +622,7 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
 ```
 
-New in the public beta. The one-command install passes automated tests on Linux, macOS and Windows; runs with real AI keys are still untested. You can also install a zip you downloaded: see the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md).
+New in the public beta. The one-command install passes automated tests on Linux, macOS and Windows; it has run with a real Anthropic key only in small tests. You can also install a zip you downloaded: see the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md).
 
 In a new terminal, run setup. It asks for a provider or a local model and names the key to set:
 
@@ -657,7 +659,7 @@ The last command prints the API token; then open `http://127.0.0.1:8765/`. To ke
 
 Get the zip from the [2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
 
-What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app hasn't had a full run with a real provider key, and Bubs hasn't been installed in ChatGPT or Gemini. A ChatGPT evaluation ran with the skill's text read directly ([round six](https://bubs.getarq.in/evals/#evals-round6)). See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
+What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app has run with a real Anthropic key only in small tests ([round seven](https://bubs.getarq.in/evals/#evals-round7)), and Bubs hasn't been installed in ChatGPT or Gemini. A ChatGPT evaluation ran with the skill's text read directly ([round six](https://bubs.getarq.in/evals/#evals-round6)). See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
 
 ## Bubs Desktop
 
@@ -697,7 +699,7 @@ Bubs builds on them: it uses Claude Code's own subagents. What it adds is the Ca
 
 No. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
 
-Yes, through the Bubs app, which runs the same roles with Ollama, LM Studio or any OpenAI-compatible server, as well as 9 hosted AI services such as Anthropic, OpenAI and Gemini. The app hasn't had a full run with a real provider key or a real local model yet.
+Yes, through the Bubs app, which runs the same roles with Ollama, LM Studio or any OpenAI-compatible server, as well as 9 hosted AI services such as Anthropic, OpenAI and Gemini. The app has run with a real Anthropic key (Haiku 5.5) only in small tests; other services and local models haven't been tested live yet.
 
 CrewAI and LangGraph are Python frameworks for building your own agent apps in code. Bubs is a ready-made team that you install in an AI assistant and use in plain words, with no code. We haven't benchmarked Bubs against them. [The full comparison](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/).
 
@@ -849,7 +851,7 @@ The Captain triages every request first. A small question gets a straight answer
 
 ### Does Bubs work with Gemini models outside Google's apps?
 
-Yes, through the Bubs app, which runs the same roles on your computer with a Gemini API key or another AI service it supports. That route hasn't had a full run with a real key yet.
+Yes, through the Bubs app, which runs the same roles on your computer with a Gemini API key or another AI service it supports. That route hasn't been tested with a Gemini key yet.
 
 ### Does it cost anything?
 
@@ -1305,7 +1307,7 @@ Source: https://bubs.getarq.in/local-ai/
 
 The Bubs app runs the same Captain and 31 roles on your own computer, with the AI service you choose or a local model through Ollama or LM Studio. It keeps local memory, shows tokens and cost, caps spending per run, and asks before a tool acts.
 
-Public beta, not yet tested live. The one-command install passes automated tests on Linux, macOS and Windows, and the app has 567 offline tests, but it hasn't had a full run with a real provider key yet.
+Public beta, not yet tested live. The one-command install passes automated tests on Linux, macOS and Windows, and the app has 567 offline tests, but it has run with a real Anthropic key only in small tests, and not yet with a local model.
 
 ## What you get
 
@@ -1474,13 +1476,15 @@ Source: https://bubs.getarq.in/evals/
 
 # How we tested Bubs, with the numbers and the limits
 
-We ran six rounds from 24 to 26 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. It's a signal, not a benchmark: rounds one to five used Claude models only. Below them is the automated testing that runs on every change.
+We ran seven rounds from 24 to 27 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. Round seven pitted the app's full team against one plain request on big jobs. It's a signal, not a benchmark: rounds one to five used Claude models only. Below them is the automated testing that runs on every change.
 
 ## Key numbers
 
 - Latest fair test (round five): no measurable gain on fresh one-agent tasks, for about 11% more tokens.
 
 - In ChatGPT (round six): 2 wins, 10 ties and 2 losses over 14 pairs, 117 of 122 against 116 of 122. No measurable difference.
+
+- The full team (round seven): one assistant already scored 9.8 to 10 on nine big jobs, so the team had nothing to improve.
 
 - Earlier rounds: wins came on tasks that scored habits Bubs asks for, such as source links and reproduced findings. Bubs lost no case in rounds one to three.
 
@@ -1984,6 +1988,54 @@ Over the 14 runs that compare pair by pair, Bubs scored 117 of 122 and ChatGPT a
 
 - Bubs plays each role in turn in one chat here; the team, the plugin, the app and Bubs Desktop weren't tested.
 
+### Round seven, 27 December: the full team against one assistant
+
+Does the Bubs app's whole team beat a single plain request on large, multi-step jobs? Every job was graded out of 10 by a script written before any run. Full write-up, graded answers and the rules: [`evals/team-test/`](https://github.com/rachitjha20/bubs/blob/main/evals/team-test/RESULTS.md).
+
+#### Pilot: four jobs, one run each Haiku 5.5, app 2.0.0b14, real key, about $0.15
+
+| Job | One assistant | Bubs team
+
+| Refund audit, 12 invoices | 10 | 10
+
+| Pricing code, 29 hidden orders | 10 | 0 (app bug, fixed)
+
+| Launch plan, 18 tasks | 10 | 10
+
+| Investor memo check | 10 | 10
+
+The team used 12 to 17 times the tokens. Its 0 came from an app bug: the step that shortens context stripped the indentation from code. App 2.0.0b15 fixes it, with a test that fails on the old code.
+
+#### Five harder jobs, one assistant only Haiku 5.5 and Sonnet 5.6, task and files only, no code running
+
+| Job | Haiku 5.5 | Sonnet 5.6
+
+| Bank reconciliation, 21 problems in 427 lines | 10 | 10
+
+| Refund audit, 40 invoices with credit notes | 10 | 10
+
+| Pricing code, 53 hidden orders | 10 | 10
+
+| 7-week launch plan with a proven best | 9.97 | 10
+
+| Three-year memo, 16 wrong paragraphs | no answer | 9.82
+
+A job would have gone on to a team test only if one assistant averaged 7 of 10 or less. None came close, so the paid team runs were dropped.
+
+### What it shows
+
+- On jobs that are reading and reasoning over files, one current assistant is already at the ceiling. The team can't score above full marks, and it costs many times the tokens.
+
+- The test found and fixed a real app bug, which only a team run could show.
+
+### Things to know
+
+- Not every kind of job. Jobs that need running code, many files, research or hours of work weren't tested, and that's where a team could matter.
+
+- The team ran only in the one-run Haiku pilot.
+
+- The harder jobs ran once per model through Claude helpers limited to reading the task, not through the app's plain request.
+
 ### Tests that run on every change
 
 The evaluations above judge the skills. Underneath them is an automated test suite that runs on three operating systems before anything ships. Like the evaluations, it's offline: no network, no AI keys. Calls to an AI service go to a local stand-in.
@@ -2030,7 +2082,7 @@ The 51 skipped here are mostly the web app tests, because FastAPI wasn't install
 
 ### Not tested yet
 
-- Real AI services. No full run with a real provider key has been reported. A live check that costs a little is written and waiting to be run.
+- Real AI services. A live check and round seven's pilot ran with a real Anthropic key (Haiku 5.5). Other services and local models haven't been run live.
 
 - Real MCP servers. MCP tools are tested only against a local stand-in server, over stdio and HTTP.
 
