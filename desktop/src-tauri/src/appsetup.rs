@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use crate::backend::{self, base_url, clip, client, get_json, post_json, read_token, Shared};
+use crate::backend::{self, app_base, base_url, clip, client, get_json, post_json, read_token, Shared};
 use crate::settings::Settings;
 
 /// Providers that need a key, with the variable the app reads it from (bubs_core/keys.py ENV_NAMES).
@@ -130,7 +130,7 @@ pub async fn save_key(sh: &Shared, s: &Settings, provider: &str, key: &str) -> R
     if !sh.app_online.load(Ordering::SeqCst) {
         return Ok(format!("Saved. Only you can read it ({}). The Bubs app reads it when it starts.", path.display()));
     }
-    let base = base_url(&s.backend_url)?;
+    let base = app_base(&s)?;
     let token = read_token(&s.token_file)?;
     match post_json(&base, "/api/keys/reload", &token, json!({}), Duration::from_secs(15)).await? {
         (200, Some(v)) => {
@@ -180,7 +180,7 @@ pub fn slim_config(providers: &Value, settings: &Value) -> Value {
 }
 
 pub async fn app_config(s: &Settings) -> Result<Value, String> {
-    let base = base_url(&s.backend_url)?;
+    let base = app_base(&s)?;
     let token = read_token(&s.token_file)?;
     let c = client(Some(Duration::from_secs(6)));
     let (pc, pv) = get_json(&c, &format!("{base}/api/providers"), Some(&token)).await?;
@@ -261,7 +261,7 @@ pub fn check_config(patch: &Value) -> Result<Value, String> {
 /// Change the AI settings above. The app checks them again and saves them for every later request.
 pub async fn set_app_config(sh: &Shared, s: &Settings, patch: &Value) -> Result<Value, String> {
     let body = check_config(patch)?;
-    let base = base_url(&s.backend_url)?;
+    let base = app_base(&s)?;
     let token = read_token(&s.token_file)?;
     match put_json(&base, "/api/settings", &token, body).await? {
         (200, _) => {
@@ -277,7 +277,7 @@ pub async fn set_app_config(sh: &Shared, s: &Settings, patch: &Value) -> Result<
 
 /// Ask the app again what it runs on, for the message box's note.
 async fn refresh_setup(sh: &Shared, s: &Settings) {
-    if let (Ok(b), Ok(t)) = (base_url(&s.backend_url), read_token(&s.token_file)) {
+    if let (Ok(b), Ok(t)) = (app_base(&s), read_token(&s.token_file)) {
         if let Ok((200, Some(v))) = get_json(&client(Some(Duration::from_secs(15))), &format!("{b}/api/status"), Some(&t)).await {
             *sh.app_setup.lock().unwrap() = backend::slim_setup(&v);
             sh.kick.notify_one();
@@ -331,7 +331,7 @@ pub fn start_app(sh: &Shared, s: &Settings) -> Result<String, String> {
 /// Stop the Bubs app: ask it to stop (app 2.0.0b17), else end the one Bubs Desktop started.
 pub async fn stop_app(sh: &Shared, s: &Settings) -> Result<String, String> {
     let mut asked = false;
-    if let (Ok(base), Ok(token)) = (base_url(&s.backend_url), read_token(&s.token_file)) {
+    if let (Ok(base), Ok(token)) = (app_base(&s), read_token(&s.token_file)) {
         match post_json(&base, "/api/shutdown", &token, json!({}), Duration::from_secs(5)).await {
             Ok((200, _)) => asked = true,
             Ok((409, _)) => return Err("The team is on a run. Stop the run first, or wait for it to end.".into()),
@@ -379,7 +379,7 @@ pub async fn set_autostart(sh: &Shared, s: &Settings, on: bool) -> Result<String
         let own = sh.child.lock().unwrap().take();
         if let Some(mut c) = own {
             if let Ok(token) = read_token(&s.token_file) {
-                let _ = post_json(&base_url(&s.backend_url)?, "/api/shutdown", &token, json!({}), Duration::from_secs(5)).await;
+                let _ = post_json(&app_base(&s)?, "/api/shutdown", &token, json!({}), Duration::from_secs(5)).await;
             }
             tokio::time::sleep(Duration::from_millis(800)).await;
             let _ = c.kill();

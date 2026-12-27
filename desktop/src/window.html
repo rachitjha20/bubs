@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubs</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="window.css">
+</head>
+<body class="full">
+<div class="win" id="win">
+  <aside class="side" aria-label="Chats">
+    <div class="brand"><span id="brand-pip" aria-hidden="true"></span><b>Bubs</b><em>your AI team</em></div>
+    <button type="button" class="newchat" id="btn-new"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>New chat</button>
+    <label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13.2 13.2 3.3 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <input id="search" type="search" placeholder="Search chats" autocomplete="off" spellcheck="false" aria-label="Search chats"></label>
+    <nav class="chats" id="chats" aria-label="Your chats"></nav>
+    <div class="foot">
+      <button type="button" class="ai" id="ai-chip" title="The AI the team uses. Click to change it."><i></i><span id="ai-name">Checking…</span><small id="ai-limit"></small></button>
+      <div class="fbtns">
+        <button type="button" id="btn-settings"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.5 1.5M13.8 13.8l1.5 1.5M4.7 15.3l1.5-1.5M13.8 6.2l1.5-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Settings</button>
+        <button type="button" id="btn-pip" title="Close this window and keep Pip in the corner"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="4" width="13" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="10" width="4.5" height="4" rx="1.2" fill="currentColor"/></svg>Pip mode</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <header class="bar">
+      <h1 id="title">New chat<small id="meta"></small></h1>
+      <div class="faces" id="faces"></div>
+    </header>
+    <div class="conv" id="conv">
+      <div class="col"><ol class="chat" id="chat" aria-live="polite"></ol></div>
+      <button type="button" class="jump" id="jump" hidden>New messages ↓</button>
+    </div>
+    <form class="comp" id="composer" autocomplete="off">
+      <div class="col">
+        <div class="box">
+          <textarea id="ask" rows="1" placeholder="Ask the team…" aria-label="Your request"></textarea>
+          <div class="row">
+            <button type="button" class="chip" id="chip-model" title="Change the AI in Settings"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 6.5v3.7l2.4 1.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span id="chip-model-text">AI</span></button>
+            <span class="chip quiet" id="chip-limit" hidden></span>
+            <button type="button" class="btn act" id="ask-action" hidden>Set up</button>
+            <button type="button" class="btn stop" id="stop" hidden>Stop</button>
+            <button type="submit" class="send" id="send" aria-label="Send"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+        </div>
+        <p class="hint2" id="ask-note" aria-live="polite"></p>
+      </div>
+    </form>
+
+    <section class="settings-view" id="settings-view" hidden>
+      <div class="col">
+        <h2>Settings</h2>
+        <form id="settings" autocomplete="off">
+          <fieldset id="app-setup">
+            <legend>AI</legend>
+            <p class="app-state" id="app-state">Checking…</p>
+            <div class="row-btns"><button type="button" id="btn-app-start" hidden>Start the Bubs app</button><button type="button" id="btn-app-stop" hidden>Stop it</button></div>
+            <label class="switch" hidden><input id="app-autostart" type="checkbox"><span>Start the Bubs app when I log in</span></label>
+            <div class="ai-fields" id="ai-fields">
+              <label class="field"><span>AI provider</span><select id="app-provider"></select></label>
+              <label class="field"><span>Model</span><input id="app-model" type="text" spellcheck="false" autocomplete="off"></label>
+              <label class="field"><span>Limit per request, US$</span><input id="app-limit" type="number" min="0" max="1000" step="0.05" inputmode="decimal"></label>
+              <p class="hint">The most one request may spend at your prices. 0 means no limit.</p>
+              <label class="field key-field"><span>API key</span><input id="app-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the key"></label>
+              <p class="hint" id="app-key-state"></p>
+              <div class="row-btns"><button type="button" id="btn-key-save">Save key</button></div>
+              <details class="more-ai" id="more-ai">
+                <summary>More AI options</summary>
+                <label class="field"><span>Reply length</span><input id="app-max-tokens" type="number" min="256" max="200000" step="256" inputmode="numeric"></label>
+                <p class="hint">The most tokens one teammate writes in one reply at first.</p>
+                <label class="field"><span>Longest reply</span><input id="app-max-ceiling" type="number" min="256" max="200000" step="256" inputmode="numeric"></label>
+                <p class="hint">When a reply is cut off, Bubs asks again with twice the room, up to this.</p>
+                <p class="sub-h">A different model by task size (optional)</p>
+                <p class="hint">Small tasks (checks, short copy), medium ones and large ones (plans, code) can each use their own model from the same provider. Leave a box empty to use the main model.</p>
+                <label class="field"><span>Small tasks</span><input id="app-tier-small" type="text" spellcheck="false" autocomplete="off"></label>
+                <label class="field"><span>Medium tasks</span><input id="app-tier-medium" type="text" spellcheck="false" autocomplete="off"></label>
+                <label class="field"><span>Large tasks</span><input id="app-tier-large" type="text" spellcheck="false" autocomplete="off"></label>
+                <p class="sub-h">Backup AI (optional)</p>
+                <p class="hint">Used when the main one is busy, down or refuses. It needs its own key.</p>
+                <label class="field"><span>Provider</span><select id="app-fb-provider"></select></label>
+                <label class="field"><span>Model</span><input id="app-fb-model" type="text" spellcheck="false" autocomplete="off"></label>
+              </details>
+              <div class="row-btns"><button type="button" class="primary" id="btn-app-save">Save AI settings</button></div>
+            </div>
+            <p class="hint app-note" id="app-note" aria-live="polite"></p>
+          </fieldset>
+          <fieldset>
+            <legend>Bubs Desktop</legend>
+            <label class="field"><span>Open with</span>
+              <select name="start_in"><option value="window">This window</option><option value="pip">Only Pip in the corner</option></select></label>
+            <label class="switch"><input name="launch_on_startup" type="checkbox"><span>Start Bubs when I log in</span></label>
+            <label class="switch"><input name="always_on_top" type="checkbox"><span>Keep Pip on top of other windows</span></label>
+            <label class="field"><span>Shortcut for Pip</span><input name="shortcut" type="text" spellcheck="false" placeholder="Ctrl+Alt+B"></label>
+            <label class="field"><span>Theme</span>
+              <select name="theme"><option value="system">Follow the system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            <label class="field"><span>Animation</span>
+              <select name="animations"><option value="full">Full</option><option value="reduced">Reduced</option><option value="off">Off</option></select></label>
+          </fieldset>
+          <fieldset>
+            <legend>Engine</legend>
+            <p class="app-state" id="engine-state">Checking…</p>
+            <label class="field"><span>Run requests on</span>
+              <select name="engine"><option value="builtin">Bubs Desktop's own engine (recommended)</option><option value="external">A Bubs app I run myself</option></select></label>
+            <p class="hint">Desktop's own engine needs nothing else installed. It uses the same settings, keys and chats as the Bubs web app on this computer, in <span id="home-dir">~/.bubs</span>.</p>
+            <label class="field" id="ext-url"><span>Bubs app address</span><input name="backend_url" type="url" spellcheck="false" placeholder="http://127.0.0.1:8765"></label>
+          </fieldset>
+          <p class="error" id="settings-error" role="alert" hidden></p>
+          <div class="row-btns end"><button type="button" id="btn-close-settings">Done</button><button type="button" class="danger" id="btn-quit">Quit Bubs</button></div>
+          <p class="hint mono" id="about"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <aside class="team" id="team" aria-label="This request">
+    <h2>This request</h2>
+    <div class="prog" id="prog"></div>
+    <div id="asks"></div>
+    <h2>Team</h2>
+    <div class="mates" id="mates"></div>
+    <div class="pipcard"><span id="pip-card" aria-hidden="true"></span><span>Close this window and Pip keeps watch in the corner.</span></div>
+  </aside>
+</div>
+<script type="module" src="window.js"></script>
+</body>
+</html>

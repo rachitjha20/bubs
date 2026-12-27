@@ -1,19 +1,41 @@
 # Bubs Desktop
 
-Bubs Desktop shows your Bubs squad in a small window that floats above your other apps. It doesn't need a
-browser tab or an extension. Collapsed, it's a mascot about 72 px across. Click it and it opens into the
-squad panel, where you can see every agent, what each one is doing, its tokens, and the run's efficiency.
-The panel opens on the **team chat**, where you can watch the run as a conversation. It shows your
-request, the Captain checking it, making a plan and handing out each task, and each teammate saying when
-they start, typing while they work, and reporting when they finish. The **Squad** tab shows every agent at
-once. Click an agent in either view to see its tasks, its activity and, from the Bubs app, its output as it's
-written.
+Bubs Desktop is Bubs as an app of its own, like a chat app: you type a request, and Pip the Captain plans
+it, hands the parts to the team and shows their work as it happens. Nothing else needs installing or
+starting. The Bubs engine is inside Desktop (0.8.0), and Desktop starts it, keeps it running and stops it.
+
+It has two faces:
+
+- **The Bubs window** (0.8.0): your chats at the side, the conversation in the middle, and on the right how
+  far this request has got and who on the team is doing what. Settings (the AI, its key, the limit per
+  request) are in the same window. Desktop opens with it.
+- **Pip**, the small companion that floats in a corner above your other apps, about 72 px across. Click it
+  and it opens into a panel with the same chat, the squad, and every Bubs project on this computer. Close
+  the Bubs window, or press *Pip mode*, and Pip keeps watch. The button at the top of Pip's panel, or *Open
+  the Bubs window* in the tray, brings the window back.
 
 It is a native app built with [Tauri 2](https://tauri.app) and Rust. Linux comes first. The code is
 written so Windows and macOS builds can follow, but those haven't been built or tested yet.
 
-It doesn't replace anything. The plugin's corner widget (`bubs.py serve`) and the Bubs app's web dashboard
-(`bubs-app serve`) keep working as before.
+### The engine inside (0.8.0)
+
+The packages carry a private Python (python-build-standalone 3.12, pinned by SHA-256) with the Bubs app's
+engine and its web parts, put there by `tools/bundle_engine.sh` when the packages are built. Desktop runs
+it on a free port on 127.0.0.1, only for itself, and the page never sees the address or the token. If the
+engine stops, Desktop starts it again after 1, 2, 4 … up to 30 seconds, and it stops when Desktop quits,
+even if Desktop is killed. Its messages go to `~/.bubs/desktop-engine.log`.
+
+It uses the same folder as the Bubs web app, `~/.bubs` (or `$BUBS_HOME`): the same settings, keys and chats.
+So the two share their configuration but don't depend on each other. If you also run `bubs-app serve`,
+both work on the same chats (the app's database allows that, and a run is picked up again only when its
+heartbeat is a minute old).
+
+Settings → Engine can point Desktop at a Bubs app you run yourself instead, as Desktop 0.7 and older did.
+A build without the engine inside (a plain `cargo build` without running the bundle script) uses a Bubs
+app installed on this computer, if there is one, and otherwise says that the engine is missing.
+
+The plugin's corner widget (`bubs.py serve`) and the Bubs app's web dashboard (`bubs-app serve`) keep
+working as before.
 
 ## What it connects to
 
@@ -186,9 +208,10 @@ Chats come from the Bubs app's own records (each follow-up run notes the run it 
 and Desktop see the same history. With a Bubs app older than 2.0.0b17, every request is a chat of its own.
 The app still runs one request at a time, so while one runs, other chats wait.
 
-### Setting up the Bubs app (0.7.0)
+### Setting up the AI (0.7.0)
 
-Settings starts with the Bubs app, so nobody needs a terminal:
+Settings starts with the AI, so nobody needs a terminal. With Desktop's own engine (0.8.0), there is no app to
+start or stop, so those two switches only show when Desktop uses a Bubs app you run yourself:
 
 - **Start** and **Stop** it. Start runs `bubs-app serve` on the port of the backend address (Bubs looks for
   `bubs-app` on the PATH and in `~/.local/bin`). Its messages go to `~/.bubs/desktop-started-app.log`. Stop
@@ -332,7 +355,11 @@ opening on Projects with the app run and three plugin jobs. Since 0.7.0: startin
 message box, a request, a follow-up and a second follow-up in one chat (checked in the app's run list), a new
 chat, the Chats list, reopening the older chat with its history, choosing a provider, model and limit, saving
 a key (the file is mode 600 and the key is in no log), the box turning on once the key was there, and Stop.
+Since 0.8.0, with no Bubs app installed: the engine inside the extracted `.deb` starting by itself, the
+window's welcome, a request from it, a follow-up in the same chat, the chats and history after a restart,
+Settings in the window, the engine killed and started again within seconds, the engine stopping with
+Desktop, *Pip mode* and back to the window from Pip's panel, and the dark theme.
 
-Not tested yet: a real GNOME or KDE session, native Wayland and XWayland, a real tray, launch at login,
+Not tested yet: the AppImage's engine on a real desktop, a real AI key through the engine inside, a real GNOME or KDE session, native Wayland and XWayland, a real tray, launch at login,
 two or more real monitors (the virtual X servers here show GTK only one, so the rules for several
 monitors are covered by unit tests only), mixed-DPI monitors, and Windows and macOS builds. Please report what you see on your own desktop.

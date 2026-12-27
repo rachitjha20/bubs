@@ -70,6 +70,11 @@ fn now() -> u64 {
 }
 
 /// A loopback http:// base address, without a trailing slash. Anything else is refused with a reason.
+/// Where calls to the Bubs app go: Desktop's own engine, or the address in Settings when engine = external.
+pub fn app_base(s: &crate::settings::Settings) -> Result<String, String> {
+    if s.engine == "builtin" { crate::engine::url() } else { base_url(&s.backend_url) }
+}
+
 pub fn base_url(raw: &str) -> Result<String, String> {
     let u = url::Url::parse(raw.trim()).map_err(|_| "The backend address isn't a valid URL.".to_string())?;
     if u.scheme() != "http" {
@@ -228,6 +233,16 @@ pub fn check_run_id(raw: &str) -> Result<String, String> {
 
 /// Why a write can't be sent to whatever backend is connected now, if it can't. While the Bubs app
 /// answers, requests go to it even when the panel shows a plugin project.
+/// Why a request can't be sent now, if it can't. Desktop's own engine takes every request, whichever
+/// project the panel shows; with an external backend the old rules apply.
+fn blocked(sh: &Shared, s: &crate::settings::Settings) -> Option<String> {
+    let online = sh.app_online.load(Ordering::SeqCst);
+    if s.engine == "builtin" {
+        return if online { None } else { Some(crate::engine::url().err().unwrap_or_else(|| crate::engine::STARTING.into())) };
+    }
+    write_blocked(&sh.status.lock().unwrap().clone(), online)
+}
+
 pub fn write_blocked(st: &ConnStatus, app_online: bool) -> Option<String> {
     if app_online {
         return None;
@@ -275,10 +290,10 @@ pub fn explain_start(code: u16, v: &Option<Value>) -> Result<String, String> {
 pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str, after: Option<&str>) -> Result<String, String> {
     let goal = check_goal(goal)?;
     let after = after.filter(|a| !a.is_empty()).map(check_run_id).transpose()?;
-    if let Some(why) = write_blocked(&sh.status.lock().unwrap().clone(), sh.app_online.load(Ordering::SeqCst)) {
+    if let Some(why) = blocked(sh, s) {
         return Err(why);
     }
-    let base = base_url(&s.backend_url)?;
+    let base = app_base(&s)?;
     let token = read_token(&s.token_file)?;
     let mut body = json!({"goal": goal});
     if let Some(a) = &after {
@@ -292,10 +307,10 @@ pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str, a
 
 pub async fn stop_run(sh: &Shared, s: &crate::settings::Settings, run_id: &str) -> Result<String, String> {
     let rid = check_run_id(run_id)?;
-    if let Some(why) = write_blocked(&sh.status.lock().unwrap().clone(), sh.app_online.load(Ordering::SeqCst)) {
+    if let Some(why) = blocked(sh, s) {
         return Err(why);
     }
-    let base = base_url(&s.backend_url)?;
+    let base = app_base(&s)?;
     let token = read_token(&s.token_file)?;
     let (code, v) = post_json(&base, &format!("/api/runs/{rid}/cancel"), &token, json!({}), Duration::from_secs(15)).await?;
     sh.kick.notify_one();
@@ -340,7 +355,7 @@ pub fn slim_approvals(v: &Value) -> Value {
 
 /// What waits for a yes in the Bubs app. Empty when the app isn't running.
 pub async fn approvals(s: &crate::settings::Settings) -> Result<Value, String> {
-    let base = base_url(&s.backend_url)?;
+    let base = app_base(&s)?;
     let Ok(token) = read_token(&s.token_file) else { return Ok(json!([])) };
     match get_json(&client(Some(Duration::from_secs(4))), &format!("{base}/api/approvals"), Some(&token)).await {
         Ok((200, Some(v))) => Ok(slim_approvals(&v)),
@@ -351,7 +366,7 @@ pub async fn approvals(s: &crate::settings::Settings) -> Result<Value, String> {
 
 pub async fn answer_approval(sh: &Shared, s: &crate::settings::Settings, id: &str, allow: bool) -> Result<(), String> {
     let id = check_approval_id(id)?;
-    let base = base_url(&s.backend_url)?;
+    let base = app_base(&s)?;
     let token = read_token(&s.token_file)?;
     let (code, _) = post_json(&base, &format!("/api/approvals/{id}"), &token, json!({"allow": allow}), Duration::from_secs(10)).await?;
     sh.kick.notify_one();
@@ -388,7 +403,7 @@ pub fn slim_runs(v: &Value) -> Value {
 
 /// The Bubs app's runs, for the chat list. Empty while the app isn't running.
 pub async fn list_runs(s: &crate::settings::Settings) -> Result<Value, String> {
-    let base = base_url(&s.backend_url)?;
+    let base = app_base(&s)?;
     let token = read_token(&s.token_file)?;
     match get_json(&client(Some(Duration::from_secs(5))), &format!("{base}/api/runs"), Some(&token)).await {
         Ok((200, Some(v))) => Ok(slim_runs(&v)),
@@ -417,7 +432,7 @@ pub fn run_turn(run: &Value) -> Value {
 /// The earlier runs of one chat, in the order asked. At most 30, so an old chat opens quickly.
 pub async fn chat_turns(s: &crate::settings::Settings, ids: &[String]) -> Result<Value, String> {
     let ids: Vec<String> = ids.iter().take(30).map(|i| check_run_id(i)).collect::<Result<_, _>>()?;
-    let base = base_url(&s.backend_url)?;
+    let base = app_base(&s)?;
     let token = read_token(&s.token_file)?;
     let c = client(Some(Duration::from_secs(8)));
     let mut out = Vec::new();
@@ -453,7 +468,7 @@ async fn fetch_setup(base: &str, token: &str) -> Value {
 
 /// The Bubs app's own page, for opening in the browser: always on this computer.
 pub fn app_page(s: &crate::settings::Settings) -> Result<String, String> {
-    Ok(format!("{}/#runs", base_url(&s.backend_url)?))
+    Ok(format!("{}/#runs", app_base(&s)?))
 }
 
 pub fn spawn(app: AppHandle, sh: Arc<Shared>) {
@@ -611,10 +626,10 @@ pub const NOTHING_FOUND: &str = "No Bubs project found yet. Start a job with /bu
 async fn session(app: &AppHandle, sh: &Arc<Shared>) -> End {
     let gen = sh.generation.load(Ordering::SeqCst);
     let s = app.state::<AppState>().settings.lock().unwrap().clone();
-    let base = base_url(&s.backend_url);
+    let base = app_base(&s);
     set_status(app, sh, |st| {
         st.state = "connecting".into();
-        st.url = s.backend_url.clone();
+        st.url = base.clone().unwrap_or_else(|_| s.backend_url.clone());
         st.retry_in_ms = None;
         st.message = "Looking for Bubs projects…".into();
     });
@@ -644,7 +659,8 @@ async fn session(app: &AppHandle, sh: &Arc<Shared>) -> End {
             if let (Ok(b), Ok(tok)) = (&base, read_token(&s.token_file)) {
                 let (app2, sh2, b, tok) = (app.clone(), sh.clone(), b.clone(), tok);
                 tauri::async_runtime::spawn(async move {
-                    let v = fetch_setup(&b, &tok).await;
+                    // Never null while the app is up: null means it went away.
+                    let v = Some(fetch_setup(&b, &tok).await).filter(|v| !v.is_null()).unwrap_or_else(|| json!({}));
                     *sh2.app_setup.lock().unwrap() = v.clone();
                     let _ = app2.emit("bubs://app-setup", v);
                 });

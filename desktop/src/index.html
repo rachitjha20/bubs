@@ -27,6 +27,9 @@
           <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="tools">
+          <button type="button" class="icon" id="btn-window" aria-label="Open the Bubs window" title="Open the Bubs window">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3v10" stroke="currentColor" stroke-width="1.4"/></svg>
+          </button>
           <button type="button" class="icon" id="btn-settings" aria-label="Settings" title="Settings">
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.5 1.5M13.8 13.8l1.5 1.5M4.7 15.3l1.5-1.5M13.8 6.2l1.5-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           </button>
@@ -121,7 +124,7 @@
         <form id="settings" autocomplete="off">
           <h2>Settings</h2>
           <fieldset id="app-setup">
-            <legend>Bubs app</legend>
+            <legend>AI</legend>
             <p class="app-state" id="app-state">Checking…</p>
             <div class="row-btns"><button type="button" id="btn-app-start">Start the Bubs app</button><button type="button" id="btn-app-stop">Stop it</button></div>
             <label class="switch"><input id="app-autostart" type="checkbox"><span>Start the Bubs app when I log in</span></label>
@@ -154,7 +157,11 @@
             <p class="hint app-note" id="app-note" aria-live="polite"></p>
           </fieldset>
           <fieldset>
-            <legend>Backend</legend>
+            <legend>Engine</legend>
+            <label class="field"><span>Requests go to</span>
+              <select name="engine"><option value="builtin">Desktop's own engine</option><option value="external">A Bubs app I run</option></select></label>
+            <label class="field"><span>Open with</span>
+              <select name="start_in"><option value="window">The Bubs window</option><option value="pip">Only Pip</option></select></label>
             <label class="field"><span>Address</span><input name="backend_url" type="url" spellcheck="false" placeholder="http://127.0.0.1:8765"></label>
             <label class="field"><span>Type</span>
               <select name="backend_kind">

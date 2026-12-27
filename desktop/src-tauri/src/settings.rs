@@ -29,6 +29,11 @@ impl Default for SavedPos {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Settings {
+    /// builtin = Desktop runs its own Bubs engine (the default; no web app needed). external = use the
+    /// Bubs app or widget server at `backend_url`, as Desktop 0.7 and older did.
+    pub engine: String,
+    /// window | pip: what Desktop opens with. The full window, or only Pip in the corner.
+    pub start_in: String,
     pub backend_url: String,
     /// auto | plugin | app
     pub backend_kind: String,
@@ -65,6 +70,8 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            engine: "builtin".into(),
+            start_in: "window".into(),
             backend_url: "http://127.0.0.1:8765".into(),
             backend_kind: "auto".into(),
             token_file: String::new(),
@@ -95,6 +102,8 @@ impl Settings {
     /// Every value inside its allowed set or range, so a hand-edited file can't break the window.
     pub fn sanitized(mut self) -> Self {
         let d = Settings::default();
+        self.engine = pick(&self.engine, &["builtin", "external"], "builtin");
+        self.start_in = pick(&self.start_in, &["window", "pip"], "window");
         self.backend_kind = pick(&self.backend_kind, &["auto", "plugin", "app"], "auto");
         self.default_position = pick(&self.default_position,
             &["bottom-right", "bottom-left", "top-right", "top-left"], "bottom-right");

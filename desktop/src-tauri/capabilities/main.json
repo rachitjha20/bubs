@@ -1,8 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The Bubs window may listen to the events Rust sends it and call Bubs' own commands. Nothing else: no file system, shell, HTTP or opener access.",
-  "windows": ["main"],
+  "description": "The Bubs windows (Pip and the full window) may listen to the events Rust sends them and call Bubs' own commands. Nothing else: no file system, shell, HTTP or opener access.",
+  "windows": [
+    "main",
+    "app"
+  ],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten"

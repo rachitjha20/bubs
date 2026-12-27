@@ -40,8 +40,14 @@ jobs:
       - name: Rust tests (settings, placement, backend address, SSE)
         working-directory: desktop/src-tauri
         run: cargo test --locked
+      - name: Put the Bubs engine inside (a private Python and the Bubs app from this checkout)
+        run: ./tools/bundle_engine.sh
       - name: Build the AppImage and .deb
         run: npx tauri build --bundles appimage,deb
+      - name: The packages carry the engine
+        run: |
+          dpkg-deb -c src-tauri/target/release/bundle/deb/*.deb | grep -q 'engine/python/bin/python3'
+          dpkg-deb -c src-tauri/target/release/bundle/deb/*.deb | grep -q 'engine/lib/bubs_core/__init__.py'
       - uses: actions/upload-artifact@v4
         with:
           name: bubs-desktop-linux
