@@ -1,5 +1,27 @@
 # Changelog (Bubs app)
 
+## 2.0.0b20 (2026-12-27): big builds are written file by file
+
+- A role that can write files is told to write each file with its own `write_file` call, a few per reply,
+  each under about 300 lines, and not to paste code into its reply. If its reply is still cut off at the
+  reply limit, Bubs asks it (up to 3 times) to go on with one file at a time at the same limit, before
+  giving it more room. Before, a developer that put the whole app in one reply was only given more room, ran
+  past every limit, and saved nothing.
+- A role gets up to 20 tool steps (was 6), so it can write a real app's files. When it uses them all, its
+  files stay written and Bubs asks it once for a summary of what it finished and what is left, instead of
+  failing the task.
+- The critic still checks the work that finished when one stage fails, and is told which tasks are missing.
+  Before, one failed stage left the whole run unchecked. Other roles still wait for all their inputs.
+- A role building on several outputs is told who owns what when they disagree (the designer for the look,
+  the architect for the structure, the product manager for scope). The Captain gives each decision to one
+  role, and Bubs's own build plan keeps colours out of the architect's blueprint.
+- A file write that needs a yes, in a run with nobody to ask (started from a script), is logged as
+  `no-one-to-ask` and the role is told not to try again. Before, it was logged as "denied by user".
+- Found by the second real cafe-system run (app 2.0.0b19, Anthropic, Claude Haiku 5.5, $0.045): the plan
+  and the team were right, but the developer's single reply ran past 8,192 and then 16,384 tokens, no code
+  was saved, and the critic was skipped. An offline test now runs a developer that tries exactly that
+  (tests/test_app_file_by_file.py).
+
 ## 2.0.0b19 (2026-12-27): a different AI for each kind of task
 
 - New setting `team_ai`: give a kind of task an AI of its own, as `{"engineering": {"provider": "openai",

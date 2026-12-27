@@ -51,6 +51,17 @@ def unusable(text):
             return "the answer is mostly control or unassigned characters"
     return None
 BLOCKING = ("failed", "skipped", "needs-approval", "cancelled")
+# How a role that can write files is told to work: a whole app in one reply runs past any reply limit (a
+# real cafe-system run went past 8,192 and then 16,384 output tokens), so it writes file by file.
+FILE_BY_FILE = ("FILES: write each file with its own write_file call, a few calls per reply at most, each file "
+                "under about 300 lines (split a bigger one). Don't paste code into your reply. When the files "
+                "are written, end with a short list of them and anything left to do.")
+SMALLER_PIECES = ("Your last reply was cut off at the reply limit ({n:,} output tokens), so nothing in it ran and "
+                  "nothing was saved. Work in smaller pieces: write ONE file now with write_file (under about "
+                  "300 lines; split a bigger one into several files), then the next one in your next reply. "
+                  "Don't repeat files already written, and don't paste code into your reply.")
+WRAP_UP = ("You have used all {n} tool steps for this task. Don't call any more tools. Reply now with a short "
+           "summary: the files you wrote, what works, and what is left to do.")
 
 
 class Orchestrator:
@@ -58,7 +69,7 @@ class Orchestrator:
 
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=8192, task_timeout=180, task_retries=1, parallel=4,
-                 max_tool_steps=6, scope="global", synthesize=False, revise=False, streaming=True, events=None,
+                 max_tool_steps=20, scope="global", synthesize=False, revise=False, streaming=True, events=None,
                  web_search=False, captain_plans_teams=False, model_tiers=None, run_token_limit=0, team_providers=None,
                  run_cost_limit=0, max_tokens_ceiling=16384, scheduler_settings=None):
         self.catalog, self.provider, self.db = catalog, provider, db
@@ -386,6 +397,11 @@ class Orchestrator:
         if rid == "critic" and len(task["deps"]) > 1:
             do += ("\nYou are checking tasks " + ", ".join(task["deps"]) + ". Give one line per task first: "
                    "`PASS <id>: <evidence>` or `FIX <id>: <what to change>`, then the VERDICT block.")
+        missing = [d for d in task["deps"] if (results.get(d) or {}).get("status") in BLOCKING]
+        if rid == "critic" and missing:
+            do += ("\nThese tasks did not finish, so there is nothing of theirs to check: "
+                   + ", ".join(f"{d} ({results[d]['status']})" for d in missing)
+                   + ". Check the others, and say in your verdict what the missing work means for the goal.")
         if task.get("second_review"):
             n = task.get("review_round") or 1
             if n == 1 and task.get("last_review", True):
@@ -393,6 +409,12 @@ class Orchestrator:
             else:
                 do += (f"\nThis is review {n + 1}: the flagged tasks were revised after your feedback."
                        + (" It is the last one." if task.get("last_review", True) else ""))
+        if rid != "critic" and self.can_write():
+            do += "\n" + FILE_BY_FILE
+        if rid != "critic" and len(task["deps"]) > 1:
+            do += ("\nIf the outputs you build on disagree (two colour palettes, two stacks), follow the role that "
+                   "owns that area: the designer for the look, the architect for the structure, the product "
+                   "manager for scope. Say which one you followed.")
         secs = [
             context.Section("Security policy", policy, "security", stable=True, required=True, compressible=False),
             context.Section(f"Role: {rid}", role_text, "role", stable=True, required=True),
@@ -606,6 +628,7 @@ class Orchestrator:
         so the guard runs again after every response, before every tool call and after every approval wait:
         a late response can be recorded, but it can never start an action."""
         steps, carried = 0, ""     # carried: text of paused turns, which the continued reply goes on from
+        pieces = 0                 # times this task was asked to go on in smaller pieces after a cut-off
         should_stop = lambda: self.stop_reason(run_id, task["id"]) is not None  # noqa: E731
         while True:
             self._guard(run_id, task, "before provider call")
@@ -621,7 +644,21 @@ class Orchestrator:
             self._guard(run_id, task, "after provider response")
             if res.cut_off:
                 # Stopped at the reply limit: the text is unfinished and a tool call in it may be half
-                # written, so nothing in it runs. Ask the same step again with more room.
+                # written, so nothing in it runs. A role that can write files is first asked to go on one
+                # file at a time (more room alone doesn't help a role writing a whole app in one reply);
+                # otherwise, or if that is cut off too, the same step is asked again with more room.
+                if task["role"] != "critic" and self.can_write() and pieces < self.MAX_PIECES \
+                        and steps < self.max_tool_steps:
+                    pieces += 1
+                    steps += 1
+                    req.messages.append({"role": "assistant",
+                                         "content": (res.text or "").strip()[-1500:] or "(my reply was cut off)"})
+                    req.messages.append({"role": "user", "content": SMALLER_PIECES.format(n=req.max_tokens)})
+                    if run_id:
+                        self.trace(run_id, "reply_cut_off_split", {"task": task["id"], "max_tokens": req.max_tokens,
+                                                                   "time": pieces})
+                    self.events.publish(run_id, "text_reset", task=task["id"], role=task["role"])
+                    continue
                 if self._grow(run_id, task, req, res):
                     self.events.publish(run_id, "text_reset", task=task["id"], role=task["role"])
                     continue
@@ -657,7 +694,7 @@ class Orchestrator:
                 return res
             steps += 1
             if steps > self.max_tool_steps:
-                raise BubsError(f"stopped after {self.max_tool_steps} tool steps")
+                return self._wrap_up(run_id, task, req, res)
             turn = {"role": "assistant", "content": res.text, "tool_calls": res.tool_calls}
             if res.provider_data:     # opaque replay data (signatures, reasoning): in memory only, never traced
                 turn["provider_data"] = res.provider_data
@@ -670,6 +707,44 @@ class Orchestrator:
                                       should_stop=should_stop)
                 req.messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
                                      "content": security.untrusted(f"TOOL {c['name']}", json.dumps(out, ensure_ascii=False)[:8000])})
+
+    MAX_PIECES = 3          # times one task is asked to go on in smaller pieces after cut-off replies
+
+    def can_write(self):
+        """True if this run's roles may write files (write_file is offered, not denied by the tool mode)."""
+        if not self.tools:
+            return False
+        return any(t.get("name") == "write_file" for t in self.tools.specs())
+
+    def _wrap_up(self, run_id, task, req, res):
+        """The task used all its tool steps. Its files stay written, so instead of failing it, ask once for a
+        summary of what is done and what is left (tool calls in that reply don't run). Fails only if the
+        model gives no text even then."""
+        why = f"stopped after {self.max_tool_steps} tool steps"
+        turn = {"role": "assistant", "content": res.text or "(more tool calls)", "tool_calls": res.tool_calls}
+        if res.provider_data:
+            turn["provider_data"] = res.provider_data
+        req.messages.append(turn)
+        for c in res.tool_calls:    # every call needs an answer before the next turn
+            req.messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
+                                 "content": json.dumps({"error": f"not run: {why}"})})
+        req.messages.append({"role": "user", "content": WRAP_UP.format(n=self.max_tool_steps)})
+        if run_id:
+            self.trace(run_id, "tool_steps_used", {"task": task["id"], "steps": self.max_tool_steps})
+        self._guard(run_id, task, "before wrap-up")
+        try:
+            last = self._generate(run_id, task, req)
+        except ProviderError as e:
+            self._count_failed(e, run_id, task["id"])
+            raise
+        if self.ledger:
+            self.ledger.record(last, run_id, task["id"])
+        self._count_fallback_spend(last, run_id, task["id"])
+        if not (last.text or "").strip() or unusable(last.text):
+            raise BubsError(why)
+        last.tool_calls = []
+        last.text += f"\n\n[Bubs: {why}; this is the role's summary of what it finished.]"
+        return last
 
     # ------------------------------------------------------------ reply limit and failed-call usage
     def reply_ceiling(self):

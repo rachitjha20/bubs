@@ -160,12 +160,16 @@ class Dispatcher:
             r, t = self.results[i], self.tasks[i]
             if r["status"] != "queued" or (i in self.approvals and self.approvals[i]["answer"] is not True):
                 continue
-            if any(self.results[d]["status"] in BLOCKING for d in t["deps"]):
+            blocked = [d for d in t["deps"] if self.results[d]["status"] in BLOCKING]
+            # A critic still checks what did finish (a failed stage must not leave the rest unchecked); any
+            # other task needs all of its inputs.
+            critic_can = t["role"] == "critic" and len(blocked) < len(t["deps"])
+            if blocked and not critic_can:
                 r.update(status="skipped", reason="a dependency did not finish")
                 o._end(rid, i, r)
                 self._board_block(i, r["reason"])
                 continue
-            if not all(self.results[d]["status"] in FINISHED for d in t["deps"]):
+            if not all(self.results[d]["status"] in FINISHED + BLOCKING for d in t["deps"]):
                 continue
             if self.board.move(rid, i, "pending", expect=("backlog", "blocked")):
                 self.board.emit(rid, "task.available", i, role=t["role"], state="pending")

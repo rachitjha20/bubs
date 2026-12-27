@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: app 2.0.0b20, big builds written file by file
+
+- A developer that tries to write a whole app in one reply is asked to go on one file at a time; a role can
+  take up to 20 tool steps and sums up what it finished when it runs out; the critic checks what finished
+  when one stage fails; one role decides the colours. See the app's changelog. Desktop packages carry it
+  once they are rebuilt with this app.
+
 ## Unreleased: Bubs Desktop 0.8.1 and app 2.0.0b19, a different AI for each kind of task
 
 - Settings → More AI options → *A different AI for each kind of task*: code, product and design, strategy,
