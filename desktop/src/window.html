@@ -63,6 +63,7 @@
               <label class="field"><span>Model</span><input id="app-model" type="text" spellcheck="false" autocomplete="off"></label>
               <label class="field"><span>Limit per request, US$</span><input id="app-limit" type="number" min="0" max="1000" step="0.05" inputmode="decimal"></label>
               <p class="hint">The most one request may spend at your prices. 0 means no limit.</p>
+              <label class="field"><span>Key for</span><select id="app-key-for"></select></label>
               <label class="field key-field"><span>API key</span><input id="app-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the key"></label>
               <p class="hint" id="app-key-state"></p>
               <div class="row-btns"><button type="button" id="btn-key-save">Save key</button></div>
@@ -77,6 +78,9 @@
                 <label class="field"><span>Small tasks</span><input id="app-tier-small" type="text" spellcheck="false" autocomplete="off"></label>
                 <label class="field"><span>Medium tasks</span><input id="app-tier-medium" type="text" spellcheck="false" autocomplete="off"></label>
                 <label class="field"><span>Large tasks</span><input id="app-tier-large" type="text" spellcheck="false" autocomplete="off"></label>
+                <p class="sub-h">A different AI for each kind of task (optional)</p>
+                <p class="hint">Leave a kind on the main AI, or give it its own. Pip, the Captain, always uses the main AI. An AI from another provider needs its own key: pick it under Key for.</p>
+                <div id="app-team-ai" class="team-ai"></div>
                 <p class="sub-h">Backup AI (optional)</p>
                 <p class="hint">Used when the main one is busy, down or refuses. It needs its own key.</p>
                 <label class="field"><span>Provider</span><select id="app-fb-provider"></select></label>

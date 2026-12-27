@@ -465,7 +465,8 @@ pub fn run() {
             }
             let start = match s.mode.as_str() {
                 "hidden" if autostarted => "hidden",
-                "expanded" => "expanded",
+                // With the full window open, Pip starts small: both show the same chat.
+                "expanded" if s.start_in != "window" || autostarted => "expanded",
                 _ => "collapsed",
             };
             window::set_mode(&h, start);

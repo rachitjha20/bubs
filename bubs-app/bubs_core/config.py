@@ -29,6 +29,7 @@ DEFAULTS = {
     "streaming": True,            # stream model output where the provider can (live text in the web app)
     "captain_plans_teams": True,  # with a team preset, the Captain picks and briefs its roles (one model call)
     "mcp_servers": {},            # MCP servers whose tools Bubs may use; set here only, never through the web API
+    "team_ai": {},                # an AI of its own for a kind of task {"engineering": {"provider", "model"}, ...}; {} = the main AI for all
     "model_tiers": {},            # model per role size {"small": .., "medium": .., "large": ..}, or "auto"; {} = one model
     "run_token_limit": 0,         # most tokens one run (or one retry) may use; 0 = no limit
     "run_cost_limit": 0,          # most US dollars one run (or one retry) may spend at your prices; 0 = no limit
@@ -78,6 +79,19 @@ def save(cfg):
 
 
 SIZES = ("small", "medium", "large")
+
+# Kinds of task that may each have an AI of their own (team_ai). Each is a group of role cards (their
+# **Team:**), plus "checking" for the critic. The Captain (planning and the final answer) and custom roles
+# always use the main AI, which is the default for every kind left out.
+TEAM_GROUPS = ("checking", "engineering", "product", "strategy", "growth", "operations", "core")
+
+
+def group_of(role):
+    """The kind of task a role card belongs to, for team_ai: its team, or "checking" for the critic."""
+    if role.get("id") == "critic":
+        return "checking"
+    t = role.get("team") or ""
+    return t if t in TEAM_GROUPS else ""
 
 
 def tiers_for(cfg, provider):
@@ -145,6 +159,24 @@ def validate(changes):
                               "set to model names")
             else:
                 out[k] = {s: x.strip() for s, x in v.items() if x and x.strip()}
+        elif k == "team_ai":
+            if v in (None, "", {}):
+                out[k] = {}
+            elif not isinstance(v, dict) or not set(v) <= set(TEAM_GROUPS):
+                errors.append(f"team_ai must be an object whose keys are kinds of task: {', '.join(TEAM_GROUPS)}")
+            else:
+                clean = {}
+                for g, e in v.items():
+                    if e in (None, "", {}):
+                        continue
+                    if (not isinstance(e, dict) or not set(e) <= {"provider", "model"}
+                            or not isinstance(e.get("provider"), str) or e["provider"] not in providers.REGISTRY
+                            or not (e.get("model") is None or (isinstance(e["model"], str) and len(e["model"]) <= 200))):
+                        errors.append(f"team_ai.{g} must be {{\"provider\": one of {', '.join(providers.REGISTRY)}, "
+                                      "\"model\": a model name or empty}")
+                        continue
+                    clean[g] = {"provider": e["provider"], **({"model": e["model"].strip()} if (e.get("model") or "").strip() else {})}
+                out[k] = clean
         elif k == "num_ctx":
             if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 512 <= v <= 2_000_000):
                 errors.append("num_ctx must be a whole number from 512 to 2000000, or empty")

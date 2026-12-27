@@ -82,3 +82,16 @@ test("the shared message renderer draws every kind of message without missing na
     assert.match(r.msgHTML({ id: "m", ...m }), /<li class="msg/);
   }
 });
+
+test("an AI per kind of task: only kinds off the main AI are saved, and missing keys are named", async () => {
+  const { teamAiPatch, missingKeys, TEAM_KINDS } = await import("../src/aisetup.js");
+  assert.equal(TEAM_KINDS.length, 7);
+  assert.deepEqual(teamAiPatch({ engineering: { provider: "openai", model: " gpt-x " }, growth: { provider: "", model: "ignored" }, checking: { provider: "gemini" } }),
+    { engineering: { provider: "openai", model: "gpt-x" }, checking: { provider: "gemini" } });
+  assert.deepEqual(teamAiPatch({}), {});
+  const cfg = { provider: "anthropic", fallbacks: [{ provider: "groq" }], team_ai: { engineering: { provider: "openai" }, core: { provider: "ollama" } },
+    providers: [{ name: "anthropic", needs_key: true, key: "environment variable" }, { name: "openai", needs_key: true, key: "missing" },
+      { name: "groq", needs_key: true, key: "missing" }, { name: "ollama", needs_key: false, key: "missing" }] };
+  assert.deepEqual(missingKeys(cfg), ["groq", "openai"].sort((a, b) => ["anthropic", "groq", "openai"].indexOf(a) - ["anthropic", "groq", "openai"].indexOf(b)));
+  assert.deepEqual(missingKeys(null), []);
+});
