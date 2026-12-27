@@ -60,3 +60,25 @@ The Haiku pilot ([pilot-2026-12-27](pilot-2026-12-27/README.md)) scored solo 10/
 run was not started: these jobs can't show a team win. They stay as a regression check. Harder jobs will be
 screened with solo runs first; new criteria for them will be written here before any team run is paid for.
 The pilot also found an app bug (code lost its indentation between roles), fixed in app 2.0.0b15.
+
+## The harder set and its screening (written before any run of it, 27 December 2026)
+Aditya chose "Build and screen, cap $4". Five new jobs, bigger and with more rules and traps, graded by script
+out of 10:
+- **bank-reconcile:** 210 ledger entries against 217 bank lines. 21 problems of 4 kinds (uncleared entries,
+  bank-only lines, duplicate debits, keyed-wrong amounts), with traps that look like problems: split
+  payments, different payments of the same amount, and lines without our reference. A solver in
+  `make_files.py` checks that the key follows from the files and the stated rules.
+- **refund-audit-xl:** 40 invoices (about 200 lines) over six months, 12 SKUs, tiered discounts that follow
+  the billable quantity, credit notes already issued (in full, in part, and one goodwill note that changes
+  nothing). 23 claimable items.
+- **pricing-engine-xl:** the v3 spec plus three-for-two on books, loyalty points, dollar orders, gift wrap and
+  express delivery. 53 hidden test orders.
+- **launch-schedule-xl:** 28 tasks, 8 people, 7 weeks, two-person tasks, at most 2 tasks a person a week, two
+  four-eyes rules and a budget. The best value, 59, was proved by OR-Tools CP-SAT (`solve_cpsat.py`); the
+  schedule alone allows 60 and the budget alone 62.
+- **memo-check-xl:** 45 paragraphs of a three-year review against 36 months of metrics; 16 are wrong,
+  including growth rates, CAGR, LTV, payback and runway.
+
+**Screening:** solo only, Haiku 5.5 and Sonnet 5.6, 3 runs each (30 runs, expected about $1.40, stopped
+before it could pass $4). A job goes on to a team test for a model only if solo's mean on that model is
+7 of 10 or less. The team test then gets its own criteria here and its own cost approval.

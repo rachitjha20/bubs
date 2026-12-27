@@ -1,7 +1,7 @@
 # Full-team test
 
 Does the Bubs team beat one assistant on big, multi-step jobs? The rules are in [CRITERIA.md](CRITERIA.md),
-written before any paid run. Four jobs live in `jobs/`, each with its prompt, its files and a grader
+written before any paid run. Nine jobs live in `jobs/` (the first four, and five harder ones made after the pilot), each with its prompt, its files and a grader
 (`grade.py`, plus the answer key it uses). `make_files.py` rebuilds a job's files and key where there is one.
 
 ## Run it
@@ -21,6 +21,14 @@ python3 run_team_test.py --cap-usd 10  # the test: 48 runs, stops before it coul
 The pilot's runs are kept: the full test reuses them as Haiku's run 1. Stopping it (Ctrl+C) and running the same
 command again carries on where it stopped. Results go to `results/`: `runs.csv` (one row per run, no
 keys), `answers/` (every answer, and for team runs the whole run: plan, each role, the critic) and `summary.md`. Send `results/` back as it is.
+
+**The harder set** (`--set xl`) is screened with solo runs before any team run:
+
+```bash
+python3 run_team_test.py --set xl --arms solo --runs 3 --cap-usd 4 --out results-screen
+```
+
+It writes `results-screen/summary.md`, whose last column says which jobs are hard enough for a team test.
 
 A Sonnet team run takes a few minutes, so the whole test takes about two to three hours.
 

@@ -1,3 +1,2 @@
-results/
-results-dry-run/
+results*/
 __pycache__/

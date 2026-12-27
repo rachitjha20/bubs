@@ -31,6 +31,9 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.normpath(os.path.join(HERE, "..", "..", "bubs-app"))
 JOBS = ["refund-audit", "pricing-engine", "launch-schedule", "memo-check"]
+# The harder set, built after the pilot showed one plain Haiku request scoring 10/10 on every job above.
+JOBS_XL = ["bank-reconcile", "refund-audit-xl", "pricing-engine-xl", "launch-schedule-xl", "memo-check-xl"]
+SETS = {"pilot": JOBS, "xl": JOBS_XL, "all": JOBS + JOBS_XL}
 MODELS = ["claude-haiku-5-5", "claude-sonnet-5-6"]
 ARMS = ["solo", "team"]
 MAX_TOKENS = 16000          # output cap for every call, both arms
@@ -40,7 +43,17 @@ TASK_TIMEOUT = 600
 RUN_CAP_USD = {"claude-haiku-5-5": 0.15, "claude-sonnet-5-6": 2.50}
 # Expected tokens per run, for --estimate: (input, output). Solo input is measured from the files; team
 # numbers come from a dry run's prompt sizes plus a guess at output length (see README.md).
-GUESS_OUTPUT = {"solo": 5000, "team_per_call": 2500}
+GUESS_OUTPUT = {"solo": 8000, "team_per_call": 2500}
+
+
+def worst_case_usd(model, arm, job):
+    """The most one run can cost: a team run stops at the app's own limit; a solo run is one call, bounded
+    by its prompt and MAX_TOKENS of output."""
+    if arm == "team":
+        return RUN_CAP_USD.get(model, 1.0)
+    sys.path.insert(0, APP)
+    from bubs_core.context import estimate_tokens
+    return price(model, int(estimate_tokens(solo_text(job)) * 1.3), MAX_TOKENS)
 
 
 def job_files(job):
@@ -59,16 +72,20 @@ def solo_text(job):
     return "\n".join(parts)
 
 
+JOB_MODULES = ("grade", "cases", "reference", "make_files")   # the names a job folder's grader imports
+
+
 def grade(job, text):
+    for m in JOB_MODULES:              # another job's module of the same name must not be reused
+        sys.modules.pop(m, None)
     sys.path.insert(0, os.path.join(HERE, "jobs", job))
     try:
         import importlib
-        mod = importlib.import_module("grade")
-        mod = importlib.reload(mod)
-        return mod.grade(text or "")
+        return importlib.import_module("grade").grade(text or "")
     finally:
         sys.path.pop(0)
-        sys.modules.pop("grade", None)
+        for m in JOB_MODULES:
+            sys.modules.pop(m, None)
 
 
 def price(model, inp, out, cache_read=0, cache_write=0):
@@ -209,7 +226,9 @@ def estimate(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--models", default=",".join(MODELS))
-    ap.add_argument("--jobs", default=",".join(JOBS))
+    ap.add_argument("--set", choices=sorted(SETS), default="pilot",
+                    help="which jobs: pilot (the first four), xl (the harder five) or all")
+    ap.add_argument("--jobs", default="", help="a comma-separated list of jobs instead of --set")
     ap.add_argument("--arms", default=",".join(ARMS))
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--cap-usd", type=float, default=0, help="stop starting runs once this much is spent")
@@ -217,6 +236,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="fake model, no key, no cost")
     ap.add_argument("--estimate", action="store_true", help="print the expected cost and stop")
     args = ap.parse_args()
+    args.jobs = args.jobs or ",".join(SETS[args.set])
     args.models, args.jobs, args.arms = (x.split(",") for x in (args.models, args.jobs, args.arms))
     args.dry_stats = None
     sys.path.insert(0, APP)
@@ -264,7 +284,7 @@ def main():
     for job, model, arm, n in planned(args):
         if (job, model, arm, n) in done:
             continue
-        if args.cap_usd and spent + RUN_CAP_USD.get(model, 1.0) > args.cap_usd:
+        if args.cap_usd and spent + worst_case_usd(model, arm, job) > args.cap_usd:
             print(f"Stopping: ${spent:.2f} spent, and the next run could pass the ${args.cap_usd:.2f} cap.")
             break
         tag = f"{job}__{model}__{arm}__{n}"

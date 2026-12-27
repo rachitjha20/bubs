@@ -1,0 +1,9 @@
+person,skills,hours_per_week,on_leave_weeks
+Asha,design,30,4;5
+Dev,design;content,25,8
+Ravi,dev,40,3;4
+Meera,dev;qa,35,9
+Tara,dev,30,1;2
+Kabir,marketing,25,2;7
+Nisha,legal;marketing,20,6
+Omar,qa;content,30,5
