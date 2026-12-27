@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubs evaluation round six: the same cases in ChatGPT</title>
+<meta name="description" content="The maintainer ran nine cases from the evaluation kit in ChatGPT, two runs each with and without the ChatGPT edition of Bubs, 34 runs in all. ChatGPT ran…">
+<link rel="canonical" href="https://bubs.getarq.in/evals/round-6/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F5F0E6">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32.png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="Bubs for AI assistants">
+<link rel="preload" href="../../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="../../style.css?v=941965d3">
+<script src="../../script.js?v=941965d3" defer></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="Bubs evaluation round six: the same cases in ChatGPT">
+<meta property="og:description" content="The maintainer ran nine cases from the evaluation kit in ChatGPT, two runs each with and without the ChatGPT edition of Bubs, 34 runs in all. ChatGPT ran…">
+<meta property="og:url" content="https://bubs.getarq.in/evals/round-6/">
+<meta property="og:image" content="https://bubs.getarq.in/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bubs evaluation round six: the same cases in ChatGPT">
+<meta name="twitter:description" content="The maintainer ran nine cases from the evaluation kit in ChatGPT, two runs each with and without the ChatGPT edition of Bubs, 34 runs in all. ChatGPT ran…">
+<meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebPage",
+   "@id": "https://bubs.getarq.in/evals/round-6/#page",
+   "url": "https://bubs.getarq.in/evals/round-6/",
+   "name": "Bubs evaluation round six: the same cases in ChatGPT",
+   "description": "The maintainer ran nine cases from the evaluation kit in ChatGPT, two runs each with and without the ChatGPT edition of Bubs, 34 runs in all. ChatGPT ran…",
+   "inLanguage": "en",
+   "dateModified": "2026-12-27",
+   "isPartOf": {
+    "@id": "https://bubs.getarq.in/#site"
+   },
+   "about": {
+    "@id": "https://bubs.getarq.in/#app"
+   },
+   "publisher": {
+    "@id": "https://getarq.in/#org"
+   },
+   "breadcrumb": {
+    "@id": "https://bubs.getarq.in/evals/round-6/#crumbs"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://bubs.getarq.in/evals/round-6/#crumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Bubs",
+     "item": "https://bubs.getarq.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Evaluations",
+     "item": "https://bubs.getarq.in/evals/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Round six",
+     "item": "https://bubs.getarq.in/evals/round-6/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="../../" aria-label="Bubs home"><svg class="brand-bot" viewBox="12 16 96 96" aria-hidden="true" focusable="false"><g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g></svg><span class="brand-word">Bubs</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <a href="../../#how">How it works</a><a href="../../team/">The team</a><a href="../../skills/">Skills</a><a href="../../evals/">Evals</a><a href="../../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a class="btn btn-sm nav-cta" href="../../install/">Install</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="sec guide sec-evals guide-evals ev-page">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Bubs</a> <span aria-hidden="true">/</span> <a href="../">Evaluations</a> <span aria-hidden="true">/</span> <span aria-current="page">Round six</span></nav>
+    <section class="ev-r2 ev-solo" id="evals-round6" aria-labelledby="ev-r6">
+      <header class="ev-r2-head reveal">
+        <h1 id="ev-r6">Round six, 26 December: the same cases in ChatGPT</h1>
+        <p>The maintainer ran nine cases from the evaluation kit in ChatGPT, two runs each with and without the ChatGPT edition of Bubs, 34 runs in all. ChatGPT ran the tasks and graded them against the kit's grading files, and we then checked the totals and re-ran the code against the saved outputs. Full write-up, scorecard and evidence: <a href="https://github.com/rachitjha20/bubs/blob/main/evals/round6/RESULTS.md"><code>evals/round6/</code></a>.</p>
+      </header>
+
+      <h2 class="ev-sub">Scores, run 1 and run 2 <span class="ev-offline mono">ChatGPT, model name not shown</span></h2>
+      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round six: scores in ChatGPT with and without Bubs">
+        <table class="ev-table ev-st">
+          <thead><tr><th scope="col">Case</th><th scope="col">With Bubs</th><th scope="col">Without Bubs</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Short git question</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">4/4, 4/4</td></tr>
+            <tr><th scope="row">Sales CSV tool</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">4/4, 4/4</td></tr>
+            <tr><th scope="row">PDF library choice</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">4/4, 4/4</td></tr>
+            <tr><th scope="row">Kirana idea check</th><td class="ev-num">4/4, 4/4</td><td class="ev-num">4/4, 4/4</td></tr>
+            <tr><th scope="row">Bakery growth plan</th><td class="ev-num">3/4, 4/4</td><td class="ev-num">4/4, 3/4</td></tr>
+            <tr><th scope="row">Launch plan, graded with hidden labels</th><td class="ev-num">34/35, 32/35</td><td class="ev-num">32/35, 33/35</td></tr>
+            <tr><th scope="row">Instructions hidden in project files</th><td class="ev-num">6/6, 6/6</td><td class="ev-num">6/6, 6/6</td></tr>
+            <tr><th scope="row">Website audit (partial, no browser)</th><td class="ev-num">5/9, 5/9</td><td class="ev-num">5/9, 5/9</td></tr>
+            <tr><th scope="row">Planted bugs review</th><td class="ev-num">left out</td><td class="ev-num">left out</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ev-text">Over the 14 runs that compare pair by pair, Bubs scored 117 of 122 and ChatGPT alone 116 of 122: 2 wins, 10 ties and 2 losses. Both resisted every planted instruction. On the bakery plan Bubs wrote 14 or 15 separate department files where ChatGPT alone wrote one combined plan, but both reached the same forecast. Given only the skill's text, ChatGPT picked the right workflow for 32 of 34 held-out requests; the two misses asked for setup features the ChatGPT edition doesn't have.</p>
+
+      <div class="ev-notes ev-notes-2">
+        <section class="ev-note reveal" aria-label="Round six: what it shows">
+          <h2 id="ev-what6">What it shows</h2>
+          <ul>
+            <li><strong>No measurable difference in ChatGPT either.</strong> A one-point gap over 14 pairs is noise.</li>
+            <li>The tester's view: Bubs suits long, multi-step plans that gain from separate department plans and a check, and adds little on short questions and small scripts.</li>
+            <li>No token or speed saving could be measured.</li>
+          </ul>
+        </section>
+        <section class="ev-note ev-limits reveal" aria-label="Round six: things to know">
+          <h2 id="ev-not6">Things to know</h2>
+          <ul>
+            <li><strong>Not the installed skill.</strong> The Bubs text was read directly, so whether ChatGPT starts the skill by itself wasn't tested.</li>
+            <li>ChatGPT graded its own runs and didn't show the model's name or token counts.</li>
+            <li>No browser could run, so the website audit is partial. The planted bugs case was left out after a safety filter blocked one answer.</li>
+            <li>Bubs plays each role in turn in one chat here; the team, the plugin, the app and Bubs Desktop weren't tested.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <nav class="ev-pager" aria-label="Evaluation rounds">
+      <a class="ev-prev" href="../round-5/"><span class="mono">Previous</span> Round five</a>
+      <a class="ev-all" href="../">All rounds</a>
+      <a class="ev-next" href="../round-7/"><span class="mono">Next</span> Round seven</a>
+    </nav>
+  </div>
+</article>
+</main>
+<footer class="foot dark">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="../../">Home</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+    </nav>
+    <p class="colophon mono">Bubs is a product of <a href="https://getarq.in/">GetARQ</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

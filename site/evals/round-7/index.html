@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubs evaluation round seven: the full team vs one assistant</title>
+<meta name="description" content="Does the Bubs app&#x27;s whole team beat a single plain request on large, multi-step jobs? Every job was graded out of 10 by a script written before any run…">
+<link rel="canonical" href="https://bubs.getarq.in/evals/round-7/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F5F0E6">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32.png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="Bubs for AI assistants">
+<link rel="preload" href="../../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="../../style.css?v=941965d3">
+<script src="../../script.js?v=941965d3" defer></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="Bubs evaluation round seven: the full team vs one assistant">
+<meta property="og:description" content="Does the Bubs app&#x27;s whole team beat a single plain request on large, multi-step jobs? Every job was graded out of 10 by a script written before any run…">
+<meta property="og:url" content="https://bubs.getarq.in/evals/round-7/">
+<meta property="og:image" content="https://bubs.getarq.in/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bubs evaluation round seven: the full team vs one assistant">
+<meta name="twitter:description" content="Does the Bubs app&#x27;s whole team beat a single plain request on large, multi-step jobs? Every job was graded out of 10 by a script written before any run…">
+<meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebPage",
+   "@id": "https://bubs.getarq.in/evals/round-7/#page",
+   "url": "https://bubs.getarq.in/evals/round-7/",
+   "name": "Bubs evaluation round seven: the full team vs one assistant",
+   "description": "Does the Bubs app's whole team beat a single plain request on large, multi-step jobs? Every job was graded out of 10 by a script written before any run…",
+   "inLanguage": "en",
+   "dateModified": "2026-12-27",
+   "isPartOf": {
+    "@id": "https://bubs.getarq.in/#site"
+   },
+   "about": {
+    "@id": "https://bubs.getarq.in/#app"
+   },
+   "publisher": {
+    "@id": "https://getarq.in/#org"
+   },
+   "breadcrumb": {
+    "@id": "https://bubs.getarq.in/evals/round-7/#crumbs"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://bubs.getarq.in/evals/round-7/#crumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Bubs",
+     "item": "https://bubs.getarq.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Evaluations",
+     "item": "https://bubs.getarq.in/evals/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Round seven",
+     "item": "https://bubs.getarq.in/evals/round-7/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="../../" aria-label="Bubs home"><svg class="brand-bot" viewBox="12 16 96 96" aria-hidden="true" focusable="false"><g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g></svg><span class="brand-word">Bubs</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <a href="../../#how">How it works</a><a href="../../team/">The team</a><a href="../../skills/">Skills</a><a href="../../evals/">Evals</a><a href="../../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a class="btn btn-sm nav-cta" href="../../install/">Install</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="sec guide sec-evals guide-evals ev-page">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Bubs</a> <span aria-hidden="true">/</span> <a href="../">Evaluations</a> <span aria-hidden="true">/</span> <span aria-current="page">Round seven</span></nav>
+        <section class="ev-r2 ev-solo" id="evals-round7" aria-labelledby="ev-r7">
+      <header class="ev-r2-head reveal">
+        <h1 id="ev-r7">Round seven, 27 December: the full team against one assistant</h1>
+        <p>Does the Bubs app's whole team beat a single plain request on large, multi-step jobs? Every job was graded out of 10 by a script written before any run. Full write-up, graded answers and the rules: <a href="https://github.com/rachitjha20/bubs/blob/main/evals/team-test/RESULTS.md"><code>evals/team-test/</code></a>.</p>
+      </header>
+
+      <h2 class="ev-sub">Pilot: four jobs, one run each <span class="ev-offline mono">Haiku 5.5, app 2.0.0b14, real key, about $0.15</span></h2>
+      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round seven pilot: one assistant against the team">
+        <table class="ev-table ev-st">
+          <thead><tr><th scope="col">Job</th><th scope="col">One assistant</th><th scope="col">Bubs team</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Refund audit, 12 invoices</th><td class="ev-num">10</td><td class="ev-num">10</td></tr>
+            <tr><th scope="row">Pricing code, 29 hidden orders</th><td class="ev-num">10</td><td class="ev-num">0 (app bug, fixed)</td></tr>
+            <tr><th scope="row">Launch plan, 18 tasks</th><td class="ev-num">10</td><td class="ev-num">10</td></tr>
+            <tr><th scope="row">Investor memo check</th><td class="ev-num">10</td><td class="ev-num">10</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ev-text">The team used 12 to 17 times the tokens. Its 0 came from an app bug: the step that shortens context stripped the indentation from code. App 2.0.0b15 fixes it, with a test that fails on the old code.</p>
+
+      <h2 class="ev-sub">Five harder jobs, one assistant only <span class="ev-offline mono">Haiku 5.5 and Sonnet 5.6, task and files only, no code running</span></h2>
+      <div class="ev-table-wrap reveal" tabindex="0" role="region" aria-label="Round seven: one assistant on five harder jobs">
+        <table class="ev-table ev-st">
+          <thead><tr><th scope="col">Job</th><th scope="col">Haiku 5.5</th><th scope="col">Sonnet 5.6</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Bank reconciliation, 21 problems in 427 lines</th><td class="ev-num">10</td><td class="ev-num">10</td></tr>
+            <tr><th scope="row">Refund audit, 40 invoices with credit notes</th><td class="ev-num">10</td><td class="ev-num">10</td></tr>
+            <tr><th scope="row">Pricing code, 53 hidden orders</th><td class="ev-num">10</td><td class="ev-num">10</td></tr>
+            <tr><th scope="row">7-week launch plan with a proven best</th><td class="ev-num">9.97</td><td class="ev-num">10</td></tr>
+            <tr><th scope="row">Three-year memo, 16 wrong paragraphs</th><td class="ev-num">no answer</td><td class="ev-num">9.82</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ev-text">A job would have gone on to a team test only if one assistant averaged 7 of 10 or less. None came close, so the paid team runs were dropped.</p>
+
+      <div class="ev-notes ev-notes-2">
+        <section class="ev-note reveal" aria-label="Round seven: what it shows">
+          <h2 id="ev-what7">What it shows</h2>
+          <ul>
+            <li><strong>On jobs that are reading and reasoning over files, one current assistant is already at the ceiling.</strong> The team can't score above full marks, and it costs many times the tokens.</li>
+            <li>The test found and fixed a real app bug, which only a team run could show.</li>
+          </ul>
+        </section>
+        <section class="ev-note ev-limits reveal" aria-label="Round seven: things to know">
+          <h2 id="ev-not7">Things to know</h2>
+          <ul>
+            <li><strong>Not every kind of job.</strong> Jobs that need running code, many files, research or hours of work weren't tested, and that's where a team could matter.</li>
+            <li>The team ran only in the one-run Haiku pilot.</li>
+            <li>The harder jobs ran once per model through Claude helpers limited to reading the task, not through the app's plain request.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <nav class="ev-pager" aria-label="Evaluation rounds">
+      <a class="ev-prev" href="../round-6/"><span class="mono">Previous</span> Round six</a>
+      <a class="ev-all" href="../">All rounds</a>
+      <a class="ev-next" href="../round-8/"><span class="mono">Next</span> Round eight</a>
+    </nav>
+  </div>
+</article>
+</main>
+<footer class="foot dark">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="../../">Home</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+    </nav>
+    <p class="colophon mono">Bubs is a product of <a href="https://getarq.in/">GetARQ</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

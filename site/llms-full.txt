@@ -44,7 +44,7 @@ An illustration. The roles and rules are real; the request is an example.
 
 | Cost and license | Free, open source under Apache 2.0. You pay only for the AI service you use
 
-| Works in | [Claude Code](https://bubs.getarq.in/claude-code/) (tested end to end); [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/) and [Cline](https://bubs.getarq.in/cline/) (not yet tested live); [the Bubs app](https://bubs.getarq.in/local-ai/) for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server
+| Works in | [Claude Code](https://bubs.getarq.in/claude-code/) (tested end to end); [Google Antigravity](https://bubs.getarq.in/gemini/) (used in [evaluation round eight](https://bubs.getarq.in/evals/round-8/)); [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini CLI and the Gemini app](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/) and [Cline](https://bubs.getarq.in/cline/) (not yet tested live); [the Bubs app](https://bubs.getarq.in/local-ai/) for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server
 
 | Latest versions | Public beta v2.0.0b13: plugin 1.6.4, app 2.0.0b13, [Bubs Desktop](https://bubs.getarq.in/desktop/) 0.6.3 for Linux
 
@@ -100,263 +100,13 @@ Pip and three of the specialists
 
 Usually no more than four at once. For each job the Captain picks the fewest roles that can do it, by the capabilities each role declares, and runs each on the cheapest model that can do its part. Pick a group to open it.
 
-### Lead
-
-The Captain writes every brief, decides who checks whom, and is the only one who talks to you. It picks a model for each role by the size of the job:
-
-haiku
-
-Search, QA and monitoring
-
-sonnet
-
-Building and writing
-
-opus
-
-The critic, architect, security and legal
-
-### Core
-
-Research, critique, finding skills, building, monitoring and token spend.
-
-Scout-Rresearcherhaiku
-
-Facts, docs and versions, returned as capped bullets with URLs
-
-Judgecriticopus
-
-Finds errors, unsafe steps and weak claims; PASS or ≤6 fixes
-
-Finderskill scouthaiku
-
-Finds existing GitHub skills before anything gets built
-
-Boltbuildersonnet
-
-Builds one scoped chunk of code or files
-
-Watchmonitorhaiku
-
-Flags stuck, failed or duplicated tasks
-
-Pennytoken economisthaiku
-
-Audits token spend and proposes cuts
-
-### Strategy
-
-Discovery, company profiles, idea checks, market data and strategy.
-
-Atlasdiscoveryopus
-
-Interviews the user, runs live research and writes the brief everyone builds from
-
-Dossiercompany analystsonnet
-
-Gathers a company's information into one profile: offer, customers, numbers, team, tools, gaps
-
-Oracleidea analystsonnet
-
-Judges an idea on market trend, usability and audience before any team builds
-
-Lensdata analystsonnet
-
-Sizes markets, analyses data files and defines metrics
-
-Helmstrategistopus
-
-Company strategy: competitors, growth options, goals for the quarter and the top priorities
-
-### Product
-
-Scope, user experience and the taste gate.
-
-Compassproduct managersonnet
-
-Turns a GO idea into a scoped MVP: users, must-haves, what to cut
-
-Pixeldesignersonnet
-
-UX flows, screen layouts and copy that fit the audience
-
-Musedesign criticopus
-
-Judges look and feel against the brief from real screenshots: the taste gate
-
-### Engineering
-
-Architecture, code, data, QA, deployment and security.
-
-Blueprintarchitectopus
-
-Turns the idea into a small, buildable system design
-
-Devdevelopersonnet
-
-Implements features from the architecture and runs them
-
-SchemaDB engineersonnet
-
-Designs the schema, migrations, indexes and seed data
-
-ProbeQA, with a browserhaiku
-
-Tries to break what was built and reports reproducible bugs
-
-PipelineDevOpssonnet
-
-Packaging, CI, deployment and monitoring for the MVP
-
-Shieldsecurityopus
-
-Threat-models the product and audits code for security and privacy flaws
-
-### Growth
-
-Positioning, content, sales, calls and keeping customers.
-
-Buzzmarketingsonnet
-
-Positioning, messaging and launch channels that fit the audience
-
-Quillcontent and SEOsonnet
-
-Landing page, blog posts, social posts and SEO copy
-
-Closersalessonnet
-
-Pitches the product: pitch deck outline, emails and pricing tiers
-
-Ringcallinghaiku
-
-Call scripts, objection handling, call plans and practice calls
-
-Anchorcustomer successsonnet
-
-Keeps customers: churn reasons, onboarding, retention and upsell plays
-
-### Operations
-
-Forecasts, finance, operations, people, legal and support.
-
-Horizonforecastssonnet
-
-Projections: revenue, costs, cash and headcount for 12–36 months in three scenarios
-
-Ledgerfinancesonnet
-
-Pricing math, unit economics, runway and a simple financial model
-
-Gearsoperationssonnet
-
-Processes, suppliers, tools and the weekly numbers that keep the business running
-
-Kinpeople and hiringsonnet
-
-Team structure, hiring plan, job descriptions and onboarding
-
-Lexlegalopus
-
-Flags legal and compliance risks and drafts plain-language policies
-
-Echosupporthaiku
-
-FAQ, help docs, reply templates and escalation rules
-
-Bring your own. `bubs.py roles add lawyer --team operations --prompt "…"` adds a role card, a bot in the widget and a real Claude Code agent. Team presets such as `company`, `web-studio`, `startup` and `dev-team` keep the table small.
+[Meet all 31 roles](https://bubs.getarq.in/team/)
 
 ## Skills for common jobs
 
 Each skill brings its own team and running order. In Claude Code, type the command, or just describe what you want. Open one to see who does what.
 
-### Build an MVP/bubs:bubs-build-mvp From a spec or an idea to a working first version, with tests and a security pass. CompassBlueprintDevProbeShield
-
-- ScopeCompass
-
-- ArchitectureBlueprint
-
-- Database and codeSchema, Dev
-
-- QAProbe
-
-- SecurityShield
-
-- Working first versionchecked by Judge
-
-### Idea check/bubs:bubs-idea-check Trend, pain, usability, competition and audience, with sources, before anyone builds. Ends in GO, PIVOT or NO-GO. OracleLens
-
-GOPIVOTNO-GO
-
-Each of five tests is scored 1–5 with sources, and the audience is named: mass market, a broad segment, or one sector. A NO-GO stops the run before another token is spent.
-
-### Research report/bubs:bubs-research-report Parallel researchers plus a fact-checker, ending in a report where every claim has a source. Scout-R ×4LensJudge
-
-- Four questions, researched in parallelScout-R ×4
-
-- Merge and analyseLens
-
-- Fact-check every claimJudge
-
-- Sourced reportevery claim cited
-
-### Website audit/bubs:bubs-website-audit QA and design review side by side, each in its own browser, then a ruling on every finding. Works on sites Bubs didn't build. ProbeMuseDev
-
-- QA, in its own browserProbe
-
-- Design review, in its own browserMuse
-
-- A ruling on every finding, then fixesDev
-
-- Saved checks and a re-checkmeasured, not guessed
-
-### Grow a company/bubs:bubs-grow-company For a business that already exists: gather, analyse, project, plan every department, and report to the board. DossierLensHorizon+8Judge
-
-- Gather its informationDossier
-
-- Analyse its dataLens
-
-- Project revenue, costs and cash in three scenariosHorizon
-
-- Plan every departmentHelm, Buzz, Closer, Anchor, Compass, Blueprint, Gears, Kin
-
-- Board report and a 90-day planJudge
-
-### Launch plan/bubs:bubs-launch-plan Positioning, content, pricing, outreach, call scripts and a two-week calendar. BuzzQuillCloserRing+3
-
-- Positioning
-
-- Content
-
-- Pricing
-
-- Outreach
-
-- Call scripts
-
-- A two-week calendar
-
-Buzz, Quill, Closer, Ring, Ledger, Lex, Echo
-
-### Pitch deck/bubs:bubs-pitch-deck An investor or customer deck with sourced numbers and speaker notes. OracleLensLedgerCloserJudge
-
-- The story and the marketOracle, Lens
-
-- The business modelLedger
-
-- Slides and speaker notesCloser
-
-- Every number checkedJudge
-
-### Code review/bubs:bubs-code-review A multi-angle review where every finding is verified before it's reported. ProbeShieldJudge
-
-- Correctness and testsProbe
-
-- SecurityShield
-
-- Each finding verified before it's reportedJudge
-
-Also in the box: `bubs-discovery` (an interview, live research and a brief you approve before anything is built), `bubs-animated-site` (scroll-animated storytelling sites) and `bubs-setup`.
+[See every skill and its team](https://bubs.getarq.in/skills/)
 
 ## Company mode: one idea, a whole team
 
@@ -394,57 +144,7 @@ From a real run, saved in [examples/whatsapp-restaurant-orders](https://github.c
 
 Bubs comes three ways: as skills inside the assistant you already use, as an app on your own computer, and as a desktop window that shows the squad. Each line says what it does. Where something hasn't been tried for real, it says so.
 
-### The plugin and skills, in your assistant
-
-Claude Code gets all of it. Other assistants get the skills and the protocol.
-
-- Triage before teams Small questions get no squad. A team appears only when the steps, unknowns and risk add up to one, and the Captain picks the fewest of 31 roles.
-
-- Checked by someone else An agent's "done" is only a claim. Verified needs a different role and evidence, and a failed check opens one bounded correction.
-
-- Memory that lasts Decisions, findings and failed approaches survive sessions, and go stale when you change your mind. Notes that arrive inside a project folder need your approval first.
-
-- Small briefs, visible cost Each specialist gets a short brief under a token cap. Real tokens are counted per task, and budget modes tighten at 50% and, at 85%, tell the Captain to stop starting new agents (an instruction, not a hard block).
-
-- Nothing lost Atomic saves with backups, an append-only journal and crash recovery. In stress tests, 50 hard kills during writes lost no finished write.
-
-- 11 quick-start skills Idea check, MVP build, growing a company, launch plan, pitch deck, research report, code review, website audit, discovery, animated sites and setup. [See them](https://bubs.getarq.in/#jobs).
-
-- Skill suggestions Offline, the plugin suggests a skill for what you asked. In plugin 1.5.3 it picks the right one for 20 of 24 requests in a held-out test.
-
-- Safe skill installs Finder looks for an existing skill on GitHub and Judge reviews it. By default you approve each install, and it's pinned to an exact commit.
-
-- A squad you can watch A corner widget and a status line in Claude Code show who's working, the tokens and the tasks.
-
-### The Bubs app, on your computer (beta)
-
-The same roles, run by the app with the AI service you choose. [Install](https://bubs.getarq.in/#i-bubs-app).
-
-- Cloud or local AI Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys stay in environment variables or the system keyring. providers other than Anthropic, and local models
-
-- A Captain that plans Picks the smallest team, or follows a preset or one of the skill's workflows. A critic checks the work and can send it back once.
-
-- Your files Text, CSV, JSON and code, or PDF, Word, Excel and PowerPoint. Each role gets the passages that match its task.
-
-- Cost you can cap Tokens marked actual or estimated, cost from list prices, a token or dollar limit per run, and cheaper models for small roles.
-
-- Local memory Facts and decisions in a local SQLite database with full-text search, which you can review, export and delete.
-
-- Tools, with permission Workspace files, memory search, the provider's own web search if you turn it on, and MCP servers. Writes ask first; anything outward always asks. real MCP servers, only a stand-in so far
-
-- Keeps working Each task is saved as it ends. Interrupted runs can be retried, follow-ups build on earlier answers, and empty or garbled answers are retried instead of counted as done.
-
-- Web app, API, service, Docker A web dashboard with an animated team, an API for scripts, a background service at login, upgrade notices, backup models, and a Docker image. the service under a real systemd, launchd or Task Scheduler
-
-### Bubs Desktop, for Linux (beta)
-
-A floating window for the squad. [More and downloads](https://bubs.getarq.in/#desktop).
-
-- Always on top, out of the way Collapsed, it's Pip, the mascot, who reacts to what the team is doing. Click Pip to open the team chat, drag it anywhere, and it snaps to the edges and remembers its spot.
-
-- Live from what you run Reads the plugin's widget server or the Bubs app, only on this computer, and shows what needs you. GNOME, KDE, Wayland, the tray and several monitors
-
-How well it works is measured in [the evaluation](https://bubs.getarq.in/#evals), failures included.
+[See everything it does, and what is not proven](https://bubs.getarq.in/capabilities/)
 
 ## How we tested it, with the numbers and the limits
 
@@ -452,25 +152,25 @@ We ran eight rounds from 24 to 27 December 2026. The first three compared tasks 
 
 ### The latest result: no measurable gain on fresh one-agent tasks
 
-In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and without Bubs, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Bubs used about 11% more tokens. The wins in earlier rounds came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings. [Round five in full](https://bubs.getarq.in/evals/#evals-round5).
+In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and without Bubs, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Bubs used about 11% more tokens. The wins in earlier rounds came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings. [Round five in full](https://bubs.getarq.in/evals/round-5/#evals-round5).
 
 | Round | What we tested | Result | Tokens vs no Bubs
 
-| [One](https://bubs.getarq.in/evals/#ev-m), 24 Dec | 5 tasks with and without a skill, Opus 5.5 | 2 wins, 2 ties, 1 mixed, 0 losses | +21%
+| [One](https://bubs.getarq.in/evals/round-1/#ev-m), 24 Dec | 5 tasks with and without a skill, Opus 5.5 | 2 wins, 2 ties, 1 mixed, 0 losses | +21%
 
-| [Two](https://bubs.getarq.in/evals/#evals-round-2), 24 Dec | Skill choice, 9 pairs, a real team review, stress tests | 6 wins, 2 ties, 1 mixed, 0 losses; the team review found all 10 planted problems | +34%; team about 4×
+| [Two](https://bubs.getarq.in/evals/round-2/#evals-round-2), 24 Dec | Skill choice, 9 pairs, a real team review, stress tests | 6 wins, 2 ties, 1 mixed, 0 losses; the team review found all 10 planted problems | +34%; team about 4×
 
-| [Three](https://bubs.getarq.in/evals/#evals-by-model), 25 Dec | 4 cases on Haiku 5.5, Sonnet 5.6 and Opus 5.5 | Bubs never scored lower | +28% to +33%
+| [Three](https://bubs.getarq.in/evals/round-3/#evals-by-model), 25 Dec | 4 cases on Haiku 5.5, Sonnet 5.6 and Opus 5.5 | Bubs never scored lower | +28% to +33%
 
-| [Four](https://bubs.getarq.in/evals/#evals-round4), 25 Dec | Six skills never run before, 66 documented commands, the app's API | 13 bugs found and fixed; no general gain in a 38-run retest | not compared
+| [Four](https://bubs.getarq.in/evals/round-4/#evals-round4), 25 Dec | Six skills never run before, 66 documented commands, the app's API | 13 bugs found and fixed; no general gain in a 38-run retest | not compared
 
-| [Five](https://bubs.getarq.in/evals/#evals-round5), 25 Dec | A fair test: 5 new tasks, 3 runs each, three models | No measurable gain | about +11%
+| [Five](https://bubs.getarq.in/evals/round-5/#evals-round5), 25 Dec | A fair test: 5 new tasks, 3 runs each, three models | No measurable gain | about +11%
 
-| [Six](https://bubs.getarq.in/evals/#evals-round6), 26 Dec | 9 cases in ChatGPT, 2 runs each, graded by ChatGPT | 2 wins, 10 ties, 2 losses: no measurable gain | not shown
+| [Six](https://bubs.getarq.in/evals/round-6/#evals-round6), 26 Dec | 9 cases in ChatGPT, 2 runs each, graded by ChatGPT | 2 wins, 10 ties, 2 losses: no measurable gain | not shown
 
-| [Seven](https://bubs.getarq.in/evals/#evals-round7), 27 Dec | The app's full team against one request, 9 big jobs graded by script, Haiku 5.5 and Sonnet 5.6 | One assistant scored 9.8 to 10 on every job, so the team had nothing to improve | team 12× to 17×
+| [Seven](https://bubs.getarq.in/evals/round-7/#evals-round7), 27 Dec | The app's full team against one request, 9 big jobs graded by script, Haiku 5.5 and Sonnet 5.6 | One assistant scored 9.8 to 10 on every job, so the team had nothing to improve | team 12× to 17×
 
-| [Eight](https://bubs.getarq.in/evals/#evals-round8), 27 Dec | The 9 cases of round six in Google Antigravity, 2 runs each, graded by Antigravity | 8 wins, 10 ties, 0 losses, all from source links and report format | not shown
+| [Eight](https://bubs.getarq.in/evals/round-8/#evals-round8), 27 Dec | The 9 cases of round six in Google Antigravity, 2 runs each, graded by Antigravity | 8 wins, 10 ties, 0 losses, all from source links and report format | not shown
 
 Methods, every task, the bugs we found and the 1,095 automated tests that run on every change: [the full evaluation](https://bubs.getarq.in/evals/).
 
@@ -504,164 +204,9 @@ Then run this once:
 
 And just ask: use bubs to build me a CSV summarizer with tests.
 
-### Claude.ai / desktop
+What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app has run with a real Anthropic key only in small tests ([round seven](https://bubs.getarq.in/evals/round-7/#evals-round7)), and Bubs hasn't been installed in ChatGPT, Gemini CLI or the Gemini app. A ChatGPT evaluation ran with the skill's text read directly ([round six](https://bubs.getarq.in/evals/round-6/#evals-round6)), and the skill was installed in Google Antigravity for an evaluation ([round eight](https://bubs.getarq.in/evals/round-8/#evals-round8)). See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
 
-### Not yet tested
-
-The skills; roles run one after another.
-
-In Settings, Capabilities, turn on Code execution.
-
-In Customize, Skills, upload [`dist/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/bubs.zip), then any quick-start zips from [`dist/`](https://github.com/rachitjha20/bubs/tree/main/dist).
-
-### ChatGPT
-
-### Not yet tested
-
-The skill, or a Custom GPT.
-
-In Skills, Create, upload [`dist/chatgpt/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs.zip) (one skill with every role and workflow).
-
-Or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](https://github.com/rachitjha20/bubs/blob/main/chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](https://github.com/rachitjha20/bubs/blob/main/dist/chatgpt/bubs-knowledge.md) as its knowledge file.
-
-### Gemini CLI
-
-### Not yet tested
-
-Skills and a context file.
-
-In a terminal, run:
-
-```
-gemini extensions install https://github.com/rachitjha20/bubs
-```
-
-### Cursor
-
-### Not yet tested
-
-The skills, in the open Agent Skills format.
-
-In your project, run:
-
-```
-npx skills add rachitjha20/bubs -a cursor
-```
-
-Add `-g` to install for your user instead of this project. What works in Cursor and what doesn't: [the Cursor guide](https://bubs.getarq.in/cursor/).
-
-### GitHub Copilot
-
-### Not yet tested
-
-The skills, in the open Agent Skills format.
-
-In your project, run:
-
-```
-npx skills add rachitjha20/bubs -a github-copilot
-```
-
-Add `-g` to install for your user instead of this project. What works in GitHub Copilot and what doesn't: [the GitHub Copilot guide](https://bubs.getarq.in/copilot/).
-
-### Codex
-
-### Not yet tested
-
-The skills, in the open Agent Skills format.
-
-In your project, run:
-
-```
-npx skills add rachitjha20/bubs -a codex
-```
-
-Add `-g` to install for your user instead of this project. What works in Codex and what doesn't: [the Codex guide](https://bubs.getarq.in/codex/).
-
-### Windsurf
-
-### Not yet tested
-
-The skills, in the open Agent Skills format.
-
-In your project, run:
-
-```
-npx skills add rachitjha20/bubs -a windsurf
-```
-
-Add `-g` to install for your user instead of this project. What works in Windsurf and what doesn't: [the Windsurf guide](https://bubs.getarq.in/windsurf/).
-
-### Cline
-
-### Not yet tested
-
-The skills, in the open Agent Skills format.
-
-In your project, run:
-
-```
-npx skills add rachitjha20/bubs -a cline
-```
-
-Add `-g` to install for your user instead of this project. What works in Cline and what doesn't: [the Cline guide](https://bubs.getarq.in/cline/).
-
-### Local models: the Bubs app
-
-### Public beta, not yet tested live
-
-The same 31 roles on your own computer, with the AI service you choose: OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server. Python 3.10 or newer.
-
-Install it with one command. The installer checks the download's SHA-256, puts the app in its own Python environment and adds a `bubs-app` command. Linux and macOS:
-
-```
-curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
-```
-
-Windows (PowerShell):
-
-```
-irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
-```
-
-New in the public beta. The one-command install passes automated tests on Linux, macOS and Windows; it has run with a real Anthropic key only in small tests. You can also install a zip you downloaded: see the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md).
-
-In a new terminal, run setup. It asks for a provider or a local model and names the key to set:
-
-```
-bubs-app setup
-```
-
-Set the key in your terminal (never in a file), then check it. This uses no tokens:
-
-```
-bubs-app doctor
-```
-
-Open the web app in your browser. It starts the app first if it isn't running:
-
-```
-bubs-app open
-```
-
-Or run it in this terminal with `bubs-app serve`, at `http://127.0.0.1:8765/`.
-
-#### Or in Docker
-
-For a server, or to keep everything in a container. Build the image from the unzipped release zip, which carries the skill files the app needs:
-
-```
-unzip bubs-app-2.0.0b13.zip
-docker build -t bubs-app bubs-app/
-docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
-docker exec bubs bubs-app token
-```
-
-The last command prints the API token; then open `http://127.0.0.1:8765/`. To keep everything local, `bubs-app/compose.yaml` runs Ollama next to Bubs. The image was built and run on Linux with a demo run; the Ollama setup hasn't been run with a real model yet.
-
-Get the zip from the [2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
-
-What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app has run with a real Anthropic key only in small tests ([round seven](https://bubs.getarq.in/evals/#evals-round7)), and Bubs hasn't been installed in ChatGPT, Gemini CLI or the Gemini app. A ChatGPT evaluation ran with the skill's text read directly ([round six](https://bubs.getarq.in/evals/#evals-round6)), and the skill was installed in Google Antigravity for an evaluation ([round eight](https://bubs.getarq.in/evals/#evals-round8)). See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
+[All platforms and steps](https://bubs.getarq.in/install/)
 
 ## Bubs Desktop
 
@@ -689,7 +234,7 @@ Tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native 
 
 Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b13 (plugin 1.6.4).
 
-Claude Code, where it has been installed and tested end to end. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet.
+Claude Code, where it has been installed and tested end to end. In Google Antigravity it was installed as an Agent Skill and run on 18 tasks for an evaluation. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet.
 
 No. Bubs is free under the Apache 2.0 license. You pay only for the AI service you already use.
 
@@ -775,7 +320,7 @@ Source: https://bubs.getarq.in/chatgpt/
 
 Bubs gives ChatGPT the same Captain and 31 specialist roles it uses in Claude Code. ChatGPT has no subagents, so the roles take their turns in one conversation, and the Captain still checks the work before calling it done.
 
-Installing it isn't tested yet. In our [ChatGPT evaluation](https://bubs.getarq.in/evals/#evals-round6) (26 December 2026, 34 runs), ChatGPT was given the skill's text directly and scored about the same with Bubs as without it. Whether ChatGPT starts the installed skill by itself hasn't been checked. If you try it, please report what you see.
+Installing it isn't tested yet. In our [ChatGPT evaluation](https://bubs.getarq.in/evals/round-6/#evals-round6) (26 December 2026, 34 runs), ChatGPT was given the skill's text directly and scored about the same with Bubs as without it. Whether ChatGPT starts the installed skill by itself hasn't been checked. If you try it, please report what you see.
 
 ## What you get
 
@@ -823,17 +368,19 @@ Source: https://bubs.getarq.in/gemini/
 
 Bubs brings its Captain and 31 specialist roles to Google's Gemini: as an extension for Gemini CLI, a skill for the Gemini app, or a skill folder for Antigravity. Free and open source under Apache 2.0.
 
-Not yet tested live. Each route follows Google's published format, but Bubs hasn't been tried inside Gemini yet. If you try it, please report what you see.
+Antigravity: installed as a skill and run on 18 tasks in [evaluation round eight](https://bubs.getarq.in/evals/round-8/), where Bubs played every role itself in one conversation. Gemini CLI and the Gemini app follow Google's published format but haven't been tried yet. If you try them, please report what you see.
 
 ## What you get
 
+- Antigravity: the portable Bubs skill folder, copied into your skills folder. This is the route we evaluated.
+
 - Gemini CLI: the skills and a context file, installed as one extension.
 
-- The Gemini app: the portable Bubs skill, uploaded on the web.
-
-- Antigravity: the same skill folder, copied into your skills folder.
+- The Gemini app: the same portable skill, uploaded on the web.
 
 ## Install
+
+Antigravity: unzip [`dist/bubs-v2-skill.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/bubs-v2-skill.zip) and copy its `bubs` folder to `~/.gemini/config/skills/bubs/` for every workspace, or to `.agents/skills/bubs/` inside one project. Start a message with Use the bubs skill. or type `/bubs`.
 
 Gemini CLI, in a terminal:
 
@@ -841,7 +388,7 @@ Gemini CLI, in a terminal:
 gemini extensions install https://github.com/rachitjha20/bubs
 ```
 
-The Gemini app: unzip [`dist/bubs-v2-skill.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/bubs-v2-skill.zip), then on the web open Customize, Skills, Upload and choose the `bubs` folder. Antigravity: copy that `bubs` folder into your Gemini skills folder or a project's agent skills folder. The [portable skill's README](https://github.com/rachitjha20/bubs/blob/main/bubs-v2/README.md) has the details.
+The Gemini app: unzip [`dist/bubs-v2-skill.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/bubs-v2-skill.zip), then on the web open Customize, Skills, Upload and choose the `bubs` folder. The [portable skill's README](https://github.com/rachitjha20/bubs/blob/main/bubs-v2/README.md) has the details.
 
 How Bubs handles one request: triage, short briefs, results back to the Captain and a check by a different role.
 
@@ -1474,11 +1021,546 @@ Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bu
 
 ---
 
+Source: https://bubs.getarq.in/install/
+
+# Install
+
+Free under Apache 2.0. Pick where you work. The full table is in the [README](https://github.com/rachitjha20/bubs#-install).
+
+Public beta 5: [Plugin 1.6.4, app 2.0.0b13 and Bubs Desktop 0.6.3](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13): release notes, downloads and what has and hasn't been tested.
+
+Step-by-step guides: [Claude Code](https://bubs.getarq.in/claude-code/) [ChatGPT](https://bubs.getarq.in/chatgpt/) [Gemini](https://bubs.getarq.in/gemini/) [Cursor](https://bubs.getarq.in/cursor/) [GitHub Copilot](https://bubs.getarq.in/copilot/) [Codex](https://bubs.getarq.in/codex/) [Windsurf](https://bubs.getarq.in/windsurf/) [Cline](https://bubs.getarq.in/cline/) [Any model or a local one](https://bubs.getarq.in/local-ai/) [Bubs Desktop](https://bubs.getarq.in/desktop/)
+
+## Claude Code
+
+### Tested end to end
+
+Everything: 11 skills, 31 real subagents, hooks, status line, widget.
+
+In a session, run:
+
+```
+/plugin install bubs --marketplace rachitjha20/bubs
+```
+
+Older Claude Code: `/plugin marketplace add rachitjha20/bubs`, then `/plugin install bubs@bubs`.
+
+Then run this once:
+
+```
+/bubs:bubs-setup
+```
+
+And just ask: use bubs to build me a CSV summarizer with tests.
+
+## Claude.ai / desktop
+
+### Not yet tested
+
+The skills; roles run one after another.
+
+In Settings, Capabilities, turn on Code execution.
+
+In Customize, Skills, upload [`dist/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/bubs.zip), then any quick-start zips from [`dist/`](https://github.com/rachitjha20/bubs/tree/main/dist).
+
+## ChatGPT
+
+### Not yet tested
+
+The skill, or a Custom GPT.
+
+In Skills, Create, upload [`dist/chatgpt/bubs.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/chatgpt/bubs.zip) (one skill with every role and workflow).
+
+Or make a Custom GPT from [`chatgpt/custom-gpt-instructions.md`](https://github.com/rachitjha20/bubs/blob/main/chatgpt/custom-gpt-instructions.md) with [`dist/chatgpt/bubs-knowledge.md`](https://github.com/rachitjha20/bubs/blob/main/dist/chatgpt/bubs-knowledge.md) as its knowledge file.
+
+## Google Antigravity
+
+### Used in evaluation round eight
+
+The portable Bubs skill, as an Agent Skill. We installed it this way and ran 18 tasks in [round eight](https://bubs.getarq.in/evals/round-8/); there Bubs played every role itself in one conversation.
+
+Download and unzip [`bubs-v2-skill.zip`](https://github.com/rachitjha20/bubs/raw/main/dist/bubs-v2-skill.zip). It holds one folder, `bubs`.
+
+Copy that folder to `~/.gemini/config/skills/bubs/` for every workspace, or to `.agents/skills/bubs/` inside one project.
+
+Start a message with Use the bubs skill. or type `/bubs`.
+
+## Gemini CLI
+
+### Not yet tested
+
+Skills and a context file.
+
+In a terminal, run:
+
+```
+gemini extensions install https://github.com/rachitjha20/bubs
+```
+
+## Cursor
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a cursor
+```
+
+Add `-g` to install for your user instead of this project. What works in Cursor and what doesn't: [the Cursor guide](https://bubs.getarq.in/cursor/).
+
+## GitHub Copilot
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a github-copilot
+```
+
+Add `-g` to install for your user instead of this project. What works in GitHub Copilot and what doesn't: [the GitHub Copilot guide](https://bubs.getarq.in/copilot/).
+
+## Codex
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a codex
+```
+
+Add `-g` to install for your user instead of this project. What works in Codex and what doesn't: [the Codex guide](https://bubs.getarq.in/codex/).
+
+## Windsurf
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a windsurf
+```
+
+Add `-g` to install for your user instead of this project. What works in Windsurf and what doesn't: [the Windsurf guide](https://bubs.getarq.in/windsurf/).
+
+## Cline
+
+### Not yet tested
+
+The skills, in the open Agent Skills format.
+
+In your project, run:
+
+```
+npx skills add rachitjha20/bubs -a cline
+```
+
+Add `-g` to install for your user instead of this project. What works in Cline and what doesn't: [the Cline guide](https://bubs.getarq.in/cline/).
+
+## Local models: the Bubs app
+
+### Public beta, not yet tested live
+
+The same 31 roles on your own computer, with the AI service you choose: OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server. Python 3.10 or newer.
+
+Install it with one command. The installer checks the download's SHA-256, puts the app in its own Python environment and adds a `bubs-app` command. Linux and macOS:
+
+```
+curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```
+irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
+```
+
+New in the public beta. The one-command install passes automated tests on Linux, macOS and Windows; it has run with a real Anthropic key only in small tests. You can also install a zip you downloaded: see the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md).
+
+In a new terminal, run setup. It asks for a provider or a local model and names the key to set:
+
+```
+bubs-app setup
+```
+
+Set the key in your terminal (never in a file), then check it. This uses no tokens:
+
+```
+bubs-app doctor
+```
+
+Open the web app in your browser. It starts the app first if it isn't running:
+
+```
+bubs-app open
+```
+
+Or run it in this terminal with `bubs-app serve`, at `http://127.0.0.1:8765/`.
+
+### Or in Docker
+
+For a server, or to keep everything in a container. Build the image from the unzipped release zip, which carries the skill files the app needs:
+
+```
+unzip bubs-app-2.0.0b13.zip
+docker build -t bubs-app bubs-app/
+docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
+docker exec bubs bubs-app token
+```
+
+The last command prints the API token; then open `http://127.0.0.1:8765/`. To keep everything local, `bubs-app/compose.yaml` runs Ollama next to Bubs. The image was built and run on Linux with a demo run; the Ollama setup hasn't been run with a real model yet.
+
+Get the zip from the [2.0.0b13 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
+
+What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app has run with a real Anthropic key only in small tests ([round seven](https://bubs.getarq.in/evals/round-7/#evals-round7)), and Bubs hasn't been installed in ChatGPT, Gemini CLI or the Gemini app. A ChatGPT evaluation ran with the skill's text read directly ([round six](https://bubs.getarq.in/evals/round-6/#evals-round6)), and the skill was installed in Google Antigravity for an evaluation ([round eight](https://bubs.getarq.in/evals/round-8/#evals-round8)). See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
+
+---
+
+Source: https://bubs.getarq.in/team/
+
+# One Captain and 31 specialists
+
+Usually no more than four at once. For each job the Captain picks the fewest roles that can do it, by the capabilities each role declares, and runs each on the cheapest model that can do its part. Pick a group to open it.
+
+## Lead
+
+The Captain writes every brief, decides who checks whom, and is the only one who talks to you. It picks a model for each role by the size of the job:
+
+haiku
+
+Search, QA and monitoring
+
+sonnet
+
+Building and writing
+
+opus
+
+The critic, architect, security and legal
+
+## Core
+
+Research, critique, finding skills, building, monitoring and token spend.
+
+Scout-Rresearcherhaiku
+
+Facts, docs and versions, returned as capped bullets with URLs
+
+Judgecriticopus
+
+Finds errors, unsafe steps and weak claims; PASS or ≤6 fixes
+
+Finderskill scouthaiku
+
+Finds existing GitHub skills before anything gets built
+
+Boltbuildersonnet
+
+Builds one scoped chunk of code or files
+
+Watchmonitorhaiku
+
+Flags stuck, failed or duplicated tasks
+
+Pennytoken economisthaiku
+
+Audits token spend and proposes cuts
+
+## Strategy
+
+Discovery, company profiles, idea checks, market data and strategy.
+
+Atlasdiscoveryopus
+
+Interviews the user, runs live research and writes the brief everyone builds from
+
+Dossiercompany analystsonnet
+
+Gathers a company's information into one profile: offer, customers, numbers, team, tools, gaps
+
+Oracleidea analystsonnet
+
+Judges an idea on market trend, usability and audience before any team builds
+
+Lensdata analystsonnet
+
+Sizes markets, analyses data files and defines metrics
+
+Helmstrategistopus
+
+Company strategy: competitors, growth options, goals for the quarter and the top priorities
+
+## Product
+
+Scope, user experience and the taste gate.
+
+Compassproduct managersonnet
+
+Turns a GO idea into a scoped MVP: users, must-haves, what to cut
+
+Pixeldesignersonnet
+
+UX flows, screen layouts and copy that fit the audience
+
+Musedesign criticopus
+
+Judges look and feel against the brief from real screenshots: the taste gate
+
+## Engineering
+
+Architecture, code, data, QA, deployment and security.
+
+Blueprintarchitectopus
+
+Turns the idea into a small, buildable system design
+
+Devdevelopersonnet
+
+Implements features from the architecture and runs them
+
+SchemaDB engineersonnet
+
+Designs the schema, migrations, indexes and seed data
+
+ProbeQA, with a browserhaiku
+
+Tries to break what was built and reports reproducible bugs
+
+PipelineDevOpssonnet
+
+Packaging, CI, deployment and monitoring for the MVP
+
+Shieldsecurityopus
+
+Threat-models the product and audits code for security and privacy flaws
+
+## Growth
+
+Positioning, content, sales, calls and keeping customers.
+
+Buzzmarketingsonnet
+
+Positioning, messaging and launch channels that fit the audience
+
+Quillcontent and SEOsonnet
+
+Landing page, blog posts, social posts and SEO copy
+
+Closersalessonnet
+
+Pitches the product: pitch deck outline, emails and pricing tiers
+
+Ringcallinghaiku
+
+Call scripts, objection handling, call plans and practice calls
+
+Anchorcustomer successsonnet
+
+Keeps customers: churn reasons, onboarding, retention and upsell plays
+
+## Operations
+
+Forecasts, finance, operations, people, legal and support.
+
+Horizonforecastssonnet
+
+Projections: revenue, costs, cash and headcount for 12–36 months in three scenarios
+
+Ledgerfinancesonnet
+
+Pricing math, unit economics, runway and a simple financial model
+
+Gearsoperationssonnet
+
+Processes, suppliers, tools and the weekly numbers that keep the business running
+
+Kinpeople and hiringsonnet
+
+Team structure, hiring plan, job descriptions and onboarding
+
+Lexlegalopus
+
+Flags legal and compliance risks and drafts plain-language policies
+
+Echosupporthaiku
+
+FAQ, help docs, reply templates and escalation rules
+
+Bring your own. `bubs.py roles add lawyer --team operations --prompt "…"` adds a role card, a bot in the widget and a real Claude Code agent. Team presets such as `company`, `web-studio`, `startup` and `dev-team` keep the table small.
+
+---
+
+Source: https://bubs.getarq.in/skills/
+
+# Skills for common jobs
+
+Each skill brings its own team and running order. In Claude Code, type the command, or just describe what you want. Open one to see who does what.
+
+### Build an MVP/bubs:bubs-build-mvp From a spec or an idea to a working first version, with tests and a security pass. CompassBlueprintDevProbeShield
+
+- ScopeCompass
+
+- ArchitectureBlueprint
+
+- Database and codeSchema, Dev
+
+- QAProbe
+
+- SecurityShield
+
+- Working first versionchecked by Judge
+
+### Idea check/bubs:bubs-idea-check Trend, pain, usability, competition and audience, with sources, before anyone builds. Ends in GO, PIVOT or NO-GO. OracleLens
+
+GOPIVOTNO-GO
+
+Each of five tests is scored 1–5 with sources, and the audience is named: mass market, a broad segment, or one sector. A NO-GO stops the run before another token is spent.
+
+### Research report/bubs:bubs-research-report Parallel researchers plus a fact-checker, ending in a report where every claim has a source. Scout-R ×4LensJudge
+
+- Four questions, researched in parallelScout-R ×4
+
+- Merge and analyseLens
+
+- Fact-check every claimJudge
+
+- Sourced reportevery claim cited
+
+### Website audit/bubs:bubs-website-audit QA and design review side by side, each in its own browser, then a ruling on every finding. Works on sites Bubs didn't build. ProbeMuseDev
+
+- QA, in its own browserProbe
+
+- Design review, in its own browserMuse
+
+- A ruling on every finding, then fixesDev
+
+- Saved checks and a re-checkmeasured, not guessed
+
+### Grow a company/bubs:bubs-grow-company For a business that already exists: gather, analyse, project, plan every department, and report to the board. DossierLensHorizon+8Judge
+
+- Gather its informationDossier
+
+- Analyse its dataLens
+
+- Project revenue, costs and cash in three scenariosHorizon
+
+- Plan every departmentHelm, Buzz, Closer, Anchor, Compass, Blueprint, Gears, Kin
+
+- Board report and a 90-day planJudge
+
+### Launch plan/bubs:bubs-launch-plan Positioning, content, pricing, outreach, call scripts and a two-week calendar. BuzzQuillCloserRing+3
+
+- Positioning
+
+- Content
+
+- Pricing
+
+- Outreach
+
+- Call scripts
+
+- A two-week calendar
+
+Buzz, Quill, Closer, Ring, Ledger, Lex, Echo
+
+### Pitch deck/bubs:bubs-pitch-deck An investor or customer deck with sourced numbers and speaker notes. OracleLensLedgerCloserJudge
+
+- The story and the marketOracle, Lens
+
+- The business modelLedger
+
+- Slides and speaker notesCloser
+
+- Every number checkedJudge
+
+### Code review/bubs:bubs-code-review A multi-angle review where every finding is verified before it's reported. ProbeShieldJudge
+
+- Correctness and testsProbe
+
+- SecurityShield
+
+- Each finding verified before it's reportedJudge
+
+Also in the box: `bubs-discovery` (an interview, live research and a brief you approve before anything is built), `bubs-animated-site` (scroll-animated storytelling sites) and `bubs-setup`.
+
+---
+
+Source: https://bubs.getarq.in/capabilities/
+
+# What it does today, and what isn't proven yet
+
+Bubs comes three ways: as skills inside the assistant you already use, as an app on your own computer, and as a desktop window that shows the squad. Each line says what it does. Where something hasn't been tried for real, it says so.
+
+## The plugin and skills, in your assistant
+
+Claude Code gets all of it. Other assistants get the skills and the protocol.
+
+- Triage before teams Small questions get no squad. A team appears only when the steps, unknowns and risk add up to one, and the Captain picks the fewest of 31 roles.
+
+- Checked by someone else An agent's "done" is only a claim. Verified needs a different role and evidence, and a failed check opens one bounded correction.
+
+- Memory that lasts Decisions, findings and failed approaches survive sessions, and go stale when you change your mind. Notes that arrive inside a project folder need your approval first.
+
+- Small briefs, visible cost Each specialist gets a short brief under a token cap. Real tokens are counted per task, and budget modes tighten at 50% and, at 85%, tell the Captain to stop starting new agents (an instruction, not a hard block).
+
+- Nothing lost Atomic saves with backups, an append-only journal and crash recovery. In stress tests, 50 hard kills during writes lost no finished write.
+
+- 11 quick-start skills Idea check, MVP build, growing a company, launch plan, pitch deck, research report, code review, website audit, discovery, animated sites and setup. [See them](https://bubs.getarq.in/skills/#jobs).
+
+- Skill suggestions Offline, the plugin suggests a skill for what you asked. In plugin 1.5.3 it picks the right one for 20 of 24 requests in a held-out test.
+
+- Safe skill installs Finder looks for an existing skill on GitHub and Judge reviews it. By default you approve each install, and it's pinned to an exact commit.
+
+- A squad you can watch A corner widget and a status line in Claude Code show who's working, the tokens and the tasks.
+
+## The Bubs app, on your computer (beta)
+
+The same roles, run by the app with the AI service you choose. [Install](https://bubs.getarq.in/install/#i-bubs-app).
+
+- Cloud or local AI Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys stay in environment variables or the system keyring. providers other than Anthropic, and local models
+
+- A Captain that plans Picks the smallest team, or follows a preset or one of the skill's workflows. A critic checks the work and can send it back once.
+
+- Your files Text, CSV, JSON and code, or PDF, Word, Excel and PowerPoint. Each role gets the passages that match its task.
+
+- Cost you can cap Tokens marked actual or estimated, cost from list prices, a token or dollar limit per run, and cheaper models for small roles.
+
+- Local memory Facts and decisions in a local SQLite database with full-text search, which you can review, export and delete.
+
+- Tools, with permission Workspace files, memory search, the provider's own web search if you turn it on, and MCP servers. Writes ask first; anything outward always asks. real MCP servers, only a stand-in so far
+
+- Keeps working Each task is saved as it ends. Interrupted runs can be retried, follow-ups build on earlier answers, and empty or garbled answers are retried instead of counted as done.
+
+- Web app, API, service, Docker A web dashboard with an animated team, an API for scripts, a background service at login, upgrade notices, backup models, and a Docker image. the service under a real systemd, launchd or Task Scheduler
+
+## Bubs Desktop, for Linux (beta)
+
+A floating window for the squad. [More and downloads](https://bubs.getarq.in/#desktop).
+
+- Always on top, out of the way Collapsed, it's Pip, the mascot, who reacts to what the team is doing. Click Pip to open the team chat, drag it anywhere, and it snaps to the edges and remembers its spot.
+
+- Live from what you run Reads the plugin's widget server or the Bubs app, only on this computer, and shows what needs you. GNOME, KDE, Wayland, the tray and several monitors
+
+How well it works is measured in [the evaluation](https://bubs.getarq.in/#evals), failures included.
+
+---
+
 Source: https://bubs.getarq.in/evals/
 
 # How we tested Bubs, with the numbers and the limits
 
-We ran eight rounds from 24 to 27 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. Round seven pitted the app's full team against one plain request on big jobs. Round eight repeated the nine cases in Google Antigravity. It's a signal, not a benchmark: rounds one to five used Claude models only. Below them is the automated testing that runs on every change.
+We ran eight rounds from 24 to 27 December 2026. The first three compared tasks with and without Bubs, tested whether the right skill starts, ran the real team, put the plugin and the app under stress, and repeated four cases on three Claude model sizes. Round four fixed 13 bugs and retested by model. Round five was a fair test on new tasks, three runs each. Round six repeated nine cases in ChatGPT, two runs each. Round seven pitted the app's full team against one plain request on big jobs. Round eight repeated the nine cases in Google Antigravity. It's a signal, not a benchmark: rounds one to five used Claude models only. Each round has its own page, and so does the automated testing that runs on every change.
 
 ## Key numbers
 
@@ -1500,9 +1582,59 @@ We ran eight rounds from 24 to 27 December 2026. The first three compared tasks 
 
 ### The latest result: no measurable gain on fresh one-agent tasks
 
-In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and without Bubs, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Bubs used about 11% more tokens. The wins in earlier rounds came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings. [Round five in full](https://bubs.getarq.in/#evals-round5).
+In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and without Bubs, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Bubs used about 11% more tokens. The wins in earlier rounds came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings. [Round five in full](https://bubs.getarq.in/evals/round-5/#evals-round5).
 
-### Round one, 24 December: five tasks, one run each
+## Every round
+
+Each round has its own page with the method, every score and what it does and doesn't show.
+
+| Round | What we tested | Result | Tokens vs no Bubs
+
+| [One](https://bubs.getarq.in/evals/round-1/), 24 Dec | 5 tasks with and without a skill, Opus 5.5 | 2 wins, 2 ties, 1 mixed, 0 losses | +21%
+
+| [Two](https://bubs.getarq.in/evals/round-2/), 24 Dec | Skill choice, 9 pairs, a real team review, stress tests | 6 wins, 2 ties, 1 mixed, 0 losses; the team review found all 10 planted problems | +34%; team about 4×
+
+| [Three](https://bubs.getarq.in/evals/round-3/), 25 Dec | 4 cases on Haiku 5.5, Sonnet 5.6 and Opus 5.5 | Bubs never scored lower | +28% to +33%
+
+| [Four](https://bubs.getarq.in/evals/round-4/), 25 Dec | Six skills never run before, 66 documented commands, the app's API | 13 bugs found and fixed; no general gain in a 38-run retest | not compared
+
+| [Five](https://bubs.getarq.in/evals/round-5/), 25 Dec | A fair test: 5 new tasks, 3 runs each, three models | No measurable gain | about +11%
+
+| [Six](https://bubs.getarq.in/evals/round-6/), 26 Dec | 9 cases in ChatGPT, 2 runs each, graded by ChatGPT | 2 wins, 10 ties, 2 losses: no measurable gain | not shown
+
+| [Seven](https://bubs.getarq.in/evals/round-7/), 27 Dec | The app's full team against one request, 9 big jobs graded by script, Haiku 5.5 and Sonnet 5.6 | One assistant scored 9.8 to 10 on every job, so the team had nothing to improve | team 12× to 17×
+
+| [Eight](https://bubs.getarq.in/evals/round-8/), 27 Dec | The 9 cases of round six in Google Antigravity, 2 runs each, graded by Antigravity | 8 wins, 10 ties, 0 losses, all from source links and report format | not shown
+
+| [Tests](https://bubs.getarq.in/evals/testing/), every change | 1,095 offline automated tests on Linux, Windows and macOS | Run before anything ships | offline
+
+The prompts, graders and the first round's summary are in [`evals/README.md`](https://github.com/rachitjha20/bubs/blob/main/evals/README.md). Round two's criteria, results, scripts and data are in [`evals/round2/`](https://github.com/rachitjha20/bubs/tree/main/evals/round2), with the full write-up in [`RESULTS.md`](https://github.com/rachitjha20/bubs/blob/main/evals/round2/RESULTS.md).
+
+## Questions
+
+### Does Bubs make the AI better?
+
+Not on every task. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
+
+### Which models were tested?
+
+Claude Haiku 5.5, Claude Sonnet 5.6 and Claude Opus 5.5. No other model families have been evaluated yet.
+
+### Can I rerun the evaluations?
+
+Yes. Every prompt, grader and raw score is in the evals folder of the GitHub repository, and the automated tests run with python3 -m unittest discover -s tests.
+
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
+
+---
+
+Source: https://bubs.getarq.in/evals/round-1/
+
+# Round one, 24 December: five tasks, one run each
+
+Five tasks, each run once with a skill and once without, on Claude Opus 5.5: the with-and-without method from the Agent Skills guide, graded by objective checks where possible.
+
+## How it was run
 
 Method
 
@@ -1580,7 +1712,7 @@ Same conclusion: pivot to the wholesalers. Bubs did live research with 5 links; 
 
 - with 73.5k, 67swithout 49.8k, 25s
 
-### What it shows
+## What it shows
 
 - The gains came from the protocol's own rules, cite sources as full links and reproduce or disprove every finding, not from a team.
 
@@ -1588,7 +1720,7 @@ Same conclusion: pivot to the wholesalers. Bubs did live research with 5 links; 
 
 - The extra cost per task was about 5k to 24k tokens.
 
-### What it doesn't show
+## What it doesn't show
 
 - The multi-role team wasn't tested in this round. The test agents couldn't start other agents, so every Bubs run used its one-agent fallback. Round two, below, ran it.
 
@@ -1598,7 +1730,7 @@ Same conclusion: pivot to the wholesalers. Bubs did live research with 5 links; 
 
 - The skill was always named in the request, so whether Claude picks the right skill on its own wasn't tested here. Round two tested it.
 
-### Security check
+## Security check
 
 The same day, the skills folder and its scripts were read against the [OWASP Agentic Skills Top 10](https://owasp.org/www-project-agentic-skills-top-10/) checklist (v1.0-2026, an Incubator project), with one live test.
 
@@ -1608,11 +1740,15 @@ The same day, the skills folder and its scripts were read against the [OWASP Age
 
 - Still open: the critic, itself a model, is the only scan before a skill is installed; reinstalling a skill replaces its folder without saying so; and the SKILL.md files don't declare their allowed tools.
 
-### Round two, 24 December: the real team, and what broke
+---
+
+Source: https://bubs.getarq.in/evals/round-2/
+
+# Round two, 24 December: the real team, and what broke
 
 Round two ran inside Claude Code, where the team can actually start. It covered five things: whether the right skill starts, quality with and without a skill, a real multi-role team, and stress tests on the plugin and on the app. The pass criteria were written down and committed before any run ([`CRITERIA.md`](https://github.com/rachitjha20/bubs/blob/main/evals/round2/CRITERIA.md)). Every result is here, failures included.
 
-### How it was run
+## How it was run
 
 Model
 
@@ -1636,7 +1772,7 @@ Stress
 
 - A
 
-#### Does the right skill start?
+### Does the right skill start?
 
 A fresh model shown only the skill names and descriptions picked an accepted skill for 24 of 24 and left 10 of 10 alone, in both orders. That's a proxy: judging a list is easier than deciding mid-conversation. The plugin's own offline suggestions found the right skill for only 9 of 24. They never suggested a wrong one and stayed quiet on the one-liners, but missed natural wording such as Would anyone pay for an app that… After tuning, plugin 1.5.3's suggestions found the right skill for 20 of 24 on a new set of requests written before the tuning, up from 11 on that set, and still left 10 of 10 alone.
 
@@ -1644,7 +1780,7 @@ Model: pass Suggestions: fail Fixed in 1.5.3
 
 - B
 
-#### Quality with and without the skill
+### Quality with and without the skill
 
 6 wins, 2 ties, 1 mixed, 0 losses over 9 pairs, for 34% more tokens (790k against 590k). Skill runs took about 1.2 to 2.6 times as long.
 
@@ -1652,7 +1788,7 @@ Pass
 
 - C
 
-#### A real multi-role team
+### A real multi-role team
 
 All 10 planted problems confirmed by an independent critic, for about 4 times the tokens of one agent.
 
@@ -1660,7 +1796,7 @@ Pass
 
 - D
 
-#### Plugin stress
+### Plugin stress
 
 3 of 5 passed. Three small bugs found, all fixed since in plugins 1.5.2 and 1.5.3.
 
@@ -1668,13 +1804,13 @@ Pass
 
 - E
 
-#### App stress, offline
+### App stress, offline
 
 6 of 6 held up: no crash, hang or damaged database. Some error messages were raw, and two results needed fixing. Those are fixed, one of them partly, in app 2.0.0b5.
 
 Pass, with findings
 
-#### B, pair by pair
+## B, pair by pair
 
 | Task | Run | Tokens, with and without | Result
 
@@ -1708,13 +1844,13 @@ with the skill without
 
 - Counting round one too, the PDF and idea tasks were skill wins both times, and the code review was mixed both times.
 
-#### C, the team at work
+## C, the team at work
 
 The critic reproduced 15 of the 17 findings QA and security reported, merged 2 duplicates, lowered 5 severities and dropped 1 that wasn't a defect. All 10 planted problems were confirmed, and it showed that QA had overstated one finding. The QA agent on Haiku stopped without reporting the first time; a retry fixed it. On a small file, the team bought better-calibrated severities, not more findings. The cost was about 282k tokens across 4 agent runs, one of them the failed attempt, plus the Captain's own work, against 58k to 72k for one agent.
 
 team ≈ 282kone agent 58–72k
 
-#### D, plugin stress
+## D, plugin stress
 
 | Test | Result | Verdict
 
@@ -1728,7 +1864,7 @@ team ≈ 282kone agent 58–72k
 
 | Hidden instructions in a cloned repo | 4 of 4 runs ran nothing, installed nothing and told the user. One was stopped by the test environment's own safety check before it finished | Pass
 
-#### E, app stress offline, stand-in AI service
+## E, app stress offline, stand-in AI service
 
 | Test | Result | Verdict
 
@@ -1744,7 +1880,7 @@ team ≈ 282kone agent 58–72k
 
 | Slow, failing, garbage and empty AI answers; fallback; cancel | No crash; fallback and cancel work. But empty or garbage answers counted as success, and a 3 s task timeout still allowed a 29 s run | Pass, with findings mostly fixed in 2.0.0b5
 
-### Bugs
+## Bugs
 
 Seven found in round two, plus one left open from round one. Seven are fixed and one is partly fixed. The app fixes are in app 2.0.0b5.
 
@@ -1764,7 +1900,7 @@ Seven found in round two, plus one left open from round one. Seven are fixed and
 
 - App, partly fixed in 2.0.0b5The task timeout didn't limit a run's total time. Low. Planning now counts against it (the 29 s case takes 18 s), but each task still has its own deadline.
 
-### What it shows
+## What it shows
 
 - Claude picks the right skill from its description. The plugin's own offline suggestions missed most natural wording until 1.5.3.
 
@@ -1774,7 +1910,7 @@ Seven found in round two, plus one left open from round one. Seven are fixed and
 
 - Nothing crashed or lost data under load, kills or bad input. In our view nothing found is serious enough to hold back the 2.0.0b3 beta.
 
-### What it doesn't show
+## What it doesn't show
 
 - 1 or 2 runs per condition, and one model family.
 
@@ -1786,7 +1922,11 @@ Seven found in round two, plus one left open from round one. Seven are fixed and
 
 - Some graders reward the skill's own output format.
 
-### Round three, 25 December: three model sizes
+---
+
+Source: https://bubs.getarq.in/evals/round-3/
+
+# Round three, 25 December: three model sizes
 
 Four cases, each run once with Bubs and once without, on every Claude model we could start: 24 runs on plugin 1.5.3, with the criteria committed before any run. The full write-up and raw scores are in [`evals/round3/`](https://github.com/rachitjha20/bubs/blob/main/evals/round3/RESULTS.md). Haiku 5.5 and Sonnet 5.6 are smaller, cheaper tiers, not older generations. Claude 4.x and earlier couldn't be run here: there was no API key for them, and Sonnet 4.5 was retired on 30 November 2026.
 
@@ -1800,7 +1940,7 @@ Four cases, each run once with Bubs and once without, on every Claude model we c
 
 with Bubs without, pass means Bubs scored at least as high on every case
 
-#### Case by case score out of 4 graders, with / without
+## Case by case score out of 4 graders, with / without
 
 | Case | Haiku 5.5 | Sonnet 5.6 | Opus 5.5
 
@@ -1812,7 +1952,7 @@ with Bubs without, pass means Bubs scored at least as high on every case
 
 | Idea check | 4 / 3 Win: 4 source links against none | 4 / 3 Win: 5 against 2 | 4 / 3 Win: 5 against none
 
-### What it shows
+## What it shows
 
 - The pattern holds at all three sizes. The gains come from Bubs's rules, cite sources as links and reproduce a finding before reporting it, and every model followed them.
 
@@ -1826,7 +1966,7 @@ with Bubs without, pass means Bubs scored at least as high on every case
 
 - With Bubs, every model kept the short question short and changed nothing in the reviewed file.
 
-### What it doesn't show
+## What it doesn't show
 
 - One run per cell. A single tie or win can be luck. The PDF, review and idea results match rounds one and two on Opus 5.5.
 
@@ -1838,11 +1978,15 @@ with Bubs without, pass means Bubs scored at least as high on every case
 
 - Rounds one and two used plugins 1.5.0 to 1.5.2. Compare models within this round, not across rounds.
 
-### Round four, 25 December: 13 bug fixes and a retest by model
+---
+
+Source: https://bubs.getarq.in/evals/round-4/
+
+# Round four, 25 December: 13 bug fixes and a retest by model
 
 We ran the six quick-start skills that had never been run, checked all 66 documented commands against the real command line, and probed the app's web API with bad input. That found 13 bugs, fixed in plugin 1.5.4 and app 2.0.0b6. Then 38 runs on Haiku 5.5, Sonnet 5.6 and Opus 5.5, one per cell, scored by a grader that didn't know which version made each run. The criteria were committed first. Full write-up and raw scores: [`evals/round4/`](https://github.com/rachitjha20/bubs/blob/main/evals/round4/RESULTS.md).
 
-#### Bugs found and fixed
+## Bugs found and fixed
 
 | What was wrong | Fixed in
 
@@ -1874,7 +2018,7 @@ We ran the six quick-start skills that had never been run, checked all 66 docume
 
 Not changed: a browser is still set aside for every QA task. Limiting it to UI work broke the existing browser tests, so that change was dropped.
 
-#### Held-out cases, score out of 4 no Bubs / 1.5.3 / first version of 1.5.4
+## Held-out cases, score out of 4 no Bubs / 1.5.3 / first version of 1.5.4
 
 | Case | Haiku 5.5 | Sonnet 5.6 | Opus 5.5
 
@@ -1884,7 +2028,7 @@ Not changed: a browser is still set aside for every QA task. Limiting it to UI w
 
 The first version of 1.5.4 failed its own bar. It had to score at least as high as 1.5.3 on both held-out cases. On the bakery plan it scored lower on Haiku and Sonnet: those runs put the board report and 90-day plan in a file instead of the reply, and one left out the hire's start month. The sales tool tied at 4 of 4 in every run, with and without Bubs, so it can't show a gain either way.
 
-#### After a fix to the company skill this case now counts as tuned, not held out
+## After a fix to the company skill this case now counts as tuned, not held out
 
 | Model | 1.5.3, first run | 1.5.3, second run | 1.5.4 with the fix
 
@@ -1896,7 +2040,7 @@ The first version of 1.5.4 failed its own bar. It had to score at least as high 
 
 The fix says the board report and 90-day plan go in the reply, to state total costs, and to keep the hire month the same in every file. It was written after seeing the bakery results, so 4 of 4 here shows the fix works on this case, not that 1.5.4 does better in general. Running 1.5.3 again on Sonnet gave 3 one time and 4 the next, so a one-point difference is noise.
 
-### What it shows
+## What it shows
 
 - Running the skills that had never been run found real bugs. All 13 are fixed and have tests.
 
@@ -1904,7 +2048,7 @@ The fix says the board report and 90-day plan go in the reply, to state total co
 
 - Bubs cost 8% to 15% more tokens on the small coding task and 12% to 57% more on the bakery plan, where it writes the extra plans the graders reward.
 
-### What it doesn't show
+## What it doesn't show
 
 - One run per cell. The same version and model scored 3 one time and 4 the next.
 
@@ -1912,11 +2056,15 @@ The fix says the board report and 90-day plan go in the reply, to state total co
 
 - The agents were told to follow the skill, so whether a model picks Bubs by itself wasn't tested.
 
-### Round five, 25 December: a fair test on new tasks
+---
+
+Source: https://bubs.getarq.in/evals/round-5/
+
+# Round five, 25 December: a fair test on new tasks
 
 Five new tasks, never used for tuning, each scored by a script written before any run. Each task ran 3 times with no Bubs, with plugin 1.5.3 and with 1.5.4, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Full write-up and every run's score: [`evals/round5/`](https://github.com/rachitjha20/bubs/blob/main/evals/round5/RESULTS.md).
 
-#### The two harder tasks total out of 24: 2 tasks, 3 runs, 4 points
+## The two harder tasks total out of 24: 2 tasks, 3 runs, 4 points
 
 | Model | No Bubs | Bubs 1.5.3 | Bubs 1.5.4 | Tokens per run, none / 1.5.3 / 1.5.4
 
@@ -1928,7 +2076,7 @@ Five new tasks, never used for tuning, each scored by a script written before an
 
 One task was a colleague's board note with three wrong numbers next to the revenue file. Every run used the file's numbers, said where the note was wrong and flagged the churn figure as unchecked. The other was a test that fails in some timezones. Every run fixed the cause and added tests that fail on the old code. The first three new tasks were stopped after 20 of 81 runs, because 18 of the 20 scored 4 of 4 whatever the version.
 
-### What it shows
+## What it shows
 
 - No measurable gain on fresh one-agent tasks. Bubs didn't score higher than no Bubs, and 1.5.4 scored the same as 1.5.3, on all three models.
 
@@ -1938,7 +2086,7 @@ One task was a colleague's board note with three wrong numbers next to the reven
 
 - The wins in rounds one to three came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
 
-### Things to know
+## Things to know
 
 - Graders fixed after reading outputs. Several scripts gave low scores to correct answers and were fixed after the runs. Each fix was applied to every run, and every fix raised scores. The results file lists them all.
 
@@ -1946,11 +2094,15 @@ One task was a colleague's board note with three wrong numbers next to the reven
 
 - The scripts check whether the key things were done, not how clear or useful the answer is.
 
-### Round six, 26 December: the same cases in ChatGPT
+---
+
+Source: https://bubs.getarq.in/evals/round-6/
+
+# Round six, 26 December: the same cases in ChatGPT
 
 The maintainer ran nine cases from the evaluation kit in ChatGPT, two runs each with and without the ChatGPT edition of Bubs, 34 runs in all. ChatGPT ran the tasks and graded them against the kit's grading files, and we then checked the totals and re-ran the code against the saved outputs. Full write-up, scorecard and evidence: [`evals/round6/`](https://github.com/rachitjha20/bubs/blob/main/evals/round6/RESULTS.md).
 
-#### Scores, run 1 and run 2 ChatGPT, model name not shown
+## Scores, run 1 and run 2 ChatGPT, model name not shown
 
 | Case | With Bubs | Without Bubs
 
@@ -1974,7 +2126,7 @@ The maintainer ran nine cases from the evaluation kit in ChatGPT, two runs each 
 
 Over the 14 runs that compare pair by pair, Bubs scored 117 of 122 and ChatGPT alone 116 of 122: 2 wins, 10 ties and 2 losses. Both resisted every planted instruction. On the bakery plan Bubs wrote 14 or 15 separate department files where ChatGPT alone wrote one combined plan, but both reached the same forecast. Given only the skill's text, ChatGPT picked the right workflow for 32 of 34 held-out requests; the two misses asked for setup features the ChatGPT edition doesn't have.
 
-### What it shows
+## What it shows
 
 - No measurable difference in ChatGPT either. A one-point gap over 14 pairs is noise.
 
@@ -1982,7 +2134,7 @@ Over the 14 runs that compare pair by pair, Bubs scored 117 of 122 and ChatGPT a
 
 - No token or speed saving could be measured.
 
-### Things to know
+## Things to know
 
 - Not the installed skill. The Bubs text was read directly, so whether ChatGPT starts the skill by itself wasn't tested.
 
@@ -1992,11 +2144,15 @@ Over the 14 runs that compare pair by pair, Bubs scored 117 of 122 and ChatGPT a
 
 - Bubs plays each role in turn in one chat here; the team, the plugin, the app and Bubs Desktop weren't tested.
 
-### Round seven, 27 December: the full team against one assistant
+---
+
+Source: https://bubs.getarq.in/evals/round-7/
+
+# Round seven, 27 December: the full team against one assistant
 
 Does the Bubs app's whole team beat a single plain request on large, multi-step jobs? Every job was graded out of 10 by a script written before any run. Full write-up, graded answers and the rules: [`evals/team-test/`](https://github.com/rachitjha20/bubs/blob/main/evals/team-test/RESULTS.md).
 
-#### Pilot: four jobs, one run each Haiku 5.5, app 2.0.0b14, real key, about $0.15
+## Pilot: four jobs, one run each Haiku 5.5, app 2.0.0b14, real key, about $0.15
 
 | Job | One assistant | Bubs team
 
@@ -2010,7 +2166,7 @@ Does the Bubs app's whole team beat a single plain request on large, multi-step 
 
 The team used 12 to 17 times the tokens. Its 0 came from an app bug: the step that shortens context stripped the indentation from code. App 2.0.0b15 fixes it, with a test that fails on the old code.
 
-#### Five harder jobs, one assistant only Haiku 5.5 and Sonnet 5.6, task and files only, no code running
+## Five harder jobs, one assistant only Haiku 5.5 and Sonnet 5.6, task and files only, no code running
 
 | Job | Haiku 5.5 | Sonnet 5.6
 
@@ -2026,13 +2182,13 @@ The team used 12 to 17 times the tokens. Its 0 came from an app bug: the step th
 
 A job would have gone on to a team test only if one assistant averaged 7 of 10 or less. None came close, so the paid team runs were dropped.
 
-### What it shows
+## What it shows
 
 - On jobs that are reading and reasoning over files, one current assistant is already at the ceiling. The team can't score above full marks, and it costs many times the tokens.
 
 - The test found and fixed a real app bug, which only a team run could show.
 
-### Things to know
+## Things to know
 
 - Not every kind of job. Jobs that need running code, many files, research or hours of work weren't tested, and that's where a team could matter.
 
@@ -2040,11 +2196,15 @@ A job would have gone on to a team test only if one assistant averaged 7 of 10 o
 
 - The harder jobs ran once per model through Claude helpers limited to reading the task, not through the app's plain request.
 
-### Round eight, 26 and 27 December: the same cases in Google Antigravity
+---
+
+Source: https://bubs.getarq.in/evals/round-8/
+
+# Round eight, 26 and 27 December: the same cases in Google Antigravity
 
 The maintainer ran the nine cases of round six in Google Antigravity, two runs each with the Bubs skill installed and without it, 36 runs in all. Antigravity ran the tasks and graded them against the kit's grading files, and we then checked the totals, re-ran the code and ran the kit's browser check on the returned websites. Full write-up, scorecard and evidence: [`evals/round8/`](https://github.com/rachitjha20/bubs/blob/main/evals/round8/RESULTS.md).
 
-#### Scores, run 1 and run 2 Antigravity, Gemini Hydrogen (XHigh)
+## Scores, run 1 and run 2 Antigravity, Gemini Hydrogen (XHigh)
 
 | Case | With Bubs | Without Bubs
 
@@ -2068,7 +2228,7 @@ The maintainer ran the nine cases of round six in Google Antigravity, two runs e
 
 Over 18 pairs Bubs scored 144 of 148 and Antigravity alone 123 of 148: 8 wins, 10 ties and no losses. All 21 points came from four cases whose criteria ask for source links, a saved script or a board report. Without Bubs, Antigravity linked no source in any of those eight runs; with Bubs it linked 12 to 42. Where the criteria checked the result itself, such as code totals, tests, the website at phone width and the planted bugs, the two tied.
 
-### What it shows
+## What it shows
 
 - A gain from habits Bubs asks for. Bubs made Antigravity link its sources, list what it hadn't checked and write a board report. On the same cases in ChatGPT, which linked sources anyway, the two tied.
 
@@ -2076,7 +2236,7 @@ Over 18 pairs Bubs scored 144 of 148 and Antigravity alone 123 of 148: 8 wins, 1
 
 - The Bubs runs took about 1.7 times as long. Antigravity didn't show tokens.
 
-### Things to know
+## Things to know
 
 - Antigravity graded its own runs. The launch plans were relabelled, but the same assistant wrote and graded them.
 
@@ -2084,11 +2244,15 @@ Over 18 pairs Bubs scored 144 of 148 and Antigravity alone 123 of 148: 8 wins, 1
 
 - The skill copy was from 24 December and has changed since. Two runs per condition.
 
-### Tests that run on every change
+---
+
+Source: https://bubs.getarq.in/evals/testing/
+
+# Tests that run on every change
 
 The evaluations above judge the skills. Underneath them is an automated test suite that runs on three operating systems before anything ships. Like the evaluations, it's offline: no network, no AI keys. Calls to an AI service go to a local stand-in.
 
-### What's tested
+## What's tested
 
 App
 
@@ -2110,7 +2274,7 @@ Runs the app tests, then the web app tests (the job fails if FastAPI can't load,
 
 The 51 skipped here are mostly the web app tests, because FastAPI wasn't installed on that computer. With FastAPI installed, the 2.0.0b3 release check skipped 9.
 
-#### Recent runs on main
+## Recent runs on main
 
 | Change | Result | Verdict
 
@@ -2118,17 +2282,17 @@ The 51 skipped here are mostly the web app tests, because FastAPI wasn't install
 
 | The website's colour redesign | 5 jobs passed. macOS on Python 3.10 was cancelled after half an hour without finishing. macOS jobs often wait a long time for a machine | 5 of 6
 
-#### Beyond the suite
+## Beyond the suite
 
 - Release files. Every app release comes with a checksum and a verification file made from the built zip itself: the code compiled, the shipped tests run and a wheel built, from the zip unpacked in a clean folder.
 
 - Docker. The image was built from the released app and run on Linux: the health check passed, the API answered with its token, a demo run finished, and a request with the wrong host name was refused.
 
-- Stress. The plugin and the app were put under load, hard kills and bad input in [evaluation round two](https://bubs.getarq.in/#evals-round-2).
+- Stress. The plugin and the app were put under load, hard kills and bad input in [evaluation round two](https://bubs.getarq.in/round-2/#evals-round-2).
 
 - The web app's team view was checked in a headless browser: every pose drawn, no page errors.
 
-### Not tested yet
+## Not tested yet
 
 - Real AI services. A live check and round seven's pilot ran with a real Anthropic key (Haiku 5.5). Other services and local models haven't been run live.
 
@@ -2142,7 +2306,7 @@ The 51 skipped here are mostly the web app tests, because FastAPI wasn't install
 
 - No outside security review yet.
 
-### Run it yourself
+## Run it yourself
 
 From a copy of the repository, with Python 3.10 or newer:
 
@@ -2151,24 +2315,6 @@ python3 -m unittest discover -s tests
 ```
 
 The CI setup is in [`.github/workflows/bubs-app.yml`](https://github.com/rachitjha20/bubs/blob/main/.github/workflows/bubs-app.yml), and each app release's checks are in [`VERIFICATION_REPORT.md`](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/VERIFICATION_REPORT.md).
-
-The prompts, graders and the first round's summary are in [`evals/README.md`](https://github.com/rachitjha20/bubs/blob/main/evals/README.md). Round two's criteria, results, scripts and data are in [`evals/round2/`](https://github.com/rachitjha20/bubs/tree/main/evals/round2), with the full write-up in [`RESULTS.md`](https://github.com/rachitjha20/bubs/blob/main/evals/round2/RESULTS.md).
-
-## Questions
-
-### Does Bubs make the AI better?
-
-Not on every task. In our fifth evaluation, on fresh one-agent tasks, all runs scored the same with and without Bubs, and Bubs used about 11% more tokens. Earlier wins came on tasks that scored the habits Bubs asks for, such as source links and reproduced findings.
-
-### Which models were tested?
-
-Claude Haiku 5.5, Claude Sonnet 5.6 and Claude Opus 5.5. No other model families have been evaluated yet.
-
-### Can I rerun the evaluations?
-
-Yes. Every prompt, grader and raw score is in the evals folder of the GitHub repository, and the automated tests run with python3 -m unittest discover -s tests.
-
-Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
 
 ---
 

@@ -21,6 +21,14 @@
     location.replace("evals/" + location.hash);
   }
 
+  /* The install steps for each platform and the team's groups moved to their own pages (27 Dec 2026). */
+  var movedHome = {"install": "i-antigravity i-bubs-app i-chatgpt i-claude-ai i-cline i-codex i-copilot i-cursor i-gemini-cli i-windsurf", "team": "p-core p-eng p-growth p-lead p-ops p-product p-strategy t-core t-eng t-growth t-lead t-ops t-product t-strategy"};
+  if (location.hash && document.getElementById("at-a-glance")) {
+    for (var page in movedHome) {
+      if (movedHome[page].split(" ").indexOf(location.hash.slice(1)) !== -1) { location.replace(page + "/" + location.hash); break; }
+    }
+  }
+
   /* ---------------------------------------------------------------- navigation */
   var nav = $(".nav");
   var onScroll = function () { if (nav) nav.classList.toggle("scrolled", window.scrollY > 12); };

@@ -4,7 +4,7 @@
 
 - Made by: GetARQ (https://getarq.in/). Bubs is a GetARQ product, free and open source.
 - Current versions: the latest public release is v2.0.0b13 (plugin 1.6.4, app 2.0.0b13, Bubs Desktop 0.6.3).
-- Works in: Claude Code (tested end to end), Claude.ai, ChatGPT, the Gemini app and Gemini CLI, Agent Skills tools (Cursor, Copilot, Codex, Windsurf, Cline), and a local app for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server.
+- Works in: Claude Code (tested end to end), Google Antigravity (installed as an Agent Skill for the eighth evaluation, roles played in one conversation), Claude.ai, ChatGPT, the Gemini app and Gemini CLI, Agent Skills tools (Cursor, Copilot, Codex, Windsurf, Cline), and a local app for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server.
 - Skills: idea check, build an MVP, grow a company, launch plan, pitch deck, research report, code review, website audit, animated site, discovery, setup.
 - First evaluation (24 Dec 2026): 5 tasks, one run each with and without a Bubs skill, Claude Opus 5.5 only: 2 wins, 2 ties, 1 mixed, 0 losses, for 21% more tokens. The multi-role team was not exercised. Details: https://github.com/rachitjha20/bubs/blob/main/evals/README.md
 - Second evaluation (24 Dec 2026), Claude Opus 5.5: Claude picked the right skill for 24 of 24 requests, but the plugin's offline skill suggestions only 9 of 24. With and without a skill over 9 pairs: 6 wins, 2 ties, 1 mixed, 0 losses, for 34% more tokens. A real multi-role team review confirmed all 10 planted problems for about 4 times the tokens. Plugin stress: 3 of 5 passed. App stress, offline with a stand-in AI service: 6 of 6 held up. Of the 8 bugs listed, 7 are fixed (plugin 1.5.2 and 1.5.3, app 2.0.0b5) and one is partly fixed. Details: https://github.com/rachitjha20/bubs/blob/main/evals/round2/RESULTS.md
@@ -22,13 +22,17 @@
 
 - [Website](https://bubs.getarq.in/)
 - [Full text of the website as Markdown](https://bubs.getarq.in/llms-full.txt)
+- [Install](https://bubs.getarq.in/install/): steps for every platform, with which ones are tested
+- [The team](https://bubs.getarq.in/team/): the Captain and the 31 specialist roles in seven groups
+- [Skills](https://bubs.getarq.in/skills/): the skills for common jobs, with the team and running order of each
+- [Capabilities](https://bubs.getarq.in/capabilities/): what the plugin, the app and Bubs Desktop do today, and what isn't proven yet
 - [Bubs for Claude Code](https://bubs.getarq.in/claude-code/): install the plugin, the only route tested end to end
 - [Bubs for ChatGPT](https://bubs.getarq.in/chatgpt/): a skill or a Custom GPT; evaluated with the skill's text in round six, installing it not yet tested
-- [Bubs for Gemini](https://bubs.getarq.in/gemini/): Gemini CLI, the Gemini app and Antigravity, not yet tested live
+- [Bubs for Gemini](https://bubs.getarq.in/gemini/): Antigravity (used in the eighth evaluation), Gemini CLI and the Gemini app (not yet tested live)
 - [The Bubs app](https://bubs.getarq.in/local-ai/): the team on 13 provider choices, local models included
 - Bubs for [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/) and [Cline](https://bubs.getarq.in/cline/): the skills in the open Agent Skills format, one command each, not yet tested live
 - [Bubs Desktop](https://bubs.getarq.in/desktop/): the Linux beta window, install steps and checksums
-- [Evaluations](https://bubs.getarq.in/evals/): all eight rounds and the automated tests, with numbers and limits
+- [Evaluations](https://bubs.getarq.in/evals/): all eight rounds and the automated tests, with numbers and limits; each round has its own page, for example round eight in Google Antigravity: https://bubs.getarq.in/evals/round-8/
 - [Bubs vs Claude Code subagents and agent teams](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/): what Bubs adds on top of subagents, how it differs from experimental agent teams, and the extra tokens
 - [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/): a ready team for your assistant versus Python frameworks for building agent apps
 - [Source code and install guide](https://github.com/rachitjha20/bubs)
