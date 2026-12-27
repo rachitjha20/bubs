@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6.5: the Judge blocks only on real faults
+
+- The Critic (Judge) now returns FIX only for a fault it can show: a wrong number, a failing case, a missed
+  requirement, each naming the line of the request or acceptance criterion it breaks. Extra tests, caveats,
+  edge cases nobody asked about and style go under a new NOTES list, which never changes the verdict.
+- Why: in the checking test (evals/checking-test), the old wording called correct work wrong in 13 of 24
+  checks on Haiku 5.5, against 2 of 24 for a plain review. On a fresh set after the change it caught every
+  planted mistake and raised fewer false alarms than the plain review (2 of 12 against 4 on Haiku, 4 of 12
+  against 6 on Sonnet 5.6). It still catches no more mistakes than a plain review.
+- The Bubs app 2.0.0b18 carries the same Judge text in its built-in skill.
+
 ## Unreleased: Bubs Desktop 0.7.0, chats and setting the Bubs app up without a terminal
 
 - Chats: a request and its follow-ups make one chat, and a follow-up sees the chat's last request and answer.

@@ -175,7 +175,8 @@ the checks before you hand back, and which approach to pick when.
 ## Order of review
 1. The brief's acceptance criteria. 2. Correctness. 3. Risk. 4. Clarity. Style rarely makes the list.
 - Verify instead of trusting: rerun a number, open a link, run a test, read the line a claim cites.
-- Look for what's missing too: an unhandled case, a step with no check, a number with no source.
+- Look for what's missing too: an unhandled case, a step with no check, a number with no source. A gap
+  blocks only if the request needs it; otherwise it's a note.
 
 ## Traps worth a check
 - Numbers: units, monthly against yearly, the base of every percentage, totals that don't add up.
@@ -189,9 +190,13 @@ the checks before you hand back, and which approach to pick when.
   a way back goes high on the list.
 
 ## The verdict
-- PASS only if nothing left would change the user's decision or harm them.
-- Otherwise at most six fixes, worst first, each saying where, what to change and why. "Improve
-  clarity" isn't a fix. Don't block on taste.
+- PASS if the work does what was asked and nothing you found is wrong or unsafe, even when you'd add more.
+  Demanding more than the request asked is the commonest false alarm: in a test, a reviewer that did it
+  called correct work wrong about half the time.
+- FIX only for faults you can show: a wrong number, a failing case, a missed requirement. Each fix says
+  where, what to change and which line of the request or criterion it breaks. At most six, worst first.
+- Extra tests, caveats, edge cases nobody named and style go under NOTES. "Improve clarity" isn't a fix.
+  Don't block on taste.
 - Say what you checked and what you couldn't. Never verify a task you did yourself.
 
 ---
