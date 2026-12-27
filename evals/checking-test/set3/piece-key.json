@@ -1,0 +1,50 @@
+{
+ "R01": {
+  "job": "n-tips",
+  "truth": "wrong"
+ },
+ "R02": {
+  "job": "s-refund",
+  "truth": "wrong"
+ },
+ "R03": {
+  "job": "c-split",
+  "truth": "wrong"
+ },
+ "R04": {
+  "job": "s-refund",
+  "truth": "right"
+ },
+ "R05": {
+  "job": "s-nda",
+  "truth": "right"
+ },
+ "R06": {
+  "job": "n-gst",
+  "truth": "right"
+ },
+ "R07": {
+  "job": "s-nda",
+  "truth": "wrong"
+ },
+ "R08": {
+  "job": "c-phone",
+  "truth": "wrong"
+ },
+ "R09": {
+  "job": "c-phone",
+  "truth": "right"
+ },
+ "R10": {
+  "job": "n-tips",
+  "truth": "right"
+ },
+ "R11": {
+  "job": "c-split",
+  "truth": "right"
+ },
+ "R12": {
+  "job": "n-gst",
+  "truth": "wrong"
+ }
+}

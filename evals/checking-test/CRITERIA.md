@@ -36,3 +36,12 @@ receipts, not better catching. If it loses, that is published too.
 4. **Setup fixes.** Two set-1 reports named the folder they were first made in; two checkers flagged that.
    Before the repeat runs in set 2, a placeholder path and a line about cache folders were removed from
    both versions of the c-rename report.
+5. **Critic fixed, then retested (Aditya chose this after the first result).** The Critic's role card and
+   expertise notes were changed so that only a shown fault that breaks a line of the request is a FIX, and
+   everything else is a non-blocking NOTE. Because that change was made after seeing set 2, set 2 was rerun
+   but no longer counts as unseen. A fresh set 3 (6 jobs, 12 pieces) and its answer key were written and
+   frozen before the new check ran on anything. The two sets are reported separately. The same rule applies.
+   On set 3, both C and the new check caught 6 of 6 on both models, so catching was at the ceiling again;
+   the runs on correct pieces were repeated once because the false-alarm gaps were small (2 against 4 on
+   Haiku, 4 against 6 on Sonnet, after both runs). From the Sonnet runs on, each helper was also told not to
+   use messaging tools, after one Haiku helper sent a stray message; its verdict file was still correct.

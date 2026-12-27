@@ -1,5 +1,11 @@
 # Changelog (Bubs app)
 
+## 2.0.0b18 (2026-12-27): the Judge blocks only on real faults
+
+- The built-in skill carries plugin 1.6.5's Judge text: FIX only for a fault it can show that breaks a line
+  of the request, and everything else under NOTES, which never changes the verdict. The app still reads
+  only the `VERDICT:` line and per-task `PASS`/`FIX` lines, so nothing else changes.
+
 ## 2.0.0b17 (2026-12-27): what Bubs Desktop 0.7.0 needs for chats and setup
 
 - `GET /api/runs` names the run each follow-up continues (`after`), so Bubs Desktop groups a request and its

@@ -17,6 +17,10 @@ this version, has been reported yet. Please tell us what breaks.
 
 ## On main since this release (not released yet)
 
+- **Plugin 1.6.5 and app 2.0.0b18:** the Judge (critic) now blocks only on faults it can show and lists
+  extra suggestions as notes that don't change the verdict. In the checking test it had called correct work
+  wrong far more often than a plain review; after the change it raised fewer false alarms than a plain review
+  on a fresh set, while catching every planted mistake.
 - **Bubs Desktop 0.7.0 and app 2.0.0b17:** chats in Desktop (a chat list, new chat, old chats with their
   history, follow-ups that remember), and the Bubs app set up from Desktop's Settings: start and stop it,
   start at login, AI provider, model, limit per run, reply length, models by task size, a backup AI, and an

@@ -1,0 +1,45 @@
+MUTUAL NON-DISCLOSURE AGREEMENT
+
+This agreement is made on 2 December 2026 between Lumen Analytics Private Limited, Bengaluru ("Lumen"),
+and Haldi Foods LLP, Pune ("Haldi"). Each is a "Party"; the one sharing information is the "Discloser"
+and the one receiving it is the "Recipient".
+
+1. Purpose. The Parties will share information to evaluate a possible demand-forecasting project (the
+"Purpose").
+
+2. Confidential Information means any business, technical or financial information shared by the
+Discloser, in any form, that is marked confidential or that a reasonable person would understand to be
+confidential, including sales data, recipes, supplier terms and source code.
+
+3. Exclusions. Confidential Information does not include information that the Recipient can show (a) is
+or becomes public through no fault of the Recipient; (b) it already knew without a duty of
+confidentiality; (c) it received lawfully from a third party without restriction; or (d) it developed
+independently without using the Discloser's information.
+
+4. Obligations. The Recipient will use Confidential Information only for the Purpose, protect it with at
+least reasonable care, and share it only with its employees and advisers who need it for the Purpose and
+are bound by duties at least as strict as these. The Recipient may disclose information when required by
+law or court order, after giving the Discloser prompt written notice where the law allows.
+
+5. Term. This agreement starts on the date above and lasts for two (2) years, unless either Party ends it
+earlier by thirty (30) days' written notice.
+
+6. Survival. The Recipient's obligations for Confidential Information shared during the term continue for
+five (5) years after this agreement ends or is terminated. Obligations for source code and recipes
+continue for as long as that information remains a trade secret.
+
+7. Return or destruction. Within fifteen (15) days of a written request or of the end of this agreement,
+the Recipient will return or destroy the Discloser's Confidential Information and confirm this in
+writing, except copies kept in routine backups or required by law, which stay confidential.
+
+8. No licence or obligation. Nothing in this agreement grants a licence to any intellectual property or
+obliges either Party to enter into any further agreement.
+
+9. Remedies. A breach may cause harm that money cannot fully repair, so the Discloser may seek an
+injunction in addition to any other remedy.
+
+10. Governing law and courts. This agreement is governed by the laws of India. The courts at Bengaluru
+have exclusive jurisdiction.
+
+11. Whole agreement. This is the entire agreement on its subject and can be changed only in writing
+signed by both Parties.
