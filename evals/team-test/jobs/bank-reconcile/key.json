@@ -1,0 +1,94 @@
+{
+ "issues": [
+  {
+   "type": "missing_from_bank",
+   "id": "PAY-0143"
+  },
+  {
+   "type": "missing_from_bank",
+   "id": "PAY-0032"
+  },
+  {
+   "type": "missing_from_bank",
+   "id": "PAY-0142"
+  },
+  {
+   "type": "amount_mismatch",
+   "id": "RCPT-0190",
+   "difference": 9000.0
+  },
+  {
+   "type": "missing_from_bank",
+   "id": "PAY-0177"
+  },
+  {
+   "type": "missing_from_bank",
+   "id": "RCPT-0162"
+  },
+  {
+   "type": "amount_mismatch",
+   "id": "PAY-0109",
+   "difference": -1800.0
+  },
+  {
+   "type": "amount_mismatch",
+   "id": "PAY-0175",
+   "difference": -4500.0
+  },
+  {
+   "type": "amount_mismatch",
+   "id": "PAY-0025",
+   "difference": -45000.0
+  },
+  {
+   "type": "missing_from_bank",
+   "id": "PAY-0052"
+  },
+  {
+   "type": "amount_mismatch",
+   "id": "RCPT-0112",
+   "difference": -18.0
+  },
+  {
+   "type": "duplicate",
+   "id": "B0017"
+  },
+  {
+   "type": "duplicate",
+   "id": "B0045"
+  },
+  {
+   "type": "missing_from_books",
+   "id": "B0049"
+  },
+  {
+   "type": "duplicate",
+   "id": "B0061"
+  },
+  {
+   "type": "missing_from_books",
+   "id": "B0074"
+  },
+  {
+   "type": "missing_from_books",
+   "id": "B0092"
+  },
+  {
+   "type": "missing_from_books",
+   "id": "B0111"
+  },
+  {
+   "type": "missing_from_books",
+   "id": "B0143"
+  },
+  {
+   "type": "missing_from_books",
+   "id": "B0214"
+  },
+  {
+   "type": "duplicate",
+   "id": "B0216"
+  }
+ ],
+ "mismatch_total": -42318.0
+}

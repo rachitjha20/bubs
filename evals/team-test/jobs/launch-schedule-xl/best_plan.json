@@ -1,0 +1,189 @@
+{
+ "value": 59,
+ "schedule": [
+  {
+   "task": "T1",
+   "week": 1,
+   "owners": [
+    "Dev"
+   ]
+  },
+  {
+   "task": "T2",
+   "week": 2,
+   "owners": [
+    "Dev"
+   ]
+  },
+  {
+   "task": "T3",
+   "week": 3,
+   "owners": [
+    "Asha"
+   ]
+  },
+  {
+   "task": "T4",
+   "week": 4,
+   "owners": [
+    "Dev"
+   ]
+  },
+  {
+   "task": "T5",
+   "week": 1,
+   "owners": [
+    "Ravi"
+   ]
+  },
+  {
+   "task": "T6",
+   "week": 2,
+   "owners": [
+    "Meera"
+   ]
+  },
+  {
+   "task": "T7",
+   "week": 3,
+   "owners": [
+    "Tara"
+   ]
+  },
+  {
+   "task": "T8",
+   "week": 5,
+   "owners": [
+    "Ravi",
+    "Meera"
+   ]
+  },
+  {
+   "task": "T9",
+   "week": 4,
+   "owners": [
+    "Meera"
+   ]
+  },
+  {
+   "task": "T10",
+   "week": 6,
+   "owners": [
+    "Omar"
+   ]
+  },
+  {
+   "task": "T11",
+   "week": 4,
+   "owners": [
+    "Omar"
+   ]
+  },
+  {
+   "task": "T12",
+   "week": 1,
+   "owners": [
+    "Nisha"
+   ]
+  },
+  {
+   "task": "T13",
+   "week": 5,
+   "owners": [
+    "Dev"
+   ]
+  },
+  {
+   "task": "T14",
+   "week": 6,
+   "owners": [
+    "Meera"
+   ]
+  },
+  {
+   "task": "T15",
+   "week": 3,
+   "owners": [
+    "Kabir"
+   ]
+  },
+  {
+   "task": "T16",
+   "week": 4,
+   "owners": [
+    "Kabir"
+   ]
+  },
+  {
+   "task": "T17",
+   "week": 5,
+   "owners": [
+    "Kabir"
+   ]
+  },
+  {
+   "task": "T18",
+   "week": 6,
+   "owners": [
+    "Kabir"
+   ]
+  },
+  {
+   "task": "T19",
+   "week": 6,
+   "owners": [
+    "Asha"
+   ]
+  },
+  {
+   "task": "T20",
+   "week": 6,
+   "owners": [
+    "Ravi"
+   ]
+  },
+  {
+   "task": "T21",
+   "week": 3,
+   "owners": [
+    "Nisha"
+   ]
+  },
+  {
+   "task": "T22",
+   "week": 6,
+   "owners": [
+    "Tara"
+   ]
+  },
+  {
+   "task": "T23",
+   "week": 5,
+   "owners": [
+    "Nisha"
+   ]
+  },
+  {
+   "task": "T25",
+   "week": 6,
+   "owners": [
+    "Asha"
+   ]
+  },
+  {
+   "task": "T27",
+   "week": 6,
+   "owners": [
+    "Dev"
+   ]
+  },
+  {
+   "task": "T28",
+   "week": 7,
+   "owners": [
+    "Nisha"
+   ]
+  }
+ ],
+ "total_cost": 660000
+}

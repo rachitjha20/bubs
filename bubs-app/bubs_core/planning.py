@@ -32,13 +32,26 @@ needs checking; the critic depends on what it checks."""
 
 
 def extract_json(text):
-    m = re.search(r"\{.*\}", text or "", re.S)
-    if not m:
-        raise BubsError("the plan is not JSON")
-    try:
-        return json.loads(m.group(0))
-    except json.JSONDecodeError as e:
-        raise BubsError(f"the plan is not valid JSON: {e}") from None
+    """The plan object in a model's reply. Replies can wrap it in prose or a code fence, or quote other JSON
+    (an example from the request) around it, so every JSON object in the reply is tried and the first one
+    with a "tasks" key wins; failing that, the first object at all."""
+    text = text or ""
+    dec, first, error = json.JSONDecoder(), None, None
+    for m in re.finditer(r"\{", text):
+        try:
+            obj, _ = dec.raw_decode(text, m.start())
+        except json.JSONDecodeError as e:
+            error = error or e
+            continue
+        if isinstance(obj, dict) and "tasks" in obj:
+            return obj
+        if first is None and isinstance(obj, dict):
+            first = obj
+    if first is not None:
+        return first
+    if error is not None:
+        raise BubsError(f"the plan is not valid JSON: {error}")
+    raise BubsError("the plan is not JSON")
 
 
 def validate(plan, known_roles):

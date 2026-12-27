@@ -1,5 +1,16 @@
 # Changelog (Bubs app)
 
+## 2.0.0b15 (2026-12-27): code keeps its indentation between roles
+
+- Bubs shrinks whitespace in role outputs, attached files and memory before sending them on. That step
+  also removed every line's leading spaces, so code a developer wrote reached the critic and the final
+  answer flat. Python code copied into the final answer no longer ran. Leading indentation is now always
+  kept, and fenced code blocks keep their inner spacing too.
+- The Captain's plan is found in replies that wrap it in a code fence, or have other JSON (such as an example
+  from the request) before or after it. Before, any brace after the plan made the whole reply "not valid
+  JSON".
+- Both were found by the first paid pilot of the full-team test (evals/team-test).
+
 ## 2.0.0b14 (2026-12-27): every role sees what you pasted and attached
 
 - The Captain restates your request as a one-line goal. Until now that line replaced your words for every

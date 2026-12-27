@@ -1,0 +1,16 @@
+invoice_id,sku,units_received,units_rejected,note
+INV-3002,D510,9,2,returned to supplier
+INV-3008,A200,30,1,returned to supplier
+INV-3008,D510,17,2,returned to supplier
+INV-3008,F710,241,2,returned to supplier
+INV-3010,E600,61,2,returned to supplier
+INV-3019,C400,58,1,returned to supplier
+INV-3020,D510,10,2,returned to supplier
+INV-3023,B300,63,2,returned to supplier
+INV-3025,E600,31,2,returned to supplier
+INV-3025,E610,593,2,returned to supplier
+INV-3032,A100,126,2,returned to supplier
+INV-3033,F700,26,1,returned to supplier
+INV-3035,D510,7,2,returned to supplier
+INV-3038,D500,32,2,returned to supplier
+INV-3040,B300,533,2,returned to supplier

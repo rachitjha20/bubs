@@ -1,0 +1,69 @@
+{
+ "wrong": [
+  {
+   "paragraph": "P2",
+   "right": "December 2024 MRR was INR 4.30 lakh."
+  },
+  {
+   "paragraph": "P5",
+   "right": "Customer acquisition cost in 2024 was INR 11,920."
+  },
+  {
+   "paragraph": "P11",
+   "right": "In 2025 we won 477 new customers."
+  },
+  {
+   "paragraph": "P12",
+   "right": "December 2025 MRR was INR 7.83 lakh."
+  },
+  {
+   "paragraph": "P15",
+   "right": "Customer acquisition cost in 2025 was INR 11,608."
+  },
+  {
+   "paragraph": "P18",
+   "right": "Gross margin for 2025 was 74.5%."
+  },
+  {
+   "paragraph": "P20",
+   "right": "We added 3 people to the team in 2025."
+  },
+  {
+   "paragraph": "P22",
+   "right": "December 2026 MRR was INR 12.37 lakh."
+  },
+  {
+   "paragraph": "P23",
+   "right": "Our best month for new customers in 2026 was Dec."
+  },
+  {
+   "paragraph": "P25",
+   "right": "Customer acquisition cost in 2026 was INR 11,641."
+  },
+  {
+   "paragraph": "P26",
+   "right": "We ended 2026 with INR 2.30 crore in cash."
+  },
+  {
+   "paragraph": "P30",
+   "right": "We added 6 people to the team in 2026."
+  },
+  {
+   "paragraph": "P31",
+   "right": "December MRR grew 82.0% from 2024 to 2025."
+  },
+  {
+   "paragraph": "P34",
+   "right": "Net customer additions in Q1 2026 were 87."
+  },
+  {
+   "paragraph": "P39",
+   "right": "CAC payback (2026 CAC divided by average monthly gross profit per account) is 13.7 months."
+  },
+  {
+   "paragraph": "P42",
+   "right": "We lost more customers in the second half of 2026 than in the first."
+  }
+ ],
+ "paragraphs": 45
+}

@@ -6,9 +6,15 @@ import sys
 from collections import defaultdict
 
 
+SCREEN_KEEP = 7.0   # CRITERIA.md: a job goes on to a team test only if solo's mean is at most this
+
+
 def verdict(team, solo):
     """CRITERIA.md: the team wins a job on a model if its mean is at least 1.5 points higher (out of 10) and
     no team run scores below the worst solo run; it loses by the same rule reversed; else no clear difference."""
+    if not team and len(solo) >= 2:      # a screening run: solo only
+        return ("keep for the team test" if statistics.mean(solo) <= SCREEN_KEEP
+                else "too easy for a team test")
     if len(team) < 2 or len(solo) < 2:
         return "too few runs"
     mt, ms = statistics.mean(team), statistics.mean(solo)

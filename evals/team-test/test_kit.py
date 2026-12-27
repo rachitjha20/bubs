@@ -27,6 +27,20 @@ def perfect(job):
     if job == "memo-check":
         k = json.load(open(os.path.join(d, "key.json")))
         return block("json", json.dumps({"wrong": [{"paragraph": i["paragraph"]} for i in k["wrong"]]}))
+    if job in ("refund-audit-xl",):
+        return block("json", json.dumps(
+            {"items": json.load(open(os.path.join(d, "key.json")))["items"],
+             "total_refund": json.load(open(os.path.join(d, "key.json")))["total_refund"]}))
+    if job == "memo-check-xl":
+        k = json.load(open(os.path.join(d, "key.json")))
+        return block("json", json.dumps({"wrong": [{"paragraph": i["paragraph"]} for i in k["wrong"]]}))
+    if job == "bank-reconcile":
+        k = json.load(open(os.path.join(d, "key.json")))
+        return block("json", json.dumps({"issues": k["issues"], "mismatch_total": k["mismatch_total"]}))
+    if job == "pricing-engine-xl":
+        return block("python", open(os.path.join(d, "reference.py")).read())
+    if job == "launch-schedule-xl":
+        return block("json", open(os.path.join(d, "best_plan.json")).read())
     if job == "launch-schedule":
         plan = [("T1", 1, "Asha"), ("T4", 1, "Ravi"), ("T8", 1, "Nisha"), ("T2", 2, "Asha"), ("T5", 2, "Ravi"),
                 ("T16", 2, "Meera"), ("T3", 3, "Asha"), ("T9", 3, "Kabir"), ("T15", 3, "Nisha"), ("T14", 3, "Meera"),
@@ -38,14 +52,14 @@ def perfect(job):
 
 class KitTest(unittest.TestCase):
     def test_graders(self):
-        for job in R.JOBS:
+        for job in R.JOBS + R.JOBS_XL:
             with self.subTest(job=job):
                 self.assertEqual(R.grade(job, perfect(job))["score"], 10.0)
                 self.assertEqual(R.grade(job, "")["score"], 0.0)
                 self.assertEqual(R.grade(job, "no block here")["score"], 0.0)
 
     def test_keys_match_a_fresh_build(self):
-        for job in ("refund-audit", "memo-check"):
+        for job in ("refund-audit", "memo-check", "refund-audit-xl", "memo-check-xl", "bank-reconcile"):
             d = os.path.join(HERE, "jobs", job)
             before = {n: open(os.path.join(d, "files", n)).read() for n in os.listdir(os.path.join(d, "files"))}
             key = open(os.path.join(d, "key.json")).read()
@@ -60,6 +74,17 @@ class KitTest(unittest.TestCase):
             import importlib
             g = importlib.import_module("grade")
             self.assertEqual(g.best_value(), g.BEST)
+        finally:
+            sys.path.pop(0)
+            sys.modules.pop("grade", None)
+
+    def test_xl_launch_plan_is_the_proved_best(self):
+        sys.path.insert(0, os.path.join(HERE, "jobs", "launch-schedule-xl"))
+        try:
+            import importlib
+            g = importlib.import_module("grade")
+            plan = json.load(open(os.path.join(HERE, "jobs", "launch-schedule-xl", "best_plan.json")))
+            self.assertEqual(plan["value"], g.BEST)       # optimality: solve_cpsat.py (needs OR-Tools)
         finally:
             sys.path.pop(0)
             sys.modules.pop("grade", None)

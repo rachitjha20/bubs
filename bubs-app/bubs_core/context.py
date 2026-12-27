@@ -88,11 +88,28 @@ def dedup(sections):
 
 
 # ---------------------------------------------------------------- compression and summaries
+_FENCE = re.compile(r"^[ \t]*(```|~~~)")
+
+
 def squeeze(text):
-    """Loss-free whitespace compression."""
-    text = re.sub(r"[ \t]+", " ", text or "")
-    text = re.sub(r" *\n *", "\n", text)
-    return re.sub(r"\n{3,}", "\n\n", text).strip()
+    """Whitespace compression that keeps meaning: trailing spaces go and runs of blank lines shrink to one,
+    and outside fenced code blocks runs of spaces inside a line become one. A line's leading indentation is
+    always kept (Python, YAML, nested lists), and a fenced code block keeps its inner spacing."""
+    out, fence = [], None
+    for line in (text or "").split("\n"):
+        m = _FENCE.match(line)
+        if fence is None:
+            if m:
+                fence = m.group(1)
+                out.append(line.rstrip())
+                continue
+            lead = re.match(r"[ \t]*", line).group(0)
+            out.append(lead + re.sub(r"[ \t]+", " ", line[len(lead):]).rstrip())
+        else:
+            if m and m.group(1) == fence:
+                fence = None
+            out.append(line.rstrip())
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip("\n").rstrip()
 
 
 def summarise(text, max_tokens):
