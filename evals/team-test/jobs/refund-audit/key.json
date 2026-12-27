@@ -1,0 +1,77 @@
+{
+ "items": [
+  {
+   "invoice": "INV-2602",
+   "line": "3",
+   "overcharge": 283.2,
+   "why": "rate above contract before the price lock ends"
+  },
+  {
+   "invoice": "INV-2603",
+   "line": "1",
+   "overcharge": 5782.0,
+   "why": "2 units rejected at QC were billed"
+  },
+  {
+   "invoice": "INV-2603",
+   "line": "LATE",
+   "overcharge": 2194.8,
+   "why": "delivered 11 days late: 3% credit owed"
+  },
+  {
+   "invoice": "INV-2604",
+   "line": "1",
+   "overcharge": 371.7,
+   "why": "volume discount missing (qty 150)"
+  },
+  {
+   "invoice": "INV-2605",
+   "line": "2",
+   "overcharge": 708.0,
+   "why": "volume discount missing (qty 100, the threshold is inclusive)"
+  },
+  {
+   "invoice": "INV-2606",
+   "line": "1",
+   "overcharge": 1156.4,
+   "why": "4% rise charged on 30 Sept, before 1 Oct"
+  },
+  {
+   "invoice": "INV-2607",
+   "line": "2",
+   "overcharge": 1529.05,
+   "why": "rise above the 4% cap (8%)"
+  },
+  {
+   "invoice": "INV-2608",
+   "line": "2",
+   "overcharge": 2356.22,
+   "why": "3 units rejected at QC were billed"
+  },
+  {
+   "invoice": "INV-2608",
+   "line": "LATE",
+   "overcharge": 1567.63,
+   "why": "delivered 9 days late: 3% credit owed"
+  },
+  {
+   "invoice": "INV-2609",
+   "line": "2",
+   "overcharge": 414.96,
+   "why": "GST at 28% instead of 18%"
+  },
+  {
+   "invoice": "INV-2610",
+   "line": "4",
+   "overcharge": 1770.0,
+   "why": "freight charged on an invoice over the free-freight threshold"
+  },
+  {
+   "invoice": "INV-2611",
+   "line": "4",
+   "overcharge": 883.58,
+   "why": "duplicate of line 2"
+  }
+ ],
+ "total_refund": 19017.54
+}

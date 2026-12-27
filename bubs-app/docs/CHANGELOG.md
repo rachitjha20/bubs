@@ -1,5 +1,17 @@
 # Changelog (Bubs app)
 
+## 2.0.0b14 (2026-12-27): every role sees what you pasted and attached
+
+- The Captain restates your request as a one-line goal. Until now that line replaced your words for every
+  role, the critic and the final answer, so data, a spec or a draft pasted into the request reached only the
+  Captain. Every task and the final answer now also get your request in your own words (as data), whenever
+  the Captain's goal differs from it.
+- An attached file now reaches each task in full when all the attached files together fit in half of the
+  task's context budget (`budget_tokens`). Larger files still go as the passages that best match the task.
+  Before, each task got at most 8 short passages (about 1,000 tokens), however small the file was.
+- Found while preparing the full-team test: a team couldn't audit a file it never saw whole.
+- No change to the API, the data or the page.
+
 ## 2.0.0b13 (2026-12-25): Pip moves like a bird
 
 - On the web app page, Pip turns its head, pecks, flaps its wings and ruffles its feathers among its idle

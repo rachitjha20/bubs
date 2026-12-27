@@ -208,7 +208,7 @@ def main(argv=None, ask=input, say=print):
     r.add_argument("--out", help="also save the answer and every role's output as a new Markdown file")
     r.add_argument("--file", action="append", default=[], metavar="PATH",
                    help="attach a file (text, Markdown, CSV, JSON, code, PDF, Word, Excel, PowerPoint); repeat for "
-                        "more. Each role gets the passages that match its task")
+                        "more. Each role gets them in full when they fit, else the passages that match its task")
     r.add_argument("--no-suggest", action="store_true",
                    help="don't suggest a workflow that fits the goal (the Captain plans freely)")
     sg = sub.add_parser("suggest", help="which of Bubs's workflows fits a goal best (offline, no tokens)")

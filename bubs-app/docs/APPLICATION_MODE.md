@@ -67,9 +67,12 @@ lets Bubs read more unusual PDFs. Files up to 25 MB; up to 10 files, 1 million c
 3 million together. Anything else is refused before planning, so no tokens are spent.
 
 - The Captain sees the files' names and sizes, not their content.
-- Each task gets the passages that best match its own task and the goal (a heading starts a new passage;
-  ranking by shared words, no embeddings), up to 8, as untrusted data. They are the first thing cut when
-  the context budget is short. The Context view shows what each task got.
+- Each task gets every file in full, as untrusted data, when all of them together fit in half of its
+  context budget (`budget_tokens`). Otherwise it gets the passages that best match its own task and the
+  goal (a heading starts a new passage; ranking by shared words, no embeddings), up to 8. Either way they
+  are the first thing cut when the context budget is short. The Context view shows what each task got.
+- Every task and the final answer also get your request in your own words when the Captain's one-line goal
+  restates it, so anything pasted into the request reaches the whole team.
 - The files are kept with the run's plan (secrets redacted), so a retry sees them; the report names them.
   They are not added to memory.
 
