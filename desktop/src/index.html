@@ -42,6 +42,7 @@
       <nav class="tabs" id="tabs" aria-label="View">
         <button type="button" class="tab" data-tab="home" id="tab-home" aria-pressed="false" hidden>Projects<span class="cnt"></span></button>
         <button type="button" class="tab on" data-tab="chat" aria-pressed="true">Team chat</button>
+        <button type="button" class="tab" data-tab="chats" id="tab-chats" aria-pressed="false" hidden>Chats</button>
         <button type="button" class="tab" data-tab="squad" aria-pressed="false">Squad</button>
         <span class="tab-meta" id="tab-meta"></span>
       </nav>
@@ -49,6 +50,11 @@
 
     <div class="views">
       <div class="view chat-view" id="view-chat">
+        <div class="chat-bar" id="chat-bar" hidden>
+          <button type="button" class="chat-title" id="chat-title" title="All chats"></button>
+          <button type="button" class="btn quiet new-chat" id="btn-new-chat" title="Start a new chat">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5 10h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>New chat</button>
+        </div>
         <ol class="chat" id="chat" aria-label="Team chat" aria-live="polite"></ol>
         <button type="button" class="jump" id="jump" hidden>Show new activity</button>
         <form class="composer" id="composer" autocomplete="off">
@@ -60,9 +66,17 @@
           </div>
           <div class="composer-foot">
             <p class="ask-note" id="ask-note" aria-live="polite"></p>
+            <button type="button" class="ask-action" id="ask-action" hidden></button>
             <button type="button" class="stop" id="stop" hidden>Stop run</button>
           </div>
         </form>
+      </div>
+
+      <div class="view chats-view" id="view-chats" hidden>
+        <div class="chats-head"><p class="home-sum" id="chats-sum"></p>
+          <button type="button" class="btn primary new-chat" id="btn-new-chat-2">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5 10h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>New chat</button></div>
+        <ol class="home-list chat-list" id="chat-list" aria-label="Chats with the Bubs app's team"></ol>
       </div>
 
       <div class="view home-view" id="view-home" hidden>
@@ -106,6 +120,37 @@
         <button type="button" class="back" data-back><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 3 4.5 6l3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button>
         <form id="settings" autocomplete="off">
           <h2>Settings</h2>
+          <fieldset id="app-setup">
+            <legend>Bubs app</legend>
+            <p class="app-state" id="app-state">Checking…</p>
+            <div class="row-btns"><button type="button" id="btn-app-start">Start the Bubs app</button><button type="button" id="btn-app-stop">Stop it</button></div>
+            <label class="switch"><input id="app-autostart" type="checkbox"><span>Start the Bubs app when I log in</span></label>
+            <div class="ai-fields" id="ai-fields">
+              <label class="field"><span>AI provider</span><select id="app-provider"></select></label>
+              <label class="field"><span>Model</span><input id="app-model" type="text" spellcheck="false" autocomplete="off"></label>
+              <label class="field"><span>Limit per run, US$</span><input id="app-limit" type="number" min="0" max="1000" step="0.05" inputmode="decimal"></label>
+              <p class="hint">The most one request may spend at your prices. 0 means no limit.</p>
+              <details class="more-ai" id="more-ai">
+                <summary>More AI options</summary>
+                <label class="field"><span>Reply length</span><input id="app-max-tokens" type="number" min="256" max="200000" step="256" inputmode="numeric"></label>
+                <p class="hint">The most tokens one teammate may write in one reply. Long jobs such as code need more; a cut-off reply fails its task.</p>
+                <p class="sub-h">A different model by task size (optional)</p>
+                <p class="hint">Small tasks (checks, short copy), medium ones and large ones (plans, code) can each use their own model from the same provider. Leave a box empty to use the main model.</p>
+                <label class="field"><span>Small tasks</span><input id="app-tier-small" type="text" spellcheck="false" autocomplete="off"></label>
+                <label class="field"><span>Medium tasks</span><input id="app-tier-medium" type="text" spellcheck="false" autocomplete="off"></label>
+                <label class="field"><span>Large tasks</span><input id="app-tier-large" type="text" spellcheck="false" autocomplete="off"></label>
+                <p class="sub-h">Backup AI (optional)</p>
+                <p class="hint">Used when the main one is busy, down or refuses. It needs its own key.</p>
+                <label class="field"><span>Provider</span><select id="app-fb-provider"></select></label>
+                <label class="field"><span>Model</span><input id="app-fb-model" type="text" spellcheck="false" autocomplete="off"></label>
+              </details>
+              <div class="row-btns"><button type="button" id="btn-app-save">Save AI settings</button></div>
+              <label class="field key-field"><span>API key</span><input id="app-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the key"></label>
+              <p class="hint" id="app-key-state"></p>
+              <div class="row-btns"><button type="button" id="btn-key-save">Save key</button></div>
+            </div>
+            <p class="hint app-note" id="app-note" aria-live="polite"></p>
+          </fieldset>
           <fieldset>
             <legend>Backend</legend>
             <label class="field"><span>Address</span><input name="backend_url" type="url" spellcheck="false" placeholder="http://127.0.0.1:8765"></label>

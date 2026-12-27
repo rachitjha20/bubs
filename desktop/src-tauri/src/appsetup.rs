@@ -1,0 +1,465 @@
+//! Setting up the Bubs app from Bubs Desktop, so nobody needs a terminal: start and stop it, start it at
+//! login, choose the AI provider, model and spending limit, and save an AI key.
+//!
+//! The key is the one secret here. The page sends it once, when you press Save; Rust writes it to the app's
+//! keys file (service.env in the Bubs home folder, readable only by you) and never sends it back, logs it
+//! or puts it in an event. The page only ever learns *where* a key comes from ("environment variable
+//! ANTHROPIC_API_KEY", "missing"), as the app reports it. The app reads the file again on
+//! POST /api/keys/reload (app 2.0.0b17), so a new key works without a restart.
+
+use serde_json::{json, Value};
+use std::path::PathBuf;
+use std::sync::atomic::Ordering;
+use std::time::Duration;
+
+use crate::backend::{self, base_url, clip, client, get_json, post_json, read_token, Shared};
+use crate::settings::Settings;
+
+/// Providers that need a key, with the variable the app reads it from (bubs_core/keys.py ENV_NAMES).
+pub const KEY_NAMES: &[(&str, &str)] = &[
+    ("anthropic", "ANTHROPIC_API_KEY"),
+    ("openai", "OPENAI_API_KEY"),
+    ("gemini", "GEMINI_API_KEY"),
+    ("openai-compatible", "BUBS_COMPAT_API_KEY"),
+    ("mistral", "MISTRAL_API_KEY"),
+    ("deepseek", "DEEPSEEK_API_KEY"),
+    ("xai", "XAI_API_KEY"),
+    ("groq", "GROQ_API_KEY"),
+    ("openrouter", "OPENROUTER_API_KEY"),
+    ("together", "TOGETHER_API_KEY"),
+];
+
+pub fn key_name(provider: &str) -> Option<&'static str> {
+    KEY_NAMES.iter().find(|(p, _)| *p == provider).map(|(_, n)| *n)
+}
+
+/// The Bubs app's home folder: BUBS_HOME, else ~/.bubs (where the app keeps its token and keys file).
+pub fn bubs_home() -> PathBuf {
+    if let Some(h) = std::env::var_os("BUBS_HOME").filter(|v| !v.is_empty()) {
+        return PathBuf::from(h);
+    }
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).unwrap_or_default();
+    PathBuf::from(home).join(".bubs")
+}
+
+pub fn env_file() -> PathBuf {
+    bubs_home().join("service.env")
+}
+
+/// A key as pasted: trimmed, one line of visible characters, a sensible length. The reason never repeats it.
+pub fn check_key(raw: &str) -> Result<String, String> {
+    let k = raw.trim();
+    if k.is_empty() {
+        return Err("Paste the key first.".into());
+    }
+    if k.len() < 8 || k.len() > 500 {
+        return Err("That doesn't look like an API key: it's too short or too long.".into());
+    }
+    if !k.chars().all(|c| c.is_ascii_graphic()) {
+        return Err("That doesn't look like an API key: it has spaces, line breaks or other unusual characters.".into());
+    }
+    Ok(k.to_string())
+}
+
+/// The keys file with `name` set to `value`: other lines are kept as they were, an old line for the same
+/// name is replaced (also an `export NAME=` one), and a new line goes at the end.
+pub fn merge_env(old: &str, name: &str, value: &str) -> String {
+    let mut out = Vec::new();
+    let mut done = false;
+    for line in old.lines() {
+        let t = line.trim_start();
+        let t = t.strip_prefix("export ").unwrap_or(t);
+        let is_it = t.split_once('=').map(|(n, _)| n.trim() == name).unwrap_or(false);
+        if is_it {
+            if !done {
+                out.push(format!("{name}={value}"));
+                done = true;
+            }
+        } else {
+            out.push(line.to_string());
+        }
+    }
+    if !done {
+        out.push(format!("{name}={value}"));
+    }
+    out.join("\n") + "\n"
+}
+
+/// Write the keys file so that only you can read it: a new file made with mode 600, then renamed over the
+/// old one, so the key is never readable by others even for a moment.
+fn write_private(path: &std::path::Path, text: &str) -> Result<(), String> {
+    use std::io::Write;
+    let dir = path.parent().ok_or("No folder for the keys file.")?;
+    std::fs::create_dir_all(dir).map_err(|_| format!("Couldn't make the folder {}.", dir.display()))?;
+    let tmp = dir.join(format!(".service.env.{}.part", std::process::id()));
+    let _ = std::fs::remove_file(&tmp);
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    let res = (|| {
+        let mut f = o.open(&tmp)?;
+        f.write_all(text.as_bytes())?;
+        f.sync_all()?;
+        std::fs::rename(&tmp, path)
+    })();
+    if res.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(format!("Couldn't save the keys file at {}.", path.display()));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+    }
+    Ok(())
+}
+
+/// Save an AI key for `provider` in the app's keys file, and have a running app read it. Says what
+/// happened, never what the key is.
+pub async fn save_key(sh: &Shared, s: &Settings, provider: &str, key: &str) -> Result<String, String> {
+    let name = key_name(provider).ok_or("That provider doesn't take a key.")?;
+    let key = check_key(key)?;
+    let path = env_file();
+    let old = std::fs::read_to_string(&path).unwrap_or_default();
+    write_private(&path, &merge_env(&old, name, &key))?;
+    drop(key);
+    if !sh.app_online.load(Ordering::SeqCst) {
+        return Ok(format!("Saved. Only you can read it ({}). The Bubs app reads it when it starts.", path.display()));
+    }
+    let base = base_url(&s.backend_url)?;
+    let token = read_token(&s.token_file)?;
+    match post_json(&base, "/api/keys/reload", &token, json!({}), Duration::from_secs(15)).await? {
+        (200, Some(v)) => {
+            let at = v.get("key").and_then(Value::as_str).unwrap_or("");
+            refresh_setup(sh, s).await;
+            Ok(if at == "missing" { "Saved, but the Bubs app still has no key for its provider. Check the provider below.".into() }
+               else { "Saved. The Bubs app is using it now.".into() })
+        }
+        (404, _) => Ok("Saved. Restart the Bubs app to use it: this version reads keys only when it starts.".into()),
+        (code, _) => Err(format!("Saved, but the Bubs app couldn't read it again (error {code}). Restart the app to use it.")),
+    }
+}
+
+async fn put_json(base: &str, path: &str, token: &str, body: Value) -> Result<(u16, Option<Value>), String> {
+    let r = client(Some(Duration::from_secs(20))).put(format!("{base}{path}")).header("accept", "application/json")
+        .header("x-bubs-token", token).json(&body).send().await.map_err(|e| backend::describe(&e))?;
+    let code = r.status().as_u16();
+    Ok((code, r.json::<Value>().await.ok()))
+}
+
+/// The app's AI setup as the Settings page shows it: providers (with where each key comes from, never the
+/// key), the provider and model in use, and the spending limit per run.
+pub fn slim_config(providers: &Value, settings: &Value) -> Value {
+    let list: Vec<Value> = providers.as_array().cloned().unwrap_or_default().iter().filter_map(|p| {
+        let name = p.get("name")?.as_str()?;
+        Some(json!({
+            "name": clip(name, 40),
+            "needs_key": p.get("needs_key").and_then(Value::as_bool).unwrap_or(false),
+            "key": clip(p.get("key").and_then(Value::as_str).unwrap_or(""), 80),
+            "default_model": p.get("default_model").and_then(Value::as_str).map(|m| clip(m, 80)),
+            "active": p.get("active").and_then(Value::as_bool).unwrap_or(false),
+        }))
+    }).take(30).collect();
+    json!({
+        "providers": list,
+        "provider": settings.get("provider").and_then(Value::as_str).unwrap_or(""),
+        "model": settings.get("model").and_then(Value::as_str).unwrap_or(""),
+        "run_cost_limit": settings.get("run_cost_limit").and_then(Value::as_f64).unwrap_or(0.0),
+        "max_tokens": settings.get("max_tokens").and_then(Value::as_u64).unwrap_or(0),
+        "model_tiers": settings.get("model_tiers").filter(|v| v.is_object()).cloned().unwrap_or(json!({})),
+        "fallbacks": settings.get("fallbacks").and_then(Value::as_array).map(|l| l.iter().take(3).map(|f| json!({
+            "provider": f.get("provider").and_then(Value::as_str).unwrap_or(""),
+            "model": f.get("model").and_then(Value::as_str).unwrap_or(""),
+        })).collect::<Vec<_>>()).unwrap_or_default(),
+    })
+}
+
+pub async fn app_config(s: &Settings) -> Result<Value, String> {
+    let base = base_url(&s.backend_url)?;
+    let token = read_token(&s.token_file)?;
+    let c = client(Some(Duration::from_secs(6)));
+    let (pc, pv) = get_json(&c, &format!("{base}/api/providers"), Some(&token)).await?;
+    let (sc, sv) = get_json(&c, &format!("{base}/api/settings"), Some(&token)).await?;
+    if pc == 401 || sc == 401 {
+        return Err("The Bubs app refused the API token. Check the token file in Settings.".into());
+    }
+    match (pv, sv) {
+        (Some(p), Some(v)) => Ok(slim_config(&p, &v)),
+        _ => Err("The Bubs app didn't say how it's set up.".into()),
+    }
+}
+
+/// The settings Bubs Desktop may change, each checked for shape here and fully by the app (config.validate).
+pub const CONFIG_KEYS: &[&str] = &["provider", "model", "run_cost_limit", "max_tokens", "model_tiers", "fallbacks"];
+
+fn ok_name(x: &str) -> bool {
+    x.len() <= 120 && x.chars().all(|c| c.is_ascii_alphanumeric() || "-_.:/@".contains(c))
+}
+
+/// Keep only the keys above, in the shapes the app takes. A reason names what's wrong.
+pub fn check_config(patch: &Value) -> Result<Value, String> {
+    let m = patch.as_object().ok_or("Nothing to save.")?;
+    let mut out = serde_json::Map::new();
+    for (k, v) in m {
+        if !CONFIG_KEYS.contains(&k.as_str()) {
+            return Err(format!("Bubs Desktop doesn't change the app's {k} setting."));
+        }
+        let v = match k.as_str() {
+            "provider" => match v.as_str() { Some(p) if !p.is_empty() && ok_name(p) => json!(p), _ => return Err("Pick a provider.".into()) },
+            "model" => match v.as_str().map(str::trim) {
+                None | Some("") => Value::Null,
+                Some(m) if ok_name(m) => json!(m),
+                _ => return Err("That model name has characters model names don't have.".into()),
+            },
+            "run_cost_limit" => match v.as_f64() {
+                Some(x) if x.is_finite() && (0.0..=1000.0).contains(&x) => json!(x),
+                _ => return Err("Set the spending limit between $0 (no limit) and $1000 per request.".into()),
+            },
+            "max_tokens" => match v.as_u64() {
+                Some(x) if (256..=200_000).contains(&x) => json!(x),
+                _ => return Err("Set the reply length between 256 and 200000 tokens.".into()),
+            },
+            "model_tiers" => {
+                let t = v.as_object().ok_or("Models by task size must be small, medium and large.")?;
+                let mut o = serde_json::Map::new();
+                for (size, m) in t {
+                    if !["small", "medium", "large"].contains(&size.as_str()) {
+                        return Err("Models by task size must be small, medium and large.".into());
+                    }
+                    let m = m.as_str().unwrap_or("").trim();
+                    if !m.is_empty() {
+                        if !ok_name(m) { return Err(format!("The {size} model name has characters model names don't have.")); }
+                        o.insert(size.clone(), json!(m));
+                    }
+                }
+                Value::Object(o)
+            }
+            "fallbacks" => {
+                let list = v.as_array().ok_or("The backup model must be a provider and a model.")?;
+                let mut o = Vec::new();
+                for f in list.iter().take(3) {
+                    let p = f.get("provider").and_then(Value::as_str).unwrap_or("");
+                    let mo = f.get("model").and_then(Value::as_str).unwrap_or("").trim();
+                    if p.is_empty() { continue; }
+                    if !ok_name(p) || !ok_name(mo) { return Err("The backup model's name has characters model names don't have.".into()); }
+                    o.push(if mo.is_empty() { json!({"provider": p}) } else { json!({"provider": p, "model": mo}) });
+                }
+                Value::Array(o)
+            }
+            _ => unreachable!(),
+        };
+        out.insert(k.clone(), v);
+    }
+    Ok(Value::Object(out))
+}
+
+/// Change the AI settings above. The app checks them again and saves them for every later request.
+pub async fn set_app_config(sh: &Shared, s: &Settings, patch: &Value) -> Result<Value, String> {
+    let body = check_config(patch)?;
+    let base = base_url(&s.backend_url)?;
+    let token = read_token(&s.token_file)?;
+    match put_json(&base, "/api/settings", &token, body).await? {
+        (200, _) => {
+            refresh_setup(sh, s).await;
+            app_config(s).await
+        }
+        (401, _) => Err("The Bubs app refused the API token. Check the token file in Settings.".into()),
+        (_, v) => Err(v.as_ref().and_then(|v| v.get("detail")).and_then(Value::as_str)
+            .map(|d| format!("The Bubs app didn't take that: {}", clip(d, 300)))
+            .unwrap_or_else(|| "The Bubs app didn't take that setting.".into())),
+    }
+}
+
+/// Ask the app again what it runs on, for the message box's note.
+async fn refresh_setup(sh: &Shared, s: &Settings) {
+    if let (Ok(b), Ok(t)) = (base_url(&s.backend_url), read_token(&s.token_file)) {
+        if let Ok((200, Some(v))) = get_json(&client(Some(Duration::from_secs(15))), &format!("{b}/api/status"), Some(&t)).await {
+            *sh.app_setup.lock().unwrap() = backend::slim_setup(&v);
+            sh.kick.notify_one();
+        }
+    }
+}
+
+// ------------------------------------------------------------------ starting and stopping the app
+
+/// Where `bubs-app` is: on PATH, or where its installer puts it (~/.local/bin, or the venv in ~/.bubs).
+/// Apps started from a desktop menu often don't have ~/.local/bin on PATH.
+pub fn find_app_command() -> Option<PathBuf> {
+    let exe = if cfg!(windows) { "bubs-app.exe" } else { "bubs-app" };
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+    if let Some(h) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
+        let h = PathBuf::from(h);
+        dirs.push(h.join(".local").join("bin"));
+    }
+    dirs.push(bubs_home().join("app").join("venv").join(if cfg!(windows) { "Scripts" } else { "bin" }));
+    dirs.into_iter().map(|d| d.join(exe)).find(|p| p.is_file())
+}
+
+fn port_of(s: &Settings) -> Result<u16, String> {
+    let base = base_url(&s.backend_url)?;
+    Ok(url::Url::parse(&base).ok().and_then(|u| u.port_or_known_default()).unwrap_or(8765))
+}
+
+const NOT_INSTALLED: &str = "Bubs Desktop couldn't find the Bubs app on this computer. Install it first (the Bubs README has a one-line installer), then try again.";
+
+/// Start `bubs-app serve` on the port of the address in Settings, in the background.
+pub fn start_app(sh: &Shared, s: &Settings) -> Result<String, String> {
+    if sh.app_online.load(Ordering::SeqCst) {
+        return Ok("The Bubs app is already running.".into());
+    }
+    let port = port_of(s)?;
+    let cmd = find_app_command().ok_or(NOT_INSTALLED)?;
+    let log = bubs_home().join("desktop-started-app.log");
+    let _ = std::fs::create_dir_all(bubs_home());
+    let mut c = std::process::Command::new(&cmd);
+    c.arg("serve").arg("--port").arg(port.to_string()).stdin(std::process::Stdio::null());
+    match std::fs::OpenOptions::new().create(true).append(true).open(&log).and_then(|f| Ok((f.try_clone()?, f))) {
+        Ok((f, g)) => { c.stdout(f).stderr(g); }
+        Err(_) => { c.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()); }
+    }
+    let child = c.spawn().map_err(|e| format!("Couldn't start the Bubs app ({e})."))?;
+    *sh.child.lock().unwrap() = Some(child);
+    sh.restart_now();
+    Ok(format!("Starting the Bubs app on port {port}. It shows up here in a few seconds. If it doesn't, {} says why.", log.display()))
+}
+
+/// Stop the Bubs app: ask it to stop (app 2.0.0b17), else end the one Bubs Desktop started.
+pub async fn stop_app(sh: &Shared, s: &Settings) -> Result<String, String> {
+    let mut asked = false;
+    if let (Ok(base), Ok(token)) = (base_url(&s.backend_url), read_token(&s.token_file)) {
+        match post_json(&base, "/api/shutdown", &token, json!({}), Duration::from_secs(5)).await {
+            Ok((200, _)) => asked = true,
+            Ok((409, _)) => return Err("The team is on a run. Stop the run first, or wait for it to end.".into()),
+            _ => {}
+        }
+    }
+    let own = sh.child.lock().unwrap().take();
+    if let Some(mut c) = own {
+        if !asked {
+            let _ = c.kill();
+        }
+        // Reap it once it has gone, so no zombie is left behind.
+        std::thread::spawn(move || { let _ = c.wait(); });
+        asked = true;
+    }
+    sh.restart_now();
+    if asked {
+        Ok("Stopping the Bubs app.".into())
+    } else {
+        Err("This Bubs app can't be stopped from here (it's older than 2.0.0b17, or it was started elsewhere). Stop it where it runs.".into())
+    }
+}
+
+/// Whether the app starts by itself at login (`bubs-app service status`), as on/off/unknown.
+pub fn autostart_state() -> Value {
+    let Some(cmd) = find_app_command() else { return json!({"installed": false, "state": "no-app"}) };
+    match std::process::Command::new(cmd).args(["service", "status"]).output() {
+        Ok(o) => {
+            let text = String::from_utf8_lossy(&o.stdout);
+            let line = text.lines().find(|l| l.starts_with("Service on")).unwrap_or("");
+            let on = line.contains(": installed");
+            json!({"installed": true, "state": if line.is_empty() { "unknown" } else if on { "on" } else { "off" }})
+        }
+        Err(_) => json!({"installed": true, "state": "unknown"}),
+    }
+}
+
+/// Turn starting at login on (install the app's own service, `bubs-app service install`) or off.
+/// The service reads keys from the same keys file, so a key saved here works there too.
+pub async fn set_autostart(sh: &Shared, s: &Settings, on: bool) -> Result<String, String> {
+    let cmd = find_app_command().ok_or(NOT_INSTALLED)?;
+    let port = port_of(s)?;
+    if on {
+        // The service takes the port; one Bubs Desktop started would hold it.
+        let own = sh.child.lock().unwrap().take();
+        if let Some(mut c) = own {
+            if let Ok(token) = read_token(&s.token_file) {
+                let _ = post_json(&base_url(&s.backend_url)?, "/api/shutdown", &token, json!({}), Duration::from_secs(5)).await;
+            }
+            tokio::time::sleep(Duration::from_millis(800)).await;
+            let _ = c.kill();
+            let _ = c.wait();
+        }
+    }
+    let mut c = std::process::Command::new(cmd);
+    if on { c.args(["service", "install", "--port", &port.to_string()]); } else { c.args(["service", "uninstall"]); }
+    let o = c.output().map_err(|e| format!("Couldn't run the Bubs app ({e})."))?;
+    sh.restart_now();
+    if o.status.success() {
+        Ok(if on { "The Bubs app now starts by itself when you log in, and it's starting now.".into() }
+           else { "The Bubs app won't start by itself any more.".into() })
+    } else {
+        let err = String::from_utf8_lossy(&o.stderr);
+        Err(format!("That didn't work: {}", clip(err.lines().last().unwrap_or("no reason given").trim(), 240)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_file_keeps_other_lines_and_replaces_the_old_key() {
+        let old = "# my keys\nOPENAI_API_KEY=o1\nexport ANTHROPIC_API_KEY=old\nANTHROPIC_API_KEY=older\n";
+        let new = merge_env(old, "ANTHROPIC_API_KEY", "fresh");
+        assert_eq!(new, "# my keys\nOPENAI_API_KEY=o1\nANTHROPIC_API_KEY=fresh\n");
+        assert_eq!(merge_env("", "GROQ_API_KEY", "g"), "GROQ_API_KEY=g\n");
+        assert_eq!(merge_env("A=1", "B", "2"), "A=1\nB=2\n");
+    }
+
+    #[test]
+    fn a_pasted_key_is_checked_without_repeating_it() {
+        assert_eq!(check_key("  sk-ant-abcdef123  \n").unwrap(), "sk-ant-abcdef123");
+        for bad in ["", "abc12", "has space inside it", "two\nlines-of-key"] {
+            let e = check_key(bad).unwrap_err();
+            assert!(bad.is_empty() || !e.contains(bad), "{e}");
+        }
+        assert_eq!(key_name("anthropic"), Some("ANTHROPIC_API_KEY"));
+        assert_eq!(key_name("mock"), None);
+        assert_eq!(key_name("ollama"), None);
+    }
+
+    #[test]
+    fn only_the_ai_settings_can_be_changed_from_desktop() {
+        let ok = check_config(&json!({"provider": "anthropic", "model": " claude-haiku-5-5 ", "run_cost_limit": 0.25,
+            "max_tokens": 8192, "model_tiers": {"small": "claude-haiku-5-5", "large": ""},
+            "fallbacks": [{"provider": "openai", "model": "gpt-6.2-sol"}, {"provider": ""}]})).unwrap();
+        assert_eq!(ok["model"], "claude-haiku-5-5");
+        assert_eq!(ok["model_tiers"], json!({"small": "claude-haiku-5-5"}));
+        assert_eq!(ok["fallbacks"], json!([{"provider": "openai", "model": "gpt-6.2-sol"}]));
+        assert_eq!(check_config(&json!({"model": ""})).unwrap()["model"], Value::Null);
+        for bad in [json!({"tool_mode": "full"}), json!({"mcp_servers": {}}), json!({"max_tokens": 10}),
+                    json!({"run_cost_limit": -1}), json!({"model_tiers": {"huge": "x"}}), json!({"provider": "a b"})] {
+            assert!(check_config(&bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn keys_file_is_private() {
+        let dir = std::env::temp_dir().join(format!("bubs-keys-{}", std::process::id()));
+        let p = dir.join("service.env");
+        write_private(&p, "A=1\n").unwrap();
+        write_private(&p, "A=2\n").unwrap();
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "A=2\n");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn config_carries_where_keys_come_from_never_keys() {
+        let p = json!([{"name": "anthropic", "needs_key": true, "key": "environment variable ANTHROPIC_API_KEY",
+                        "key_env": "ANTHROPIC_API_KEY", "default_model": "claude-opus-5-5", "active": true, "secret": "sk-x"}]);
+        let v = slim_config(&p, &json!({"provider": "anthropic", "model": "claude-haiku-5-5", "run_cost_limit": 0.25, "base_url": null}));
+        assert_eq!(v["provider"], "anthropic");
+        assert_eq!(v["run_cost_limit"], 0.25);
+        assert!(!v.to_string().contains("sk-x"));
+    }
+}

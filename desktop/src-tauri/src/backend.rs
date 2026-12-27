@@ -48,6 +48,13 @@ pub struct Shared {
     pub sse_run: Mutex<Option<String>>,
     /// The last project list sent to the page (see projects.rs).
     pub projects: Mutex<Value>,
+    /// Whether the Bubs app answered at the address in Settings on the last poll. The message box
+    /// works whenever it did, whichever project the panel shows.
+    pub app_online: std::sync::atomic::AtomicBool,
+    /// What the Bubs app said about its AI model, asked once each time it comes online (see app_setup).
+    pub app_setup: Mutex<Value>,
+    /// The Bubs app, when Bubs Desktop started it (appsetup.rs), so Stop can end it.
+    pub child: Mutex<Option<std::process::Child>>,
 }
 
 impl Shared {
@@ -100,12 +107,26 @@ pub fn token_path(setting: &str) -> std::path::PathBuf {
     std::path::PathBuf::from(home).join(".bubs").join("api-token")
 }
 
-fn read_token(setting: &str) -> Result<String, String> {
+/// Whether a token file holds what looks like an AI provider's key (OpenAI, Anthropic, DeepSeek and
+/// OpenRouter keys start with sk-, Google's with AIza, Groq's with gsk_, xAI's with xai-). The token
+/// file is the Bubs app's own password, which the app makes by itself; an AI key there is a mistake and
+/// is never sent anywhere, not even to the app.
+pub fn looks_like_provider_key(t: &str) -> bool {
+    let t = t.trim();
+    ["sk-", "AIza", "gsk_", "xai-"].iter().any(|p| t.starts_with(p))
+}
+
+pub const KEY_IN_TOKEN_FILE: &str = "The Bubs app's token file holds what looks like an AI key. That file is the app's own password, which it makes by itself, so the key doesn't go there and Bubs Desktop won't send it. Move the key out: run `bubs-app key set <provider>` in a terminal (or put a NAME=value line in service.env next to the token file), delete the token file, and start the app again so it makes a new one.";
+
+pub(crate) fn read_token(setting: &str) -> Result<String, String> {
     let p = token_path(setting);
     let t = std::fs::read_to_string(&p).map_err(|_| {
         format!("Couldn't read the Bubs app's API token at {}. Start the app once with `bubs-app serve`, or set the token file in Settings.", p.display())
     })?;
     let t = t.trim().to_string();
+    if looks_like_provider_key(&t) {
+        return Err(KEY_IN_TOKEN_FILE.replace("the token file", &format!("the token file ({})", p.display())));
+    }
     if t.len() < 24 || !t.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
         return Err(format!("The API token file at {} doesn't hold a Bubs token.", p.display()));
     }
@@ -125,7 +146,7 @@ fn set_status(app: &AppHandle, sh: &Shared, f: impl FnOnce(&mut ConnStatus)) {
     let _ = app.emit("bubs://connection", snap);
 }
 
-fn client(timeout: Option<Duration>) -> reqwest::Client {
+pub(crate) fn client(timeout: Option<Duration>) -> reqwest::Client {
     let mut b = reqwest::Client::builder().no_proxy().connect_timeout(Duration::from_secs(3))
         .user_agent(concat!("bubs-desktop/", env!("CARGO_PKG_VERSION")));
     if let Some(t) = timeout {
@@ -135,7 +156,7 @@ fn client(timeout: Option<Duration>) -> reqwest::Client {
 }
 
 /// Describe a failed request without echoing anything private (no headers, no token).
-fn describe(e: &reqwest::Error) -> String {
+pub(crate) fn describe(e: &reqwest::Error) -> String {
     if e.is_connect() {
         "Nothing is answering at that address. Start the Bubs app with `bubs-app serve`.".into()
     } else if e.is_timeout() {
@@ -147,7 +168,7 @@ fn describe(e: &reqwest::Error) -> String {
     }
 }
 
-async fn get_json(c: &reqwest::Client, url: &str, token: Option<&str>) -> Result<(u16, Option<Value>), String> {
+pub(crate) async fn get_json(c: &reqwest::Client, url: &str, token: Option<&str>) -> Result<(u16, Option<Value>), String> {
     let mut rq = c.get(url).header("accept", "application/json");
     if let Some(t) = token {
         rq = rq.header("x-bubs-token", t);
@@ -182,6 +203,8 @@ async fn detect(c: &reqwest::Client, base: &str) -> Result<(String, String), Str
 
 pub const GOAL_MAX: usize = 4000;
 
+pub const NO_APP: &str = "The Bubs app isn't running, so there's nobody to hand this to. Typing here needs the Bubs app: press Start the Bubs app, or run `bubs-app serve` in a terminal.";
+
 /// The request as typed, trimmed, with control characters other than newlines and tabs removed.
 pub fn check_goal(raw: &str) -> Result<String, String> {
     let g: String = raw.chars().filter(|c| !c.is_control() || *c == '\n' || *c == '\t').collect();
@@ -203,13 +226,17 @@ pub fn check_run_id(raw: &str) -> Result<String, String> {
     Ok(raw.to_string())
 }
 
-/// Why a write can't be sent to whatever backend is connected now, if it can't.
-pub fn write_blocked(st: &ConnStatus) -> Option<String> {
+/// Why a write can't be sent to whatever backend is connected now, if it can't. While the Bubs app
+/// answers, requests go to it even when the panel shows a plugin project.
+pub fn write_blocked(st: &ConnStatus, app_online: bool) -> Option<String> {
+    if app_online {
+        return None;
+    }
     if st.kind == "plugin" {
         return Some("The Bubs plugin's team works inside Claude, so it takes requests there, not here. Ask Claude with /bubs, and the job shows up in this chat as the team works.".into());
     }
     if st.kind != "app" || st.state != "online" {
-        return Some("Bubs isn't connected to the Bubs app right now, so there's nobody to hand this to. Start it with `bubs-app serve`.".into());
+        return Some(NO_APP.into());
     }
     None
 }
@@ -220,7 +247,7 @@ fn detail_of(v: &Option<Value>) -> Option<String> {
     if d.is_empty() { None } else { Some(clip(&d, 300)) }
 }
 
-async fn post_json(base: &str, path: &str, token: &str, body: Value, timeout: Duration) -> Result<(u16, Option<Value>), String> {
+pub(crate) async fn post_json(base: &str, path: &str, token: &str, body: Value, timeout: Duration) -> Result<(u16, Option<Value>), String> {
     let r = client(Some(timeout)).post(format!("{base}{path}")).header("accept", "application/json")
         .header("x-bubs-token", token).json(&body).send().await.map_err(|e| describe(&e))?;
     let code = r.status().as_u16();
@@ -242,14 +269,22 @@ pub fn explain_start(code: u16, v: &Option<Value>) -> Result<String, String> {
 
 /// Hand a request to the Captain. Returns the new run's id. Planning happens before the app answers,
 /// and may call the model, so this can take a while.
-pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str) -> Result<String, String> {
+///
+/// `after` continues a chat: the earlier run whose request and answer every task of this one sees
+/// (the app's follow-up, POST /api/runs "after"). None starts a new chat.
+pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str, after: Option<&str>) -> Result<String, String> {
     let goal = check_goal(goal)?;
-    if let Some(why) = write_blocked(&sh.status.lock().unwrap().clone()) {
+    let after = after.filter(|a| !a.is_empty()).map(check_run_id).transpose()?;
+    if let Some(why) = write_blocked(&sh.status.lock().unwrap().clone(), sh.app_online.load(Ordering::SeqCst)) {
         return Err(why);
     }
     let base = base_url(&s.backend_url)?;
     let token = read_token(&s.token_file)?;
-    let (code, v) = post_json(&base, "/api/runs", &token, json!({"goal": goal}), Duration::from_secs(300)).await?;
+    let mut body = json!({"goal": goal});
+    if let Some(a) = &after {
+        body["after"] = json!(a);
+    }
+    let (code, v) = post_json(&base, "/api/runs", &token, body, Duration::from_secs(300)).await?;
     let id = explain_start(code, &v)?;
     sh.kick.notify_one();
     Ok(id)
@@ -257,7 +292,7 @@ pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str) -
 
 pub async fn stop_run(sh: &Shared, s: &crate::settings::Settings, run_id: &str) -> Result<String, String> {
     let rid = check_run_id(run_id)?;
-    if let Some(why) = write_blocked(&sh.status.lock().unwrap().clone()) {
+    if let Some(why) = write_blocked(&sh.status.lock().unwrap().clone(), sh.app_online.load(Ordering::SeqCst)) {
         return Err(why);
     }
     let base = base_url(&s.backend_url)?;
@@ -325,6 +360,94 @@ pub async fn answer_approval(sh: &Shared, s: &crate::settings::Settings, id: &st
         404 => Err("That request isn't waiting any more. It may have timed out or been answered in the Bubs app.".into()),
         401 => Err("The Bubs app refused the API token. Check the token file in Settings.".into()),
         _ => Err(format!("The Bubs app couldn't take the answer (error {code}).")),
+    }
+}
+
+// ------------------------------------------------------------------ chats
+//
+// A chat is a run and the follow-ups sent after it. The app records which run each follow-up continues
+// (GET /api/runs lists it as `after`, 2.0.0b17), so chats come from the app's own data and the web app
+// sees the same history. The page groups the list (chats.js); Rust only fetches and trims it.
+
+/// One line per run, newest first: only what the chat list shows.
+pub fn slim_runs(v: &Value) -> Value {
+    let list = v.as_array().cloned().unwrap_or_default();
+    Value::Array(list.iter().filter_map(|r| {
+        let id = check_run_id(r.get("id")?.as_str()?).ok()?;
+        let after = r.get("after").and_then(Value::as_str).and_then(|a| check_run_id(a).ok());
+        Some(json!({
+            "id": id,
+            "goal": clip(r.get("goal").and_then(Value::as_str).unwrap_or("").trim(), 400),
+            "status": r.get("status").and_then(Value::as_str).unwrap_or(""),
+            "started_at": time_ms(r.get("started_at")),
+            "ended_at": time_ms(r.get("ended_at")),
+            "after": after,
+        }))
+    }).take(100).collect())
+}
+
+/// The Bubs app's runs, for the chat list. Empty while the app isn't running.
+pub async fn list_runs(s: &crate::settings::Settings) -> Result<Value, String> {
+    let base = base_url(&s.backend_url)?;
+    let token = read_token(&s.token_file)?;
+    match get_json(&client(Some(Duration::from_secs(5))), &format!("{base}/api/runs"), Some(&token)).await {
+        Ok((200, Some(v))) => Ok(slim_runs(&v)),
+        Ok((401, _)) => Err("The Bubs app refused the API token. Check the token file in Settings.".into()),
+        _ => Ok(json!([])),
+    }
+}
+
+/// An earlier run of a chat, as the chat shows it: your request and the Captain's answer.
+pub fn run_turn(run: &Value) -> Value {
+    let d = run_detail(run);
+    let tasks = run.get("tasks").and_then(Value::as_array).cloned().unwrap_or_default();
+    let done = tasks.iter().filter(|t| matches!(t.get("status").and_then(Value::as_str), Some("done" | "verified" | "revised"))).count();
+    json!({
+        "id": run.get("id").and_then(Value::as_str).unwrap_or(""),
+        "goal": clip(run.get("goal").and_then(Value::as_str).unwrap_or("").trim(), GOAL_MAX),
+        "status": run.get("status").and_then(Value::as_str).unwrap_or(""),
+        "started_at": time_ms(run.get("started_at")),
+        "ended_at": time_ms(run.get("ended_at")),
+        "final_output": d["final_output"], "final_status": d["final_status"], "final_reason": d["final_reason"],
+        "tasks_done": done, "tasks_total": tasks.len(),
+        "error": run.get("error").and_then(Value::as_str).map(|e| clip(e, 300)),
+    })
+}
+
+/// The earlier runs of one chat, in the order asked. At most 30, so an old chat opens quickly.
+pub async fn chat_turns(s: &crate::settings::Settings, ids: &[String]) -> Result<Value, String> {
+    let ids: Vec<String> = ids.iter().take(30).map(|i| check_run_id(i)).collect::<Result<_, _>>()?;
+    let base = base_url(&s.backend_url)?;
+    let token = read_token(&s.token_file)?;
+    let c = client(Some(Duration::from_secs(8)));
+    let mut out = Vec::new();
+    for id in ids {
+        match get_json(&c, &format!("{base}/api/runs/{id}"), Some(&token)).await? {
+            (200, Some(run)) => out.push(run_turn(&run)),
+            (401, _) => return Err("The Bubs app refused the API token. Check the token file in Settings.".into()),
+            _ => out.push(json!({"id": id, "missing": true})),
+        }
+    }
+    Ok(Value::Array(out))
+}
+
+/// What the Bubs app says about its AI model, trimmed to what the panel shows: provider, model, and
+/// where its key comes from (never the key). Asked once each time the app comes online.
+pub fn slim_setup(v: &Value) -> Value {
+    let key = v.get("key").and_then(Value::as_str).unwrap_or("");
+    let provider = v.get("provider").and_then(Value::as_str).unwrap_or("");
+    json!({
+        "provider": clip(provider, 40),
+        "model": clip(v.get("model").and_then(Value::as_str).unwrap_or(""), 80),
+        "key_missing": key == "missing",
+        "offline": provider == "mock",
+    })
+}
+
+async fn fetch_setup(base: &str, token: &str) -> Value {
+    match get_json(&client(Some(Duration::from_secs(15))), &format!("{base}/api/status"), Some(token)).await {
+        Ok((200, Some(v))) => slim_setup(&v),
+        _ => Value::Null,
     }
 }
 
@@ -516,6 +639,20 @@ async fn session(app: &AppHandle, sh: &Arc<Shared>) -> End {
                 }
             }
         }
+        let app_up = remote.kind == "app" && remote.data.is_some();
+        if app_up && !sh.app_online.swap(true, Ordering::SeqCst) {
+            if let (Ok(b), Ok(tok)) = (&base, read_token(&s.token_file)) {
+                let (app2, sh2, b, tok) = (app.clone(), sh.clone(), b.clone(), tok);
+                tauri::async_runtime::spawn(async move {
+                    let v = fetch_setup(&b, &tok).await;
+                    *sh2.app_setup.lock().unwrap() = v.clone();
+                    let _ = app2.emit("bubs://app-setup", v);
+                });
+            }
+        } else if !app_up && sh.app_online.swap(false, Ordering::SeqCst) {
+            *sh.app_setup.lock().unwrap() = Value::Null;
+            let _ = app.emit("bubs://app-setup", Value::Null);
+        }
         // 3. One list. An old widget server is listed only when no project lists itself, since it shows
         //    one of them and Desktop couldn't tell which.
         let mut list: Vec<(Value, String, Value)> = found.iter()
@@ -604,7 +741,7 @@ pub fn run_signature(v: &Value) -> String {
     sig
 }
 
-fn clip(s: &str, max: usize) -> String {
+pub(crate) fn clip(s: &str, max: usize) -> String {
     if s.chars().count() <= max {
         return s.to_string();
     }
@@ -792,11 +929,57 @@ mod tests {
     #[test]
     fn only_the_bubs_app_takes_work_from_the_desktop() {
         let mut st = ConnStatus { kind: "plugin".into(), state: "online".into(), ..Default::default() };
-        assert!(write_blocked(&st).unwrap().contains("inside Claude"));
+        assert!(write_blocked(&st, false).unwrap().contains("inside Claude"));
+        // While the Bubs app answers, it takes requests even when the panel shows a plugin job.
+        assert!(write_blocked(&st, true).is_none());
         st.kind = "app".into();
-        assert!(write_blocked(&st).is_none());
+        assert!(write_blocked(&st, false).is_none());
         st.state = "offline".into();
-        assert!(write_blocked(&st).is_some());
+        assert!(write_blocked(&st, false).unwrap().contains("Start the Bubs app"));
+    }
+
+    #[test]
+    fn an_ai_key_in_the_token_file_is_never_sent() {
+        for k in ["sk-ant-api03-abcdefghijklmnopqrstuvwxyz", "sk-proj-abc", "AIzaSyB", "gsk_123", "xai-1"] {
+            assert!(looks_like_provider_key(k), "{k}");
+        }
+        assert!(!looks_like_provider_key("Qm9vbGVhbiB0b2tlbiBmb3IgYnVicw-_xyzabcdefghij"));
+        let dir = std::env::temp_dir().join(format!("bubs-tok-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("api-token");
+        std::fs::write(&p, "sk-ant-api03-SECRETSECRETSECRETSECRET\n").unwrap();
+        let e = read_token(p.to_str().unwrap()).unwrap_err();
+        assert!(e.contains("AI key") && !e.contains("SECRET"), "{e}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn chat_runs_and_turns_are_trimmed() {
+        let runs = json!([{"id": "aaa111", "goal": "  first  ", "status": "done", "started_at": "2026-12-27T10:00:00",
+                           "ended_at": "2026-12-27T10:01:00", "after": null, "provider": "x"},
+                          {"id": "bbb222", "goal": "second", "status": "running", "started_at": "2026-12-27T10:02:00", "after": "aaa111"},
+                          {"id": "../bad", "goal": "x"}, {"id": "ccc333", "goal": "x", "after": "../no"}]);
+        let v = slim_runs(&runs);
+        assert_eq!(v.as_array().unwrap().len(), 3);
+        assert_eq!(v[0]["goal"], "first");
+        assert_eq!(v[1]["after"], "aaa111");
+        assert!(v[2]["after"].is_null());
+        assert!(v[0].get("provider").is_none());
+        let t = run_turn(&json!({"id": "aaa111", "goal": "g", "status": "done", "final_output": "answer", "final_status": "done",
+                                 "tasks": [{"task_id": "t1", "status": "done", "output": "o"}, {"task_id": "t2", "status": "failed"}]}));
+        assert_eq!(t["final_output"], "answer");
+        assert_eq!(t["tasks_done"], 1);
+        assert_eq!(t["tasks_total"], 2);
+        assert!(t.get("outputs").is_none());
+    }
+
+    #[test]
+    fn setup_says_only_provider_model_and_whether_a_key_is_there() {
+        let v = slim_setup(&json!({"provider": "anthropic", "model": "claude-haiku-5-5", "key": "missing", "database": "/x"}));
+        assert_eq!(v["key_missing"], true);
+        assert_eq!(v["offline"], false);
+        assert!(v.get("database").is_none());
+        assert_eq!(slim_setup(&json!({"provider": "mock"}))["offline"], true);
     }
 
     #[test]

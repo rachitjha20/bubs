@@ -161,12 +161,55 @@ While a run is going the box waits, and *Stop run* (click it twice) asks the app
 but a step already under way may still finish. If the app refuses a request, the reason is shown under the
 box and your words are put back, so nothing you typed is lost.
 
-With the plugin connected, the box is switched off and says why. The plugin's team works inside Claude, so
-it takes requests there: ask Claude with `/bubs`, and the job shows up in the chat as the team works.
+With only the plugin around, the box is switched off and says why. The plugin's team works inside Claude, so
+it takes requests there: ask Claude with `/bubs`, and the job shows up in the chat as the team works. When
+the Bubs app is running too, the box works even while a plugin job is on screen: the request goes to the
+app's team, in a new chat.
+
+When the Bubs app isn't running, the box says so and offers *Start the Bubs app*. When the app has no AI key
+for its provider yet, the box waits and offers *Set up*, which opens Settings. On the offline demo model it
+works but says the answers are only samples.
+
+When a task fails, the chat says why in plain words and what to try next (for example, a reply cut off at
+the reply length: raise it in Settings), with the app's own message on hover. A plan the app made without
+the Captain no longer repeats your whole request in every task: each line shows that teammate's focus.
+
+### Chats (0.7.0, with the Bubs app 2.0.0b17)
+
+A chat is a request and the follow-ups you send after it. A follow-up remembers: every task of it, and the
+Captain, see the chat's last request and answer. *Chats* lists them all, newest first, with how many
+messages each has. *New chat* starts a fresh one. Pick an old chat to read it again, earlier requests and
+the Captain's answers first, then send a follow-up there. The chat at the top of the Team chat tab names the
+chat you're in; click it for the list.
+
+Chats come from the Bubs app's own records (each follow-up run notes the run it continues), so the web app
+and Desktop see the same history. With a Bubs app older than 2.0.0b17, every request is a chat of its own.
+The app still runs one request at a time, so while one runs, other chats wait.
+
+### Setting up the Bubs app (0.7.0)
+
+Settings starts with the Bubs app, so nobody needs a terminal:
+
+- **Start** and **Stop** it. Start runs `bubs-app serve` on the port of the backend address (Bubs looks for
+  `bubs-app` on the PATH and in `~/.local/bin`). Its messages go to `~/.bubs/desktop-started-app.log`. Stop
+  asks the app to stop (app 2.0.0b17), and waits for a run to end first.
+- **Start the Bubs app when I log in** installs the app's own login service (`bubs-app service install`),
+  or removes it.
+- **AI provider, model and limit per run** in US dollars (0 = no limit). *More AI options*: the reply length
+  (the most tokens one reply may have), a different model for small, medium and large tasks from the same
+  provider, and a backup AI that takes over when the main one is busy or down.
+- **API key**: paste it and press *Save key*. Bubs Desktop writes it to `~/.bubs/service.env`, a file only
+  you can read (mode 600), and the app reads it again at once (app 2.0.0b17; older apps on their next
+  start). The key is never shown again, logged, or sent anywhere but that file: the panel only learns where
+  a key comes from, such as "environment variable ANTHROPIC_API_KEY".
+
+The token file is the app's own password, which the app makes. If it holds what looks like an AI key, Bubs
+Desktop won't send it and says where the key belongs instead, and the app (2.0.0b17) refuses to start with
+the same advice, without changing or deleting the file.
 
 ### Settings
 
-Backend address and type, the token file, launch at login, always on top, a click-through mascot, the
+The Bubs app's setup (above), then the backend address and type, the token file, launch at login, always on top, a click-through mascot, the
 default corner, size (compact 64 px / 340×500, regular 72 px / 370×580, large 80 px / 400×650), theme
 (system, light, dark), animation (full, reduced, off), the shortcut, and the display backend. They're kept in
 `~/.config/dev.bubs.desktop/settings.json`, along with the window's mode, spot and size, so Bubs comes back
@@ -285,7 +328,10 @@ jobs in three folders at once (one running, one waiting for an approval, one fin
 files with no server, following the one that needs you first, switching with the Project menu (saved after a
 restart), and a job's change showing within a second. Since 0.6.0: a real Bubs app run with a task that
 needed a yes, the note opening beside the closed mascot, *Allow once* letting the task run, and the panel
-opening on Projects with the app run and three plugin jobs.
+opening on Projects with the app run and three plugin jobs. Since 0.7.0: starting the Bubs app from the
+message box, a request, a follow-up and a second follow-up in one chat (checked in the app's run list), a new
+chat, the Chats list, reopening the older chat with its history, choosing a provider, model and limit, saving
+a key (the file is mode 600 and the key is in no log), the box turning on once the key was there, and Stop.
 
 Not tested yet: a real GNOME or KDE session, native Wayland and XWayland, a real tray, launch at login,
 two or more real monitors (the virtual X servers here show GTK only one, so the rules for several

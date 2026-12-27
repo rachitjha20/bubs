@@ -49,6 +49,28 @@ class GoalChecks(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.text)
         self.assertIn("id", r.json())
 
+    def wait_done(self, rid):
+        import time
+        for _ in range(500):
+            r = self.c.get(f"/api/runs/{rid}", headers=self.h).json()
+            if r.get("status") not in ("running", "starting"):
+                return r
+            time.sleep(0.02)
+        return r
+
+    def test_run_list_names_the_run_each_follow_up_continues(self):
+        # 2.0.0b17: Bubs Desktop groups a run and its follow-ups into one chat from this field.
+        first = self.c.post("/api/runs", json={"goal": "write a haiku about tea"}, headers=self.h).json()["id"]
+        self.wait_done(first)
+        second = self.c.post("/api/runs", json={"goal": "now one about coffee", "after": first},
+                             headers=self.h)
+        self.assertEqual(second.status_code, 200, second.text)
+        second = second.json()["id"]
+        self.wait_done(second)
+        rows = {r["id"]: r for r in self.c.get("/api/runs", headers=self.h).json()}
+        self.assertIsNone(rows[first]["after"])
+        self.assertEqual(rows[second]["after"], first)
+
 
 if __name__ == "__main__":
     unittest.main()

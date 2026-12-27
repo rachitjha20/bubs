@@ -35,6 +35,15 @@ def token_path():
     return os.path.join(home(), "api-token")
 
 
+PROVIDER_KEY_PREFIXES = ("sk-", "AIza", "gsk_", "xai-")
+
+
+def looks_like_provider_key(text):
+    """OpenAI, Anthropic, DeepSeek and OpenRouter keys start with sk-, Google's with AIza, Groq's with gsk_,
+    xAI's with xai-. A token Bubs makes never does (see api_token)."""
+    return (text or "").strip().startswith(PROVIDER_KEY_PREFIXES)
+
+
 def api_token(rotate=False):
     """The persistent API token, made on first use (exclusive create, mode 600)."""
     p = token_path()
@@ -44,12 +53,20 @@ def api_token(rotate=False):
     try:
         with open(p, encoding="utf-8") as f:
             tok = f.read().strip()
+        if looks_like_provider_key(tok):
+            # People paste an AI key here by mistake. Using it as the app's password would hand the key to
+            # every client of the API; replacing it would lose the key. Stop and say what to do instead.
+            raise BubsError(f"{p} holds what looks like an AI provider key, but that file is the Bubs app's own "
+                            f"API token. Move the key: run `bubs-app key set <provider>`, or put a NAME=value line "
+                            f"in {env_file()} (chmod 600). Then delete {p} and start the app again.")
         if len(tok) >= 24:
             return tok
         os.remove(p)
     except FileNotFoundError:
         pass
     tok = secrets.token_urlsafe(32)
+    while looks_like_provider_key(tok):
+        tok = secrets.token_urlsafe(32)
     fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(tok + "\n")
@@ -61,8 +78,9 @@ def env_file():
     return os.path.join(home(), "service.env")
 
 
-def load_env_file(path=None, environ=None):
-    """Read KEY=VALUE lines for the known key variables only. Returns the names it set (never values)."""
+def load_env_file(path=None, environ=None, override=False):
+    """Read KEY=VALUE lines for the known key variables only. Returns the names it set (never values).
+    override: replace a value already set (a key changed in the file while the app runs; see App.reload_keys)."""
     path = path or env_file()
     environ = os.environ if environ is None else environ
     if not os.path.exists(path):
@@ -83,7 +101,7 @@ def load_env_file(path=None, environ=None):
             if name.startswith("export "):
                 name = name[7:].strip()
             value = value.strip('"').strip("'")
-            if name in allowed and value and not environ.get(name):
+            if name in allowed and value and (override or not environ.get(name)):
                 environ[name] = value
                 done.append(name)
     return done

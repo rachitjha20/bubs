@@ -4,6 +4,7 @@
 //! and the connection to the Bubs backend (`backend.rs`). The page in `../src` only draws what it is
 //! sent and asks for changes through the commands below. It never sees the API token.
 
+pub mod appsetup;
 pub mod backend;
 pub mod display;
 pub mod projects;
@@ -170,6 +171,8 @@ fn snapshot(app: AppHandle) -> Value {
     json!({
         "settings": s, "mode": s.mode, "anchor": anchor, "connection": conn, "squad": last, "display": display,
         "projects": st.backend.projects.lock().unwrap().clone(),
+        "app_setup": st.backend.app_setup.lock().unwrap().clone(),
+        "app_online": st.backend.app_online.load(std::sync::atomic::Ordering::SeqCst),
         "version": env!("CARGO_PKG_VERSION"),
         "token_file_default": backend::token_path("").display().to_string(),
         "settings_file": settings::path().display().to_string(),
@@ -210,10 +213,78 @@ fn start_resize(window: tauri::WebviewWindow, corner: String) {
 
 /// Give the team a request (the Bubs app only). The page sends only the words; Rust does the rest.
 #[tauri::command]
-async fn start_run(app: AppHandle, goal: String) -> Result<String, String> {
+async fn start_run(app: AppHandle, goal: String, after: Option<String>) -> Result<String, String> {
     let st = app.state::<AppState>();
     let s = st.settings.lock().unwrap().clone();
-    backend::start_run(&st.backend, &s, &goal).await
+    backend::start_run(&st.backend, &s, &goal, after.as_deref()).await
+}
+
+/// The Bubs app's runs, newest first, for the chat list (the page groups them into chats).
+#[tauri::command]
+async fn list_runs(app: AppHandle) -> Result<Value, String> {
+    let s = app.state::<AppState>().settings.lock().unwrap().clone();
+    backend::list_runs(&s).await
+}
+
+/// Earlier runs of one chat: each request and the Captain's answer.
+#[tauri::command]
+async fn chat_turns(app: AppHandle, ids: Vec<String>) -> Result<Value, String> {
+    let s = app.state::<AppState>().settings.lock().unwrap().clone();
+    backend::chat_turns(&s, &ids).await
+}
+
+// ------------------------------------------------------------------ setting the Bubs app up
+#[tauri::command]
+fn start_app(app: AppHandle) -> Result<String, String> {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    appsetup::start_app(&st.backend, &s)
+}
+
+#[tauri::command]
+async fn stop_app(app: AppHandle) -> Result<String, String> {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    appsetup::stop_app(&st.backend, &s).await
+}
+
+#[tauri::command]
+async fn app_config(app: AppHandle) -> Result<Value, String> {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    let mut v = if st.backend.app_online.load(std::sync::atomic::Ordering::SeqCst) {
+        appsetup::app_config(&s).await?
+    } else {
+        json!({"providers": [], "provider": "", "model": "", "run_cost_limit": 0})
+    };
+    v["online"] = json!(st.backend.app_online.load(std::sync::atomic::Ordering::SeqCst));
+    v["installed"] = json!(appsetup::find_app_command().is_some());
+    v["keys_file"] = json!(appsetup::env_file().display().to_string());
+    let auto = tauri::async_runtime::spawn_blocking(appsetup::autostart_state).await.unwrap_or(Value::Null);
+    v["autostart"] = auto;
+    Ok(v)
+}
+
+#[tauri::command]
+async fn set_app_config(app: AppHandle, patch: Value) -> Result<Value, String> {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    appsetup::set_app_config(&st.backend, &s, &patch).await
+}
+
+/// The one call that carries a secret from the page: saved by Rust, never sent back.
+#[tauri::command]
+async fn save_key(app: AppHandle, provider: String, key: String) -> Result<String, String> {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    appsetup::save_key(&st.backend, &s, &provider, &key).await
+}
+
+#[tauri::command]
+async fn set_app_autostart(app: AppHandle, on: bool) -> Result<String, String> {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    appsetup::set_autostart(&st.backend, &s, on).await
 }
 
 #[tauri::command]
@@ -320,7 +391,7 @@ pub fn run() {
         )
         .manage(state)
         .invoke_handler(tauri::generate_handler![
-            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app
+            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app
         ])
         .setup(move |app| {
             let h = app.handle().clone();
