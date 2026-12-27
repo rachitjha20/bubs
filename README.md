@@ -262,6 +262,7 @@ between 8% and 57% more depending on the task.
 | [5](evals/round5/RESULTS.md) | 25 Dec 2026, 5 new tasks scored by scripts written first, 3 runs each | no measurable gain | +11% |
 | [6](evals/round6/RESULTS.md) | 26 Dec 2026, ChatGPT (model not shown), 9 cases, 2 runs each, 34 runs | 2 wins, 10 ties, 2 losses over 14 pairs (117/122 against 116/122): no measurable gain | not shown |
 | [7](evals/team-test/RESULTS.md) | 27 Dec 2026, the app's full team against one request, Haiku 5.5 and Sonnet 5.6, 9 script-graded jobs | one assistant scored 9.8 to 10 on every job, so the team had nothing to improve | team about 12× to 17× |
+| [8](evals/round8/RESULTS.md) | 26 and 27 Dec 2026, Google Antigravity (Gemini Hydrogen), the 9 cases of round 6, 2 runs each, 36 runs | 8 wins, 10 ties, 0 losses over 18 pairs (144/148 against 123/148); every win came from source links or Bubs' own report format | not shown, about 1.7× the time |
 
 <details>
 <summary>Round-by-round details</summary>
@@ -334,6 +335,13 @@ code job because of an app bug, now fixed in 2.0.0b15. Five harder jobs (a 427-l
 refund audit, pricing code with 53 hidden orders, a 7-week plan with a proven best, a 45-paragraph memo) were screened
 with one assistant on Haiku 5.5 and Sonnet 5.6: every answer scored 9.8 to 10, so the paid team runs were dropped. Jobs
 that need running code, many files or research weren't tested. [Details](evals/team-test/RESULTS.md)
+
+<a id="round-eight"></a>**Round eight, in Google Antigravity** (26 and 27 Dec 2026). The maintainer ran the nine cases of round six in
+Antigravity, with the Bubs skill installed and without it, two runs each, and Antigravity graded them. Bubs won 8 pairs,
+tied 10 and lost none (144/148 against 123/148). All 21 points came from four cases where the criteria ask for source
+links or a board-report format: without Bubs, Antigravity linked no source in any of those eight runs. Code, review,
+the browser-checked website audit, the short question and the planted instructions all tied. Bubs played every role
+itself in one context, and the Bubs runs took about 1.7 times as long. [Details](evals/round8/RESULTS.md)
 
 **Limits.** 1 to 3 runs per condition; rounds 1 to 5 used one model family. Bubs ran in its one-agent mode except for one
 team run, and the team was tested once, on one small file. In round two part B the agent was handed the

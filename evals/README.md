@@ -50,6 +50,16 @@ every answer scored 9.8 to 10 (one Haiku answer didn't come back), so no job was
 paid team runs were dropped. Jobs that need running code, many files or research weren't tested. Results and limits in
 [team-test/RESULTS.md](team-test/RESULTS.md).
 
+## Round 8: Google Antigravity (26 and 27 December 2026)
+
+The maintainer ran eval kit 2 in Google Antigravity: the nine cases of round 6, two runs each with the Bubs skill
+installed and without it, 36 runs, graded by Antigravity against the kit's grading files. Over 18 pairs Bubs scored
+144/148 and Antigravity alone 123/148: 8 wins, 10 ties, 0 losses. Every win came on the PDF choice, the kirana idea,
+the bakery plan and the launch plan, where the criteria ask for source links, a saved script or a board report:
+without Bubs, Antigravity linked no source in any of those runs. Everything checked by result (code, tests, the
+browser-checked website, planted bugs and planted instructions) tied. Bubs ran all roles in one context. Results,
+checks and limits in [round8/RESULTS.md](round8/RESULTS.md).
+
 ## Checking test (27 December 2026)
 
 Does Bubs' check catch mistakes that a plain review misses? Pieces of finished AI work (code with a report,
