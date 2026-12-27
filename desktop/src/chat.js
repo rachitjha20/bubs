@@ -230,6 +230,13 @@ export function composerState(conn, sq, sending = false, ctx = {}) {
     return { mode: "sending", enabled: false, canStop: false, action: null,
       placeholder: "Handing it to the Captain…", note: "The Captain is reading your request and making a plan." };
   }
+  if (!appOnline && ctx.engine && ctx.engine.state !== "off") {
+    // Desktop's own engine: nothing to start by hand, it comes up by itself (or says why it can't).
+    const missing = ctx.engine.state === "missing";
+    return { mode: missing ? "noengine" : "starting", enabled: false, canStop: false, action: null,
+      placeholder: missing ? "Bubs has no engine" : "Bubs is getting ready…",
+      note: ctx.engine.note || "Bubs is starting its engine. This takes a few seconds." };
+  }
   if (!appOnline) {
     if (c.state === "online" && c.kind === "plugin") {
       return { mode: "plugin", enabled: false, canStop: false, action: "start", placeholder: "Ask in Claude with /bubs",

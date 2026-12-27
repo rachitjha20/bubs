@@ -7,6 +7,7 @@
 pub mod appsetup;
 pub mod backend;
 pub mod display;
+pub mod engine;
 pub mod projects;
 pub mod settings;
 pub mod tray;
@@ -59,7 +60,32 @@ pub fn toggle(app: &AppHandle) {
 
 pub fn quit(app: &AppHandle) {
     persist(app);
+    engine::stop();
     app.exit(0);
+}
+
+/// The full window: chats at the side, the conversation in the middle, the team on the right.
+pub fn open_window(app: &AppHandle) {
+    let mode = app.state::<AppState>().settings.lock().unwrap().mode.clone();
+    if mode == "expanded" || mode == "peek" {
+        window::set_mode(app, "collapsed"); // the window shows the same chat; Pip's panel steps aside
+    }
+    if let Some(w) = app.get_webview_window("app") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// Pip mode: the full window goes away and Pip keeps watch in the corner.
+pub fn pip_mode(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("app") {
+        let _ = w.hide();
+    }
+    let mode = app.state::<AppState>().settings.lock().unwrap().mode.clone();
+    if mode == "hidden" {
+        window::set_mode(app, "collapsed");
+    }
 }
 
 fn register_shortcut(app: &AppHandle, accel: &str) -> Result<String, String> {
@@ -173,9 +199,11 @@ fn snapshot(app: AppHandle) -> Value {
         "projects": st.backend.projects.lock().unwrap().clone(),
         "app_setup": st.backend.app_setup.lock().unwrap().clone(),
         "app_online": st.backend.app_online.load(std::sync::atomic::Ordering::SeqCst),
+        "engine": engine::to_json(&engine::info()),
         "version": env!("CARGO_PKG_VERSION"),
         "token_file_default": backend::token_path("").display().to_string(),
         "settings_file": settings::path().display().to_string(),
+        "bubs_home": appsetup::bubs_home().display().to_string(),
     })
 }
 
@@ -260,8 +288,12 @@ async fn app_config(app: AppHandle) -> Result<Value, String> {
     v["online"] = json!(st.backend.app_online.load(std::sync::atomic::Ordering::SeqCst));
     v["installed"] = json!(appsetup::find_app_command().is_some());
     v["keys_file"] = json!(appsetup::env_file().display().to_string());
-    let auto = tauri::async_runtime::spawn_blocking(appsetup::autostart_state).await.unwrap_or(Value::Null);
-    v["autostart"] = auto;
+    v["engine"] = json!(s.engine);
+    v["engine_info"] = engine::to_json(&engine::info());
+    if s.engine != "builtin" {
+        let auto = tauri::async_runtime::spawn_blocking(appsetup::autostart_state).await.unwrap_or(Value::Null);
+        v["autostart"] = auto;
+    }
     Ok(v)
 }
 
@@ -349,6 +381,16 @@ fn quit_app(app: AppHandle) {
     quit(&app);
 }
 
+#[tauri::command]
+fn show_window(app: AppHandle) {
+    open_window(&app);
+}
+
+#[tauri::command]
+fn show_pip(app: AppHandle) {
+    pip_mode(&app);
+}
+
 fn handle_args(app: &AppHandle, args: &[String]) {
     if args.iter().any(|a| a == "--toggle") {
         toggle(app);
@@ -356,8 +398,10 @@ fn handle_args(app: &AppHandle, args: &[String]) {
         window::set_mode(app, "collapsed");
     } else if args.iter().any(|a| a == "--quit") {
         quit(app);
-    } else {
+    } else if args.iter().any(|a| a == "--pip") {
         show(app);
+    } else {
+        open_window(app);
     }
 }
 
@@ -391,7 +435,7 @@ pub fn run() {
         )
         .manage(state)
         .invoke_handler(tauri::generate_handler![
-            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app
+            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip
         ])
         .setup(move |app| {
             let h = app.handle().clone();
@@ -415,6 +459,10 @@ pub fn run() {
             }
             refresh_display(&h);
             backend::spawn(h.clone(), st.backend.clone());
+            engine::spawn(h.clone());
+            if s.start_in == "window" && !autostarted {
+                open_window(&h);
+            }
             let start = match s.mode.as_str() {
                 "hidden" if autostarted => "hidden",
                 "expanded" => "expanded",
@@ -423,7 +471,13 @@ pub fn run() {
             window::set_mode(&h, start);
             Ok(())
         })
-        .on_window_event(|w, ev| match ev {
+        .on_window_event(|w, ev| if w.label() == "app" {
+            if let WindowEvent::CloseRequested { api, .. } = ev {
+                // Closing the full window leaves Pip in the corner; Quit is in the tray and Settings.
+                api.prevent_close();
+                pip_mode(w.app_handle());
+            }
+        } else { match ev {
             WindowEvent::Moved(_) => window::on_moved(w.app_handle()),
             WindowEvent::Resized(_) => window::on_resized(w.app_handle()),
             WindowEvent::CloseRequested { api, .. } => {
@@ -436,13 +490,15 @@ pub fn run() {
                 window::set_mode(w.app_handle(), &mode);
             }
             _ => {}
-        })
+        }})
         .build(tauri::generate_context!())
         .expect("error while building Bubs Desktop");
 
     app.run(|h, ev| {
-        if let RunEvent::ExitRequested { .. } = ev {
-            persist(h);
+        match ev {
+            RunEvent::ExitRequested { .. } => persist(h),
+            RunEvent::Exit => engine::stop(),
+            _ => {}
         }
     });
 }

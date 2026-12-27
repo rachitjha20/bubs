@@ -6,6 +6,8 @@ import { buildChat, composerState, pendingChat, elapsed, taskPhase, shortTitle }
 import { readApproval, homeRows, progressText, ago, nextNote, whoDidWhat } from "./home.js";
 import { animate, moodFor } from "./mascot.js";
 import { groupChats, chatOf, followUpOf, historyMessages, when } from "./chats.js";
+import { makeRender } from "./render.js";
+import { aiSetup } from "./aisetup.js";
 
 const T = window.__TAURI__;
 const invoke = (cmd, args) => T.core.invoke(cmd, args);
@@ -385,20 +387,7 @@ $("#note").addEventListener("click", (e) => {
 // ------------------------------------------------------------------ the crew
 // Everyone on this run (the Captain, then each task's owner, in plan order), with their state on the
 // avatar: a turning ring while they work, a tick when done, a coral mark when they need you.
-const CHECK = `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5.2 4.1 7.3 8 3" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const BANG = `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 2.2v3.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="5" cy="7.7" r=".95" fill="#fff"/></svg>`;
-const CROSS = `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 3l4 4M7 3 3 7" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`;
-const PHASE_FACE = { active: "working", done: "done", failed: "error", waiting: "thinking", queued: "idle", stopped: "idle" };
-function avatar(a, phase, size = 26) {
-  const mark = phase === "done" ? `<span class="tick">${CHECK}</span>` : phase === "waiting" ? `<span class="tick wait">${BANG}</span>`
-    : phase === "failed" ? `<span class="tick bad">${CROSS}</span>` : "";
-  return `<span class="av" data-phase="${phase}" style="--c:${esc(a.color)}">${a.id === "manager" ? pip(PHASE_FACE[phase] || "idle", { size }) : bot(a.color, PHASE_FACE[phase] || "idle", { size })}${mark}</span>`;
-}
-function agentPhase(a, sq) {
-  const mine = sq.tasks.filter((t) => t.agent === a.id).map((t) => taskPhase(t.status));
-  for (const p of ["active", "waiting", "failed", "queued", "done"]) if (mine.includes(p)) return p === "queued" && mine.includes("done") ? "active" : p;
-  return a.state === "working" || a.state === "thinking" ? "active" : a.state === "done" ? "done" : a.state === "error" ? "failed" : "queued";
-}
+const { CHECK, BANG, CROSS, PHASE_FACE, avatar, agentPhase, timeOf, md, clampBlock, msgHTML } = makeRender(ui);
 function drawCrew() {
   const el = $("#crew"), sq = ui.squad;
   if (!sq || ui.conn.state === "offline" || ui.conn.state === "error") { el.innerHTML = ""; el.hidden = true; return; }
@@ -532,117 +521,6 @@ function drawTabMeta() {
   const busy = sq.agents.filter((a) => a.state === "working").length;
   const needs = sq.attention.count;
   el.innerHTML = needs ? `<span class="needs-count">${needs} need${needs === 1 ? "s" : ""} you</span>` : busy ? `${busy} working` : "";
-}
-
-function timeOf(at) {
-  return at ? new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : "";
-}
-
-const TEAM_LABEL = { lead: "Lead", core: "Core", strategy: "Strategy", product: "Product", engineering: "Engineering",
-  growth: "Growth", operations: "Operations", ops: "Operations", custom: "Your role" };
-const roleLabel = (a) => TEAM_LABEL[a.team] || (a.team ? a.team[0].toUpperCase() + a.team.slice(1) : "");
-
-// A little Markdown, escaped first: headings, bullets, **bold** and `code`. Nothing else is interpreted.
-function md(text) {
-  return esc(text).split("\n").map((line) => {
-    let l = line.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
-    const h = l.match(/^#{1,6}\s+(.*)$/);
-    if (h) return `<span class="md-h">${h[1]}</span>`;
-    const li = l.match(/^\s*[-*]\s+(.*)$/);
-    if (li) return `<span class="md-li">${li[1]}</span>`;
-    return l;
-  }).join("\n");
-}
-
-// A result shows its first lines; "Show work" opens the rest.
-function clampBlock(id, text, cls, lines, label = "Show work") {
-  const open = ui.open.has(id);
-  const long = text.length > lines * 52 || text.split("\n").length > lines;
-  return `<div class="${cls}${long && !open ? " clamped" : ""}" style="--lines:${lines}">${md(text.trim())}</div>`
-    + (long ? `<button type="button" class="more" data-more="${esc(id)}" aria-expanded="${open}">${open ? "Show less" : label}</button>` : "");
-}
-
-const agentOf = (id) => (ui.squad.agents.find((x) => x.id === id)) || { id, name: id, color: "#9C9381", state: "idle", team: "custom" };
-const mention = (a) => `<button type="button" class="at" data-agent="${esc(a.id)}" style="--c:${esc(a.color)}">@${esc(a.name)}</button>`;
-const tokText = (n, soFar) => (n ? `<span class="num">${fmtTokens(n)}</span> tokens${soFar ? " so far" : ""}` : "");
-function foot(...parts) {
-  const p = parts.filter(Boolean);
-  return p.length ? `<div class="m-foot">${p.map((x) => `<span>${x}</span>`).join("")}</div>` : "";
-}
-
-function planBody(m) {
-  const done = m.items.filter((it) => it.phase === "done").length;
-  const owners = [...new Map(m.items.map((it) => [it.agent.id, it.agent])).values()];
-  const right = (it) => {
-    const t = ui.squad.tasks.find((x) => x.id === it.id) || {};
-    if (it.phase === "done" && t.started && t.ended) return `<span class="num">${elapsed(t.started, t.ended)}</span>`;
-    if (it.phase === "active" && t.started) return `<span class="num" data-since="${t.started}">${elapsed(t.started)}</span>`;
-    return { waiting: "needs you", failed: "failed", stopped: "stopped", queued: "next" }[it.phase] || "";
-  };
-  return `<p>${esc(m.text)} Handing out to ${owners.map(mention).join(" ")}.</p>
-    <div class="plan"><div class="plan-head"><span>Plan</span><span>${done} of ${m.items.length} done</span></div>
-    <ol>${m.items.map((it) => `<li class="${it.phase}"><span class="mark" aria-label="${PHASE_LABEL[it.phase]}">${it.phase === "done" ? CHECK : it.phase === "waiting" ? BANG : it.phase === "failed" ? CROSS : ""}</span>
-      <span class="p-title">${esc(it.title || it.id)}</span>
-      <button type="button" class="p-who" data-agent="${esc(it.agent.id)}" title="${esc(it.agent.name)}" aria-label="${esc(it.agent.name)}">${bot(it.agent.color, PHASE_FACE[it.phase], { size: 16 })}</button>
-      <span class="p-r">${right(it)}</span></li>`).join("")}</ol></div>`;
-}
-
-const PHASE_LABEL = { active: "working", done: "done", failed: "failed", waiting: "needs you", queued: "waiting", stopped: "stopped" };
-
-function msgBody(m) {
-  switch (m.kind) {
-    case "request": return `<div class="bubble">${esc(m.text)}</div>`;
-    case "plan": return planBody(m);
-    case "start": return `<p class="event">Started <span class="task-ref">${esc(taskTitle(m.task))}</span>${/attempt/.test(m.text) ? `, ${esc(m.text.match(/attempt \d+/)[0])}` : ""}</p>`;
-    case "progress": return `${m.tool ? `<p class="tool">Using ${esc(m.tool)}</p>` : ""}
-        ${m.note ? `<p class="note">${esc(m.note)}</p>` : ""}
-        ${m.text ? `<p class="stream">${esc(m.text.slice(-360))}<span class="caret"></span></p>` : `<div class="typing" aria-label="working"><i></i><i></i><i></i></div>`}
-        ${foot(m.since ? `Working for <span data-since="${m.since}">${elapsed(m.since)}</span>` : "", tokText(m.tokens, true))}`;
-    case "done": return `<p><span class="ok">Done</span>${m.title && !m.text ? `: ${esc(m.title)}` : ""}</p>
-        ${m.text ? clampBlock(m.id, m.text, "work", 4) : ""}${foot(tokText(m.tokens))}`;
-    case "failed": return `<p class="bad" title="${esc(m.raw || "")}">${esc(m.text)}</p>${m.next ? `<p class="muted">${esc(m.next)}</p>` : ""}${foot(tokText(m.tokens))}`;
-    case "attention": {
-      const btns = askButtons(m);
-      // With the answer buttons right here, there's no need to send you to the Bubs app.
-      const text = btns ? m.text.replace(/ in the Bubs app, under Approvals\.$/, ".").replace(/ Open Approvals in the Bubs app\.?$/, "") : m.text;
-      return `<div class="ask"><p>${esc(text)}</p>${btns}</div>`;
-    }
-    case "stopped": return `<p class="muted">${esc(m.text)}</p>`;
-    case "final": return `<div class="final-card ${esc(m.status)}"><p class="summary">${esc(m.summary)}</p>
-        ${m.text ? clampBlock(m.id, m.text, "work", 10, "Show the whole answer") : m.reason ? `<p class="muted">${esc(m.reason)}</p>` : ""}
-        ${m.history ? "" : `<button type="button" class="btn read-result" data-show="result">Read the result</button>`}</div>`;
-    default: return `<p>${esc(m.text)}${m.typing ? ` <span class="typing inline"><i></i><i></i><i></i></span>` : ""}</p>`;
-  }
-}
-// Answer buttons on a "waiting for your OK" message, when the Bubs app holds a matching request.
-function askButtons(m) {
-  const list = ui.approvals.map((a) => readApproval(a));
-  const mine = m.task ? list.filter((r) => r.task === m.task) : m.id === "approvals" ? list.filter((r) => !r.task) : [];
-  if (!mine.length) return "";
-  return mine.map((r) => `<div class="acts">${mine.length > 1 || !m.task ? `<span class="ask-what">${esc(r.what)}</span>` : ""}
-    <button type="button" class="btn primary" data-answer="allow" data-id="${esc(r.id)}" ${ui.answering.has(r.id) ? "disabled" : ""}>Allow once</button>
-    <button type="button" class="btn" data-answer="skip" data-id="${esc(r.id)}" ${ui.answering.has(r.id) ? "disabled" : ""}>Skip it</button></div>`).join("");
-}
-function taskTitle(id) {
-  const t = ui.squad && ui.squad.tasks.find((x) => x.id === id);
-  return t && t.title ? shortTitle(t.title, ui.squad.goal) : id;
-}
-
-function msgHTML(m, prev) {
-  if (m.from === "you") {
-    return `<li class="msg you" data-id="${esc(m.id)}">${msgBody(m)}<div class="m-meta"><span class="num">${timeOf(m.at)}</span></div></li>`;
-  }
-  const a = agentOf(m.from);
-  const cont = prev && prev.from === m.from && prev.kind !== "request";
-  const phase = m.kind === "progress" ? "active" : m.kind === "failed" ? "failed" : m.kind === "done" ? "done"
-    : m.kind === "attention" ? "waiting" : m.kind === "start" ? "active" : "queued";
-  return `<li class="msg ${m.from === "manager" ? "captain" : "agent"} k-${m.kind}${cont ? " cont" : ""}" data-id="${esc(m.id)}">
-    <button type="button" class="m-av" data-agent="${esc(a.id)}" aria-label="${esc(a.name)}" tabindex="-1">${cont ? "" : avatar(a, m.kind === "progress" ? "active" : m.kind === "done" ? "done" : m.kind === "failed" ? "failed" : "queued")}</button>
-    <div class="m-main">
-      ${cont ? "" : `<div class="m-head"><button type="button" class="m-name" data-agent="${esc(a.id)}">${esc(a.name)}</button>
-        <span class="m-role">${esc(roleLabel(a))}</span><span class="m-at num">${timeOf(m.at)}</span></div>`}
-      ${msgBody(m)}
-    </div></li>`;
 }
 
 // ------------------------------------------------------------------ chats
@@ -790,7 +668,7 @@ function composerCtx() {
   const sq = ui.squad, chat = currentChat();
   const appRun = appView() && sq.run && ["running", "starting"].includes(sq.run.status) ? sq.run.id : null;
   return { appOnline: !!app, appBusy: app ? app.state === "running" || app.state === "needs_you" : false,
-    setup: ui.appSetup, otherChat: !!(appRun && (ui.chatId === "new" || (ui.chatId && !(chat && chat.runs.includes(appRun))))) };
+    setup: ui.appSetup, engine: ui.settings.engine === "builtin" ? ui.engine : null, otherChat: !!(appRun && (ui.chatId === "new" || (ui.chatId && !(chat && chat.runs.includes(appRun))))) };
 }
 function drawComposer() {
   const c = composerState(ui.conn, ui.squad, ui.sending, composerCtx());
@@ -993,6 +871,7 @@ form.addEventListener("change", (e) => {
 form.addEventListener("submit", (e) => e.preventDefault());
 $("#btn-reconnect").onclick = () => invoke("restart_connection");
 $("#btn-quit").onclick = () => invoke("quit_app");
+$("#btn-window").onclick = () => invoke("show_window");
 $("#btn-reset-pos").onclick = async () => {
   await save({ default_position: form.elements.default_position.value });
   await invoke("set_mode", { mode: "reset" });
@@ -1001,99 +880,7 @@ $("#btn-reset-pos").onclick = async () => {
 // ------------------------------------------------------------------ setting the Bubs app up
 // Start or stop it, start it at login, pick the AI provider, model and spending limit, save a key. The
 // key goes to Rust once, on Save, and is never shown again: the page only hears where a key comes from.
-let cfgBusy = false;
-async function loadAppConfig() {
-  if (cfgBusy) return;
-  cfgBusy = true;
-  try { ui.appCfg = await invoke("app_config"); } catch (err) { ui.appCfg = null; setAppNote(String(err), true); }
-  cfgBusy = false;
-  drawAppSetup();
-}
-function setAppNote(text, err = false) { ui.appNote = text; ui.appNoteErr = err; const n = $("#app-note"); n.textContent = text; n.classList.toggle("err", err); }
-function keyText(p) {
-  if (!p) return "";
-  if (!p.needs_key) return "This provider needs no key.";
-  if (p.key === "missing") return "No key saved for it yet.";
-  return `A key is saved (${p.key}). Paste a new one to replace it.`;
-}
-function drawAppSetup() {
-  const c = ui.appCfg || {};
-  const st = $("#app-state");
-  const online = !!c.online, auto = (c.autostart && c.autostart.state) || "unknown";
-  st.className = "app-state " + (online ? "on" : "off");
-  const using = ui.appSetup && ui.appSetup.offline ? "the offline demo model (no AI yet)"
-    : ui.appSetup && ui.appSetup.provider ? `${ui.appSetup.provider}${ui.appSetup.model ? ", " + ui.appSetup.model : ""}` : "";
-  st.innerHTML = `<span class="dot"></span>` + (online ? `<b>Running</b>${using ? ` on ${esc(using)}` : ""}.`
-    : c.installed === false ? "<b>Not installed.</b> Install the Bubs app first (the Bubs README has a one-line installer)."
-    : "<b>Not running.</b> Start it to type requests in the team chat.");
-  $("#btn-app-start").hidden = online || c.installed === false;
-  $("#btn-app-stop").hidden = !online;
-  const box = $("#app-autostart");
-  box.checked = auto === "on";
-  box.disabled = c.installed === false || auto === "unknown" || auto === "no-app";
-  box.closest("label").hidden = c.installed === false;
-  $("#ai-fields").hidden = !online;
-  const sel = $("#app-provider");
-  const provs = c.providers || [];
-  const opts = provs.map((p) => `<option value="${esc(p.name)}">${esc(p.name === "mock" ? "Offline demo (no AI)" : p.name)}</option>`).join("");
-  if (sel.dataset.html !== opts) { sel.innerHTML = opts; sel.dataset.html = opts; }
-  if (document.activeElement !== sel && !sel.dataset.touched) sel.value = c.provider || "";
-  const cur = provs.find((p) => p.name === sel.value);
-  const model = $("#app-model");
-  if (document.activeElement !== model && !model.dataset.touched) model.value = sel.value === c.provider ? (c.model || "") : "";
-  model.placeholder = (cur && cur.default_model) || "the provider's default";
-  const put = (id, v) => { const el = $("#" + id); if (document.activeElement !== el && !el.dataset.touched) el.value = v; };
-  put("app-limit", String(c.run_cost_limit ?? 0));
-  put("app-max-tokens", c.max_tokens ? String(c.max_tokens) : "");
-  put("app-max-ceiling", c.max_tokens_ceiling ? String(c.max_tokens_ceiling) : "");
-  $("#app-max-ceiling").closest("label").hidden = !c.max_tokens_ceiling;
-  const tiers = c.model_tiers || {};
-  for (const size of ["small", "medium", "large"]) put("app-tier-" + size, tiers[size] || "");
-  const fb = (c.fallbacks || [])[0] || {};
-  const fbSel = $("#app-fb-provider");
-  const fbOpts = `<option value="">None</option>` + provs.filter((p) => p.name !== "mock").map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
-  if (fbSel.dataset.html !== fbOpts) { fbSel.innerHTML = fbOpts; fbSel.dataset.html = fbOpts; }
-  put("app-fb-provider", fb.provider || "");
-  put("app-fb-model", fb.model || "");
-  const fbp = provs.find((p) => p.name === fbSel.value);
-  $("#app-fb-model").placeholder = (fbp && fbp.default_model) || "";
-  for (const size of ["small", "medium", "large"]) $("#app-tier-" + size).placeholder = $("#app-model").value || $("#app-model").placeholder;
-  $("#app-key-state").textContent = keyText(cur) + (cur && cur.needs_key ? ` It's kept in ${c.keys_file || "the app's keys file"}, which only you can read, and isn't shown again.` : "");
-  $("#app-key").closest("label").hidden = !(cur && cur.needs_key);
-  $("#btn-key-save").closest(".row-btns").hidden = !(cur && cur.needs_key);
-  $("#app-note").textContent = ui.appNote;
-  $("#app-note").classList.toggle("err", ui.appNoteErr);
-}
-const AI_FIELDS = ["app-provider", "app-model", "app-limit", "app-max-tokens", "app-max-ceiling", "app-tier-small", "app-tier-medium", "app-tier-large", "app-fb-provider", "app-fb-model"];
-for (const id of AI_FIELDS) $("#" + id).addEventListener("input", (e) => { e.target.dataset.touched = "1"; if (id === "app-provider") drawAppSetup(); });
-async function appAction(fn) {
-  setAppNote("…");
-  try { setAppNote(await fn()); } catch (err) { setAppNote(String(err), true); }
-  try { ui.appSetup = (await invoke("snapshot")).app_setup || ui.appSetup; } catch { /* keep the last */ }
-  ui.chatKey = "";
-  setTimeout(loadAppConfig, 2500);
-  drawAll();
-}
-$("#btn-app-start").onclick = () => appAction(() => invoke("start_app"));
-$("#btn-app-stop").onclick = () => appAction(() => invoke("stop_app"));
-$("#app-autostart").onchange = (e) => appAction(() => invoke("set_app_autostart", { on: e.target.checked }));
-$("#btn-app-save").onclick = () => appAction(async () => {
-  const v = (id) => $("#" + id).value.trim();
-  const patch = { provider: v("app-provider"), model: v("app-model"), run_cost_limit: Number(v("app-limit") || 0),
-    model_tiers: { small: v("app-tier-small"), medium: v("app-tier-medium"), large: v("app-tier-large") },
-    fallbacks: v("app-fb-provider") ? [{ provider: v("app-fb-provider"), model: v("app-fb-model") }] : [] };
-  if (v("app-max-tokens")) patch.max_tokens = Math.round(Number(v("app-max-tokens")));
-  if (v("app-max-ceiling") && ui.appCfg && ui.appCfg.max_tokens_ceiling) patch.max_tokens_ceiling = Math.round(Number(v("app-max-ceiling")));
-  ui.appCfg = { ...ui.appCfg, ...(await invoke("set_app_config", { patch })) };
-  for (const id of AI_FIELDS) delete $("#" + id).dataset.touched;
-  return "Saved. New requests use it.";
-});
-$("#btn-key-save").onclick = () => appAction(async () => {
-  const el = $("#app-key"), key = el.value;
-  el.value = "";                                    // the key leaves the page now, and isn't kept here
-  return await invoke("save_key", { provider: $("#app-provider").value, key });
-});
-$("#app-key").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#btn-key-save").click(); } });
+const { loadAppConfig, drawAppSetup } = aiSetup({ ui, $, invoke, redraw: () => drawAll() });
 
 // ------------------------------------------------------------------ drawing
 let frame = 0;
@@ -1147,6 +934,7 @@ async function start() {
   if (snap.squad) takeSquad(snap.squad);
   if (snap.projects && Array.isArray(snap.projects.projects)) ui.projects = snap.projects;
   ui.appSetup = snap.app_setup || null;
+  ui.engine = snap.engine || null;
   if (window.__BUBS_COMPOSITED__ === false || (snap.display && snap.display.composited === false)) document.body.classList.add("opaque");
   applyLook();
   applyMode({ mode: snap.mode, anchor: snap.anchor });
@@ -1158,6 +946,7 @@ async function start() {
     if (appAround() !== had) { refreshRuns(); if (ui.view === "settings") loadAppConfig(); }
     drawPanel(); drawMascot(); maybeNote();
   });
+  listen("bubs://engine", (v) => { ui.engine = v; drawPanel(); if (ui.view === "settings") drawAppSetup(); });
   listen("bubs://app-setup", (v) => { ui.appSetup = v || null; ui.chatKey = ""; drawPanel(); });
   listen("bubs://squad", (p) => {
     takeSquad(p);

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.8.0, its own app with the engine inside
+
+- Bubs Desktop no longer needs the Bubs web app. The packages carry the Bubs engine (a private Python and the
+  Bubs app engine from the same checkout), and Desktop starts it, restarts it if it stops, and stops it on quit. It shares
+  `~/.bubs` with the web app: the same settings, keys and chats.
+- A full window, like a chat app: chats at the side with search, grouped Today, Yesterday and Earlier; the
+  conversation in the middle; how far the request has got and who's on each part at the right; answers to
+  approvals there too. Settings (AI, key, limit, more options) open in the window. Ctrl+N starts a chat.
+- Desktop opens with the window. Pip stays as the small companion: *Pip mode* or closing the window leaves
+  Pip in the corner, and Pip's panel and the tray open the window again. *Open with* can start with Pip only.
+- Settings → Engine can still use a Bubs app you run yourself (the 0.7 behaviour).
+- The .deb grows from about 3 MB to about 24 MB, and the AppImage from about 78 MB to about 97 MB.
+
 ## 1.6.5: the Judge blocks only on real faults
 
 - The Critic (Judge) now returns FIX only for a fault it can show: a wrong number, a failing case, a missed
@@ -11,7 +24,7 @@
   against 6 on Sonnet 5.6). It still catches no more mistakes than a plain review.
 - The Bubs app 2.0.0b18 carries the same Judge text in its built-in skill.
 
-## Unreleased: Bubs Desktop 0.7.0, chats and setting the Bubs app up without a terminal
+## Bubs Desktop 0.7.0, chats and setting the Bubs app up without a terminal
 
 - Chats: a request and its follow-ups make one chat, and a follow-up sees the chat's last request and answer.
   *Chats* lists them, *New chat* starts one, and an old chat opens with its history. Needs the Bubs app

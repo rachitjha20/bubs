@@ -1,6 +1,6 @@
 [package]
 name = "bubs-desktop"
-version = "0.7.0"
+version = "0.8.0"
 description = "Bubs Desktop: the Bubs squad as a floating desktop companion"
 authors = ["Bubs contributors"]
 license = "Apache-2.0"
@@ -27,6 +27,7 @@ tokio = { version = "1", features = ["time", "sync", "macros"] }
 futures-util = "0.3"
 url = "2"
 log = "0.4"
+libc = "0.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.19"

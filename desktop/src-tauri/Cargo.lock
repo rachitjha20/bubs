@@ -316,10 +316,11 @@ dependencies = [
 
 [[package]]
 name = "bubs-desktop"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "futures-util",
  "gtk",
+ "libc",
  "log",
  "reqwest",
  "serde",

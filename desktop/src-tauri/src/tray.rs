@@ -13,7 +13,8 @@ pub struct TrayItems {
 }
 
 pub fn build(app: &AppHandle) -> tauri::Result<TrayItems> {
-    let open = MenuItem::with_id(app, "open", "Open Bubs", true, None::<&str>)?;
+    let window = MenuItem::with_id(app, "window", "Open the Bubs window", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open Pip's panel", true, None::<&str>)?;
     let collapse = MenuItem::with_id(app, "collapse", "Collapse Bubs", true, None::<&str>)?;
     let squad = MenuItem::with_id(app, "squad", "Show squad", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
@@ -28,7 +29,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<TrayItems> {
     let quit = MenuItem::with_id(app, "quit", "Quit Bubs", true, None::<&str>)?;
     let sep = || PredefinedMenuItem::separator(app);
     let menu = Menu::with_items(app, &[
-        &open, &collapse, &squad, &settings, &sep()?, &restart, &hide, &sep()?, &on_top, &click_through, &sep()?, &quit,
+        &window, &open, &collapse, &squad, &settings, &sep()?, &restart, &hide, &sep()?, &on_top, &click_through, &sep()?, &quit,
     ])?;
     let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))?;
     TrayIconBuilder::with_id("bubs")
@@ -43,6 +44,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<TrayItems> {
 
 pub fn handle(app: &AppHandle, id: &str) {
     match id {
+        "window" => crate::open_window(app),
         "open" => crate::show(app),
         "collapse" => crate::window::set_mode(app, "collapsed"),
         "squad" => crate::window::set_mode(app, "expanded"),
