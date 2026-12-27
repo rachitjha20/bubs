@@ -41,6 +41,15 @@ alone 116/122: 2 wins, 10 ties, 2 losses, so no measurable difference. Both resi
 Bubs text was read directly rather than installed, the model name wasn't shown, and no tokens were measured. Results,
 checks and limits in [round6/RESULTS.md](round6/RESULTS.md).
 
+## Round 7: the full team against one assistant (27 December 2026)
+
+Does the Bubs app's team beat a single request on large, multi-step jobs? A Haiku pilot on four script-graded jobs
+gave one assistant 10 of 10 on all four; the team matched it on three and scored 0 on the code job because of an app
+bug (fixed in 2.0.0b15). Five harder jobs were then screened with one assistant only, on Haiku 5.5 and Sonnet 5.6:
+every answer scored 9.8 to 10 (one Haiku answer didn't come back), so no job was left for the team to improve and the
+paid team runs were dropped. Jobs that need running code, many files or research weren't tested. Results and limits in
+[team-test/RESULTS.md](team-test/RESULTS.md).
+
 ## Checking test (27 December 2026)
 
 Does Bubs' check catch mistakes that a plain review misses? Pieces of finished AI work (code with a report,
