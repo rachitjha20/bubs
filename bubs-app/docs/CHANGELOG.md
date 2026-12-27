@@ -1,5 +1,16 @@
 # Changelog (Bubs app)
 
+## 2.0.0b17 (2026-12-27): what Bubs Desktop 0.7.0 needs for chats and setup
+
+- `GET /api/runs` names the run each follow-up continues (`after`), so Bubs Desktop groups a request and its
+  follow-ups into one chat. Null for a run that starts a new one.
+- `POST /api/keys/reload` reads `service.env` again and rebuilds the provider, so a key saved there works
+  without a restart. It answers with variable names and where the key comes from, never a key.
+- `POST /api/shutdown` stops the app, as Ctrl+C would. Refused while a run is going.
+- An AI key pasted into the API token file by mistake is no longer used as the app's password: the app
+  stops with advice on where the key belongs, and leaves the file as it is. A token Bubs makes never starts
+  like an AI key.
+
 ## 2.0.0b16 (2026-12-27): big jobs no longer fail on a cut-off reply
 
 - A reply that stops at the output limit (`max_tokens`) is now noticed on every provider. Bubs asks the same

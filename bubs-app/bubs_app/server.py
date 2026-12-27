@@ -267,7 +267,10 @@ def create_app(bubs=None, token=None):
 
     @app.get("/api/runs")
     def runs():
-        return [dict(r) for r in b.db.q("SELECT id, goal, provider, model, status, started_at, ended_at FROM runs"
+        # after: the earlier run this one follows up on (POST /api/runs with "after"), so a client can show
+        # a run and its follow-ups as one conversation. Null for a run that starts a new one.
+        return [dict(r) for r in b.db.q("SELECT id, goal, provider, model, status, started_at, ended_at,"
+                                        " json_extract(plan_json, '$.after.run') AS after FROM runs"
                                         " ORDER BY started_at DESC LIMIT 100")]
 
     @app.get("/api/runs/{rid}")
@@ -591,6 +594,26 @@ def create_app(bubs=None, token=None):
             from bubs_core.app import model_check
             h["model"], h["model_check"] = p.model, model_check(p.model, h)
         return {"name": name, **h}
+
+    @app.post("/api/keys/reload")
+    def reload_keys():
+        """Read the keys file (service.env) again: names only come back, never a value (2.0.0b17)."""
+        return b.reload_keys()
+
+    @app.post("/api/shutdown")
+    def shutdown():
+        """Stop this app, as Ctrl+C would (2.0.0b17; Bubs Desktop's Stop button). Refused while a run is going,
+        so no work is cut off; cancel the run first."""
+        if state["running"]:
+            raise HTTPException(409, "a run is going; cancel it or wait, then stop the app")
+
+        def later():
+            import signal
+            import time
+            time.sleep(0.3)               # let this answer reach the caller first
+            signal.raise_signal(signal.SIGINT)
+        threading.Thread(target=later, daemon=True).start()
+        return {"stopping": True}
 
     @app.get("/api/settings")
     def settings():

@@ -126,3 +126,57 @@ test("a task waiting for approval names the task, and the run-wide count doesn't
   sq.attention.approvals = 3;
   assert.ok(buildChat(sq).messages.some((m) => m.id === "approvals"), "approvals beyond the waiting tasks still show");
 });
+
+test("with no Bubs app the box says so and offers to start it", () => {
+  const off = composerState({ state: "error", kind: "" }, null, false, { appOnline: false });
+  assert.equal(off.enabled, false);
+  assert.equal(off.action, "start");
+  assert.match(off.note, /needs the Bubs app/);
+  const plug = composerState({ state: "online", kind: "plugin" }, { run: null, kind: "plugin" }, false, { appOnline: false });
+  assert.equal(plug.action, "start");
+  // The app answers while a plugin job is on screen: requests go to the app.
+  const both = composerState({ state: "online", kind: "plugin" }, { run: null, kind: "plugin" }, false, { appOnline: true, appBusy: false });
+  assert.equal(both.enabled, true);
+  assert.match(both.note, /Bubs app's team/);
+});
+
+test("the box waits for an AI key, and warns about the demo model", () => {
+  const on = { state: "online", kind: "app" };
+  const nokey = composerState(on, null, false, { appOnline: true, setup: { provider: "anthropic", key_missing: true } });
+  assert.equal(nokey.enabled, false);
+  assert.equal(nokey.action, "setup");
+  assert.match(nokey.note, /anthropic/);
+  const demo = composerState(on, null, false, { appOnline: true, setup: { provider: "mock", offline: true } });
+  assert.equal(demo.enabled, true);
+  assert.match(demo.note, /demo/);
+  const other = composerState(on, { kind: "app", run: { id: "r", status: "running" } }, false, { appOnline: true, otherChat: true });
+  assert.equal(other.canStop, false);
+  assert.match(other.note, /another chat/);
+});
+
+test("a fallback plan's titles don't repeat the whole request, and errors say what to do", async () => {
+  const { shortTitle, friendlyError } = await import("../src/chat.js");
+  const goal = "help me make an cafe management system with qr menues, backend admin panel, frontend pages";
+  assert.equal(shortTitle(`Your part of: ${goal} (your focus: turns the idea into a small, buildable system design)`, goal),
+    "Turns the idea into a small, buildable system design");
+  assert.equal(shortTitle("Write the launch post", goal), "Write the launch post");
+  assert.ok(shortTitle("x".repeat(200)).length <= 90);
+  const e = friendlyError("anthropic stream: a tool call's input was not valid JSON");
+  assert.match(e.text, /cut off/);
+  assert.match(e.next, /Reply length/);
+  assert.equal(e.raw, "anthropic stream: a tool call's input was not valid JSON");
+  assert.match(friendlyError("HTTP 401: invalid x-api-key").next, /key/);
+  assert.equal(friendlyError("something new").text, "something new");
+});
+
+test("a run where every task failed says why and what to try", () => {
+  const sq = normalize("app", { goal: "Cafe system", run: { id: "r", status: "partial", ended_at: "2026-12-27T14:49:00Z" },
+    roster: { manager: { name: "Captain" }, architect: { name: "Blueprint" } }, agents: { manager: { state: "done" } },
+    tasks: [{ id: "t1", agent: "architect", title: "Your part of: Cafe system (your focus: system design)", status: "failed",
+      reason: "anthropic stream: a tool call's input was not valid JSON" }] });
+  const msgs = buildChat(sq).messages;
+  const fail = msgs.find((m) => m.kind === "failed"), fin = msgs.find((m) => m.kind === "final");
+  assert.match(fail.text, /cut off/);
+  assert.match(fin.reason, /Nothing got finished/);
+  assert.equal(msgs.find((m) => m.kind === "plan").items[0].title, "System design");
+});

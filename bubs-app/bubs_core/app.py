@@ -118,6 +118,15 @@ class Bubs:
             self.tools.mode = clean["tool_mode"]
         return {k: v for k, v in self.cfg.items() if k in cfgmod.DEFAULTS}
 
+    def reload_keys(self):
+        """Read service.env again and rebuild the provider, so a key saved there (by Bubs Desktop, or by
+        hand) works without restarting the app. Returns the variable names read and where the current
+        provider's key comes from now. Never returns a key."""
+        from . import keys, service as svc
+        names = svc.load_env_file(override=True)
+        self.provider = self.orch.provider = make_provider(self.cfg)
+        return {"loaded": names, "provider": self.cfg.get("provider"), "key": keys.where(self.cfg.get("provider"))}
+
     def _seed_legacy_settings(self):
         """2.0.0a1 kept memory switches in config.json. Copy them into the database once, never again."""
         if self.store.setting("seeded_from_config") == "true":

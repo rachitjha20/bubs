@@ -514,6 +514,43 @@ legend { padding: 0 6px 0 0; font-size: 12px; font-weight: 600; color: var(--ink
 .composer .stop:hover { background: var(--bad-wash); }
 .composer .stop.armed { background: var(--bad); color: #fff; }
 
+.composer .ask-action { flex: none; margin-top: 4px; height: 24px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--coral); background: var(--coral); color: var(--on-coral); font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.composer .ask-action:hover { background: var(--coral-hover); }
+.composer .ask-action:disabled { opacity: .6; cursor: default; }
+
+/* chats: a run and its follow-ups */
+/* Stays at the top while the chat scrolls. A plain background: backdrop-filter on a sticky element here
+   swallows every click in WebKitGTK. */
+.chat-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 8px 12px 6px; border-bottom: 1px solid var(--line); background: var(--ground); }
+.chat-title { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 3px 6px; margin-left: -6px; border-radius: 6px;
+  font: 600 12.5px/1.3 var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.chat-title:hover { background: var(--ground-2); }
+.chat-title small { font-weight: 400; color: var(--ink-3); margin-left: 6px; }
+.new-chat svg { width: 13px; height: 13px; }
+.btn.new-chat { height: 26px; padding: 0 8px; font-size: 12px; }
+.chats-view { padding: 4px 0 12px; }
+.chats-head { display: flex; align-items: center; gap: 8px; padding: 8px 14px 4px; }
+.chats-head .home-sum { flex: 1; margin: 0; }
+.chat-list .hh small { font-size: 11px; color: var(--ink-3); font-weight: 400; white-space: nowrap; }
+.chat-list .hf .st { margin-left: 0; }
+.msg.history .final-card { opacity: .92; }
+.chat-empty b { display: block; margin-bottom: 4px; }
+
+/* setting the Bubs app up */
+.app-state { margin: 4px 0 6px; font-size: 12.5px; line-height: 1.4; }
+.app-state b { font-weight: 600; }
+.app-state .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--ink-3); vertical-align: 1px; }
+.app-state.on .dot { background: var(--ok, #3F8F5A); }
+.app-state.off .dot { background: var(--coral); }
+.app-note:empty { display: none; }
+.app-note.err { color: var(--bad); }
+.ai-fields[hidden] { display: none; }
+.key-field { margin-top: 12px; }
+.more-ai { margin: 6px 0 4px; border-top: 1px solid var(--line); padding-top: 6px; }
+.more-ai summary { cursor: pointer; font-size: 12px; font-weight: 500; color: var(--ink-2); padding: 3px 0; }
+.more-ai[open] summary { margin-bottom: 4px; }
+.sub-h { margin: 12px 0 2px; font-size: 12px; font-weight: 600; color: var(--ink); }
+
 /* ----------------------------------------------------------------- motion preferences */
 .eye { animation: blink 4.6s infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }

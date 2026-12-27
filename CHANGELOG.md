@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.7.0, chats and setting the Bubs app up without a terminal
+
+- Chats: a request and its follow-ups make one chat, and a follow-up sees the chat's last request and answer.
+  *Chats* lists them, *New chat* starts one, and an old chat opens with its history. Needs the Bubs app
+  2.0.0b17 to group follow-ups; with an older app, each request is its own chat.
+- Settings starts with the Bubs app: start and stop it, start it at login, pick the AI provider, model, limit
+  per run, reply length, models by task size and a backup AI, and save an API key to a file only you can
+  read. The key is never shown again or logged.
+- The message box says why it's off and offers the fix: *Start the Bubs app*, or *Set up* when the app has
+  no key. It now works while a plugin job is on screen if the app is running.
+- An AI key pasted into the app's token file is never sent, and the panel says where it belongs.
+- Failed tasks say why in plain words and what to try next. Task titles no longer repeat the whole request.
+
 ## 1.6.4: Pip moves like a bird
 
 - In the corner widget's dock, Pip the Captain now breathes, blinks, looks around, turns its head, pecks,

@@ -29,6 +29,44 @@ export function taskPhase(status) {
   return "queued";
 }
 
+/**
+ * A task's title for the chat. A plan the app made without the Captain repeats your whole request in every
+ * title ("Your part of: <request> (your focus: ...)"); the chat shows the focus instead, and nothing over
+ * about 90 characters.
+ */
+export function shortTitle(title, goal = "") {
+  let t = String(title || "").trim();
+  const g = String(goal || "").trim();
+  const focus = t.match(/\(your focus: ([^)]+)\)\s*$/i);
+  if (focus && (g.length > 30 && t.includes(g.slice(0, 30)) || /^your part of:/i.test(t))) {
+    t = focus[1].trim();
+    t = t[0].toUpperCase() + t.slice(1);
+  } else if (g.length > 30 && t.includes(g)) {
+    t = t.replace(g, "your request").replace(/\s+/g, " ");
+  }
+  return t.length > 90 ? t.slice(0, 88).trimEnd() + "…" : t;
+}
+
+// Errors from the app as plain words, with what to do next. The app's own text stays in `raw`.
+const ERRORS = [
+  [/not valid JSON|unterminated|max_tokens|cut off|length limit|stop_reason.*length/i,
+    "The AI's reply came back cut off or garbled, often because it ran past the reply length.",
+    "Try again, or raise Reply length under More AI options in Settings."],
+  [/\b401\b|\b403\b|auth|api key|refused the key|invalid.*key|permission/i,
+    "The AI provider didn't accept the key.", "Check the key in Settings."],
+  [/\b429\b|rate.?limit|overloaded|too many requests|quota/i,
+    "The AI provider is busy or this key hit its limit.", "Wait a minute and try again, or set a backup AI in Settings."],
+  [/timed? ?out|timeout/i, "The AI took too long to answer.", "Try again. A smaller request finishes faster."],
+  [/cost limit|over budget|spending|token limit/i, "This request hit the spending limit you set.",
+    "Raise the limit per run in Settings, or ask for less in one go."],
+  [/network|connect|resolve|unreachable|ssl|certificate/i, "The AI provider couldn't be reached.", "Check the internet connection and try again."],
+];
+export function friendlyError(text) {
+  const raw = String(text || "").trim();
+  for (const [re, what, next] of ERRORS) if (re.test(raw)) return { text: what, next, raw };
+  return { text: raw || "It didn't work out.", next: "", raw };
+}
+
 function plural(n, one, many = one + "s") {
   return `${n} ${n === 1 ? one : many}`;
 }
@@ -65,15 +103,16 @@ export function buildChat(sq, live = {}) {
     const people = new Set(sq.tasks.map((t) => t.agent));
     push({ id: "plan", from: cap, kind: "plan", at: t0,
       text: `Here's the plan: ${plural(sq.tasks.length, "task")} for ${plural(people.size, "teammate")}.`,
-      items: sq.tasks.map((t) => ({ id: t.id, agent: who(t.agent), title: t.title, phase: taskPhase(t.status) })) });
+      items: sq.tasks.map((t) => ({ id: t.id, agent: who(t.agent), title: shortTitle(t.title, sq.goal), phase: taskPhase(t.status) })) });
   }
 
   const working = [];
   // Tasks come in the order the Captain planned (the app) or created them (the plugin).
   // The Captain hands everything out first, then each teammate reports in.
   for (const t of sq.tasks) {
+    t.short = shortTitle(t.title, sq.goal);
     push({ id: `assign-${t.id}`, from: cap, kind: "assign", to: who(t.agent), at: t.created ?? t0, task: t.id,
-      text: t.title || `Task ${t.id}` });
+      text: t.short || `Task ${t.id}` });
   }
   for (const t of sq.tasks) {
     const a = who(t.agent), phase = taskPhase(t.status), lv = live[t.id] || {};
@@ -93,14 +132,15 @@ export function buildChat(sq, live = {}) {
       working.push({ agent: a, task: t.id, since: t.started });
     } else if (phase === "done") {
       push({ id: `done-${t.id}`, from: t.agent, kind: "done", at: t.ended, task: t.id,
-        text: outputs[t.id] || (lv.text || "").trim() || "", title: t.title, tokens: t.tokens });
+        text: outputs[t.id] || (lv.text || "").trim() || "", title: t.short, tokens: t.tokens });
     } else if (phase === "failed") {
+      const e = friendlyError(t.reason);
       push({ id: `fail-${t.id}`, from: t.agent, kind: "failed", at: t.ended, task: t.id,
-        text: t.reason || "It didn't work out.", tokens: t.tokens });
+        text: e.text, next: e.next, raw: e.raw, tokens: t.tokens });
     } else if (phase === "waiting") {
       push({ id: `wait-${t.id}`, from: cap, kind: "attention", at: t.started ?? t.created, task: t.id,
-        text: t.status === "blocked" ? `${a.name} is stuck on “${t.title || t.id}”. It needs a decision from you before it can go on.`
-          : `${a.name} wants to go ahead with “${t.title || t.id}”. It waits for your OK${sq.kind === "app" ? " in the Bubs app, under Approvals" : ""}.` });
+        text: t.status === "blocked" ? `${a.name} is stuck on “${t.short || t.id}”. It needs a decision from you before it can go on.`
+          : `${a.name} wants to go ahead with “${t.short || t.id}”. It waits for your OK${sq.kind === "app" ? " in the Bubs app, under Approvals" : ""}.` });
     } else if (phase === "stopped") {
       push({ id: `stop-${t.id}`, from: t.agent, kind: "stopped", at: t.ended, task: t.id, text: "Stopped." });
     }
@@ -131,8 +171,11 @@ export function buildChat(sq, live = {}) {
     const m = sq.metrics, d = sq.detail || {};
     const status = run ? run.status : "done";
     const totals = `${m.tasksDone} of ${plural(m.tasksTotal, "task")} done, ${m.tokensUsed.toLocaleString()} tokens`;
+    // When nothing got done, say why in plain words and what to try, from the first task that failed.
+    const firstFail = sq.tasks.find((t) => taskPhase(t.status) === "failed" && t.reason);
+    const why = !d.final_output && m.tasksDone === 0 && firstFail ? friendlyError(firstFail.reason) : null;
     push({ id: "final", from: cap, kind: "final", at: run ? toTime(run.ended_at) : null, status,
-      text: d.final_output || "", reason: d.final_reason || "",
+      text: d.final_output || "", reason: why ? `Nothing got finished. ${why.text} ${why.next}`.trim() : d.final_reason || "",
       summary: status === "ok" || status === "done" ? `All done. ${totals}.`
         : status === "cancelled" ? `Stopped at your request. ${totals}.`
         : `The run ended with "${status}". ${totals}.` });
@@ -171,27 +214,47 @@ export function elapsed(since, now = Date.now()) {
 // Only the Bubs app takes work from here. The plugin's team runs inside Claude, so with the plugin the box
 // says where to ask instead. Rust checks all of this again before it sends anything.
 
-/** What the message box can do right now. */
-export function composerState(conn, sq, sending = false) {
+/**
+ * What the message box can do right now.
+ * ctx (optional): { appOnline, setup, otherChat } — whether the Bubs app answers (it takes requests even
+ * while the panel shows a plugin job), what it said about its AI model ({ provider, key_missing, offline }),
+ * whether the run going now belongs to a chat other than the one on screen, and appBusy (the app is on a run).
+ * action: "start" (offer to start the Bubs app), "setup" (open Settings), or null.
+ */
+export function composerState(conn, sq, sending = false, ctx = {}) {
   const c = conn || {};
   const running = !!(sq && sq.run && (sq.run.status === "running" || sq.run.status === "starting"));
+  const appOnline = ctx.appOnline ?? (c.state === "online" && c.kind === "app");
+  const setup = ctx.setup || null;
   if (sending) {
-    return { mode: "sending", enabled: false, canStop: false,
+    return { mode: "sending", enabled: false, canStop: false, action: null,
       placeholder: "Handing it to the Captain…", note: "The Captain is reading your request and making a plan." };
   }
-  if (c.state !== "online") {
-    return { mode: "offline", enabled: false, canStop: false, placeholder: "Not connected",
-      note: "Connect to the Bubs app to give the team work from here." };
+  if (!appOnline) {
+    if (c.state === "online" && c.kind === "plugin") {
+      return { mode: "plugin", enabled: false, canStop: false, action: "start", placeholder: "Ask in Claude with /bubs",
+        note: "This job's team works inside Claude, so ask there with /bubs. To type requests here instead, start the Bubs app." };
+    }
+    return { mode: "offline", enabled: false, canStop: false, action: "start", placeholder: "Start the Bubs app to type here",
+      note: "Typing here needs the Bubs app, and it isn't running. Start it, and the box turns on by itself." };
   }
-  if (c.kind === "plugin") {
-    return { mode: "plugin", enabled: false, canStop: false, placeholder: "Ask in Claude with /bubs",
-      note: "The plugin's team works inside Claude, so it takes requests there. Ask Claude with /bubs and the job shows up here as the team works." };
+  // The app's own run: the squad's when the panel shows the app, else what the project list says.
+  const appBusy = ctx.appBusy ?? (running && sq.kind !== "plugin");
+  if (appBusy) {
+    return { mode: "busy", enabled: false, canStop: running && !!sq.run.id && sq.kind !== "plugin" && !ctx.otherChat, action: null, placeholder: "The team is on a run…",
+      note: ctx.otherChat ? "The team is on a run in another chat. One run at a time: send this when it finishes."
+        : "One run at a time. Send the next request when this one finishes, or stop it." };
   }
-  if (running) {
-    return { mode: "busy", enabled: false, canStop: !!sq.run.id, placeholder: "The team is on a run…",
-      note: "One run at a time. Send the next request when this one finishes, or stop it." };
+  if (setup && setup.key_missing) {
+    return { mode: "nokey", enabled: false, canStop: false, action: "setup", placeholder: "Add an AI key in Settings",
+      note: `The Bubs app has no AI key for ${setup.provider || "its provider"} yet. Add one in Settings, and the box turns on.` };
   }
-  return { mode: "ready", enabled: true, canStop: false, placeholder: "Ask the team…", note: "Enter sends it to the Captain. Shift+Enter starts a new line." };
+  const demo = setup && setup.offline;
+  return { mode: "ready", enabled: true, canStop: false, action: demo ? "setup" : null,
+    placeholder: c.kind === "plugin" ? "Ask the Bubs app's team…" : "Ask the team…",
+    note: demo ? "The Bubs app is on its offline demo model, so answers are only samples. Pick an AI model in Settings."
+      : c.kind === "plugin" ? "This goes to the Bubs app's team, in a new chat. The plugin job here carries on in Claude."
+      : "Enter sends it to the Captain. Shift+Enter starts a new line." };
 }
 
 /** The conversation while the app plans a request you just sent (it answers once the plan is made). */
