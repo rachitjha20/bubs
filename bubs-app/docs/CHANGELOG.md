@@ -1,5 +1,19 @@
 # Changelog (Bubs app)
 
+## 2.0.0b29 (2026-12-28): the team runs and tests what it builds
+
+- With running code on (the `run_check` setting, or `"permissions": {"run_check": true}` in a run's plan,
+  for a choice made when a project is set up), the developer, tester and critic get four tools:
+  `run_project_script` ("install", "test" or a script named in package.json; for Python, pip install -r
+  requirements.txt and pytest), `start_app_for_testing` (npm start on a free local port),
+  `open_app_page` (GET or POST to that app on 127.0.0.1, cookies kept) and `stop_app`. No free-form shell.
+  Their briefs say how to test a build, every claim names the command or page and what came back.
+  Developers fix and re-run, and reviewers report as FIX. An app a role started is stopped when its run ends.
+- How often running code asks is the new `run_check_ask` setting: `never` (the default), `run` (one yes
+  covers the rest of the run) or `each`. A run's own `permissions.run_check_ask` wins. The web app's
+  Settings has the choice under the Run code flag. In read-only mode these tools never run.
+- With running code off, the tools aren't offered, and a build's review ends with how to turn it on.
+
 ## 2.0.0b28 (2026-12-28): waiting for you no longer times a task out
 
 - A task's time limit pauses while it waits for your yes, and counts from its latest progress (a model

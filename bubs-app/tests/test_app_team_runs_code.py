@@ -148,5 +148,63 @@ def _call(name, args):
     return Result("", Usage(), "m", "tool_use", [{"id": "c1", "name": name, "arguments": args}])
 
 
+
+try:
+    from fastapi.testclient import TestClient  # noqa: F401
+    HAVE_WEB = True
+except (ImportError, RuntimeError):
+    HAVE_WEB = False
+
+
+@unittest.skipUnless(HAVE_WEB, "the web app's packages aren't installed")
+class OncePerRunInTheWebApp(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.mkdtemp(prefix="bubs-runask-")
+        self.old = os.environ.get("BUBS_HOME")
+        os.environ["BUBS_HOME"] = os.path.join(self.tmp, "home")
+        from bubs_app.server import create_app
+        self.app = create_app(token="t0k")
+        self.b = self.app.state.bubs
+
+    def tearDown(self):
+        import shutil
+        self.b.close()
+        if self.old is None:
+            os.environ.pop("BUBS_HOME", None)
+        else:
+            os.environ["BUBS_HOME"] = self.old
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def answer_next(self, allow=True):
+        import threading
+        import time
+
+        def go():
+            for _ in range(100):
+                pend = self.app.state.approvals.list()
+                if pend:
+                    self.app.state.approvals.answer(pend[0]["id"], allow)
+                    return
+                time.sleep(0.02)
+        th = threading.Thread(target=go)
+        th.start()
+        return th
+
+    def test_one_yes_covers_the_rest_of_the_run(self):
+        tool = self.b.tools.tools["run_project_script"]
+        self.app.state.run_state["running"] = "r1"
+        self.b.orch.run_ask_now = "run"
+        th = self.answer_next()
+        self.assertTrue(self.b.tools.approver(tool, {"script": "test"}, lambda: False))
+        th.join()
+        self.assertTrue(self.b.tools.approver(tool, {"script": "install"}, lambda: False))   # no second card
+        self.assertEqual(self.app.state.approvals.list(), [])
+        self.app.state.run_state["running"] = "r2"                                       # a new run asks again
+        th = self.answer_next(False)
+        self.assertFalse(self.b.tools.approver(tool, {"script": "test"}, lambda: False))
+        th.join()
+
+
 if __name__ == "__main__":
     unittest.main()

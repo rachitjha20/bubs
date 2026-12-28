@@ -33,6 +33,9 @@ big job. Please tell us what breaks.
   developer's file save waited until its time ran out, so no code was built. The time limit now pauses
   while Bubs waits for you and counts from the task's latest progress. A question nobody answered is no
   longer logged as a no.
+- **App 2.0.0b29:** Bubs' team can run and test what it builds. With *Run code* on, the developer, tester
+  and critic install the build, run its tests, start it and open its pages, then fix or report what
+  fails. You choose how often it asks: never, once per run, or every command.
 
 ## Which download
 
