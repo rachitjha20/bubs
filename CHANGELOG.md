@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: app 2.0.0b22, a big build starts with a core that runs
+
+- Files a role already wrote aren't sent again on every tool step (and Anthropic caches the conversation),
+  the first code task must deliver a core that starts, roles pick sensible defaults instead of stopping to
+  ask, and the Captain's plan survives trailing commas and role aliases. See the app's changelog.
+
 ## Unreleased: app 2.0.0b21, workload balancing and a shared task board
 
 - Tasks start as soon as their own inputs are ready instead of in waves, go to the least-loaded worker of

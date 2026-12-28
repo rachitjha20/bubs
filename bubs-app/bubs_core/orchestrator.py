@@ -56,6 +56,22 @@ BLOCKING = ("failed", "skipped", "needs-approval", "cancelled")
 FILE_BY_FILE = ("FILES: write each file with its own write_file call, a few calls per reply at most, each file "
                 "under about 300 lines (split a bigger one). Don't paste code into your reply. When the files "
                 "are written, end with a short list of them and anything left to do.")
+# Code roles start with what makes the app start; the rest write little, since every later role reads it all.
+CODE_ROLES = {"developer", "builder", "db-engineer", "devops", "qa-tester"}
+START_FIRST = ("START FIRST: before anything else, write what makes the code start: the package manifest (for "
+               "example package.json or pyproject.toml), the entry file and how to run it, then the main user path "
+               "end to end. Integrations and extras come after, as stubs if there is no room.")
+FEW_FILES = ("DOCUMENTS: write at most 2 short files; put anything else in your reply. Every later role reads "
+             "what you write, so keep it to what they need.")
+# A run can't stop to ask, and a role that waits for an answer delivers nothing (the b20 cafe run's t4).
+DECIDE = ("DECIDE AND GO ON: nobody can answer questions during this run. Where something is undecided (a "
+          "stack, a provider, a colour), pick a sensible default, such as the architect's first choice or a mock "
+          "adapter, do the work, and list the choices you made at the end.")
+NO_RUN = ("No role in this run can run code or tests. Write code that should run as written, mark it "
+          "unverified, and don't stop because you can't run it.")
+# A file already written lives in the workspace, so its text needn't be sent again with every later step.
+WROTE = "[{n:,} characters written to {path}; read_file to see them]"
+KEEP_TEXT = 400
 SMALLER_PIECES = ("Your last reply was cut off at the reply limit ({n:,} output tokens), so nothing in it ran and "
                   "nothing was saved. Work in smaller pieces: write ONE file now with write_file (under about "
                   "300 lines; split a bigger one into several files), then the next one in your next reply. "
@@ -351,10 +367,13 @@ class Orchestrator:
             room = req.max_tokens
             try:
                 plan = planning.extract_json(res.text)
+                tidied = planning.tidy(plan, allowed)
                 planning.validate(plan, allowed)
                 plan.setdefault("goal", goal)
                 if attempt:
                     plan["note"] = f"The Captain's first plan was rejected ({last}) and repaired once."
+                if tidied:
+                    plan["tidied"] = tidied
                 return plan
             except BubsError as e:
                 last = e
@@ -409,8 +428,13 @@ class Orchestrator:
             else:
                 do += (f"\nThis is review {n + 1}: the flagged tasks were revised after your feedback."
                        + (" It is the last one." if task.get("last_review", True) else ""))
+        if rid != "critic":
+            do += "\n" + DECIDE
+            if not self.can_run():
+                do += " " + NO_RUN
         if rid != "critic" and self.can_write():
             do += "\n" + FILE_BY_FILE
+            do += "\n" + (START_FIRST if rid in CODE_ROLES else FEW_FILES)
         if rid != "critic" and len(task["deps"]) > 1:
             do += ("\nIf the outputs you build on disagree (two colour palettes, two stacks), follow the role that "
                    "owns that area: the designer for the look, the architect for the structure, the product "
@@ -432,14 +456,18 @@ class Orchestrator:
         # pack travels with the task: optional context, trimmed before the results this task depends on.
         pack = self.cache.get_or_build(f"expertise:{rid}", [f"role:{rid}"], lambda: self.catalog.expertise(rid))
         if pack:
-            secs.append(context.Section(f"Expertise: expertise/{rid}.md", pack, "expertise", stable=True))
+            # Named so the model knows it is here already: role cards say "read expertise/<role>.md", and a model
+            # looking for that file in the workspace spends tool steps on it (seen in the b20 cafe run).
+            secs.append(context.Section(f"Expertise: expertise/{rid}.md (included here; there is no file to open)",
+                                        pack, "expertise", stable=True))
             # A topic pack (developer-laravel) only when the goal or the task names its topic.
             words = set(re.findall(r"[a-z0-9]+", (plan.get("goal", "") + " " + task["task"]).lower()))
             extras = self.cache.get_or_build(f"expertise-extras:{rid}", [f"role:{rid}"],
                                              lambda: self.catalog.expertise_extras(rid))
             for topic, text in extras.items():
                 if set(topic.split("-")) <= words:
-                    secs.append(context.Section(f"Expertise: expertise/{rid}-{topic}.md", text, "expertise", stable=True))
+                    secs.append(context.Section(f"Expertise: expertise/{rid}-{topic}.md (included here; there is no "
+                                                "file to open)", text, "expertise", stable=True))
         if task.get("revision"):
             rev = task["revision"]
             secs.append(context.Section("Critic feedback", security.untrusted(f"FEEDBACK {rev['critic']}", rev["feedback"]),
@@ -632,6 +660,9 @@ class Orchestrator:
         should_stop = lambda: self.stop_reason(run_id, task["id"]) is not None  # noqa: E731
         while True:
             self._guard(run_id, task, "before provider call")
+            if len(req.messages) > 1:     # a tool loop: earlier steps are sent again, so make them cheap
+                self.compact_history(req.messages)
+                req.cache_history = True
             try:
                 res = self._generate(run_id, task, req)
             except ProviderError as e:
@@ -709,6 +740,55 @@ class Orchestrator:
                                      "content": security.untrusted(f"TOOL {c['name']}", json.dumps(out, ensure_ascii=False)[:8000])})
 
     MAX_PIECES = 3          # times one task is asked to go on in smaller pieces after cut-off replies
+
+    def can_run(self):
+        """True if a tool can run code or tests (an MCP tool named like run, exec, shell, test or bash)."""
+        if not self.tools:
+            return False
+        return any(re.search(r"(?i)run|exec|shell|bash|test|terminal|command", t.get("name", ""))
+                   for t in self.tools.specs())
+
+    @staticmethod
+    def compact_history(messages):
+        """Swap the file text of earlier, successful write_file calls for a short note, in place. Each tool
+        step sends the whole conversation again, so a role writing 20 files sent every file ~20 times (738k
+        input tokens in the b20 cafe run). The newest assistant turn is left exactly as it was: providers
+        replay it (Anthropic checks it), and the model may still be working from it. The provider's own copy
+        of an older turn (replay data) is changed the same way, so both views agree."""
+        last = max((i for i, m in enumerate(messages) if m.get("role") == "assistant"), default=None)
+        for i, m in enumerate(messages):
+            if i == last or m.get("role") != "assistant" or not m.get("tool_calls"):
+                continue
+            results = {r.get("tool_call_id"): r.get("content") or "" for r in messages[i + 1:]
+                       if r.get("role") == "tool"}
+            for c in m["tool_calls"]:
+                args = c.get("arguments") or {}
+                text = args.get("content")
+                if c.get("name") != "write_file" or not isinstance(text, str) or len(text) <= KEEP_TEXT:
+                    continue
+                if '"result"' not in results.get(c.get("id"), ""):
+                    continue           # a failed write keeps its text, so the model can see what to fix
+                note = WROTE.format(n=len(text), path=args.get("path", "the file"))
+                c["arguments"] = dict(args, content=note)
+                Orchestrator._compact_replay(m.get("provider_data") or {}, c.get("id"), text, note)
+
+    @staticmethod
+    def _compact_replay(data, call_id, text, note):
+        for b in data.get("anthropic_content") or []:                 # Anthropic tool_use blocks
+            if b.get("type") == "tool_use" and b.get("id") == call_id and (b.get("input") or {}).get("content") == text:
+                b["input"] = dict(b["input"], content=note)
+        for item in data.get("openai_output") or []:                  # OpenAI function_call items
+            if item.get("type") == "function_call" and item.get("call_id") == call_id:
+                try:
+                    a = json.loads(item.get("arguments") or "{}")
+                except ValueError:
+                    continue
+                if a.get("content") == text:
+                    item["arguments"] = json.dumps(dict(a, content=note))
+        for part in data.get("gemini_parts") or []:                   # Gemini functionCall parts
+            fc = part.get("functionCall") if isinstance(part, dict) else None
+            if fc and (fc.get("args") or {}).get("content") == text:
+                fc["args"] = dict(fc["args"], content=note)
 
     def can_write(self):
         """True if this run's roles may write files (write_file is offered, not denied by the tool mode)."""

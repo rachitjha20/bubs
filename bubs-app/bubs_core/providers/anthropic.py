@@ -58,6 +58,14 @@ class Anthropic(Provider):
                 msgs.append({"role": "assistant", "content": content})
             else:
                 msgs.append({"role": m["role"], "content": m["content"]})
+        if req.cache_history and msgs and msgs[-1]["role"] == "user":     # never mark a replayed turn
+            # One cache point on the newest message: the next step reads everything before it from the cache
+            # (about a tenth of the input price) instead of paying for the whole conversation again.
+            last = msgs[-1]
+            if isinstance(last["content"], str):
+                last["content"] = [{"type": "text", "text": last["content"]}]
+            if last["content"]:
+                last["content"][-1] = dict(last["content"][-1], cache_control={"type": "ephemeral"})
         body = {"model": req.model, "max_tokens": req.max_tokens, "messages": msgs}
         system = []
         if req.cache_prefix:

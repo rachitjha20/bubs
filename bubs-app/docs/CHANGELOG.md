@@ -1,5 +1,29 @@
 # Changelog (Bubs app)
 
+## 2.0.0b22 (2026-12-28): a big build starts with a core that runs, at a fraction of the tokens
+
+- A role's tool steps no longer send every file it already wrote again. Once a `write_file` call has
+  succeeded and the next step has started, its file text in the conversation becomes a short note ("4,210
+  characters written to src/app.ts; read_file to see them"). The newest turn is never changed. On
+  Anthropic, each tool step also puts a cache point on the newest message, so the conversation so far is
+  read from the cache. In the third real cafe run one developer read 738,229 input tokens over 22 steps.
+  An offline test of 12 files now sends about one file's text per step instead of all of them.
+- In a software build, the first code task delivers a core that starts: the package manifest, the entry
+  file, the data setup and the main user path, with integrations as stubs. Code roles are told to write
+  those first. Roles that aren't code roles write at most 2 short files.
+- Every role except the critic is told that nobody can answer questions during a run. It should pick a
+  sensible default, keep going, and list its choices. When no tool can run code, roles are told to write
+  code that should run and mark it unverified. Before, a developer stopped and sent back a list of blockers.
+- The expertise pack's heading says it is included in the prompt, so roles stop calling `read_file` for
+  it.
+- The Captain's plan is read past trailing commas without a repair call. A role named by a title or a
+  common alias ("QA", "Judge") becomes its id, and a dependency on a task that doesn't exist is dropped.
+  What was changed is listed in `plan["tidied"]`. The third cafe run's first plan failed on exactly that
+  kind of comma.
+- Found by the third real cafe-system run (app 2.0.0b20, Anthropic, Claude Haiku 5.5, $0.20): every role
+  finished and 26 files were saved, but there was no package.json, entry file, database code, guest menu
+  or order code, so nothing could start. Tests: tests/test_app_build_core.py.
+
 ## 2.0.0b21 (2026-12-27): workload balancing and a shared task board
 
 - Tasks no longer wait in waves. Each task starts as soon as its own dependencies have ended, a worker of its
