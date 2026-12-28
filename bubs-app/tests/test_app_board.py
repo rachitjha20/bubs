@@ -279,7 +279,7 @@ class FunctionalTest(Base):
         self.assertEqual(r["status"], "ok")
 
     def test_workers_keep_working_while_the_critic_reviews(self):
-        tr = Tracker(delays={"a": 0.05, "c": 0.3, "other": 1.5})
+        tr = Tracker(delays={"a": 0.05, "c": 0.3, "other": 4.0})
         o = self.orch(tr)
         o.run(plan({"id": "a", "role": "researcher", "task": "x"}, {"id": "other", "role": "marketer", "task": "long"},
                    {"id": "c", "role": "critic", "task": "check a", "deps": ["a"]}))
@@ -293,7 +293,7 @@ class FunctionalTest(Base):
                 seen["n"] += 1
                 return "VERDICT: FIX\nFIX a: more" if seen["n"] == 1 else "VERDICT: PASS"
             return "x"
-        tr = Tracker(delays={"other": 2.0}, answer=answer)
+        tr = Tracker(delays={"other": 5.0}, answer=answer)
         o = self.orch(tr, revise=True)
         o.run(plan({"id": "a", "role": "researcher", "task": "x"}, {"id": "other", "role": "marketer", "task": "long"},
                    {"id": "c", "role": "critic", "task": "check a", "deps": ["a"]}))
@@ -422,14 +422,14 @@ class ConcurrencyTest(Base):
     def test_a_hung_worker_is_timed_out_and_its_slot_reused(self):
         def answer(req):
             if task_of(req) == "hang":
-                time.sleep(1.5)
+                time.sleep(5.0)
             return "fine"
         o = self.orch(Tracker(answer=answer), task_timeout=0.2, task_retries=0,
                       sched={"workers_per_role": 1, "max_active_per_worker": 1})
         o.task_timeout = 0.2
         t0 = time.monotonic()
         r = o.run(plan({"id": "hang", "role": "developer", "task": "x"}, {"id": "next", "role": "developer", "task": "y"}))
-        self.assertLess(time.monotonic() - t0, 1.4)                     # did not wait for the hung call
+        self.assertLess(time.monotonic() - t0, 3.5)                     # did not wait for the hung call (5 s)
         self.assertEqual((r["tasks"]["hang"]["status"], r["tasks"]["hang"]["reason"]), ("failed", "timed out"))
         self.assertEqual(r["tasks"]["next"]["status"], "done")
         ev = self.db.q("SELECT COUNT(*) FROM board_events WHERE run_id = ? AND type = 'worker.failed'", (r["id"],))[0][0]

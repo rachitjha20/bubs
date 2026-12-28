@@ -34,14 +34,31 @@ on its own (for example the design and data model, then the core backend, then t
 give each stage to the role that does that work (developer for code, designer for screens and theme), and
 keep each task small enough for one role to finish: a role writes its files with tools, a few at a time.
 Give each decision to one role only (colours and look to the designer, structure and stack to the
-architect), so two roles never make the same choice differently."""
+architect), so two roles never make the same choice differently. In a software build the FIRST code task
+delivers a core that starts: the package manifest, the entry file, the data setup and the main user path
+end to end, with integrations as stubs; admin screens and extras come in later tasks. Planning roles write
+little; most of the work is code. No task's check may need code to be run unless a role can run it."""
+
+
+_TRAILING_COMMA = re.compile(r",(\s*[}\]])")
 
 
 def extract_json(text):
     """The plan object in a model's reply. Replies can wrap it in prose or a code fence, or quote other JSON
     (an example from the request) around it, so every JSON object in the reply is tried and the first one
-    with a "tasks" key wins; failing that, the first object at all."""
+    with a "tasks" key wins; failing that, the first object at all. A plan that only fails on trailing commas
+    (a slip models make, seen in the b20 cafe run) is read with them removed, with no repair call."""
     text = text or ""
+    try:
+        return _extract(text)
+    except BubsError:
+        fixed = _TRAILING_COMMA.sub(r"\1", text)
+        if fixed == text:
+            raise
+        return _extract(fixed)
+
+
+def _extract(text):
     dec, first, error = json.JSONDecoder(), None, None
     for m in re.finditer(r"\{", text):
         try:
@@ -53,11 +70,47 @@ def extract_json(text):
             return obj
         if first is None and isinstance(obj, dict):
             first = obj
-    if first is not None:
+    if first is not None and error is None:
         return first
+    if first is not None:
+        raise BubsError(f"the plan is not valid JSON: {error}")
     if error is not None:
         raise BubsError(f"the plan is not valid JSON: {error}")
     raise BubsError("the plan is not JSON")
+
+
+# Names models give roles instead of their ids.
+ROLE_ALIASES = {"qa": "qa-tester", "tester": "qa-tester", "qa-engineer": "qa-tester", "pm": "product-manager",
+                "product": "product-manager", "dba": "db-engineer", "database-engineer": "db-engineer",
+                "judge": "critic", "reviewer": "critic", "engineer": "developer", "programmer": "developer",
+                "coder": "developer", "ux-designer": "designer", "ui-designer": "designer", "writer": "content-writer",
+                "copywriter": "content-writer", "security-reviewer": "security", "security-engineer": "security"}
+
+
+def tidy(plan, known_roles):
+    """Fix a plan's mechanical slips before validating it, so they need no repair call: a role named by its
+    title or a common alias becomes its id, and a dependency on a task that doesn't exist is dropped.
+    Returns a list of what was changed (empty when nothing was)."""
+    fixed = []
+    if not isinstance(plan, dict) or not isinstance(plan.get("tasks"), list):
+        return fixed
+    ids = {t.get("id") for t in plan["tasks"] if isinstance(t, dict)}
+    for t in plan["tasks"]:
+        if not isinstance(t, dict):
+            continue
+        role = t.get("role")
+        if isinstance(role, str) and role not in known_roles:
+            key = re.sub(r"[\s_]+", "-", role.strip().lower())
+            key = ROLE_ALIASES.get(key, key)
+            if key in known_roles:
+                fixed.append(f"{t.get('id')}: role {role!r} read as {key}")
+                t["role"] = key
+        if isinstance(t.get("deps"), list):
+            gone = [d for d in t["deps"] if d not in ids]
+            if gone:
+                t["deps"] = [d for d in t["deps"] if d in ids]
+                fixed.append(f"{t.get('id')}: dropped unknown dependencies {', '.join(map(str, gone))}")
+    return fixed
 
 
 def validate(plan, known_roles):
@@ -277,13 +330,13 @@ def build_plan(goal, catalog_roles, size):
                           "works, the data model, the stack, the file layout and the build stages. No code, and no "
                           "colours or visual style (the designer owns those); keep it short so the developer can "
                           "start from it."),
-        ("developer", ["architect"], "Stage 1, the core: write the working backend as files (data model, the "
-                                     "main actions, the admin side), runnable on its own, with how to run it. "
-                                     "Leave anything not essential (integrations, extras) as clearly named stubs."),
+        ("developer", ["architect"], "Stage 1, the core that starts: the package manifest, the entry file, the "
+                                     "data setup and the main user path end to end, as files, with how to run "
+                                     "it. Integrations and the admin side are clearly named stubs for now."),
         ("designer", ["architect"], "Design the user-facing screens and theme: colours, type, layout of each "
                                     "page, as a short spec plus a stylesheet the developer can use."),
-        ("developer", ["developer", "designer"], "Stage 2, the pages: build the user-facing pages with the "
-                                                 "designer's theme, wired to the stage 1 backend, as files."),
+        ("developer", ["developer", "designer"], "Stage 2, the pages and the admin side: build them with the "
+                                                 "designer's theme, wired to the stage 1 core, as files."),
     ]
     stages = [st for st in stages if has(st[0]) and all(has(d) for d in st[1])]
     keep = {"solo": 1, "duo": 2}.get(size)

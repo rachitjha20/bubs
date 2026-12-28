@@ -85,6 +85,9 @@ class Request:
     timeout: float = 120
     context_window: int = 0          # total tokens (input + output) the provider should allocate; 0 = adapter decides
     web_search: bool = False         # ask for the provider's own web search (only adapters that offer it use this)
+    # Also cache the conversation so far (a tool loop sends it again on every step). Adapters with explicit
+    # cache points (Anthropic) mark the newest message; the others cache by themselves or not at all.
+    cache_history: bool = False
 
     def full_system(self):
         return "\n\n".join(p for p in (self.cache_prefix, self.system) if p)

@@ -17,6 +17,10 @@ this version, has been reported yet. Please tell us what breaks.
 
 ## On main since this release (not released yet)
 
+- **App 2.0.0b22:** a big build starts with a core that runs, and costs far fewer tokens. Files a role
+  already wrote aren't sent again on every step, the first code task must deliver something that starts,
+  and roles pick sensible defaults instead of stopping to ask. Found by the third real cafe-system run,
+  which finished every role but saved nothing that could start.
 - **App 2.0.0b21:** workload balancing and a shared task board. Tasks start when their own inputs are
   ready (no more waiting for a whole wave), work goes to the least-loaded worker of its role, finished work
   waits in Review until a separate critic approves it, and a rejected task gets a linked correction task.
