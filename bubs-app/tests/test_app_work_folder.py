@@ -33,7 +33,7 @@ class CheckWorkspaceTest(unittest.TestCase):
     def test_refused(self):
         f = os.path.join(self.tmp, "file.txt")
         open(f, "w").close()
-        for bad in ["", "relative/path", "/", os.path.expanduser("~"), f, os.path.join(self.tmp, "a", "b"), 5, None,
+        for bad in ["", "relative/path", os.path.abspath(os.sep), os.path.expanduser("~"), f, os.path.join(self.tmp, "a", "b"), 5, None,
                     "x" * 2000]:
             with self.subTest(bad=bad), self.assertRaises(BubsError):
                 T.check_workspace(bad)
@@ -84,7 +84,8 @@ class RunFolderTest(unittest.TestCase):
         self.assertEqual(self.b.tools.workspace, self.b.cfg["workspace"])
 
     def test_a_bad_folder_is_refused_before_anything_runs(self):
-        r = self.c.post("/api/runs", headers=self.h, json={"goal": "x", "workspace": "/"})
+        root = os.path.abspath(os.sep)       # "/" here, "C:\\" on Windows (where "/" alone isn't a full path)
+        r = self.c.post("/api/runs", headers=self.h, json={"goal": "x", "workspace": root})
         self.assertEqual(r.status_code, 400, r.text)
         self.assertIn("not the whole disk", r.text)
         self.assertEqual(self.c.get("/api/runs", headers=self.h).json(), [])

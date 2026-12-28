@@ -127,7 +127,8 @@ def check_workspace(raw):
     if not os.path.isabs(path):
         raise BubsError("the work folder must be a full path, such as /home/you/Projects/cafe")
     real = os.path.realpath(path)
-    if real == os.path.realpath(os.sep) or real == os.path.realpath(os.path.expanduser("~")):
+    # The top of any disk (/, C:\, D:\ ...) or the home folder itself is too wide for one piece of work.
+    if os.path.dirname(real) == real or real == os.path.realpath(os.path.expanduser("~")):
         raise BubsError("pick a folder for this work, not the whole disk or your whole home folder")
     if os.path.exists(real) and not os.path.isdir(real):
         raise BubsError(f"{raw} is a file, not a folder")
