@@ -178,7 +178,7 @@ In Claude Code, run them as `/bubs:bubs-idea-check` and so on, or just describe 
 The [Bubs app](bubs-app/) runs the same 31 roles on your own computer, with the AI service you choose. It
 works with 9 cloud services (Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter and
 Together), with Ollama or LM Studio, with any OpenAI-compatible server, or with an offline demo model. It is
-in public beta (2.0.0b20). The core is plain Python 3.10 or newer with no dependencies; the optional web app
+in public beta (2.0.0b24). The core is plain Python 3.10 or newer with no dependencies; the optional web app
 adds FastAPI.
 
 Install it with one command, which checks the download before running it:
@@ -220,11 +220,14 @@ What it adds to the roles:
   `bubs-app service install` keeps it running at login, with an [API](bubs-app/docs/API.md) for scripts, and
   `bubs-app upgrade` installs new versions.
 
+<img src="site/img/web-app-run.png" width="720" alt="The Bubs web app during a run on the offline demo model: the Captain hands five tasks to Blueprint, Ledger, Horizon, Buzz and Judge, four are done and Judge is checking every result against the goal">
+
 The app's tests run every provider adapter against a local stand-in that speaks the provider's documented
 format, and the web app in a real headless browser. Wrong-key handling was checked against the live Claude
-and Gemini services. No full run with a real key has been made from this repository. MCP was tried against
-ten published servers, local and remote, with the offline test model
-([list](bubs-app/docs/MCP.md#tested-with)). `python3 -m bubs_core live-check` runs a short, capped test
+and Gemini services. Real runs so far used an Anthropic key (Claude Haiku 5.5): five whole-app builds, which
+found the big-build faults fixed in 2.0.0b16 to 2.0.0b23, and a short check where Claude used the official
+filesystem MCP server. MCP was also tried against ten published servers, local and remote, with the offline
+test model ([list](bubs-app/docs/MCP.md#tested-with)). `python3 -m bubs_core live-check` runs a short, capped test
 against the services you have keys for ([how](bubs-app/docs/LIVE_CHECK.md)).
 
 More: [app README](bubs-app/README.md), [providers](bubs-app/docs/PROVIDER_SETUP.md),
@@ -233,13 +236,17 @@ More: [app README](bubs-app/README.md), [providers](bubs-app/docs/PROVIDER_SETUP
 
 ## Bubs Desktop
 
-Bubs Desktop puts Pip in a small window that stays above your other apps and opens into the team panel. It
-shows every Bubs job on your computer, from the plugin or the app, with the team's work as a chat. It is a
-preview for Linux only, built with Tauri.
+Bubs Desktop is an app of its own, with the Bubs engine inside, so you don't need to start anything else. A
+full window holds your chats, the conversation and the team. Close it and Pip, the Captain, keeps watch in a
+small window above your other apps, and opens into the team chat when you click. Set up the AI provider, keys
+and spending limit in its Settings. It is a preview for Linux only, built with Tauri.
+
+<img src="site/img/desktop-window.png" width="720" alt="Bubs Desktop 0.8.2 during a run on the offline demo model: chats on the left, the team's work in the middle, and on the right 2 of 3 parts done with Judge checking every result">
+
 
 Download the AppImage or the `.deb` from the
-[v2.0.0b20 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b20) and check it against
-`bubs-desktop-0.8.1-SHA256SUMS`, or build it from [`desktop/`](desktop/). It needs WebKitGTK 4.1 and GTK 3
+[v2.0.0b24 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b24) and check it against
+`bubs-desktop-0.8.2-SHA256SUMS`, or build it from [`desktop/`](desktop/). It needs WebKitGTK 4.1 and GTK 3
 (Ubuntu 22.04, Debian 12, Fedora 37 or later). Setup and options are in
 [`desktop/README.md`](desktop/README.md).
 
@@ -357,10 +364,11 @@ real installer. macOS jobs sometimes wait so long for a machine that they are ca
 
 ## What hasn't been tested
 
-- A full run of the app with a real AI key. A short, capped [live check](bubs-app/docs/LIVE_CHECK.md) is
-  ready for anyone with keys.
-- A real AI model calling MCP tools. Real MCP servers were tried with the offline test model only
-  ([list](bubs-app/docs/MCP.md#tested-with)).
+- A big build that starts and works. The latest whole-app run (app 2.0.0b23, Claude Haiku 5.5) wrote 47
+  files, but the app didn't start.
+- Real runs with OpenAI, Gemini or the other services. A short, capped
+  [live check](bubs-app/docs/LIVE_CHECK.md) is ready for anyone with keys.
+- A real AI model calling MCP tools beyond one small check (Claude Haiku with the filesystem server).
 - The background service under a real systemd, launchd or Task Scheduler.
 - Ollama with a real model.
 - Bubs Desktop on GNOME and KDE, on Wayland, with the tray, and across several monitors.
