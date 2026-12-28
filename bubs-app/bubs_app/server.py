@@ -13,6 +13,7 @@ from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, StreamingResponse
 
 from bubs_core import BubsError, __version__, context, keys, providers, security
+from bubs_core import tools as tools_mod
 from bubs_core import config as cfgmod
 from bubs_core.app import Bubs, doctor
 from bubs_core.memory import CATEGORIES, extract
@@ -32,32 +33,42 @@ class Approvals:
     def __init__(self, timeout=600):
         self.pending, self.timeout, self.lock = {}, timeout, threading.Lock()
 
-    def ask(self, kind, summary, detail, should_stop=None):
+    def ask(self, kind, summary, detail, should_stop=None, folder=None, run_scope=False, scoped=False):
         """Wait for the user's answer. Returns False on timeout, or as soon as should_stop() says the run
         was cancelled or the task timed out (the request then disappears from the UI)."""
         aid = uuid.uuid4().hex[:8]
         ev = threading.Event()
         with self.lock:
             self.pending[aid] = {"id": aid, "kind": kind, "summary": summary, "detail": security.redact(detail),
-                                 "event": ev, "answer": False, "asked_at": time.time()}
+                                 "event": ev, "answer": False, "asked_at": time.time(),
+                                 "folder": folder, "run_scope": bool(run_scope), "scope": None}
         end = time.monotonic() + self.timeout
         while not ev.wait(0.2):
             if time.monotonic() >= end or (should_stop and should_stop()):
                 break
         with self.lock:
-            return self.pending.pop(aid)["answer"] is True
+            p = self.pending.pop(aid)
+        ok = p["answer"] is True
+        return (ok, p["scope"] if ok else None) if scoped else ok
 
     def list(self):
         with self.lock:
-            return [{k: v for k, v in p.items() if k != "event"} for p in self.pending.values()]
+            return [{k: v for k, v in p.items() if k not in ("event", "scope")} for p in self.pending.values()]
 
-    def answer(self, aid, allow):
+    def answer(self, aid, allow, scope=None):
+        """scope "run" (2.0.0b27): yes to this and to every later request like it in the same run, offered only
+        where the request says run_scope (file saves in the run's folder)."""
         if not isinstance(allow, bool):
             raise ValueError("allow must be true or false")
+        if scope not in (None, "once", "run"):
+            raise ValueError('scope must be "once" or "run"')
         with self.lock:
             p = self.pending.get(aid)
             if not p:
                 return False
+            if scope == "run" and not p.get("run_scope"):
+                raise ValueError("this request can only be allowed once")
+            p["scope"] = scope if allow else None
             p["answer"] = allow
             p["event"].set()
             return True
@@ -79,16 +90,41 @@ def create_app(bubs=None, token=None):
     b = bubs or Bubs()
     b.orch.approver = lambda t: approvals.ask("task", f"{t['id']} [{t['role']}] {t['task']}", t,
                                               should_stop=b.orch.cancelled.is_set)
-    b.tools.approver = lambda tool, args, should_stop: approvals.ask("tool", f"{tool.name} ({tool.level})", args,
-                                                                     should_stop=should_stop)
     token = token or pysecrets.token_urlsafe(24)
     # The latest runs' results and errors, for their Bubs Card. Bounded: a web app left running for weeks
     # would otherwise keep every run's whole output in memory (the database has it all anyway).
     state = {"running": None, "results": _Latest(), "errors": _Latest()}
+    # "Allow file saves in this folder for this run" (2.0.0b27): a build writes dozens of files, and a yes to
+    # each one stalled real runs. The person can say yes once for the run's write-level tools (saving files,
+    # confined to the run's folder). Deletes and external or financial tools still ask every time. The yes
+    # ends with the run, or if the folder changes.
+    # A client may also start a run with "save_files": the person picked its folder for this work, so new
+    # files there go ahead from the start; replacing a file that's already there still asks.
+    grant = {"run": None, "folder": None, "new_only": False}
+
+    def tool_approver(tool, args, should_stop):
+        folder = getattr(b.tools, "workspace", None)
+        writes = tool.level == "write"
+        if writes and grant["run"] and grant["run"] == state["running"] and grant["folder"] == folder:
+            if not grant["new_only"]:
+                return True
+            target = (args or {}).get("path") if isinstance(args, dict) else None
+            try:
+                fresh = isinstance(target, str) and not os.path.exists(tools_mod._inside(folder, target))
+            except (PermissionError, OSError, ValueError):
+                fresh = False         # outside the folder or unreadable: ask (and the tool refuses it anyway)
+            if fresh:
+                return True
+        ok, scope = approvals.ask("tool", f"{tool.name} ({tool.level})", args, should_stop=should_stop,
+                                  folder=folder, run_scope=writes and bool(state["running"]), scoped=True)
+        if ok and scope == "run" and writes:
+            grant.update(run=state["running"], folder=folder, new_only=False)
+        return ok
+    b.tools.approver = tool_approver
     run_lock = threading.Lock()
     # The OpenAPI schema is under /api/, so it needs the token like every other API call.
     app = FastAPI(title="Bubs", version=__version__, docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
-    app.state.bubs, app.state.token, app.state.approvals = b, token, approvals
+    app.state.bubs, app.state.token, app.state.approvals, app.state.run_state = b, token, approvals, state
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -236,6 +272,8 @@ def create_app(bubs=None, token=None):
             state["running"] = rid
         started = False
         try:
+            # The folder the team works in for this run: the one the client picked, else the configured one.
+            ws = b.use_workspace(body.get("workspace") or None)
             p = body.get("plan") or b.orch.plan(goal, team=body.get("team") or None,
                                                 size=body.get("size") or "auto", docs=body.get("documents"),
                                                 workflow=body.get("workflow") or None,
@@ -246,6 +284,9 @@ def create_app(bubs=None, token=None):
             from bubs_core.planning import validate
             validate(p, b.catalog.roles())
             b.orch.check_extras(p)        # a bad workflow / follow-up / documents: refused now, not mid-run
+            p["workspace"] = ws           # kept with the run, so a follow-up and a retry use the same folder
+            if body.get("save_files") is True and body.get("workspace"):
+                grant.update(run=rid, folder=ws, new_only=True)
 
             def work():
                 try:
@@ -270,7 +311,8 @@ def create_app(bubs=None, token=None):
         # after: the earlier run this one follows up on (POST /api/runs with "after"), so a client can show
         # a run and its follow-ups as one conversation. Null for a run that starts a new one.
         return [dict(r) for r in b.db.q("SELECT id, goal, provider, model, status, started_at, ended_at,"
-                                        " json_extract(plan_json, '$.after.run') AS after FROM runs"
+                                        " json_extract(plan_json, '$.after.run') AS after,"
+                                        " json_extract(plan_json, '$.workspace') AS workspace FROM runs"
                                         " ORDER BY started_at DESC LIMIT 100")]
 
     @app.get("/api/runs/{rid}")
@@ -406,6 +448,11 @@ def create_app(bubs=None, token=None):
             except BubsError as e:
                 raise HTTPException(409, str(e))
             state["running"] = rid
+            try:              # a retry works in the folder the run had
+                from bubs_core import recovery as _rec
+                b.use_workspace(_rec.load_plan(b.db.q("SELECT * FROM runs WHERE id = ?", (rid,))[0]).get("workspace"))
+            except (BubsError, IndexError):
+                b.use_workspace(None)
             state["results"].pop(rid, None)
             state["errors"].pop(rid, None)
 
@@ -446,7 +493,7 @@ def create_app(bubs=None, token=None):
     @app.post("/api/approvals/{aid}")
     def answer(aid: str, body: dict = Body(...)):
         try:
-            found = approvals.answer(aid, body.get("allow"))
+            found = approvals.answer(aid, body.get("allow"), body.get("scope"))
         except ValueError as e:
             raise HTTPException(400, str(e)) from None
         if not found:

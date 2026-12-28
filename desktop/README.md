@@ -218,7 +218,12 @@ start or stop, so those two switches only show when Desktop uses a Bubs app you 
   asks the app to stop (app 2.0.0b17), and waits for a run to end first.
 - **Start the Bubs app when I log in** installs the app's own login service (`bubs-app service install`),
   or removes it.
-- **AI provider, model and limit per run** in US dollars (0 = no limit). *More AI options*: the reply length
+- **First start** (0.9.0): while the AI isn't set up (the offline demo, or a provider with no key), the window
+  opens on three steps: pick the AI, paste its key, pick a model from the list that key can use. Bubs asks the
+  provider for that list (no tokens spent), so there's no model name to type. *Skip for now* keeps the demo;
+  *Set the AI up step by step* in Settings opens it again.
+- **AI provider, model and limit per run** in US dollars (0 = no limit). The model is a menu of the models
+  your key can use (0.9.0); *Type another name…* is there for one the list doesn't show. *More AI options*: the reply length
   (the most tokens a reply starts with, and the longest a cut-off reply may grow to), a different model for small, medium and large tasks from the same
   provider, and a backup AI that takes over when the main one is busy or down.
 - **A different AI for each kind of task** (0.8.1, app 2.0.0b19), also under *More AI options*: code, product
@@ -228,6 +233,14 @@ start or stop, so those two switches only show when Desktop uses a Bubs app you 
   you can read (mode 600), and the app reads it again at once (app 2.0.0b17; older apps on their next
   start). The key is never shown again, logged, or sent anywhere but that file: the panel only learns where
   a key comes from, such as "environment variable ANTHROPIC_API_KEY".
+
+**Where files go** (0.9.0, app 2.0.0b27): every chat saves its files in one folder you pick. The first
+message of a chat opens the system's folder window, follow-ups keep the folder, and the folder chip under the
+message box changes it. The page only gets back the path you picked; Rust sends it with the request.
+
+**Approvals** (0.9.0): when a teammate needs your OK, the card says what for in words (Save a file, Delete a
+file, Start the app it built), with the file, the folder and what would be written, before *Allow once* or
+*Skip it*.
 
 The token file is the app's own password, which the app makes. If it holds what looks like an AI key, Bubs
 Desktop won't send it and says where the key belongs instead, and the app (2.0.0b17) refuses to start with

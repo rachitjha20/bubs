@@ -1580,7 +1580,7 @@ We ran eight rounds from 24 to 27 December 2026. The first three compared tasks 
 
 - A real multi-role team review found all 10 planted problems, for about 4 times the tokens.
 
-- 1,095 offline automated tests run on Linux, Windows and macOS. Real AI keys, real MCP servers and an outside security review are not tested yet.
+- 1,095 offline automated tests run on Linux, Windows and macOS. MCP was tried against ten published servers with an offline test model. Real AI keys and an outside security review are not tested yet.
 
 ### The latest result: no measurable gain on fresh one-agent tasks
 

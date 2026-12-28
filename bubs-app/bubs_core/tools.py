@@ -135,6 +135,26 @@ def _inside(root, path):
     return full
 
 
+def check_workspace(raw):
+    """A folder a client picked for one run's files (2.0.0b27; Bubs Desktop asks which folder to work in).
+    It must be an absolute path to a folder, or a new one inside a folder that exists. Never the root of
+    the file system or the home folder itself, so a slip can't put the team's files all over the disk."""
+    if not isinstance(raw, str) or not raw.strip() or len(raw) > 1024 or "\0" in raw:
+        raise BubsError("the work folder must be a folder path")
+    path = os.path.expanduser(raw.strip())
+    if not os.path.isabs(path):
+        raise BubsError("the work folder must be a full path, such as /home/you/Projects/cafe")
+    real = os.path.realpath(path)
+    # The top of any disk (/, C:\, D:\ ...) or the home folder itself is too wide for one piece of work.
+    if os.path.dirname(real) == real or real == os.path.realpath(os.path.expanduser("~")):
+        raise BubsError("pick a folder for this work, not the whole disk or your whole home folder")
+    if os.path.exists(real) and not os.path.isdir(real):
+        raise BubsError(f"{raw} is a file, not a folder")
+    if not os.path.exists(real) and not os.path.isdir(os.path.dirname(real)):
+        raise BubsError(f"{raw} doesn't exist, and neither does the folder it would go in")
+    return real
+
+
 def builtin(registry, workspace, store=None):
     """File tools confined to one workspace folder, plus memory search."""
     os.makedirs(workspace, exist_ok=True)

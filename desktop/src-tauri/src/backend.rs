@@ -223,6 +223,17 @@ pub fn check_goal(raw: &str) -> Result<String, String> {
     Ok(g)
 }
 
+/// The folder a chat works in, as picked in the folder dialog: a full path, no control characters. The
+/// app checks the rest (that it is a folder, not the whole disk or home folder).
+pub fn check_folder(raw: &str) -> Result<String, String> {
+    let f = raw.trim();
+    let full = std::path::Path::new(f).is_absolute();
+    if f.is_empty() || f.len() > 1024 || f.chars().any(|c| c.is_control()) || !full {
+        return Err("Pick the folder again: that doesn't look like a folder on this computer.".into());
+    }
+    Ok(f.to_string())
+}
+
 /// A run id as the app makes them: short, letters and digits only.
 pub fn check_run_id(raw: &str) -> Result<String, String> {
     if raw.is_empty() || raw.len() > 64 || !raw.chars().all(|c| c.is_ascii_alphanumeric()) {
@@ -287,9 +298,10 @@ pub fn explain_start(code: u16, v: &Option<Value>) -> Result<String, String> {
 ///
 /// `after` continues a chat: the earlier run whose request and answer every task of this one sees
 /// (the app's follow-up, POST /api/runs "after"). None starts a new chat.
-pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str, after: Option<&str>) -> Result<String, String> {
+pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str, after: Option<&str>, folder: Option<&str>) -> Result<String, String> {
     let goal = check_goal(goal)?;
     let after = after.filter(|a| !a.is_empty()).map(check_run_id).transpose()?;
+    let folder = folder.filter(|f| !f.is_empty()).map(check_folder).transpose()?;
     if let Some(why) = blocked(sh, s) {
         return Err(why);
     }
@@ -298,6 +310,12 @@ pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str, a
     let mut body = json!({"goal": goal});
     if let Some(a) = &after {
         body["after"] = json!(a);
+    }
+    if let Some(f) = &folder {
+        body["workspace"] = json!(f);
+        // The folder was picked for this work: new files there go ahead (app 2.0.0b27). Replacing or
+        // deleting a file still asks, and so does anything outside the folder.
+        body["save_files"] = json!(!s.ask_before_saving);
     }
     let (code, v) = post_json(&base, "/api/runs", &token, body, Duration::from_secs(300)).await?;
     let id = explain_start(code, &v)?;
@@ -337,20 +355,58 @@ pub fn check_approval_id(raw: &str) -> Result<String, String> {
     Ok(raw.to_string())
 }
 
-/// Keep only what the panel shows: id, kind, a short summary and when it was asked. Never the detail,
-/// which can hold tool arguments.
+/// What the Bubs app is asking a yes for, in a shape the page can show: who and what, the folder the team
+/// works in, and for a tool call a preview of its arguments (a file's name, its first lines and size), so
+/// "Allow once" is never a blind yes. The app already took secrets out of the detail (security.redact);
+/// long text is cut here, and only plain strings and numbers go through.
 pub fn slim_approvals(v: &Value) -> Value {
     let list = v.as_array().cloned().unwrap_or_default();
     Value::Array(list.iter().filter_map(|a| {
         let id = a.get("id")?.as_str()?;
         check_approval_id(id).ok()?;
-        Some(json!({
+        let kind = a.get("kind").and_then(Value::as_str).unwrap_or("task");
+        let mut out = json!({
             "id": id,
-            "kind": a.get("kind").and_then(Value::as_str).unwrap_or("task"),
+            "kind": kind,
             "summary": clip(a.get("summary").and_then(Value::as_str).unwrap_or(""), 300),
             "asked_at": a.get("asked_at").and_then(Value::as_f64),
-        }))
+            "folder": a.get("folder").and_then(Value::as_str).map(|f| clip(f, 400)),
+            // The app (2.0.0b27) offers "allow file saves for this run" on this one.
+            "run_scope": a.get("run_scope").and_then(Value::as_bool).unwrap_or(false),
+        });
+        if let Some(d) = a.get("detail") {
+            out["preview"] = approval_preview(kind, d);
+        }
+        Some(out)
     }).take(20).collect())
+}
+
+pub const PREVIEW_CHARS: usize = 4000;
+
+/// A tool call's arguments, or a task's words, cut to what fits on a card.
+pub fn approval_preview(kind: &str, d: &Value) -> Value {
+    if kind != "tool" {
+        let task = d.get("task").and_then(Value::as_str).unwrap_or("");
+        return json!({"task": clip(task.trim(), 1200)});
+    }
+    let Some(m) = d.as_object() else { return Value::Null };
+    let mut args = serde_json::Map::new();
+    for (k, v) in m.iter().take(8) {
+        let key = clip(k, 40);
+        match v {
+            Value::String(t) => {
+                let chars = t.chars().count();
+                if chars > 300 || t.contains('\n') {
+                    args.insert(key, json!({"text": clip(t, PREVIEW_CHARS), "chars": chars, "lines": t.lines().count()}));
+                } else {
+                    args.insert(key, json!(t));
+                }
+            }
+            Value::Number(_) | Value::Bool(_) => { args.insert(key, v.clone()); }
+            _ => { args.insert(key, json!(clip(&v.to_string(), 300))); }
+        }
+    }
+    Value::Object(args)
 }
 
 /// What waits for a yes in the Bubs app. Empty when the app isn't running.
@@ -364,11 +420,16 @@ pub async fn approvals(s: &crate::settings::Settings) -> Result<Value, String> {
     }
 }
 
-pub async fn answer_approval(sh: &Shared, s: &crate::settings::Settings, id: &str, allow: bool) -> Result<(), String> {
+/// `for_run`: yes to this and every later file save in the same run (only where the app offered it).
+pub async fn answer_approval(sh: &Shared, s: &crate::settings::Settings, id: &str, allow: bool, for_run: bool) -> Result<(), String> {
     let id = check_approval_id(id)?;
     let base = app_base(&s)?;
     let token = read_token(&s.token_file)?;
-    let (code, _) = post_json(&base, &format!("/api/approvals/{id}"), &token, json!({"allow": allow}), Duration::from_secs(10)).await?;
+    let body = if allow && for_run { json!({"allow": true, "scope": "run"}) } else { json!({"allow": allow}) };
+    let (code, v) = post_json(&base, &format!("/api/approvals/{id}"), &token, body, Duration::from_secs(10)).await?;
+    if code == 400 {
+        return Err(detail_of(&v).unwrap_or_else(|| "The Bubs app couldn't take that answer.".into()));
+    }
     sh.kick.notify_one();
     match code {
         200 => Ok(()),
@@ -397,6 +458,7 @@ pub fn slim_runs(v: &Value) -> Value {
             "started_at": time_ms(r.get("started_at")),
             "ended_at": time_ms(r.get("ended_at")),
             "after": after,
+            "folder": r.get("workspace").and_then(Value::as_str).map(|f| clip(f, 400)),
         }))
     }).take(100).collect())
 }
@@ -899,6 +961,32 @@ mod tests {
         assert_eq!(out.as_array().unwrap().len(), 1);
         assert!(out[0].get("detail").is_none());
         assert_eq!(out[0]["summary"], "t5 [marketer] Schedule the posts");
+        // A task's preview is only its words, never other fields of the detail.
+        assert!(out[0]["preview"].get("secret").is_none());
+    }
+
+    #[test]
+    fn a_tool_approval_shows_what_it_would_do() {
+        let body = "line\n".repeat(2000);
+        let v = serde_json::json!([{"id": "a1b2c3d4", "kind": "tool", "summary": "write_file (write)",
+            "folder": "/home/me/cafe", "detail": {"path": "menu.md", "content": body, "n": 3, "x": {"deep": [1, 2]}}}]);
+        let out = super::slim_approvals(&v);
+        let p = &out[0]["preview"];
+        assert_eq!(out[0]["folder"], "/home/me/cafe");
+        assert_eq!(p["path"], "menu.md");
+        assert_eq!(p["content"]["lines"], 2000);
+        assert_eq!(p["content"]["chars"], 10000);
+        assert!(p["content"]["text"].as_str().unwrap().chars().count() <= super::PREVIEW_CHARS + 1);
+        assert_eq!(p["n"], 3);
+        assert!(p["x"].is_string());
+    }
+
+    #[test]
+    fn a_folder_must_be_a_full_path() {
+        assert_eq!(super::check_folder(" /home/me/cafe ").unwrap(), "/home/me/cafe");
+        assert!(super::check_folder("cafe").is_err());
+        assert!(super::check_folder("").is_err());
+        assert!(super::check_folder("/home/me/\u{7}x").is_err());
     }
     use super::*;
 

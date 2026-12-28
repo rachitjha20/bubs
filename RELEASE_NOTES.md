@@ -26,6 +26,9 @@ big job. Please tell us what breaks.
 - **App 2.0.0b26:** Bubs as an MCP server. AI apps on your computer (Claude Desktop, Cursor, Claude Code) can
   start a Bubs team and read its results through `bubs-app mcp-server`. It's local only, with your own keys.
   A run that could bill you needs a cost limit, and approvals stay with you in Bubs.
+- **Bubs Desktop 0.9.0 and app 2.0.0b27:** easier to start and to trust. The first start asks for the AI,
+  its key and a model picked from the list your key can use. Each chat asks which folder to save its
+  files in. An approval shows the file, the folder and what would be written before you say yes.
 
 ## Which download
 

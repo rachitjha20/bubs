@@ -562,7 +562,10 @@ class ResourceTest(Base):
         self.assertEqual(tr.peak, 2)
 
     def test_class_limits_hold_while_other_work_runs(self):
-        tr = Tracker(delays={f"d{k}": 0.2 for k in range(3)} | {f"r{k}": 0.2 for k in range(3)})
+        # gate=3: each call waits (at most 3 s) until three are in at once, which with one developer allowed
+        # means two researchers alongside it. Without it a slow Windows runner started each researcher after
+        # the one before had ended (peak 1, on main and PR runs, 28 Dec).
+        tr = Tracker(delays={f"d{k}": 0.2 for k in range(3)} | {f"r{k}": 0.2 for k in range(3)}, gate=3)
         o = self.orch(tr, sched={"class_limits": {"development": 1}})
         o.run(plan(*([{"id": f"d{k}", "role": "developer", "task": f"build {k}"} for k in range(3)]
                      + [{"id": f"r{k}", "role": "researcher", "task": f"look {k}"} for k in range(3)])))

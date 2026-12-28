@@ -227,7 +227,9 @@ class Gemini(Provider):
         yield "done", Result("".join(text), usage, model, stop, calls, provider_data=self._state(raw, calls, meta))
 
     def models_path(self):
-        return "/models"
+        return "/models?pageSize=1000"   # 50 a page by default (2.0.0b27)
 
     def parse_models(self, data):
-        return sorted(m.get("name", "").removeprefix("models/") for m in data.get("models", []))
+        # Only models that can write text: embedding and other models can't do a task.
+        return sorted(m.get("name", "").removeprefix("models/") for m in data.get("models", [])
+                      if "generateContent" in (m.get("supportedGenerationMethods") or ["generateContent"]))

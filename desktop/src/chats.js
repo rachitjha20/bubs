@@ -25,7 +25,9 @@ export function groupChats(runs) {
   }
   return [...chats.values()].map((c) => {
     const last = byId.get(c.runs[c.runs.length - 1]);
-    return { ...c, last: last.id, status: last.status || "", updated: last.ended_at || last.started_at || 0 };
+    // The folder the chat works in: the newest run that had one (app 2.0.0b27 keeps it with the run).
+    const withFolder = [...c.runs].reverse().map((id) => byId.get(id)).find((r) => r && r.folder);
+    return { ...c, last: last.id, status: last.status || "", updated: last.ended_at || last.started_at || 0, folder: withFolder ? withFolder.folder : null };
   }).sort((a, b) => b.updated - a.updated);
 }
 

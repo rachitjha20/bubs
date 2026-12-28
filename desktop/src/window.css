@@ -84,7 +84,7 @@ body.full { font-size: 14px; user-select: none; }
   padding: 0; margin: 0 0 10px; max-height: 220px; min-height: 22px; box-sizing: border-box; user-select: text; }
 .box textarea:disabled { color: var(--ink-3); }
 .box .row { display: flex; align-items: center; gap: 8px; }
-.chip { height: 28px; border-radius: 8px; border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 6px; padding: 0 9px;
+.chip { text-transform: none; height: 28px; border-radius: 8px; border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 6px; padding: 0 9px;
   font: 400 12px var(--sans); color: var(--ink-2); background: var(--ground-2); cursor: pointer; max-width: 260px; }
 .chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip.quiet { cursor: default; }
@@ -131,3 +131,43 @@ body.settings .comp, body.settings .conv { display: none; }
 #asks .acts { display: flex; gap: 6px; }
 .pipcard { margin-top: auto; display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; background: var(--ground-2); font-size: 12px; color: var(--ink-2); line-height: 1.4; }
 .pipcard svg { width: 34px; height: 34px; }
+
+/* the folder chip: where this chat's files go */
+.chip.folder.unset { border-style: dashed; color: var(--coral-ink); background: transparent; }
+.chip.folder b { font-weight: 600; color: var(--ink); }
+
+/* first start: three short steps over the chat */
+body.setup .comp, body.setup .conv, body.setup .settings-view { display: none; }
+.setup-view { flex: 1; min-height: 0; overflow-y: auto; display: grid; place-items: center; padding: 28px 20px; }
+.setup-card { width: min(560px, 100%); display: grid; gap: 14px; }
+.setup-pip svg { width: 64px; height: 64px; }
+.steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.steps li { font: 500 11.5px/1 var(--sans); color: var(--ink-3); padding: 6px 10px; border-radius: 99px; background: var(--ground-2); }
+.steps li.on { background: var(--coral-wash); color: var(--coral-ink); }
+.steps li.done { color: var(--ok); }
+.setup-card h2 { font: 600 24px/1.2 var(--sans); letter-spacing: -.01em; margin: 4px 0 0; }
+.setup-card .lede { margin: 0; color: var(--ink-2); line-height: 1.5; user-select: text; }
+.setup-card .lede code { font: 400 12px var(--mono); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.tiles.small { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; }
+.tile { text-align: left; border: 1px solid var(--line); border-radius: 12px; background: var(--ground); padding: 12px 13px; cursor: pointer; font: inherit; color: var(--ink); display: grid; gap: 3px; }
+.tile:hover { border-color: var(--line-strong); background: var(--ground-2); }
+.tile.on { border-color: var(--coral); box-shadow: inset 0 0 0 1px var(--coral); background: var(--coral-wash); }
+.tile b { font-size: 14px; font-weight: 600; } .tile small { font-size: 12px; color: var(--ink-3); line-height: 1.35; }
+.tile .has { color: var(--ok); font-size: 11.5px; }
+.more-prov summary { cursor: pointer; font-size: 12.5px; color: var(--ink-2); }
+.setup-card input[type=password], .setup-card input[type=text], .setup-card select { width: 100%; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--ground);
+  color: var(--ink); font: 400 14px var(--sans); padding: 10px 12px; }
+.setup-card select[size] { padding: 4px; height: auto; }
+.setup-card select option { padding: 6px 8px; border-radius: 6px; }
+.setup-card .field.inline { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-2); }
+.setup-card .field.inline input { width: 90px; }
+.setup-card .hint { margin: 0; font-size: 12px; color: var(--ink-3); }
+.setup-card .hint.err { color: var(--bad); } .setup-card .hint:empty { display: none; }
+.setup-acts { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.setup-acts .btn { height: 36px; padding: 0 16px; border-radius: 10px; font: 500 13.5px var(--sans); }
+.setup-acts .primary { margin-left: auto; }
+.setup-acts .quiet { border-color: transparent; background: transparent; color: var(--ink-3); }
+#asks .ap { margin: 0; }
+.setup-card select[size] option:checked { background: var(--coral-wash); color: var(--coral-ink); }
+#asks .ap .acts { flex-wrap: wrap; }

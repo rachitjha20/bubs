@@ -65,6 +65,13 @@ pub struct Settings {
     /// The project the panel follows: an id from the project list, or empty to follow whichever was
     /// active last.
     pub project: String,
+    /// The first-start setup (provider, key, model) was finished or skipped, so it doesn't open again.
+    pub welcomed: bool,
+    /// The folder picked last for a chat's files, where the folder dialog opens next time.
+    pub last_folder: String,
+    /// Ask before every file the team saves, even a new one in the chat's own folder. Off by default:
+    /// picking the folder is the yes for new files there (replacing or deleting a file still asks).
+    pub ask_before_saving: bool,
 }
 
 impl Default for Settings {
@@ -90,6 +97,9 @@ impl Default for Settings {
             expanded_w: None,
             expanded_h: None,
             project: String::new(),
+            welcomed: false,
+            last_folder: String::new(),
+            ask_before_saving: false,
         }
     }
 }
@@ -113,6 +123,9 @@ impl Settings {
         self.display_backend = pick(&self.display_backend, &["auto", "x11", "wayland"], "auto");
         self.mode = pick(&self.mode, &["collapsed", "expanded", "hidden", "peek"], "collapsed");
         self.poll_ms = self.poll_ms.clamp(250, 10_000);
+        if crate::backend::check_folder(&self.last_folder).is_err() {
+            self.last_folder.clear();
+        }
         if !crate::projects::valid_choice(&self.project) {
             self.project.clear();
         }

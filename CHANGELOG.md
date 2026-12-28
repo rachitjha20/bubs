@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.9.0 and app 2.0.0b27, easier to start and to trust
+
+- **Approvals say what they're for.** "Allow once" now sits on a card that names the action in words (Save
+  a file, Delete a file, Start the app it built), the file, the folder it goes in and what would be written,
+  instead of just `write_file`. The window's title and the taskbar show when something waits for you.
+- **Far fewer approvals.** Picking a chat's folder is the yes for new files in it, so a build no longer stops
+  at every file. Replacing a file that's already there, deleting one, and anything outside the folder still
+  ask, and *Allow all saves in this folder* on such a card covers the rest of that request. Settings has
+  *Ask me before the team saves each new file* for anyone who wants the old way. The app takes this as
+  `save_files` on `POST /api/runs` and `"scope": "run"` on an approval answer.
+- **Copy** on every message.
+- **Each chat asks where to save its files.** The first message of a chat opens the system's folder window;
+  follow-ups keep the chat's folder, and the folder chip under the message box changes it. The app takes
+  the folder per run (`workspace` on `POST /api/runs`), keeps it with the run, uses it for a retry, and
+  refuses the whole disk or the home folder itself.
+- **First start in three steps, no typing model names.** Pick the AI, paste its key, pick a model from the
+  list that key can use (asked from the provider, no tokens spent). Settings has the same menu, and says
+  when a saved model isn't one the key can use. Anthropic's list now comes whole (it sent 20 a page), and
+  Gemini's lists only models that can write text.
+
 ## Unreleased: app 2.0.0b26, Bubs as an MCP server
 
 - `bubs-app mcp-server` lets AI apps on your computer (Claude Desktop, Cursor, Claude Code) start a Bubs team
