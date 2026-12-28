@@ -29,6 +29,10 @@ big job. Please tell us what breaks.
 - **Bubs Desktop 0.9.0 and app 2.0.0b27:** easier to start and to trust. The first start asks for the AI,
   its key and a model picked from the list your key can use. Each chat asks which folder to save its
   files in. An approval shows the file, the folder and what would be written before you say yes.
+- **App 2.0.0b28:** a task no longer times out while it waits for your yes. In a real pet food run the
+  developer's file save waited until its time ran out, so no code was built. The time limit now pauses
+  while Bubs waits for you and counts from the task's latest progress. A question nobody answered is no
+  longer logged as a no.
 
 ## Which download
 

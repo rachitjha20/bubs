@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: app 2.0.0b28, waiting for you no longer times a task out
+
+- A task no longer fails as "timed out" while it waits for your yes: its time limit pauses meanwhile, and
+  counts from the task's latest progress, so a long build that keeps writing files isn't cut off mid-way.
+- An approval nobody answered is no longer logged as you saying no.
+
 ## Unreleased: Bubs Desktop 0.9.0 and app 2.0.0b27, easier to start and to trust
 
 - **Approvals say what they're for.** "Allow once" now sits on a card that names the action in words (Save

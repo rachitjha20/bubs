@@ -1,5 +1,16 @@
 # Changelog (Bubs app)
 
+## 2.0.0b28 (2026-12-28): waiting for you no longer times a task out
+
+- A task's time limit pauses while it waits for your yes, and counts from its latest progress (a model
+  call, streamed text, a tool), not from its start. In a real pet food run (Opus 5.5, restricted mode) the
+  developer's file save waited for a yes until the whole task's limit (about 6 minutes) ran out, so no code
+  was built and the two code tasks after it were skipped. A call that hangs with no progress still times
+  out after the same limit, and no task runs longer than `task_timeout` x (`max_tool_steps` + 3).
+- Only a real no is logged as a denial. An approval nobody answered is `no-answer` in the audit log, and
+  one dropped because its task was stopped is `stopped`, where both used to be `deny-by-user`. The model
+  is told nobody answered, and to put what the tool would have done in its reply.
+
 ## 2.0.0b27 (2026-12-28): a folder per run, approvals that name the folder, whole model lists
 
 - `POST /api/runs` takes `workspace`: the folder this run's file tools work in (Bubs Desktop asks for one per
