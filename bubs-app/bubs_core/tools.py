@@ -70,11 +70,12 @@ class Registry:
         except (TypeError, ValueError):
             params = 2
         answer = self.approver(tool, args, should_stop) if params >= 3 else self.approver(tool, args)
-        return answer is True     # only a real yes counts
+        return True if answer is True else (None if answer is None else False)   # only a real yes counts
 
-    def call(self, name, args, actor="agent", should_stop=None):
+    def call(self, name, args, actor="agent", should_stop=None, waiting=None):
         """Run a tool if permitted. should_stop() is checked before asking, after the answer, and before
-        running, so a cancelled or timed-out task never acts."""
+        running, so a cancelled or timed-out task never acts. waiting(True) / waiting(False) is called around
+        the wait for a person's answer, so the caller can stop its clock meanwhile."""
         should_stop = should_stop or (lambda: False)
         if should_stop():
             self.audit(actor, "tool", name, "stopped")
@@ -90,8 +91,25 @@ class Registry:
                              "has no approver, for example it was started from a script). It was not run. Don't "
                              "try it again in this task: put what it would have done in your reply instead."}
         if d == "ask":
-            d = "allow" if self._ask(tool, args, should_stop) else "deny-by-user"
+            if waiting:
+                waiting(True)
+            try:
+                answer = self._ask(tool, args, should_stop)
+            finally:
+                if waiting:
+                    waiting(False)
+            # Only a real no is a denial: a task stopped while asking, or a question nobody answered, is not
+            # (the pet food run logged an unanswered file save as "deny-by-user").
+            d = "allow" if answer is True else ("stopped" if should_stop() else
+                                                 "no-answer" if answer is None else "deny-by-user")
             self.audit("user", "approve", name, d, args)
+            if d == "stopped":
+                self.audit(actor, "tool", name, "stopped", args)
+                return {"error": f"{name} not run: the task was stopped"}
+            if d == "no-answer":
+                self.audit(actor, "tool", name, d, args)
+                return {"error": f"{name} was not run: nobody answered the request for a yes. Don't try it again "
+                                 "in this task: put what it would have done in your reply instead."}
         if d == "allow" and should_stop():
             self.audit(actor, "tool", name, "stopped", args)
             return {"error": f"{name} not run: the task was stopped"}
