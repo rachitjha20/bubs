@@ -8,6 +8,7 @@ pub mod appsetup;
 pub mod backend;
 pub mod display;
 pub mod engine;
+pub mod files;
 pub mod projects;
 pub mod settings;
 pub mod tray;
@@ -409,6 +410,80 @@ fn select_project(app: AppHandle, id: Option<String>) -> Result<(), String> {
     Ok(())
 }
 
+// ------------------------------------------------------------------ Files and Preview tabs
+/// The team's folder, asked of the app each time the Files tab opens: the folder the chat's last run
+/// worked in (app 2.0.0b27 keeps it with the run), else the app's workspace. The page names only a run.
+async fn find_root(app: &AppHandle, run: Option<&str>) -> Result<std::path::PathBuf, String> {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    let base = backend::app_base(&s)?;
+    let token = backend::read_token(&s.token_file)?;
+    let c = backend::client(Some(std::time::Duration::from_secs(6)));
+    let (code, v) = backend::get_json(&c, &format!("{base}/api/settings"), Some(&token)).await
+        .map_err(|_| "Bubs isn't running yet, so it can't show the team's folder.".to_string())?;
+    if code == 401 {
+        return Err("The Bubs app refused the API token. Check the token file in Settings.".into());
+    }
+    let mut ws = v.as_ref().and_then(|v| v.get("workspace")).and_then(Value::as_str).unwrap_or("").to_string();
+    if let Some(id) = run {
+        let id = backend::check_run_id(id)?;
+        if let Ok((200, Some(Value::Array(runs)))) = backend::get_json(&c, &format!("{base}/api/runs"), Some(&token)).await {
+            if let Some(w) = runs.iter().find(|r| r.get("id").and_then(Value::as_str) == Some(id.as_str()))
+                .and_then(|r| r.get("workspace")).and_then(Value::as_str).filter(|w| !w.is_empty()) {
+                ws = w.to_string();
+            }
+        }
+    }
+    let fs_state = app.state::<files::FilesState>();
+    files::set_root(&fs_state, &ws)
+}
+
+#[tauri::command]
+async fn files_list(app: AppHandle, run: Option<String>) -> Result<Value, String> {
+    let root = find_root(&app, run.as_deref()).await?;
+    Ok(tauri::async_runtime::spawn_blocking(move || files::list(&root)).await.map_err(|e| e.to_string())?)
+}
+
+#[tauri::command]
+async fn files_read(app: AppHandle, path: String) -> Result<Value, String> {
+    let root = files::root(&app.state::<files::FilesState>())?;
+    tauri::async_runtime::spawn_blocking(move || files::read(&root, &path)).await.map_err(|e| e.to_string())?
+}
+
+/// Save a file the person edited. Only files that already exist in the team's folder.
+#[tauri::command]
+async fn files_save(app: AppHandle, path: String, text: String, seen: u64, force: bool) -> Result<Value, String> {
+    let root = files::root(&app.state::<files::FilesState>())?;
+    tauri::async_runtime::spawn_blocking(move || files::write(&root, &path, &text, seen, force)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn files_open_folder(app: AppHandle) -> Result<(), String> {
+    let root = files::root(&app.state::<files::FilesState>())?;
+    files::open_folder(&root)
+}
+
+/// Where an address opens: the team's files and servers on this computer show in the Preview tab
+/// ("files", "local"); any other site opens in a separate preview window ("web") that can't reach Bubs.
+#[tauri::command]
+fn preview_open(app: AppHandle, url: String) -> Result<Value, String> {
+    let (kind, url) = files::preview_kind(&url)?;
+    if kind == "web" {
+        let u: url::Url = url.parse().map_err(|_| "That isn't a web address.".to_string())?;
+        if let Some(w) = app.get_webview_window("preview") {
+            w.navigate(u).map_err(|_| "Couldn't open that page.".to_string())?;
+            let _ = w.show();
+            let _ = w.set_focus();
+        } else {
+            // No capability names this window, so its pages can't call any Bubs command.
+            tauri::WebviewWindowBuilder::new(&app, "preview", tauri::WebviewUrl::External(u))
+                .title("Bubs preview").inner_size(1100.0, 760.0).min_inner_size(400.0, 300.0)
+                .build().map_err(|_| "Couldn't open the preview window.".to_string())?;
+        }
+    }
+    Ok(json!({"kind": kind, "url": url}))
+}
+
 #[tauri::command]
 fn quit_app(app: AppHandle) {
     quit(&app);
@@ -468,8 +543,26 @@ pub fn run() {
                 .build(),
         )
         .manage(state)
+        .manage(files::FilesState::default())
+        // The Preview tab's view of the team's built files: bubsfiles://localhost/<path>, from that folder only.
+        .register_asynchronous_uri_scheme_protocol("bubsfiles", |ctx, req, responder| {
+            // Only the full window's Preview tab is served; pages in the separate preview window are not.
+            let root = if ctx.webview_label() == "app" {
+                ctx.app_handle().state::<files::FilesState>().root.lock().unwrap().clone()
+            } else {
+                None
+            };
+            let path = req.uri().path().to_string();
+            tauri::async_runtime::spawn_blocking(move || {
+                let (code, mime, body) = files::serve(root.as_deref(), &path);
+                let resp = tauri::http::Response::builder().status(code).header("Content-Type", mime)
+                    .header("Cache-Control", "no-store").header("X-Content-Type-Options", "nosniff")
+                    .body(body).unwrap_or_default();
+                responder.respond(resp);
+            });
+        })
         .invoke_handler(tauri::generate_handler![
-            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention
+            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_open_folder, preview_open
         ])
         .setup(move |app| {
             let h = app.handle().clone();

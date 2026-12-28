@@ -11,6 +11,7 @@ import { aiSetup } from "./aisetup.js";
 import { chatGroups, chatLine, teamRows, aiLabel, progressOf } from "./fullwin.js";
 import { folderName } from "./approvals.js";
 import { START_PROVIDERS, moreProviders, needsSetup, chatModels, pickModel, modelNote } from "./firstrun.js";
+import { workspace } from "./workspace.js";
 
 const T = window.__TAURI__;
 const invoke = (cmd, args) => T.core.invoke(cmd, args);
@@ -29,6 +30,15 @@ const ui = {
 };
 const R = makeRender(ui);
 const { loadAppConfig, drawAppSetup } = aiSetup({ ui, $, invoke, redraw: () => drawAll() });
+// Files and Preview: the chat on screen decides the folder (its last run's) and which files count as changed.
+const chatRuns = () => { const c = currentChat(); return c ? c.runs.map((id) => ui.runs.find((r) => r.id === id)).filter(Boolean) : []; };
+const ws = workspace({
+  invoke, $,
+  since: () => { const r = chatRuns()[0]; return r ? r.started_at || 0 : 0; },
+  run: () => { const rs = chatRuns(); return rs.length ? rs[rs.length - 1].id : null; },
+  onTab: () => {},
+  dark: () => document.documentElement.dataset.theme === "dark",
+});
 
 // ------------------------------------------------------------------ look
 const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -37,6 +47,7 @@ function applyLook() {
   const dark = s.theme === "dark" || (s.theme !== "light" && media.matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.dataset.motion = s.animations || "full";
+  ws.retheme();
 }
 media.addEventListener("change", applyLook);
 
@@ -64,7 +75,7 @@ async function refreshRuns() {
     const runs = await invoke("list_runs");
     if (Array.isArray(runs)) {
       const sig = JSON.stringify(runs.map((r) => [r.id, r.status, r.after]));
-      if (sig !== ui.runsSig) { ui.runsSig = sig; ui.runs = runs; ui.chats = groupChats(runs); ui.chatKey = ""; drawAll(); }
+      if (sig !== ui.runsSig) { ui.runsSig = sig; ui.runs = runs; ui.chats = groupChats(runs); ui.chatKey = ""; drawAll(); ws.refresh(); }
     }
   } catch { /* the engine went away for a moment; the list stays */ }
   runsBusy = false;
@@ -91,6 +102,7 @@ function openChat(id) {
   ui.chatKey = ""; ui.seen = new Set(); ui.chatScrolled = false; ui.askError = "";
   showView("chat");
   followApp();
+  ws.refresh();
   setTimeout(() => $("#ask").focus(), 30);
 }
 

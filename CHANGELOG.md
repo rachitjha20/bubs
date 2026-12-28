@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.10.0, Files and Preview
+
+- The full window's right column gets *Files* and *Preview* tabs. Files lists what the team wrote in the
+  chat's folder, marks what this chat changed, and opens a file in a small code editor (CodeMirror 6, MIT,
+  about 0.8 MB) where Ctrl+S saves it. A save never overwrites a file the team wrote again meanwhile.
+  Preview shows the page the team built, or an app running on this computer, and opens other sites in a
+  separate window. Neither can reach Bubs, your keys or files outside the folder.
 ## Unreleased: Bubs Desktop 0.9.0 and app 2.0.0b27, easier to start and to trust
 
 - **Approvals say what they're for.** "Allow once" now sits on a card that names the action in words (Save

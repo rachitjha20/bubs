@@ -35,6 +35,8 @@ jobs:
             desktop/src-tauri/target
           key: desktop-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
       - run: npm ci
+      - name: The bundled code editor is exactly what the pinned CodeMirror packages build
+        run: ./tools/codemirror/build.sh && git diff --exit-code -- src/vendor
       - name: Page tests (squad model, against fixtures from both backends)
         run: npm test
       - name: Rust tests (settings, placement, backend address, SSE)

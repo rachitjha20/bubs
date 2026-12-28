@@ -28,6 +28,10 @@
     <header class="bar">
       <h1 id="title">New chat<small id="meta"></small></h1>
       <div class="faces" id="faces"></div>
+      <div class="ws-btns" role="group" aria-label="The team's work">
+        <button type="button" class="ws-btn" data-ws-tab="files" title="See and change the files the team wrote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.5h6l4 4v9H5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M11 3.5v4h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Files<small data-ws-count></small></button>
+        <button type="button" class="ws-btn" data-ws-tab="preview" title="See what the team built"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 7.5h14" stroke="currentColor" stroke-width="1.5"/></svg>Preview</button>
+      </div>
     </header>
     <div class="conv" id="conv">
       <div class="col"><ol class="chat" id="chat" aria-live="polite"></ol></div>
@@ -156,6 +160,12 @@
     </section>
   </main>
 
+  <section class="right" id="right">
+  <nav class="ws-tabs" role="tablist" aria-label="Right column">
+    <button type="button" role="tab" class="ws-tab on" data-ws-tab="team">Team</button>
+    <button type="button" role="tab" class="ws-tab" data-ws-tab="files">Files<small data-ws-count></small></button>
+    <button type="button" role="tab" class="ws-tab" data-ws-tab="preview">Preview</button>
+  </nav>
   <aside class="team" id="team" aria-label="This request">
     <h2>This request</h2>
     <div class="prog" id="prog"></div>
@@ -164,6 +174,40 @@
     <div class="mates" id="mates"></div>
     <div class="pipcard"><span id="pip-card" aria-hidden="true"></span><span>Close this window and Pip keeps watch in the corner.</span></div>
   </aside>
+
+  <section class="ws-files" id="ws-files" aria-label="Files">
+    <div class="ws-list">
+      <div class="ws-lhead"><b id="ws-folder">Team's folder</b>
+        <button type="button" class="ws-icon" id="ws-refresh" title="Read the folder again" aria-label="Read the folder again"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9M15.5 4v3.2h-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="ws-tree" id="ws-tree"></div>
+      <button type="button" class="ws-ext" id="ws-ext" title="Open the folder with the program this computer uses for folders">Open in my editor ↗</button>
+    </div>
+    <div class="ws-ed">
+      <div class="ws-ehead"><span class="ws-path" id="ws-path">No file open</span>
+        <span class="ws-chip" id="ws-state"></span>
+        <button type="button" class="ws-save" id="ws-save" disabled>Save</button></div>
+      <p class="ws-why" id="ws-why"></p>
+      <div class="ws-editor" id="ws-editor"></div>
+      <div class="ws-foot"><span id="ws-lang"></span><span id="ws-pos"></span>
+        <span class="ws-note" id="ws-note" aria-live="polite"></span>
+        <button type="button" class="ws-mini" id="ws-reload" hidden>Load theirs</button>
+        <button type="button" class="ws-mini warn" id="ws-overwrite" hidden>Save mine anyway</button></div>
+    </div>
+  </section>
+
+  <section class="ws-preview" id="ws-preview" aria-label="Preview">
+    <form class="ws-addr" id="ws-go" autocomplete="off">
+      <button type="button" class="ws-icon" id="ws-back" aria-label="Back" disabled>←</button>
+      <button type="button" class="ws-icon" id="ws-fwd" aria-label="Forward" disabled>→</button>
+      <button type="button" class="ws-icon" id="ws-reload-page" aria-label="Reload">↻</button>
+      <input id="ws-url" type="text" spellcheck="false" placeholder="localhost:5173, or any web address" aria-label="Address">
+      <button type="button" class="ws-mini" id="ws-files-page" title="Show the page the team built">Team's page</button>
+    </form>
+    <p class="ws-pnote" id="ws-pnote" hidden></p>
+    <iframe class="ws-frame" id="ws-frame" title="Preview" sandbox="allow-scripts allow-forms allow-same-origin allow-modals allow-popups" referrerpolicy="no-referrer" hidden></iframe>
+    <p class="ws-psafe">Shows the team's files and apps running on this computer. Other sites open in their own window. Neither can reach Bubs, your keys or your files.</p>
+  </section>
+  </section>
 </div>
 <script type="module" src="window.js"></script>
 </body>
