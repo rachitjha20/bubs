@@ -82,7 +82,7 @@ what has been checked.
 | Cursor, Copilot, Windsurf, Cline, OpenCode, Amp | `npx skills add rachitjha20/bubs` (the open [Agent Skills](https://agentskills.io) format; `-a cursor`, or `-g` for global) | the skills |
 | Your own computer, any model | the [Bubs app](#the-bubs-app) | the same roles, with local memory and a cost dashboard |
 | A Linux desktop | [Bubs Desktop](#bubs-desktop) | the team in a small floating window |
-| Plain files | `./install.sh` (`--project`, `--install-mode=ask\|trusted\|direct`) | skills, agents and hooks in `~/.claude` |
+| Plain files | `./install.sh` (`--project`, `--install-mode=ask\|trusted\|direct`, `--yes`) | skills and agents in `~/.claude`; it shows the hooks and status line it would add to `settings.json` and asks first (`--yes` skips the question) |
 | Anything else | load `skills/bubs/SKILL.md` as the manager prompt and `skills/bubs/roles/*.md` as subagent prompts | the protocol |
 
 <details>
