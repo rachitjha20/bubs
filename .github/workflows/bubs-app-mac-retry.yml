@@ -1,0 +1,38 @@
+name: bubs-app-mac-retry
+# GitHub sometimes can't find a macOS arm64 machine. The job then waits about 15 minutes,
+# is cancelled with "The job was not acquired by Runner of type hosted", and runs no step.
+# This re-runs such a run's failed and cancelled jobs, up to two more attempts.
+# A job that ran and failed is never retried on its own: the retry only starts when every
+# unsuccessful job in the run is one that never got a machine.
+on:
+  workflow_run:
+    workflows: [bubs-app]
+    types: [completed]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-run jobs that never got a machine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          REPO: ${{ github.repository }}
+        run: |
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100")
+          bad=$(echo "$jobs" | jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")]')
+          unplaced=$(echo "$bad" | jq '[.[] | select(.conclusion == "cancelled" and (.runner_id // 0) == 0 and ((.steps // []) | length) == 0)] | length')
+          total=$(echo "$bad" | jq 'length')
+          echo "Unsuccessful jobs: $total, never got a machine: $unplaced"
+          echo "$bad" | jq -r '.[] | "  \(.name): \(.conclusion), runner id \(.runner_id // 0)"'
+          if [ "$unplaced" -gt 0 ] && [ "$unplaced" -eq "$total" ]; then
+            gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
+            echo "Re-run started (attempt $((ATTEMPT + 1)))."
+          else
+            echo "Nothing to retry: some job ran and failed, or every job got a machine."
+          fi

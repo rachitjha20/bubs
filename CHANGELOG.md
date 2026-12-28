@@ -7,6 +7,13 @@
   work before them failed, a failed task lists the files it wrote, and the Captain is asked once to fit
   the size's role limit. See the app's changelog.
 
+## Unreleased: the manual installer asks before it changes your Claude settings
+
+- `install.sh` now lists the hooks and status line it would add to Claude Code's `settings.json` and changes
+  the file only after you answer yes. Without a terminal to ask on it changes nothing unless you pass
+  `--yes`. A status line you already have is kept, and the old file is still backed up first. It also no
+  longer prints an error after setting the default install mode.
+
 ## Unreleased: app 2.0.0b22, a big build starts with a core that runs
 
 - Files a role already wrote aren't sent again on every tool step (and Anthropic caches the conversation),
