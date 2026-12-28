@@ -63,14 +63,16 @@ class RunnerTest(Base):
         from unittest import mock
         with mock.patch.dict(os.environ, {"http_proxy": "http://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9",
                                           "no_proxy": "", "NO_PROXY": ""}):
-            self.assertTrue(self.runner.start(wait_seconds=10)["started"])
-            self.assertEqual(self.runner.open_page("/index.html").get("status"), 200)
+            started = self.runner.start(wait_seconds=10)
+            self.assertTrue(started["started"], started)
+            page = self.runner.open_page("/index.html")
+            self.assertEqual(page.get("status"), 200, (started, page))
 
     def test_the_app_starts_its_pages_open_and_it_stops(self):
         out = self.runner.start(wait_seconds=10)
         self.assertTrue(out["started"], out)
         page = self.runner.open_page("/index.html")
-        self.assertEqual(page["status"], 200)
+        self.assertEqual(page.get("status"), 200, (out, page))
         self.assertIn("Pet food", page["body"])
         self.assertEqual(self.runner.open_page("/missing")["status"], 404)
         self.assertIn("error", self.runner.open_page("http://example.com/"))      # local app only
