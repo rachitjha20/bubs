@@ -2,8 +2,8 @@
 
 It replaces the old wave loop, where a task waited for every task of the previous dependency level. Here a
 task starts the moment its own dependencies have ended, a worker that can do its role has room, and the
-resource limits allow it. Each started task has its own deadline (and board lease), counted from when it
-really starts. A side-effect task asks for approval on a thread of its own, one question at a time, so the
+resource limits allow it. Each started task has its own deadline (and board lease), counted from its latest
+progress (a model call, streamed text, a tool call), with a hard limit counted from when it really starts. A side-effect task asks for approval on a thread of its own, one question at a time, so the
 rest of the plan keeps moving while the user decides.
 
 When a critic finishes, its decisions are applied at once: approved work moves to Done, rejected work moves to
@@ -266,6 +266,24 @@ class Dispatcher:
     def _lease(self):
         return self._deadline() + float(self.s["lease_grace_seconds"] or 0)
 
+    def _hard_limit(self):
+        """The most one task may take however steadily it works: every tool step at the full call limit."""
+        o = self.o
+        return o.task_timeout * (int(getattr(o, "max_tool_steps", 20) or 20) + 3) + min(5, o.task_timeout)
+
+    def _due(self, job):
+        """When the job times out. The limit counts from its latest progress (a call, streamed text, a tool),
+        not from its start: a developer writing files one by one on a slower model makes many calls, and the
+        old limit for the whole task (one call's limit x tries, about 6 minutes) stopped it mid-build. A call
+        that hangs with no progress still times out after the same limit, and no task runs past the hard limit."""
+        key = (self.run_id, job.exec_task.get("id", job.id))
+        since, waited = (getattr(self.o, "waiting", {}).get(key) or [None, 0.0])
+        if since is not None:          # waiting for a person: their time is not the task's
+            return float("inf")
+        last = getattr(self.o, "touched", {}).get(key)
+        due = job.deadline if last is None else max(job.deadline, last + self._deadline())
+        return min(due, job.started + waited + self._hard_limit())
+
     def _start(self, kind, i, w, row):
         o, rid = self.o, self.run_id
         deadline = time.monotonic() + self._deadline()
@@ -377,7 +395,7 @@ class Dispatcher:
         for bid, job in list(self.jobs.items()):
             if job.ended:
                 continue
-            stop = stop_all or ("timed out" if time.monotonic() >= job.deadline else None)
+            stop = stop_all or ("timed out" if time.monotonic() >= self._due(job) else None)
             if not stop:
                 continue
             job.abandoned = True
@@ -414,6 +432,12 @@ class Dispatcher:
                 self._extra_ended(job)
         if time.monotonic() - self.last_lease_check >= float(self.s["heartbeat_seconds"]):
             self.last_lease_check = time.monotonic()
+            for bid, job in list(self.jobs.items()):     # a task still working keeps its lease
+                if not job.ended:
+                    try:
+                        self.board.renew(rid, bid, job.worker, self.board.clock() + self._lease())
+                    except Exception:
+                        pass
             for row in self.board.expired(rid):
                 if row["task_id"] not in self.jobs:      # held by a worker that is gone (another process)
                     self.board.requeue(rid, row["task_id"], "its lease expired: the worker holding it stopped")

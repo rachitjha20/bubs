@@ -139,6 +139,8 @@ class Orchestrator:
         self.code_problems = {}       # (run_id, task_id) -> what the code check found after the task's last reply
         self._code_report = {}        # run_id -> the whole run's code check, while its final answer is written
         self._in_flight = {}          # (run_id, task_id) -> [provider, model, input estimate, output estimate] of its latest call
+        self.touched = {}             # (run_id, task_id) -> time.monotonic() of the task's latest sign of progress
+        self.waiting = {}             # (run_id, task_id) -> [since (or None), seconds waited so far] for a person's yes
         self.save_lock = threading.Lock()     # a task's final state is decided (and saved) once, by whoever is first
         self._call_no = {}      # (run, task) -> number of model calls started, so "unknown" is counted once per call
         # One run at a time per orchestrator: they share the cancel event, cache and provider.
@@ -691,6 +693,28 @@ class Orchestrator:
         return bool(self.web_search and (getattr(p, "capabilities", {}) or {}).get("web_search"))
 
     # ------------------------------------------------------------ one task
+    def touch(self, run_id, task_id):
+        """Note that a task is still making progress (a call started or answered, text streamed, a tool ran).
+        A task's time limit counts from its latest progress, so a long build that keeps writing files is not
+        stopped while working (the pet food run: the developer timed out about 6 minutes in, mid-build)."""
+        if run_id:
+            self.touched[(run_id, task_id)] = time.monotonic()
+
+    def wait_for_person(self, run_id, task_id, on):
+        """A task waits for a person's yes (on=True) or got the answer (on=False). Time spent waiting is not
+        the task's work: in the pet food run the developer waited for a file-save approval until its time ran
+        out. Its clock stops meanwhile and starts again from the answer."""
+        if not run_id:
+            return
+        w = self.waiting.setdefault((run_id, task_id), [None, 0.0])
+        if on:
+            w[0] = time.monotonic()
+        else:
+            if w[0] is not None:
+                w[1] += time.monotonic() - w[0]
+            w[0] = None
+            self.touch(run_id, task_id)
+
     def stop_reason(self, run_id, task_id):
         """Why this task must not start anything new: 'cancelled', 'timed out', or None."""
         if self.cancelled.is_set():
@@ -726,6 +750,7 @@ class Orchestrator:
             except ProviderError as e:
                 self._count_failed(e, run_id, task["id"])      # a failed call can cost tokens too
                 raise
+            self.touch(run_id, task["id"])
             if self.ledger:
                 self.ledger.record(res, run_id, task["id"])   # the tokens were spent either way
             self._count_fallback_spend(res, run_id, task["id"])
@@ -806,7 +831,8 @@ class Orchestrator:
                 self.trace(run_id, "tool_call", {"task": task["id"], "tool": c["name"], "args": c["arguments"]})
                 self.events.publish(run_id, "tool", task=task["id"], role=task["role"], tool=c["name"])
                 out = self.tools.call(c["name"], c["arguments"], actor=f"{task['role']}:{task['id']}",
-                                      should_stop=should_stop)
+                                      should_stop=should_stop, waiting=lambda on: self.wait_for_person(run_id, task["id"], on))
+                self.touch(run_id, task["id"])
                 if c["name"] == "write_file" and isinstance(out, dict) and "result" in out:
                     path = str((c["arguments"] or {}).get("path") or "")
                     got = self.written.setdefault((run_id, task["id"]), [])
@@ -1074,6 +1100,7 @@ class Orchestrator:
                                              json.dumps(m.get("content") or "") for m in req.messages)
         fly = [p.name, req.model or getattr(p, "model", ""), estimate_tokens(prompt), 0]
         self._in_flight[(run_id, task["id"])] = fly
+        self.touch(run_id, task["id"])
         if not (self.streaming and caps.get("streaming") is True and callable(getattr(p, "stream", None))):
             return p.generate(req)
         gen = p.stream(req)
@@ -1089,6 +1116,7 @@ class Orchestrator:
                     if item:
                         sent = True
                         fly[3] += estimate_tokens(item)
+                        self.touch(run_id, task["id"])
                         self.events.publish(run_id, "text", task=task["id"], role=task["role"], text=item)
                 else:
                     final = item
@@ -1350,6 +1378,10 @@ class Orchestrator:
                 self.written.pop(k, None)
             for k in [k for k in self._in_flight if k[0] == run_id]:
                 self._in_flight.pop(k, None)
+            for k in [k for k in self.touched if k[0] == run_id]:
+                self.touched.pop(k, None)
+            for k in [k for k in self.waiting if k[0] == run_id]:
+                self.waiting.pop(k, None)
             self._cost_base.pop(run_id, None)
 
     def _execute_inner(self, plan, run_id, tasks, results, todo):
