@@ -36,6 +36,13 @@ class Anthropic(Provider):
         old = (version is not None and version < (4, 6)) or "claude-3" in (model or "")
         return {"type": "web_search_20250305" if old else "web_search_20260318", "name": "web_search", "max_uses": 5}
 
+    def models_path(self):
+        return "/models?limit=1000"      # the API sends 20 a page by default (2.0.0b27: Desktop's model menu)
+
+    def parse_models(self, data):
+        # Newest first, as the API sends them, so the first one is a sensible pick.
+        return [m.get("id", "") for m in data.get("data", []) if m.get("id")]
+
     def headers(self):
         return {"x-api-key": self.key, "anthropic-version": API_VERSION}
 

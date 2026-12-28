@@ -162,6 +162,8 @@ pub fn slim_config(providers: &Value, settings: &Value) -> Value {
             "key": clip(p.get("key").and_then(Value::as_str).unwrap_or(""), 80),
             "default_model": p.get("default_model").and_then(Value::as_str).map(|m| clip(m, 80)),
             "active": p.get("active").and_then(Value::as_bool).unwrap_or(false),
+            // Where to get a key, shown as text on the first-start screen (https only).
+            "key_page": p.get("key_page").and_then(Value::as_str).filter(|u| u.starts_with("https://")).map(|u| clip(u, 200)),
         }))
     }).take(30).collect();
     json!({
@@ -200,6 +202,38 @@ pub async fn app_config(s: &Settings) -> Result<Value, String> {
         (Some(p), Some(v)) => Ok(slim_config(&p, &v)),
         _ => Err("The Bubs app didn't say how it's set up.".into()),
     }
+}
+
+/// The models a provider's key can use, as the provider lists them (the app's POST /api/providers/health,
+/// which spends no tokens). `ok` false with a plain reason when the key is missing or wrong, or the
+/// provider can't be reached; the page then lets you type a name instead.
+pub async fn provider_models(s: &Settings, provider: &str) -> Result<Value, String> {
+    if !ok_name(provider) || provider.is_empty() {
+        return Err("That isn't a provider Bubs knows.".into());
+    }
+    let base = app_base(&s)?;
+    let token = read_token(&s.token_file)?;
+    let (code, v) = crate::backend::post_json(&base, "/api/providers/health", &token, json!({"name": provider}),
+        std::time::Duration::from_secs(20)).await?;
+    if code == 401 {
+        return Err("The Bubs app refused the API token. Check the token file in Settings.".into());
+    }
+    Ok(slim_models(code, &v))
+}
+
+pub fn slim_models(code: u16, v: &Option<Value>) -> Value {
+    let Some(v) = v.as_ref().filter(|_| code == 200) else {
+        return json!({"ok": false, "models": [], "detail": format!("Bubs couldn't ask for the list (error {code}).")});
+    };
+    let mut models: Vec<String> = v.get("models").and_then(Value::as_array).map(|l| l.iter()
+        .filter_map(Value::as_str).filter(|m| ok_name(m)).map(str::to_string).collect()).unwrap_or_default();
+    models.dedup();
+    models.truncate(400);
+    json!({
+        "ok": v.get("ok").and_then(Value::as_bool).unwrap_or(false) && !models.is_empty(),
+        "models": models,
+        "detail": clip(v.get("detail").and_then(Value::as_str).unwrap_or(""), 300),
+    })
 }
 
 /// The settings Bubs Desktop may change, each checked for shape here and fully by the app (config.validate).
@@ -428,6 +462,18 @@ pub async fn set_autostart(sh: &Shared, s: &Settings, on: bool) -> Result<String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_model_list_keeps_only_names() {
+        let v = Some(json!({"ok": true, "detail": "3 models", "models": ["claude-opus-5-5", "bad name<script>", "claude-sonnet-5-6"]}));
+        let out = slim_models(200, &v);
+        assert_eq!(out["ok"], true);
+        assert_eq!(out["models"], json!(["claude-opus-5-5", "claude-sonnet-5-6"]));
+        let no_key = slim_models(200, &Some(json!({"ok": false, "detail": "no API key", "models": []})));
+        assert_eq!(no_key["ok"], false);
+        assert_eq!(no_key["detail"], "no API key");
+        assert_eq!(slim_models(500, &None)["ok"], false);
+    }
 
     #[test]
     fn keys_file_keeps_other_lines_and_replaces_the_old_key() {

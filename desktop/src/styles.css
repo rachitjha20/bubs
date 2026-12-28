@@ -563,3 +563,36 @@ legend { padding: 0 6px 0 0; font-size: 12px; font-weight: 600; color: var(--ink
 .team-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; min-width: 0; }
 .team-pick select, .team-pick input { width: 100%; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--ground); font-size: 12px; color: var(--ink); }
 .team-pick input:disabled { background: var(--ground-2); }
+
+/* An approval card (0.9.0): what the yes is for, never just a tool name. */
+.ap { margin-top: 4px; padding: 10px 11px; border-radius: 10px; border: 1px solid color-mix(in oklab, var(--coral) 50%, var(--line)); background: var(--coral-wash); }
+.ap + .ap { margin-top: 8px; }
+.ap-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.ap-head b { font-size: 13.5px; }
+.ap-head span { font-size: 11.5px; color: var(--ink-2); }
+.ap-file { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
+.ap-file svg { width: 15px; height: 15px; flex: none; color: var(--coral-ink); }
+.ap-file code { font-family: var(--mono); font-size: 12.5px; font-weight: 500; overflow-wrap: anywhere; }
+.ap-where { margin-top: 3px; font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+.ap-where small { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); }
+.ap-body { margin-top: 7px; }
+.ap-body summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.ap-body summary small { font-weight: 400; color: var(--ink-3); }
+.ap-body pre { margin: 5px 0 0; max-height: 220px; overflow: auto; padding: 8px 9px; border-radius: 8px; background: var(--ground); border: 1px solid var(--line);
+  font-family: var(--mono); font-size: 11.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.ap-args { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 7px 0 0; font-size: 12px; }
+.ap-args dt { color: var(--ink-3); }
+.ap-args dd { margin: 0; overflow-wrap: anywhere; }
+.ap-risk { margin: 7px 0 0; font-size: 11.5px; color: var(--ink-2); }
+.ap .acts { display: flex; gap: 6px; margin-top: 9px; }
+.hint.err { color: var(--bad); }
+/* copy a message (0.9.0) */
+.copy { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 6px; border: 1px solid transparent; background: transparent;
+  color: var(--ink-3); font: 500 11px var(--sans); cursor: pointer; opacity: 0; transition: opacity .15s; }
+.copy svg { width: 12px; height: 12px; }
+.msg:hover .copy, .copy:focus-visible, .copy.done { opacity: 1; }
+.copy:hover { border-color: var(--line); color: var(--ink); background: var(--ground); }
+.copy.done { color: var(--ok); }
+.m-tools { display: flex; gap: 4px; margin-top: 3px; }
+.msg.you .m-meta { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+@media (hover: none) { .copy { opacity: 1; } }

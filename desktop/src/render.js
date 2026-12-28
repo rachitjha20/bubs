@@ -4,6 +4,25 @@ import { fmtTokens } from "./squad.js";
 import { bot, pip } from "./avatars.js";
 import { elapsed, shortTitle, taskPhase } from "./chat.js";
 import { readApproval } from "./home.js";
+import { describeApproval, approvalCard, toolWords } from "./approvals.js";
+
+/** Copy a message's words; says whether it worked. The button then reads "Copied" for a moment. */
+export async function copyMessage(ui, btn) {
+  const text = ui.copies && ui.copies.get(btn.dataset.copy);
+  if (!text) return false;
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {
+    const t = document.createElement("textarea");   // older WebKitGTK without the async clipboard
+    t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.select();
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+    t.remove();
+  }
+  const label = btn.querySelector("span");
+  if (label) { label.textContent = ok ? "Copied" : "Couldn't copy"; setTimeout(() => { label.textContent = "Copy"; }, 1600); }
+  btn.classList.toggle("done", ok);
+  return ok;
+}
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -83,7 +102,7 @@ export function makeRender(ui) {
       case "request": return `<div class="bubble">${esc(m.text)}</div>`;
       case "plan": return planBody(m);
       case "start": return `<p class="event">Started <span class="task-ref">${esc(taskTitle(m.task))}</span>${/attempt/.test(m.text) ? `, ${esc(m.text.match(/attempt \d+/)[0])}` : ""}</p>`;
-      case "progress": return `${m.tool ? `<p class="tool">Using ${esc(m.tool)}</p>` : ""}
+      case "progress": return `${m.tool ? `<p class="tool">${esc(toolWords(m.tool).replace(/^./, (c) => c.toUpperCase()))}…</p>` : ""}
           ${m.note ? `<p class="note">${esc(m.note)}</p>` : ""}
           ${m.text ? `<p class="stream">${esc(m.text.slice(-360))}<span class="caret"></span></p>` : `<div class="typing" aria-label="working"><i></i><i></i><i></i></div>`}
           ${foot(m.since ? `Working for <span data-since="${m.since}">${elapsed(m.since)}</span>` : "", tokText(m.tokens, true))}`;
@@ -93,7 +112,7 @@ export function makeRender(ui) {
       case "attention": {
         const btns = askButtons(m);
         // With the answer buttons right here, there's no need to send you to the Bubs app.
-        const text = btns ? m.text.replace(/ in the Bubs app, under Approvals\.$/, ".").replace(/ Open Approvals in the Bubs app\.?$/, "") : m.text;
+        const text = btns ? m.text.replace(/ in the Bubs app, under Approvals\.$/, ".").replace(/ Open Approvals in the Bubs app\.?$/, "").replace(/ Answer in the Bubs app\.$/, "") : m.text;
         return `<div class="ask"><p>${esc(text)}</p>${btns}</div>`;
       }
       case "stopped": return `<p class="muted">${esc(m.text)}</p>`;
@@ -105,21 +124,30 @@ export function makeRender(ui) {
   }
   // Answer buttons on a "waiting for your OK" message, when the Bubs app holds a matching request.
   function askButtons(m) {
-    const list = ui.approvals.map((a) => readApproval(a));
-    const mine = m.task ? list.filter((r) => r.task === m.task) : m.id === "approvals" ? list.filter((r) => !r.task) : [];
+    const agents = ui.squad ? ui.squad.agents : [];
+    const all = ui.approvals.map((a) => [readApproval(a, agents), a]);
+    const mine = m.task ? all.filter(([r]) => r.task === m.task) : m.id === "approvals" ? all.filter(([r]) => !r.task) : [];
     if (!mine.length) return "";
-    return mine.map((r) => `<div class="acts">${mine.length > 1 || !m.task ? `<span class="ask-what">${esc(r.what)}</span>` : ""}
-      <button type="button" class="btn primary" data-answer="allow" data-id="${esc(r.id)}" ${ui.answering.has(r.id) ? "disabled" : ""}>Allow once</button>
-      <button type="button" class="btn" data-answer="skip" data-id="${esc(r.id)}" ${ui.answering.has(r.id) ? "disabled" : ""}>Skip it</button></div>`).join("");
+    // Each one says what it would do (the file, the folder, what goes in it), so a yes is never blind.
+    return mine.map(([r, a]) => approvalCard(describeApproval(a, agents), esc, ui.answering.has(r.id))).join("");
   }
   function taskTitle(id) {
     const t = ui.squad && ui.squad.tasks.find((x) => x.id === id);
     return t && t.title ? shortTitle(t.title, ui.squad.goal) : id;
   }
 
+  // A copy button on every message that has words in it. The words are kept here by message id, so the
+  // button carries only the id.
+  function copyBtn(m) {
+    const text = String((m.kind === "final" ? m.text || m.summary : m.text) || "").trim();
+    if (!text || m.typing) return "";
+    (ui.copies || (ui.copies = new Map())).set(m.id, text);
+    return `<button type="button" class="copy" data-copy="${esc(m.id)}" title="Copy this message" aria-label="Copy this message"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13 7V5a1.5 1.5 0 0 0-1.5-1.5h-6A1.5 1.5 0 0 0 4 5v6.5A1.5 1.5 0 0 0 5.5 13H7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Copy</span></button>`;
+  }
+
   function msgHTML(m, prev) {
     if (m.from === "you") {
-      return `<li class="msg you" data-id="${esc(m.id)}">${msgBody(m)}<div class="m-meta"><span class="num">${timeOf(m.at)}</span></div></li>`;
+      return `<li class="msg you" data-id="${esc(m.id)}">${msgBody(m)}<div class="m-meta">${copyBtn(m)}<span class="num">${timeOf(m.at)}</span></div></li>`;
     }
     const a = agentOf(m.from);
     const cont = prev && prev.from === m.from && prev.kind !== "request";
@@ -130,9 +158,9 @@ export function makeRender(ui) {
       <div class="m-main">
         ${cont ? "" : `<div class="m-head"><button type="button" class="m-name" data-agent="${esc(a.id)}">${esc(a.name)}</button>
           <span class="m-role">${esc(roleLabel(a))}</span><span class="m-at num">${timeOf(m.at)}</span></div>`}
-        ${msgBody(m)}
+        ${msgBody(m)}${copyBtn(m) ? `<div class="m-tools">${copyBtn(m)}</div>` : ""}
       </div></li>`;
   }
 
-  return { CHECK, BANG, CROSS, PHASE_FACE, PHASE_LABEL, avatar, agentPhase, timeOf, roleLabel, md, clampBlock, agentOf, mention, tokText, foot, planBody, msgBody, askButtons, taskTitle, msgHTML };
+  return { copyBtn, CHECK, BANG, CROSS, PHASE_FACE, PHASE_LABEL, avatar, agentPhase, timeOf, roleLabel, md, clampBlock, agentOf, mention, tokText, foot, planBody, msgBody, askButtons, taskTitle, msgHTML };
 }

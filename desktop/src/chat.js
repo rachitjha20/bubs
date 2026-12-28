@@ -158,7 +158,7 @@ export function buildChat(sq, live = {}) {
   const pending = Number(sq.attention && sq.attention.approvals) || 0;
   const waitingTasks = sq.tasks.filter((t) => taskPhase(t.status) === "waiting").length;
   if (pending > waitingTasks) push({ id: "approvals", from: cap, kind: "attention", at: null,
-    text: `${plural(pending, "step")} ${pending === 1 ? "is" : "are"} waiting for your OK. Answer in the Bubs app.` });
+    text: `${plural(pending, "step")} ${pending === 1 ? "is" : "are"} waiting for your OK.` });
 
   const allEnded = sq.tasks.length > 0 && sq.tasks.every((t) => ["done", "failed", "stopped"].includes(taskPhase(t.status)));
   if (!runOver && allEnded && capState === "working") {
