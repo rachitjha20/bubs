@@ -666,7 +666,7 @@ code { font-size: .86em; background: rgba(23, 43, 77, .07); padding: .08em .35em
 .inst h3 { font: 400 clamp(28px, 2.6vw, 36px)/1.1 var(--serif); color: var(--navy); margin-right: auto; transition: color .2s, transform .3s var(--ease); }
 .inst > summary:hover h3 { color: var(--coral-ink); transform: translateX(4px); }
 .inst-status { font-size: 13px; color: var(--muted); }
-.inst-status.is-ok { color: var(--eng); font-weight: 600; }
+.inst-status.is-ok { color: var(--teal-ink); font-weight: 600; }
 @media (max-width: 599px) {
   .inst > summary { display: grid; grid-template-columns: minmax(0, 1fr) 26px; gap: 10px 12px; }
   .inst > summary h3 { grid-column: 1; grid-row: 1; margin: 0; }
@@ -744,7 +744,7 @@ kbd { font: 500 13px/1 var(--mono); padding: 3px 6px; border: 1px solid var(--ru
 .sec-desktop .hint { color: var(--muted); margin-top: 16px; }
 .desk-tested { margin-top: clamp(32px, 4vw, 44px); display: grid; gap: 24px; border-top: 2px solid var(--ivory); padding-top: 22px; }
 @media (min-width: 700px) { .desk-tested { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; } }
-.desk-tested h3 { font-size: 12px; letter-spacing: .01em; color: var(--eng); margin-bottom: 8px; }
+.desk-tested h3 { font-size: 12px; letter-spacing: .01em; color: var(--teal-ink); margin-bottom: 8px; }
 .desk-tested section + section h3 { color: var(--coral-ink); }
 .desk-tested p { font-size: 15.5px; line-height: 1.55; color: var(--muted); }
 .sec-faq { background: var(--ivory); }
@@ -901,7 +901,7 @@ h3, h4, .ev-sub { text-wrap: balance; }
 .sec-page .inst-alt h3 { margin: 0; font: 400 24px/1.2 var(--serif); color: var(--navy); }
 .sec-page .cap-head h2 { font: 400 clamp(30px, 3vw, 40px)/1.05 var(--serif); color: var(--navy); margin: 8px 0 10px; }
 .sec-page .desk-head h1 em { color: var(--coral); }
-.sec-page .desk-tested h2 { font-size: 12px; letter-spacing: .01em; color: var(--eng); margin-bottom: 8px; }
+.sec-page .desk-tested h2 { font-size: 12px; letter-spacing: .01em; color: var(--teal-ink); margin-bottom: 8px; }
 .sec-page .desk-tested section + section h2 { color: var(--coral-ink); }
 .sec-page .qa h2 { margin: 0; }
 .sec-page .ev-latest h2 { font: 400 clamp(24px, 2.4vw, 32px)/1.15 var(--serif); color: var(--navy); }
