@@ -40,6 +40,7 @@ TRANSITIONS = {
 # A dependency in one of these states has produced output another task can use. "review" counts: a task
 # that depends on unreviewed work runs with it (as Bubs always has), it just isn't Done itself.
 DEP_OK = ("review", "rework", "done")
+REVIEW_ROLES = ("critic", "security")      # roles that still run on the part of the work that exists
 ENDED_BADLY = ("failed", "blocked")
 KINDS = ("work", "review", "correction", "re-review")
 REVIEW_KINDS = ("review", "re-review")
@@ -204,11 +205,11 @@ class Board:
             deps = [self.get(run_id, d) for d in t["deps"]]
             if any(d is None for d in deps):
                 return False
-            if t["kind"] in REVIEW_KINDS and deps:
-                # A critic checks what did finish once everything it checks has ended; a failed stage must
-                # not leave the rest unchecked. It needs at least one finished task to look at.
-                if any(d["state"] not in DEP_OK + ENDED_BADLY for d in deps) or \
-                        not any(d["state"] in DEP_OK for d in deps):
+            if (t["kind"] in REVIEW_KINDS or t["role"] in REVIEW_ROLES) and deps:
+                # A critic or security review checks what did finish once everything it checks has ended; a
+                # failed stage must not leave the rest unchecked. Whether there is anything to look at (a task
+                # before them finished, or failed work left files) is the dispatcher's call (_ready).
+                if any(d["state"] not in DEP_OK + ENDED_BADLY for d in deps):
                     return False
             elif any(d["state"] not in DEP_OK for d in deps):
                 return False

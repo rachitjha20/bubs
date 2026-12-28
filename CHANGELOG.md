@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: app 2.0.0b23, a thinking model's conversation stays valid
+
+- A role's history is sent back unchanged when the model thinks (2.0.0b22 changed earlier turns, so
+  Anthropic refused the developer's next call), security and the critic still review what exists when
+  work before them failed, a failed task lists the files it wrote, and the Captain is asked once to fit
+  the size's role limit. See the app's changelog.
+
 ## Unreleased: the manual installer asks before it changes your Claude settings
 
 - `install.sh` now lists the hooks and status line it would add to Claude Code's `settings.json` and changes

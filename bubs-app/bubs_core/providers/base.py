@@ -151,9 +151,9 @@ class Provider:
                                 f"web app's Settings); `python3 -m bubs_core doctor` lists the models your key can use.",
                                 "config")
 
-    def _http(self, method, url, body=None, timeout=60, stream=False):
+    def _http(self, method, url, body=None, timeout=60, stream=False, extra_headers=None):
         data = json.dumps(body).encode() if body is not None else None
-        h = {"content-type": "application/json", **self.headers()}
+        h = {"content-type": "application/json", **self.headers(), **(extra_headers or {})}
         r = urllib.request.Request(url, data=data, headers=h, method=method)
         try:
             resp = self._open(r, timeout=timeout)

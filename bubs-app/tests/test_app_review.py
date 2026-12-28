@@ -81,7 +81,7 @@ class PlanningCostTest(Base):
 
     def test_planning_counts_toward_the_limits(self):
         o = self.orch(self.responder, run_token_limit=1000, parallel=1)   # the plan alone spent 1,200
-        r = o.run(o.plan("Price my bakery"))
+        r = o.run(o.plan("Price my bakery", size="duo"))   # two roles fit a duo: one planning call
         self.assertEqual(r["tasks"]["t1"]["status"], "skipped")
         self.assertIn("1,200 of 1,000", r["tasks"]["t1"]["reason"])
 

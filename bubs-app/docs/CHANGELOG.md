@@ -1,5 +1,38 @@
 # Changelog (Bubs app)
 
+## 2.0.0b23 (2026-12-28): a thinking model's conversation stays valid, and reviews check what exists
+
+- A role's history is sent back unchanged when the model thinks. Current Claude models bind each thinking
+  block to everything before it, and Anthropic refuses a request whose earlier turns changed (HTTP 400,
+  "Invalid `signature` in `thinking` block. The block is bound to a different conversation"). 2.0.0b22
+  broke that rule in two ways: it shortened the file text of earlier `write_file` calls, and it sent a
+  message as a plain string in one request and as a list of blocks in the next. Now earlier file text is
+  shortened only when no turn carries the model's reasoning (Anthropic thinking, OpenAI reasoning items,
+  Gemini thought signatures). Those steps stay cheap through the cache point instead. The Anthropic adapter
+  always sends text as a list of blocks.
+- If Anthropic still refuses a history with that error, the adapter sends it once more with
+  `thinking.block_binding.prefix_mismatch_behavior: "drop_block"` and the beta header
+  `thinking-binding-controls-2026-08-01`, so the blocks that fail are dropped instead of the task failing.
+  Other bad requests are not retried.
+- The security review and the critic still run when work before them failed, as long as something exists
+  to check: a task before them finished, or the failed task wrote files. They are told which tasks did not
+  finish and which files that work left, and the critic says whether the code can start. In the fourth
+  cafe run both were skipped after the developer failed.
+- A task that fails after writing files says so: its result lists them (`files`), and its reason ends with
+  "before it stopped it wrote 2 files, unfinished and unchecked: package.json, src/server.js". The final
+  answer had said that no code was written.
+- The Captain is asked once to fit a plan that gives the work to more roles than the size allows ("it gives
+  the work to 7 roles ...; use at most 4"). A second plan over the limit is kept with the warning, as
+  before. When no role can search or open the web, the Captain is told to plan no research tasks that
+  need live sources. The fourth cafe run had two researchers with no web access. When the first plan is
+  unreadable, the part around the error is kept in `plan["rejected_excerpt"]`, so the cause can be found.
+- The task-board test of a hung worker now checks that the run didn't wait for the hung call, not that it
+  finished within a wall-clock time. A slow Windows runner took 15 seconds once.
+- Found by the fourth real cafe-system run (app 2.0.0b22, Anthropic, Claude Haiku 5.5, $0.045). Tests:
+  tests/test_app_thinking_and_reviews.py. Its fake Messages API signs every thinking block over the
+  conversation before it and refuses a changed history the way Anthropic does. 2.0.0b22 fails 9 of its
+  12 tests.
+
 ## 2.0.0b22 (2026-12-28): a big build starts with a core that runs, at a fraction of the tokens
 
 - A role's tool steps no longer send every file it already wrote again. Once a `write_file` call has
