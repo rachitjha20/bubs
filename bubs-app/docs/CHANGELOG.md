@@ -1,5 +1,20 @@
 # Changelog (Bubs app)
 
+## 2.0.0b27 (2026-12-28): a folder per run, approvals that name the folder, whole model lists
+
+- `POST /api/runs` takes `workspace`: the folder this run's file tools work in (Bubs Desktop asks for one per
+  chat). It must be a full path to a folder, or a new folder inside one that exists, and never `/` or the
+  home folder itself. It is kept with the run (`GET /api/runs` shows it as `workspace`), a retry uses it,
+  and a run that names none goes back to the configured `workspace`, so a folder never carries over.
+- A tool approval names the folder it would act in (`folder` in `GET /api/approvals`).
+- Fewer approvals for a build. `POST /api/runs` with a `workspace` and `"save_files": true` lets that run
+  create new files in its folder without asking; replacing an existing file still asks. An approval for a
+  write-level tool says `run_scope: true`, and answering it with `{"allow": true, "scope": "run"}` allows
+  every later write in the same run and folder. Deletes, external and financial tools ask every time, and
+  every grant ends with its run.
+- Anthropic's model list asks for up to 1000 models (the API sends 20 by default), newest first. Gemini's
+  lists only models that can generate text, up to 1000.
+
 ## 2.0.0b26 (2026-12-28): Bubs as an MCP server for AI apps on your computer
 
 - New `bubs-app mcp-server`: an MCP server over stdio, so Claude Desktop, Cursor, Claude Code and other AI

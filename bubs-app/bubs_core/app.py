@@ -142,6 +142,17 @@ class Bubs:
             self.tools.mode = clean["tool_mode"]
         return {k: v for k, v in self.cfg.items() if k in cfgmod.DEFAULTS}
 
+    def use_workspace(self, path=None):
+        """Point the file tools (and the opt-in run check) at one run's folder: the one a client picked for
+        it, or the configured workspace when it picked none, so one chat's folder never carries over to
+        the next. Call it only while holding the run slot (one run at a time). Returns the folder."""
+        from . import runcheck
+        ws = tools.check_workspace(path) if path else self.cfg["workspace"]
+        if getattr(self.tools, "workspace", None) != ws:
+            tools.builtin(self.tools, ws, self.store)
+            runcheck.register(self.tools, ws)
+        return ws
+
     def reload_keys(self):
         """Read service.env again and rebuild the provider, so a key saved there (by Bubs Desktop, or by
         hand) works without restarting the app. Returns the variable names read and where the current

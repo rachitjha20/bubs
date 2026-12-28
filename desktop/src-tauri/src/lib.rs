@@ -241,10 +241,35 @@ fn start_resize(window: tauri::WebviewWindow, corner: String) {
 
 /// Give the team a request (the Bubs app only). The page sends only the words; Rust does the rest.
 #[tauri::command]
-async fn start_run(app: AppHandle, goal: String, after: Option<String>) -> Result<String, String> {
+async fn start_run(app: AppHandle, goal: String, after: Option<String>, folder: Option<String>) -> Result<String, String> {
     let st = app.state::<AppState>();
     let s = st.settings.lock().unwrap().clone();
-    backend::start_run(&st.backend, &s, &goal, after.as_deref()).await
+    backend::start_run(&st.backend, &s, &goal, after.as_deref(), folder.as_deref()).await
+}
+
+/// Ask which folder a chat works in, with the system's own folder dialog. The page gets back only the
+/// path that was picked (or nothing, if the dialog was closed); it never reads the disk itself.
+#[tauri::command]
+async fn pick_folder(app: AppHandle, start: Option<String>) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let start = start.filter(|p| std::path::Path::new(p).is_dir())
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(std::path::PathBuf::from));
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        let mut d = app.dialog().file().set_title("Where should the team save its files?");
+        if let Some(p) = start {
+            d = d.set_directory(p);
+        }
+        d.blocking_pick_folder()
+    }).await.map_err(|_| "The folder window closed unexpectedly. Try again.".to_string())?;
+    Ok(picked.and_then(|p| p.into_path().ok()).map(|p| p.display().to_string()))
+}
+
+/// The models one provider's key can use, read from the provider (no tokens spent), for the model menu.
+#[tauri::command]
+async fn provider_models(app: AppHandle, provider: String) -> Result<Value, String> {
+    let s = app.state::<AppState>().settings.lock().unwrap().clone();
+    appsetup::provider_models(&s, &provider).await
 }
 
 /// The Bubs app's runs, newest first, for the chat list (the page groups them into chats).
@@ -335,10 +360,18 @@ async fn list_approvals(app: AppHandle) -> Result<Value, String> {
 
 /// Answer one approval in the Bubs app: allow it once, or skip it.
 #[tauri::command]
-async fn answer_approval(app: AppHandle, id: String, allow: bool) -> Result<(), String> {
+async fn answer_approval(app: AppHandle, id: String, allow: bool, for_run: Option<bool>) -> Result<(), String> {
     let st = app.state::<AppState>();
     let s = st.settings.lock().unwrap().clone();
-    backend::answer_approval(&st.backend, &s, &id, allow).await
+    backend::answer_approval(&st.backend, &s, &id, allow, for_run.unwrap_or(false)).await
+}
+
+/// A teammate is waiting for a yes: make the window hard to miss (the taskbar flashes or marks it).
+#[tauri::command]
+fn need_attention(window: tauri::WebviewWindow) {
+    if !window.is_focused().unwrap_or(false) {
+        let _ = window.request_user_attention(Some(tauri::UserAttentionType::Informational));
+    }
 }
 
 /// Open the Bubs app's page in the browser. The address is built here from the saved backend
@@ -423,6 +456,7 @@ pub fn run() {
 
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| handle_args(app, &args)))
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -435,7 +469,7 @@ pub fn run() {
         )
         .manage(state)
         .invoke_handler(tauri::generate_handler![
-            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip
+            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention
         ])
         .setup(move |app| {
             let h = app.handle().clone();

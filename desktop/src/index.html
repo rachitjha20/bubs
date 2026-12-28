@@ -130,7 +130,9 @@
             <label class="switch"><input id="app-autostart" type="checkbox"><span>Start the Bubs app when I log in</span></label>
             <div class="ai-fields" id="ai-fields">
               <label class="field"><span>AI provider</span><select id="app-provider"></select></label>
-              <label class="field"><span>Model</span><input id="app-model" type="text" spellcheck="false" autocomplete="off"></label>
+              <label class="field"><span>Model</span><select id="app-model-pick"></select></label>
+              <label class="field" id="app-model-typed"><span>Model name</span><input id="app-model" type="text" spellcheck="false" autocomplete="off"></label>
+              <p class="hint" id="app-model-note"></p>
               <label class="field"><span>Limit per run, US$</span><input id="app-limit" type="number" min="0" max="1000" step="0.05" inputmode="decimal"></label>
               <p class="hint">The most one request may spend at your prices. 0 means no limit.</p>
               <details class="more-ai" id="more-ai">

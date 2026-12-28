@@ -2,6 +2,7 @@
 // the full window, which hold the same fields with the same ids. The key goes to Rust once, on Save, and
 // is never shown again: the page only hears where a key comes from.
 import { esc } from "./render.js";
+import { chatModels, modelNote } from "./firstrun.js";
 
 /** The kinds of task that may each have an AI of their own (the app's team_ai, 2.0.0b19), in plain words. */
 export const TEAM_KINDS = [
@@ -30,6 +31,16 @@ export function missingKeys(cfg) {
 
 export function aiSetup({ ui, $, invoke, redraw }) {
   let cfgBusy = false;
+  // The models each provider's key can use, asked for once per provider (no tokens spent).
+  const lists = {}, asking = new Set();
+  async function modelsFor(name, again = false) {
+    if (!name || name === "mock" || asking.has(name) || (lists[name] && !again)) return;
+    asking.add(name);
+    try { lists[name] = await invoke("provider_models", { provider: name }); }
+    catch (e) { lists[name] = { ok: false, models: [], detail: String(e) }; }
+    asking.delete(name);
+    drawAppSetup();
+  }
   async function loadAppConfig() {
     if (cfgBusy) return;
     cfgBusy = true;
@@ -74,6 +85,21 @@ export function aiSetup({ ui, $, invoke, redraw }) {
     const model = $("#app-model");
     if (document.activeElement !== model && !model.dataset.touched) model.value = sel.value === c.provider ? (c.model || "") : "";
     model.placeholder = (cur && cur.default_model) || "the provider's default";
+    // A menu of the models the key can use; typing a name is only the way out when there's no list.
+    modelsFor(sel.value);
+    const res = lists[sel.value], list = res && res.ok ? chatModels(res.models) : [];
+    const pick = $("#app-model-pick");
+    const want = model.value.trim();
+    const mOpts = list.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("")
+      + (want && !list.includes(want) ? `<option value="${esc(want)}">${esc(want)} (not in your key's list)</option>` : "")
+      + `<option value="__typed">Type another name…</option>`;
+    if (pick.dataset.html !== mOpts) { pick.innerHTML = mOpts; pick.dataset.html = mOpts; }
+    if (document.activeElement !== pick && !pick.dataset.typing) pick.value = want ? want : list[0] || "__typed";
+    if (!want && list[0] && !model.dataset.touched && document.activeElement !== model) model.value = list[0];
+    pick.closest("label").hidden = sel.value === "mock" || !list.length;
+    $("#app-model-typed").hidden = sel.value === "mock" || (!!list.length && pick.value !== "__typed");
+    $("#app-model-note").textContent = sel.value === "mock" ? "" : modelNote(res && res.ok ? { ...res, models: list } : res, want);
+    $("#app-model-note").classList.toggle("err", !!(res && res.ok && want && !list.includes(want)));
     const put = (id, v) => { const el = $("#" + id); if (document.activeElement !== el && !el.dataset.touched) el.value = v; };
     put("app-limit", String(c.run_cost_limit ?? 0));
     put("app-max-tokens", c.max_tokens ? String(c.max_tokens) : "");
@@ -132,6 +158,12 @@ export function aiSetup({ ui, $, invoke, redraw }) {
   const AI_FIELDS = ["app-provider", "app-model", "app-limit", "app-max-tokens", "app-max-ceiling", "app-tier-small", "app-tier-medium", "app-tier-large", "app-fb-provider", "app-fb-model"];
   for (const id of AI_FIELDS) $("#" + id).addEventListener("input", (e) => { e.target.dataset.touched = "1"; if (id === "app-provider") drawAppSetup(); });
   $("#app-key-for").addEventListener("input", (e) => { e.target.dataset.touched = "1"; drawAppSetup(); });
+  $("#app-model-pick").addEventListener("change", (e) => {
+    const m = $("#app-model");
+    if (e.target.value === "__typed") { e.target.dataset.typing = "1"; m.value = ""; m.dataset.touched = "1"; drawAppSetup(); m.focus(); return; }
+    delete e.target.dataset.typing;
+    m.value = e.target.value; m.dataset.touched = "1"; drawAppSetup();
+  });
   async function appAction(fn) {
     setAppNote("…");
     try { setAppNote(await fn()); } catch (err) { setAppNote(String(err), true); }
@@ -162,8 +194,10 @@ export function aiSetup({ ui, $, invoke, redraw }) {
   $("#btn-key-save").onclick = () => appAction(async () => {
     const el = $("#app-key"), key = el.value;
     el.value = "";                                    // the key leaves the page now, and isn't kept here
-    const r = await invoke("save_key", { provider: $("#app-key-for").value || $("#app-provider").value, key });
+    const who = $("#app-key-for").value || $("#app-provider").value;
+    const r = await invoke("save_key", { provider: who, key });
     delete $("#app-key-for").dataset.touched;
+    modelsFor(who, true);
     return r;
   });
   $("#app-key").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#btn-key-save").click(); } });

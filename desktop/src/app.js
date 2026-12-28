@@ -3,10 +3,11 @@
 import { normalize, eventsFor, fmtTokens, KIND_LABEL, foldActivity, teamColor } from "./squad.js";
 import { bot, pip } from "./avatars.js";
 import { buildChat, composerState, pendingChat, elapsed, taskPhase, shortTitle } from "./chat.js";
-import { readApproval, homeRows, progressText, ago, nextNote, whoDidWhat } from "./home.js";
+import { describeApproval, approvalCard } from "./approvals.js";
+import { homeRows, progressText, ago, nextNote, whoDidWhat } from "./home.js";
 import { animate, moodFor } from "./mascot.js";
 import { groupChats, chatOf, followUpOf, historyMessages, when } from "./chats.js";
-import { makeRender } from "./render.js";
+import { makeRender, copyMessage } from "./render.js";
 import { aiSetup } from "./aisetup.js";
 
 const T = window.__TAURI__;
@@ -232,7 +233,7 @@ function drawHome() {
     const label = p.state === "running" && p.tasks_total ? `${p.tasks_done} of ${p.tasks_total}` : p.state === "finished" ? "Ready" : word;
     const pct = p.tasks_total ? Math.round((100 * p.tasks_done) / p.tasks_total) : 0;
     const on = p.id === (currentProject() || {}).id;
-    const asks = p.asks.map((a) => approvalHTML(readApproval(a, agents))).join("");
+    const asks = p.asks.map((a) => approvalCard(describeApproval(a, agents), esc, ui.answering.has(a.id))).join("");
     return `<li class="hrow ${esc(p.state)}${on ? " on" : ""}">
       <button type="button" class="hopen" data-open-project="${esc(p.id)}" title="${esc(p.path || "")}">
         <span class="hh"><b>${esc(p.name)}</b><span class="st ${cls}">${esc(label)}</span></span>
@@ -247,17 +248,11 @@ function drawHome() {
   $("#home-auto").checked = !!ui.projects.auto;
 }
 // A request waiting for a yes, with the answers. Allow once lets this one request through; Skip says no.
-function approvalHTML(r) {
-  const busy = ui.answering.has(r.id);
-  return `<div class="ask" data-approval="${esc(r.id)}"><p><b>${esc(r.who)}</b> ${esc(r.text)}.</p>
-    <div class="acts"><button type="button" class="btn primary" data-answer="allow" data-id="${esc(r.id)}" ${busy ? "disabled" : ""}>Allow once</button>
-    <button type="button" class="btn" data-answer="skip" data-id="${esc(r.id)}" ${busy ? "disabled" : ""}>Skip it</button></div></div>`;
-}
-async function answer(id, allow) {
+async function answer(id, allow, forRun = false) {
   if (ui.answering.has(id)) return;
   ui.answering.add(id); drawPanel(); drawNote();
   try {
-    await invoke("answer_approval", { id, allow });
+    await invoke("answer_approval", { id, allow, forRun });
     ui.approvals = ui.approvals.filter((a) => a.id !== id);
   } catch (err) { ui.askError = String(err); }
   ui.answering.delete(id);
@@ -268,7 +263,7 @@ document.addEventListener("click", (e) => {
   const r = e.target.closest("[data-show]");
   if (r) { show(r.dataset.show); return; }
   const b = e.target.closest("[data-answer]");
-  if (b) { e.stopPropagation(); answer(b.dataset.id, b.dataset.answer === "allow"); }
+  if (b) { e.stopPropagation(); answer(b.dataset.id, b.dataset.answer !== "skip", b.dataset.answer === "run"); }
 }, true);
 async function openProject(id) {
   const p = projectList().find((x) => x.id === id);
@@ -360,6 +355,15 @@ function maybeNote() {
   clearTimeout(noteTimer);
   noteTimer = setTimeout(() => { if (ui.mode === "peek" && !$("#note").matches(":hover")) closeNote(); }, 60000);
 }
+// The toast's words: for a tool, what it does in words, with the file and folder (never just "write_file").
+function noteText(n) {
+  const raw = n.approval && (ui.approvals || []).find((a) => a.id === n.approval.id);
+  if (raw) {
+    const d = describeApproval(raw, ui.squad ? ui.squad.agents : []);
+    if (d.kind === "tool") return `<p><b>${esc(d.who)}</b> wants to: ${esc(d.title.toLowerCase())}${d.path ? ` <code>${esc(d.path)}</code>` : ""}${d.where ? ` in <b>${esc(d.where.split("/").pop())}</b>` : ""}.</p>`;
+  }
+  return `<p><b>${esc(n.who)}</b> ${esc(n.text)}${n.text.endsWith(".") ? "" : "."}</p>`;
+}
 function drawNote() {
   const n = ui.note, el = $("#note");
   if (!n) { el.innerHTML = ""; return; }
@@ -368,7 +372,7 @@ function drawNote() {
   const busy = n.approval && ui.answering.has(n.approval.id);
   el.innerHTML = `<div class="nh">${av}<span>${esc(n.where)}</span>
       <button type="button" class="note-x" data-note="later" aria-label="Not now" title="Not now"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
-    <p><b>${esc(n.who)}</b> ${esc(n.text)}${n.text.endsWith(".") ? "" : "."}</p>
+    ${noteText(n)}
     <div class="acts">${n.approval ? `<button type="button" class="btn primary" data-answer="allow" data-id="${esc(n.approval.id)}" ${busy ? "disabled" : ""}>Allow once</button>
       <button type="button" class="btn" data-answer="skip" data-id="${esc(n.approval.id)}" ${busy ? "disabled" : ""}>Skip it</button>` : ""}
       <button type="button" class="btn quiet" data-note="open">Open</button></div>`;
@@ -779,6 +783,8 @@ $("#view-chat").addEventListener("scroll", () => {
 });
 $("#jump").onclick = () => { const v = $("#view-chat"); v.scrollTop = v.scrollHeight; $("#jump").hidden = true; };
 $("#panel").addEventListener("click", (e) => {
+  const cp = e.target.closest("[data-copy]");
+  if (cp) { copyMessage(ui, cp); return; }
   const more = e.target.closest("[data-more]");
   if (more) {
     const id = more.dataset.more;

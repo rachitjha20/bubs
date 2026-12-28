@@ -32,7 +32,7 @@ curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/status
 
 | Call | What it does |
 |---|---|
-| `POST /api/runs` `{"goal": "...", "team"?: "startup", "workflow"?: "...", "size"?: "auto", "after"?: "<run id>"}` | starts a run, returns `{"id"}` |
+| `POST /api/runs` `{"goal": "...", "team"?: "startup", "workflow"?: "...", "size"?: "auto", "after"?: "<run id>", "workspace"?: "/full/path", "save_files"?: true}` | starts a run, returns `{"id"}`. `workspace` (2.0.0b27): the folder this run's file tools work in, kept with the run; never `/` or the home folder. `save_files` with a `workspace`: new files there are saved without asking (replacing one still asks) |
 | `GET /api/runs` | the last 100 runs, newest first; `after` names the run each follow-up continues, or null (2.0.0b17) |
 | `GET /api/runs/{id}` | status, tasks, the final answer, cost |
 | `GET /api/runs/{id}/events?after=0` | the live events as Server-Sent Events (see below) |
@@ -41,7 +41,7 @@ curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/status
 | `GET /api/runs/{id}/report.md` | the run as Markdown |
 | `GET /api/squad` | the squad of the run going now (else the latest): each role's state, task and tokens, the totals, efficiency and recent trace, in the plugin widget's `status.json` shape (2.0.0b4) |
 | `POST /api/runs/{id}/cancel` | stop new steps of that run |
-| `GET /api/approvals`, `POST /api/approvals/{id}` `{"allow": true}` | side effects waiting for a yes |
+| `GET /api/approvals`, `POST /api/approvals/{id}` `{"allow": true, "scope"?: "run"}` | side effects waiting for a yes. Each has `folder` and `run_scope`; where `run_scope` is true, `"scope": "run"` also allows later file saves in the same run and folder (2.0.0b27) |
 | `GET /api/memory?q=...`, `POST /api/memory` `{"content", "category"}` | search and add memories |
 | `GET /api/profile`, `PUT /api/profile` `{"name", "language", "tone", ...}` | your profile |
 | `POST /api/keys/reload` | read `service.env` again and rebuild the provider, so a new key works without a restart; returns the variable names read and where the key comes from, never a key (2.0.0b17) |
