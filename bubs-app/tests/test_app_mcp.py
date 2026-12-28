@@ -7,6 +7,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
+import urllib.request
 from unittest import mock
 
 import app_helpers  # noqa: F401  (import path)
@@ -110,14 +112,29 @@ class StdioTest(Base):
         st = self.connect({"fake": stdio("--many", tools=["echo", "t29"])})["fake"]
         self.assertEqual(sorted(st["tools"]), ["mcp__fake__echo", "mcp__fake__t29"])   # t29 is on page 2
         st = self.connect({"all": stdio("--many")})["all"]
-        self.assertEqual(len(st["tools"]), 35)
+        self.assertEqual(len(st["tools"]), 36)
 
     def test_the_server_gets_only_the_variables_it_was_given(self):
-        with mock.patch.dict(os.environ, {"MY_FAKE_TOKEN": "tok-123", "OPENAI_API_KEY": "sk-test-zzzzzzzzzzzzzzzz"}):
+        with mock.patch.dict(os.environ, {"MY_FAKE_TOKEN": "tok-123", "OPENAI_API_KEY": "sk-test-zzzzzzzzzzzzzzzz",
+                                          "HTTPS_PROXY": "http://proxy.example:3128"}):
             self.connect({"fake": stdio(env={"FAKE_TOKEN": "$MY_FAKE_TOKEN"}, level="read")})
             self.answers = [True]
             out = json.loads(self.reg.call("mcp__fake__env", {})["result"])
-        self.assertEqual(out, {"FAKE_TOKEN": "tok-123", "openai": False})
+        # proxy settings do reach it: without them mcp-server-fetch couldn't fetch anything behind a proxy
+        self.assertEqual(out, {"FAKE_TOKEN": "tok-123", "openai": False, "proxy": "http://proxy.example:3128"})
+
+    def test_resource_links_are_shown_not_hidden(self):
+        self.connect({"fake": stdio(level="read")})
+        out = self.reg.call("mcp__fake__links", {})["result"]
+        self.assertEqual(out, "[link: Doc one demo://doc/1]\n[link: resource demo://doc/2]")
+
+    def test_a_bare_program_name_is_found_on_the_path(self):
+        # On Windows "npx" is npx.cmd and can't be started by bare name; Bubs looks it up as a shell would
+        folder, name = os.path.split(sys.executable)
+        with mock.patch.dict(os.environ, {"PATH": folder + os.pathsep + os.environ.get("PATH", "")}):
+            st = self.connect({"fake": {"command": [name, FAKE], "level": "read"}})["fake"]
+        self.assertTrue(st["ok"], st)
+        self.assertEqual(self.clients["fake"].transport.p.args[0], shutil.which(name, path=folder))
 
     def test_a_server_that_wont_start_is_reported(self):
         st = self.connect({"gone": {"command": [os.path.join(self.tmp, "no-such-program")]},
@@ -126,6 +143,9 @@ class StdioTest(Base):
         self.assertIn("couldn't start", st["gone"]["error"])
         self.assertFalse(st["dies"]["ok"])
         self.assertIn("stopped", st["dies"]["error"])
+        # what the server said on stderr explains why (the real filesystem server exits like this)
+        st = self.connect({"why": stdio("--die", timeout=5)})["why"]
+        self.assertIn("stopped (exit code 1): Error: None of the specified directories are accessible", st["error"])
         self.assertEqual([t for t in self.reg.tools if t.startswith("mcp__")], [])
 
     def test_close_stops_the_program(self):
@@ -154,6 +174,18 @@ class HttpTest(Base):
         self.assertEqual(st["transport"], "http")
         self.assertEqual(self.clients["web"].transport.session, "s-1")
         self.assertEqual(self.reg.call("mcp__web__echo", {"text": "net"}), {"result": "echo: net"})
+
+    def test_a_named_user_agent_and_the_servers_words_on_an_error(self):
+        # docs.mcp.cloudflare.com refused Python's default user agent with HTTP 403 "error code: 1010"
+        self.connect({"web": {"url": self.url, "level": "read"}})
+        req = urllib.request.Request(self.url, data=b"{}", method="POST")
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(req, timeout=5)
+        self.assertEqual(e.exception.code, 403)
+        e.exception.close()
+        client = mcp.Http({"url": self.url, "headers": {"user-agent": "Python-urllib/3"}})
+        with self.assertRaisesRegex(mcp.MCPError, "HTTP 403: error code: 1010"):
+            client.send({"jsonrpc": "2.0", "id": 1, "method": "initialize"}, 5)
 
 
 class AppTest(unittest.TestCase):

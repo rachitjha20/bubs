@@ -19,6 +19,7 @@ import json
 import os
 import queue
 import re
+import shutil
 import subprocess
 import threading
 import urllib.error
@@ -32,7 +33,10 @@ _NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 _ENV_REF = re.compile(r"^\$([A-Za-z_][A-Za-z0-9_]*)$")
 _PASS_ENV = {"PATH", "HOME", "USER", "USERNAME", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "TEMP", "TMP",
              "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "APPDATA", "LOCALAPPDATA", "USERPROFILE",
-             "PROGRAMFILES", "SHELL", "TERM"}
+             "PROGRAMFILES", "PROGRAMDATA", "SYSTEMDRIVE", "SHELL", "TERM",
+             # network settings, so a server that fetches the web works behind a proxy or a company certificate
+             "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR",
+             "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "NODE_EXTRA_CA_CERTS"}
 MAX_DESC = 1000                  # a server's tool description goes to the model: keep it short
 
 
@@ -123,15 +127,36 @@ class Stdio:
         # yours, so API keys for other providers don't reach a program that wasn't given them.
         env = {k: v for k, v in os.environ.items() if k.upper() in _PASS_ENV}
         env.update(spec.get("env") or {})
+        cmd = list(spec["command"])
+        # Windows can't start "npx" or "uvx" by bare name (they are npx.cmd / uvx.exe): look the program up the
+        # way a shell would, on the PATH the server will get.
+        found = shutil.which(cmd[0], path=env.get("PATH") or env.get("Path"))
+        if found:
+            cmd[0] = found
         try:
-            self.p = subprocess.Popen(spec["command"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                      stderr=subprocess.DEVNULL, cwd=spec.get("cwd") or None, env=env,
+            self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                      stderr=subprocess.PIPE, cwd=spec.get("cwd") or None, env=env,
                                       text=True, encoding="utf-8", errors="replace", bufsize=1)
         except OSError as e:
             raise MCPError(f"couldn't start {spec['command'][0]}: {e}") from None
         self.inbox = queue.Queue()
+        self.err_tail = ""            # the last of what the server wrote to stderr, to explain a failed start
         threading.Thread(target=self._read, daemon=True).start()
+        threading.Thread(target=self._read_err, daemon=True).start()
         self.lock = threading.Lock()
+
+    def _read_err(self):
+        for line in self.p.stderr:   # always drained, so a chatty server never blocks on a full pipe
+            self.err_tail = (self.err_tail + line)[-800:]
+
+    def _stopped(self):
+        try:
+            self.p.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            pass
+        tail = " ".join(self.err_tail.split())[-300:]
+        why = f" (exit code {self.p.returncode})" if self.p.returncode is not None else ""
+        return MCPError("the server program has stopped" + why + (f": {security.redact(tail)}" if tail else ""))
 
     def _read(self):
         for line in self.p.stdout:
@@ -150,7 +175,7 @@ class Stdio:
                 self.p.stdin.write(json.dumps(msg) + "\n")
                 self.p.stdin.flush()
             except (OSError, ValueError):
-                raise MCPError("the server program has stopped") from None
+                raise self._stopped() from None
             if "id" not in msg:
                 return None
             while True:
@@ -159,7 +184,7 @@ class Stdio:
                 except queue.Empty:
                     raise MCPError(f"no answer within {timeout:g}s") from None
                 if reply is None:
-                    raise MCPError("the server program has stopped")
+                    raise self._stopped()
                 if reply.get("id") == msg["id"] and ("result" in reply or "error" in reply):
                     return reply
                 if "method" in reply and "id" in reply:      # a request from the server: Bubs offers none
@@ -177,10 +202,11 @@ class Stdio:
         except subprocess.TimeoutExpired:
             self.p.kill()
             self.p.wait(timeout=3)
-        try:
-            self.p.stdout.close()
-        except OSError:
-            pass
+        for f in (self.p.stdout, self.p.stderr):
+            try:
+                f.close()
+            except OSError:
+                pass
 
 
 class Http:
@@ -189,8 +215,9 @@ class Http:
         self.lock = threading.Lock()
 
     def send(self, msg, timeout):
+        # A named user agent: some hosts (Cloudflare's bot rules, for one) refuse Python's default with HTTP 403
         h = {"content-type": "application/json", "accept": "application/json, text/event-stream",
-             "mcp-protocol-version": PROTOCOL, **self.headers}
+             "user-agent": f"bubs-app/{__version__}", "mcp-protocol-version": PROTOCOL, **self.headers}
         if self.session:
             h["mcp-session-id"] = self.session
         r = urllib.request.Request(self.url, data=json.dumps(msg).encode(), headers=h, method="POST")
@@ -198,7 +225,11 @@ class Http:
             try:
                 resp = urllib.request.urlopen(r, timeout=timeout)
             except urllib.error.HTTPError as e:
-                raise MCPError(f"the server answered HTTP {e.code}") from None
+                try:
+                    said = " ".join(e.read(2000).decode("utf-8", "replace").split())[:200]
+                except OSError:
+                    said = ""
+                raise MCPError(f"the server answered HTTP {e.code}" + (f": {security.redact(said)}" if said else "")) from None
             except (urllib.error.URLError, OSError) as e:
                 raise MCPError(f"can't reach {self.url} ({getattr(e, 'reason', e)})") from None
             with resp:
@@ -226,7 +257,8 @@ class Http:
     def close(self):
         if self.session:      # tell the server the session is over; best effort
             try:
-                h = {"mcp-session-id": self.session, "mcp-protocol-version": PROTOCOL, **self.headers}
+                h = {"mcp-session-id": self.session, "mcp-protocol-version": PROTOCOL,
+                     "user-agent": f"bubs-app/{__version__}", **self.headers}
                 urllib.request.urlopen(urllib.request.Request(self.url, headers=h, method="DELETE"), timeout=3).close()
             except (urllib.error.URLError, OSError):
                 pass
@@ -242,7 +274,7 @@ class Client:
         self.server_info, self.protocol = {}, None
         try:
             r = self.request("initialize", {"protocolVersion": PROTOCOL, "capabilities": {},
-                                            "clientInfo": {"name": "bubs", "version": __version__}}, timeout=min(self.timeout, 20))
+                                            "clientInfo": {"name": "bubs", "version": __version__}}, timeout=self.timeout)
             self.server_info = r.get("serverInfo") or {}
             self.protocol = r.get("protocolVersion")
             self.transport.send({"jsonrpc": "2.0", "method": "notifications/initialized"}, self.timeout)
@@ -281,6 +313,8 @@ class Client:
                 parts.append(c.get("text", ""))
             elif c.get("type") == "resource" and isinstance(c.get("resource"), dict) and "text" in c["resource"]:
                 parts.append(c["resource"]["text"])
+            elif c.get("type") == "resource_link" and c.get("uri"):
+                parts.append(f"[link: {c.get('name') or c.get('title') or 'resource'} {c['uri']}]")
             else:
                 parts.append(f"[{c.get('type')} content not shown]")
         if not parts and r.get("structuredContent") is not None:
