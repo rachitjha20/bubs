@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: app 2.0.0b24, MCP tested against real servers
+
+- The app's MCP support was tried against ten published MCP servers, local and remote. Fixed: Gemini
+  refusing the tool format every official server uses, servers that fetch the web failing behind a proxy,
+  Cloudflare-hosted servers refusing Bubs, and `npx` servers on Windows. See the app's changelog.
+
 ## Unreleased: app 2.0.0b23, a thinking model's conversation stays valid
 
 - A role's history is sent back unchanged when the model thinks (2.0.0b22 changed earlier turns, so

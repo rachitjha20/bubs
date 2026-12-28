@@ -17,6 +17,9 @@ this version, has been reported yet. Please tell us what breaks.
 
 ## On main since this release (not released yet)
 
+- **App 2.0.0b24:** MCP tried against ten published servers, such as the official filesystem, git and
+  fetch servers, DeepWiki and Hugging Face. With Gemini, any official MCP server broke the request; servers
+  that fetch the web failed behind a proxy; Cloudflare-hosted servers refused Bubs. All fixed.
 - **App 2.0.0b23:** the fourth real cafe-system run stopped when Anthropic refused the developer's next
   call, because 2.0.0b22 changed earlier turns of a thinking model's conversation. History now stays
   unchanged, the security review and the critic still check what exists when work before them failed,
