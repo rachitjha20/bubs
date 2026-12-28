@@ -16,6 +16,17 @@ design, engineering, QA and security). It comes in four parts:
 "Beta" means it works and is tested, but it isn't finished. Read **Known limits** below before you give it a
 big job. Please tell us what breaks.
 
+## On main since this release (not released yet)
+
+- **App 2.0.0b25:** a build is checked as one program. The fifth real cafe-system run wrote 47 files, but
+  the app crashed on start because one file imported a name another didn't export. Bubs now finds that
+  kind of problem without running anything, and the task that caused it fixes it. Code tasks build on
+  one core in turn. If you turn on the new run check, Bubs asks you, then installs the app and starts it
+  briefly.
+- **App 2.0.0b26:** Bubs as an MCP server. AI apps on your computer (Claude Desktop, Cursor, Claude Code) can
+  start a Bubs team and read its results through `bubs-app mcp-server`. It's local only, with your own keys.
+  A run that could bill you needs a cost limit, and approvals stay with you in Bubs.
+
 ## Which download
 
 | You use | Get | Steps |
@@ -25,11 +36,11 @@ big job. Please tell us what breaks.
 | ChatGPT | `bubs-chatgpt.zip`, or a Custom GPT from `chatgpt/` | [Install](https://github.com/rachitjha20/bubs/blob/v2.0.0b24/README.md#-install) |
 | The Gemini app, Gemini CLI, Codex, other assistants | `bubs-v2-skill.zip` and its `.sha256` | [Bubs V2](https://github.com/rachitjha20/bubs/blob/v2.0.0b24/bubs-v2/README.md) |
 | Bubs on your Linux desktop | `Bubs_0.8.2_amd64.AppImage` (no install) or `Bubs_0.8.2_amd64.deb`, with `bubs-desktop-0.8.2-SHA256SUMS` | [Bubs Desktop](https://github.com/rachitjha20/bubs/blob/v2.0.0b24/desktop/README.md) |
-| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or `bubs-app-2.0.0b24.zip` and its `.sha256` | [App install](https://github.com/rachitjha20/bubs/blob/v2.0.0b24/bubs-app/docs/INSTALLATION.md) |
+| Your own computer, any AI service | one command: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh \| sh` (Linux, macOS) or `install.ps1` (Windows); or the `bubs-app-<version>.zip` attached to the release and its `.sha256` | [App install](https://github.com/rachitjha20/bubs/blob/v2.0.0b24/bubs-app/docs/INSTALLATION.md) |
 
 The app needs Python 3.10 or newer and works on macOS, Linux and Windows. Bubs Desktop carries its own
 Python, so it needs nothing else. Check each download against its `.sha256` or SHA256SUMS file first.
-`bubs-app-2.0.0b24.verification.md` records the tests that were run from that exact zip. If you have an
+`bubs-app-<version>.verification.md` records the tests that were run from that exact zip. If you have an
 earlier app installed, `bubs-app upgrade` moves you to this one.
 
 ## What's new since v2.0.0b20

@@ -7,16 +7,17 @@ The shared task board (board.py) adds the Kanban view of the same run: owners, l
 import concurrent.futures
 import hashlib
 import json
+import os
 import re
 import threading
 import time
 import unicodedata
 import uuid
 
-from . import BubsError, board as _board, context, documents, planning, scheduler, security
+from . import BubsError, board as _board, codecheck, context, documents, planning, scheduler, security
 from .events import EventBus
 from .memory import now
-from .providers.base import ProviderError, Request, Result
+from .providers.base import ProviderError, Request, Result, Usage, estimate_tokens
 
 VERDICT = re.compile(r"^\W*VERDICT:\s*(PASS|FIX|FAIL)\b", re.M)
 # Per-task lines from a critic that checked several tasks: "PASS t1: evidence", "FIX t2: what to change".
@@ -58,7 +59,7 @@ FILE_BY_FILE = ("FILES: write each file with its own write_file call, a few call
                 "are written, end with a short list of them and anything left to do.")
 # Code roles start with what makes the app start; the rest write little, since every later role reads it all.
 REVIEW_ROLES = set(_board.REVIEW_ROLES)   # they check others' work, so they still run when part of it failed
-CODE_ROLES = {"developer", "builder", "db-engineer", "devops", "qa-tester"}
+CODE_ROLES = set(planning.BUILDERS) | {"qa-tester"}   # roles that write code (qa-tester: tests)
 START_FIRST = ("START FIRST: before anything else, write what makes the code start: the package manifest (for "
                "example package.json or pyproject.toml), the entry file and how to run it, then the main user path "
                "end to end. Integrations and extras come after, as stubs if there is no room.")
@@ -73,6 +74,11 @@ NO_RUN = ("No role in this run can run code or tests. Write code that should run
 # A file already written lives in the workspace, so its text needn't be sent again with every later step.
 WROTE = "[{n:,} characters written to {path}; read_file to see them]"
 KEEP_TEXT = 400
+CODE_CHECK = ("CODE CHECK: Bubs read the workspace's code as one program (nothing was run) and found {n} "
+              "problem(s) that would stop it from starting:\n{problems}\nFix them now with write_file: export "
+              "the missing names from the file that should own them, or change the import to what exists. Use "
+              "the existing modules; never add a second entry file or data layer. Then reply with what you "
+              "changed.")
 SMALLER_PIECES = ("Your last reply was cut off at the reply limit ({n:,} output tokens), so nothing in it ran and "
                   "nothing was saved. Work in smaller pieces: write ONE file now with write_file (under about "
                   "300 lines; split a bigger one into several files), then the next one in your next reply. "
@@ -87,7 +93,7 @@ class Orchestrator:
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=8192, task_timeout=180, task_retries=1, parallel=4,
                  max_tool_steps=20, scope="global", synthesize=False, revise=False, streaming=True, events=None,
-                 web_search=False, captain_plans_teams=False, model_tiers=None, run_token_limit=0, team_providers=None,
+                 web_search=False, run_check=False, captain_plans_teams=False, model_tiers=None, run_token_limit=0, team_providers=None,
                  run_cost_limit=0, max_tokens_ceiling=16384, scheduler_settings=None):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
@@ -109,6 +115,7 @@ class Orchestrator:
         # a preset plan is built from the goal's words with no model call, as before.
         self.captain_plans_teams = captain_plans_teams
         self.web_search = web_search   # off unless the user turns it on: provider-side search costs money
+        self.run_check = run_check     # off unless the user turns it on: start the built app, asking each time
         # Model per role size: {"small": model, "medium": model, "large": model}. A role card says which size
         # does its job; a size with no model here uses the main model. Planning, review and the final answer
         # always use the main model.
@@ -129,6 +136,9 @@ class Orchestrator:
         self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
         self.abandon_lock = threading.Lock()
         self.written = {}             # (run_id, task_id) -> paths its write_file calls saved, so a failed task's files are known
+        self.code_problems = {}       # (run_id, task_id) -> what the code check found after the task's last reply
+        self._code_report = {}        # run_id -> the whole run's code check, while its final answer is written
+        self._in_flight = {}          # (run_id, task_id) -> [provider, model, input estimate, output estimate] of its latest call
         self.save_lock = threading.Lock()     # a task's final state is decided (and saved) once, by whoever is first
         self._call_no = {}      # (run, task) -> number of model calls started, so "unknown" is counted once per call
         # One run at a time per orchestrator: they share the cancel event, cache and provider.
@@ -375,9 +385,20 @@ class Orchestrator:
                 tidied = planning.tidy(plan, allowed)
                 planning.validate(plan, allowed)
                 used = sorted({t["role"] for t in plan["tasks"] if t["role"] != "critic"})
-                if len(used) > cap and not attempt:     # asked once; a second plan over the limit gets a warning
+                if len(used) > cap and not attempt:     # asked once
                     raise BubsError(f"it gives the work to {len(used)} roles ({', '.join(used)}); use at most "
                                     f"{cap}, and merge the rest into their tasks")
+                if len(used) > cap and planning.is_build(goal) and "developer" in allowed:
+                    # Still too big after the ask (the fifth cafe run: 10 roles where a squad allows 4, so the
+                    # money and time ran out before the critic's fixes): Bubs's own staged build plan fits.
+                    staged = planning.build_plan(goal, allowed, {1: "solo", 2: "duo", 4: "squad"}.get(cap, "full"))
+                    staged["note"] = (f"The Captain's plan gave the work to {len(used)} roles where {cap} are "
+                                      "allowed, even after one ask, so Bubs used its staged build plan.")
+                    return staged
+                if planning.is_build(goal):
+                    chained = planning.chain_code(plan)
+                    if chained:
+                        tidied = (tidied or []) + chained
                 plan.setdefault("goal", goal)
                 if attempt:
                     plan["note"] = f"The Captain's first plan was rejected ({last}) and repaired once."
@@ -472,6 +493,19 @@ class Orchestrator:
         req_sec = self.request_section(plan)
         if req_sec:
             secs.append(req_sec)
+        if rid in REVIEW_ROLES or rid == "qa-tester":     # evidence, not opinion: does the code fit together?
+            code = self.code_section()
+            if code:
+                secs.append(code)
+        elif rid in CODE_ROLES and self.can_write():      # what exists, so this task builds on the core
+            ws = self.workspace()
+            cmap = codecheck.code_map(ws) if ws else ""
+            if cmap.strip():
+                secs.append(context.Section(
+                    "Code so far (files and the names they export)",
+                    cmap + "\nBuild on these files: import the names they export, and never write a second "
+                    "entry file, server or data layer. If you need a name a file doesn't export yet, add it to "
+                    "that file.", "task", required=True))
         prof = self.profile_section()
         if prof:
             secs.append(prof)
@@ -680,6 +714,7 @@ class Orchestrator:
         a late response can be recorded, but it can never start an action."""
         steps, carried = 0, ""     # carried: text of paused turns, which the continued reply goes on from
         pieces = 0                 # times this task was asked to go on in smaller pieces after a cut-off
+        checked = False            # the one fix turn after a failed code check was used
         should_stop = lambda: self.stop_reason(run_id, task["id"]) is not None  # noqa: E731
         while True:
             self._guard(run_id, task, "before provider call")
@@ -745,6 +780,19 @@ class Orchestrator:
                 bad = unusable(res.text)
                 if bad:      # retried like a server error, so a broken answer never shows as a finished task
                     raise ProviderError(f"{self.provider.name}: {bad}", "server")
+                found = self._code_check(run_id, task)
+                if found and not checked and steps < self.max_tool_steps and self.can_write():
+                    # The code doesn't fit together (an import of a missing file or name): this task's own
+                    # author fixes it now, once, with its conversation intact, before anyone builds on it.
+                    checked = True
+                    steps += 1
+                    req.messages.append({"role": "assistant", "content": res.text or "(done)"})
+                    req.messages.append({"role": "user", "content": CODE_CHECK.format(
+                        n=len(found), problems="\n".join(f"- {p}" for p in found[:25]))})
+                    if run_id:
+                        self.trace(run_id, "code_check", {"task": task["id"], "problems": found[:25]})
+                    self.events.publish(run_id, "text_reset", task=task["id"], role=task["role"])
+                    continue
                 return res
             steps += 1
             if steps > self.max_tool_steps:
@@ -845,6 +893,68 @@ class Orchestrator:
             fc = part.get("functionCall") if isinstance(part, dict) else None
             if fc and (fc.get("args") or {}).get("content") == text:
                 fc["args"] = dict(fc["args"], content=note)
+
+    def workspace(self):
+        return getattr(self.tools, "workspace", None) if self.tools else None
+
+    def _code_check(self, run_id, task):
+        """After a code role wrote code files: what would stop the workspace's code from starting (see
+        codecheck.py; nothing is run). Kept per task, so its result and the final answer can say so."""
+        ws = self.workspace()
+        wrote = [f for f in self.written.get((run_id, task["id"])) or [] if f.endswith(codecheck.CODE_FILES)]
+        if task["role"] not in CODE_ROLES or not ws or not wrote:
+            return []
+        try:
+            found = codecheck.check(ws)["problems"]
+        except Exception as e:        # a checker bug must never fail the task
+            self.trace(run_id, "code_check_error", {"task": task["id"], "error": f"{type(e).__name__}: {e}"})
+            return []
+        self.code_problems[(run_id, task["id"])] = found
+        return found
+
+    def _run_code_check(self, run_id):
+        """The whole workspace's code check at the end of a run that wrote code, or None."""
+        ws = self.workspace()
+        wrote = any(k[0] == run_id and any(f.endswith(codecheck.CODE_FILES) for f in v) for k, v in self.written.items())
+        if not ws or not wrote:
+            return None
+        try:
+            return codecheck.check(ws)
+        except Exception as e:
+            self.trace(run_id, "code_check_error", {"error": f"{type(e).__name__}: {e}"})
+            return None
+
+    def _start_check(self, run_id):
+        """With the run_check setting on: install and briefly start the app (runcheck.py), after asking the
+        person (the tool always asks; with nobody to ask it doesn't run). None when the setting is off."""
+        if not self.run_check or not self.tools or "start_app" not in self.tools.tools:
+            return None
+        if not os.path.isfile(os.path.join(self.workspace(), "package.json")):
+            return None
+        self.events.publish(run_id, "tool", task="run-check", role="captain", tool="start_app")
+        out = self.tools.call("start_app", {}, actor="bubs:run-check",
+                              should_stop=lambda: self.cancelled.is_set())
+        if "result" in out:
+            return out["result"]
+        return {"ran": False, "started": None, "detail": out.get("error", "not run")}
+
+    def code_section(self, title="Code check"):
+        """What the code check finds in the workspace now, for a review or the final answer (None if no code)."""
+        ws = self.workspace()
+        if not ws:
+            return None
+        try:
+            found = codecheck.check(ws)
+        except Exception:
+            return None
+        if not found["files"]:
+            return None
+        body = (f"Bubs read the {found['files']} code files in the workspace as one program. Nothing was run. "
+                + (f"{len(found['problems'])} problem(s) would stop it from starting:\n"
+                   + "\n".join(f"- {p}" for p in found["problems"][:30]) if found["problems"] else
+                   "It found no missing files, imports, exported names or packages. That does not show the "
+                   "code works, only that its parts fit together."))
+        return context.Section(title, body, "task", required=True, compressible=False)
 
     @staticmethod
     def upstream(task, plan):
@@ -960,6 +1070,10 @@ class Orchestrator:
         caps = getattr(p, "capabilities", {}) or {}
         with self.abandon_lock:
             self._call_no[(run_id, task["id"])] = self._call_no.get((run_id, task["id"]), 0) + 1
+        prompt = req.full_system() + "".join(m["content"] if isinstance(m.get("content"), str) else
+                                             json.dumps(m.get("content") or "") for m in req.messages)
+        fly = [p.name, req.model or getattr(p, "model", ""), estimate_tokens(prompt), 0]
+        self._in_flight[(run_id, task["id"])] = fly
         if not (self.streaming and caps.get("streaming") is True and callable(getattr(p, "stream", None))):
             return p.generate(req)
         gen = p.stream(req)
@@ -974,6 +1088,7 @@ class Orchestrator:
                         raise BubsError(why)
                     if item:
                         sent = True
+                        fly[3] += estimate_tokens(item)
                         self.events.publish(run_id, "text", task=task["id"], role=task["role"], text=item)
                 else:
                     final = item
@@ -1123,6 +1238,9 @@ class Orchestrator:
         try:
             res = self._run_task(run_id, task, plan, results)
             change = {"status": "done", "output": res.text, "usage": res.usage.as_dict()}
+            left = self.code_problems.pop((run_id, i), None)
+            if left:
+                change["code_problems"] = left[:30]
         except BubsError as e:
             change = {"status": "cancelled" if str(e) == "cancelled" else "failed", "reason": str(e)}
         except Exception as e:     # a bug must not leave a task "running" forever
@@ -1151,8 +1269,19 @@ class Orchestrator:
             if key in self.abandoned:
                 return
             self.abandoned.add(key)
-        if self.ledger:
-            self.ledger.record_unknown(self.provider.name, getattr(self.provider, "model", ""), run_id, task_id)
+        if not self.ledger:
+            return
+        fly = self._in_flight.get((run_id, task_id))
+        if fly:
+            # The call was given up (a timeout), so the service's usage report never came. Record an estimate
+            # from what was sent and what had streamed back, labelled estimated, so the call has a price: the
+            # fifth cafe run's timed-out developer call cost an unknown amount.
+            name, model, sent, got = fly
+            est = Result("", Usage("estimated", sent, got), model, "")
+            est.provider, est.model = name, model
+            self.ledger.record(est, run_id, task_id)
+            return
+        self.ledger.record_unknown(self.provider.name, getattr(self.provider, "model", ""), run_id, task_id)
 
     def _end(self, run_id, i, r):
         """Save a task that ended without running (skipped, cancelled, not approved) and say so live."""
@@ -1219,6 +1348,8 @@ class Orchestrator:
             self._spent_base.pop(run_id, None)
             for k in [k for k in self.written if k[0] == run_id]:
                 self.written.pop(k, None)
+            for k in [k for k in self._in_flight if k[0] == run_id]:
+                self._in_flight.pop(k, None)
             self._cost_base.pop(run_id, None)
 
     def _execute_inner(self, plan, run_id, tasks, results, todo):
@@ -1243,7 +1374,19 @@ class Orchestrator:
             self.trace(run_id, "not_approved", {"tasks": unapproved})
         status = "cancelled" if self.cancelled.is_set() else (
             "ok" if all(r["status"] in FINISHED for r in results.values()) and not unapproved else "partial")
-        final = self._synthesis(run_id, tasks, plan, results) if self.synthesize else None
+        code = self._run_code_check(run_id)
+        if code is not None:
+            if not code["problems"] and not self.cancelled.is_set():
+                code["start"] = self._start_check(run_id)
+            self.trace(run_id, "code_check_run", code)
+            started = (code.get("start") or {}).get("started")
+            if (code["problems"] or started is False) and status == "ok":
+                status = "partial"          # a build whose code can't start is not done, whatever the roles said
+        self._code_report[run_id] = code
+        try:
+            final = self._synthesis(run_id, tasks, plan, results) if self.synthesize else None
+        finally:
+            self._code_report.pop(run_id, None)
         with self.db.tx():
             for i, r in results.items():
                 self._save(run_id, i, r)
@@ -1258,6 +1401,8 @@ class Orchestrator:
                "tasks": {i: results[i] for i in tasks},
                "size": plan.get("size"), "trimmed": plan.get("trimmed", []), "final": final,
                "plan_note": plan.get("note")}
+        if code is not None:
+            out["code_check"] = code
         if self.store is not None:
             self.store.summarize_run(out, self.scope)
         return out
@@ -1302,7 +1447,7 @@ class Orchestrator:
         return deps
 
     # ------------------------------------------------------------ the Captain's final answer
-    def _synthesis_sections(self, tasks, plan, results):
+    def _synthesis_sections(self, tasks, plan, results, run_id=None):
         policy = self.cache.get_or_build("policy", ["policy"], self.catalog.security_policy)
         captain = self.cache.get_or_build("captain", ["captain"], self.catalog.captain)
         secs = [context.Section("Security policy", policy, "security", stable=True, required=True, compressible=False),
@@ -1327,8 +1472,27 @@ class Orchestrator:
                     line += f", second review {rev['review_verdict']}"
             if t["role"] == "critic" and r.get("verdict"):
                 line += f"; verdict {r['verdict']}"
+            if r.get("code_problems"):
+                line += f"; its code still had {len(r['code_problems'])} problem(s) after one fix turn"
             status_lines.append(line)
         secs.append(context.Section("Task status", "\n".join(status_lines), "task", required=True, compressible=False))
+        code = self._code_report.get(run_id)
+        if code is not None:
+            body = (f"Bubs read the {code['files']} code files as one program after the run. "
+                    + (f"{len(code['problems'])} problem(s) would stop it from starting, so the build is not done; "
+                       "say so plainly and list them:\n" + "\n".join(f"- {p}" for p in code["problems"][:30])
+                       if code["problems"] else "No missing files, imports, exported names or packages were "
+                       "found. That shows the parts fit together, not that the code works."))
+            st = code.get("start")
+            if st and st.get("ran"):
+                body += ("\nStart check (the person allowed it): npm install, then npm start. "
+                         + ("It STARTED: " if st.get("started") else "It did NOT start: ") + st.get("detail", "")
+                         + ("\nLast output:\n" + st["output"] if st.get("output") and not st.get("started") else ""))
+            elif st:
+                body += f"\nStart check not run: {st.get('detail', '')}."
+            else:
+                body += "\nNothing was run (the run check setting is off)."
+            secs.append(context.Section("Code check", body, "task", required=True, compressible=False))
         prof = self.profile_section()
         if prof:
             secs.append(prof)
@@ -1353,7 +1517,7 @@ class Orchestrator:
             i = workers[0]
             return {"status": "done", "output": results[i]["output"], "roles": roles,
                     "reason": "single task: its output is the answer (no synthesis call)"}
-        secs = self._synthesis_sections(tasks, plan, results)
+        secs = self._synthesis_sections(tasks, plan, results, run_id)
         kept, report = context.fit(secs, self.budget)
         prefix, suffix, _ = context.split_for_cache(kept)
         req = Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=self.window()["max_tokens"],

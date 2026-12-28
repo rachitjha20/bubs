@@ -103,7 +103,9 @@ class LifecycleTest(Base):
         o.task_timeout = 0.2
         r = o.run(plan({"id": "a", "role": "researcher", "task": "x"}))
         self.assertEqual((r["tasks"]["a"]["status"], r["tasks"]["a"]["reason"]), ("failed", "timed out"))
-        self.assertEqual(self.ledger.summary(r["id"])["totals"]["unknown"]["calls"], 1)
+        # Given up mid-call, so no usage report came: recorded as an estimate from what was sent (2.0.0b25).
+        totals = self.ledger.summary(r["id"])["totals"]
+        self.assertEqual((totals["estimated"]["calls"], totals["unknown"]["calls"]), (1, 0))
 
     def test_cancel_stops_later_waves(self):
         o = self.orch()
