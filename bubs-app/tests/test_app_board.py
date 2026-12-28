@@ -429,9 +429,11 @@ class ConcurrencyTest(Base):
                 release.wait(60)
                 hung_done.set()
             return "fine"
-        o = self.orch(Tracker(answer=answer), task_timeout=0.2, task_retries=0,
+        # 2 s, not 0.2 s: on a slow Windows runner the healthy "next" task once took longer than 0.2 s and
+        # timed out too. The hung call waits on the event, so a longer limit changes only how long this takes.
+        o = self.orch(Tracker(answer=answer), task_timeout=2, task_retries=0,
                       sched={"workers_per_role": 1, "max_active_per_worker": 1})
-        o.task_timeout = 0.2
+        o.task_timeout = 2
         self.addCleanup(release.set)
         r = o.run(plan({"id": "hang", "role": "developer", "task": "x"}, {"id": "next", "role": "developer", "task": "y"}))
         self.assertFalse(hung_done.is_set())                            # did not wait for the hung call

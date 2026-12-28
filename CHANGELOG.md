@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: app 2.0.0b25, a build is checked as one program
+
+- Bubs reads a build's code as one program and gives the task that broke it one turn to fix missing
+  files, imports, exported names and packages. A run whose code still has problems ends partial. Code
+  tasks run one after another, building on a map of the code so far. A build plan that is too big falls
+  back to Bubs' staged plan. An opt-in `run_check` setting (off by default, asks each time) installs and
+  briefly starts the app. See the app's changelog.
+
 ## Unreleased: Bubs Desktop 0.8.2, with app 2.0.0b24 inside
 
 - Desktop's own code is unchanged. The engine packed inside is now app 2.0.0b24, so Desktop gets workload

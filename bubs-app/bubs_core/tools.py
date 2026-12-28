@@ -48,7 +48,8 @@ class Registry:
         self.tools[tool.name] = tool
 
     def specs(self):
-        return [t.spec() for t in self.tools.values() if self.decision(t) != "deny"]
+        # A hidden tool (the opt-in run check) is called by Bubs itself, never offered to a model.
+        return [t.spec() for t in self.tools.values() if self.decision(t) != "deny" and not getattr(t, "hidden", False)]
 
     def decision(self, tool):
         d = self.rules.get(tool.name) or MODES[self.mode][tool.level]
@@ -119,6 +120,7 @@ def _inside(root, path):
 def builtin(registry, workspace, store=None):
     """File tools confined to one workspace folder, plus memory search."""
     os.makedirs(workspace, exist_ok=True)
+    registry.workspace = workspace     # the code check (codecheck.py) reads what the tools wrote here
     s = {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}
 
     def read_file(path):

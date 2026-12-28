@@ -512,8 +512,10 @@ class ReleaseZipTest(unittest.TestCase):
             from bubs_core import skillzip
             self.assertEqual(skillzip.check(os.path.join(root, "dist", "bubs-v2-skill.zip"))["top"], "bubs")
             self.assertTrue(os.path.isfile(os.path.join(tmp, "bubs-v2-skill.zip")))
+            # The zip's whole suite runs again here. A Windows runner took 246 s for it in one run and more than
+            # 300 s in the next, so the limit leaves room for a slow machine instead of failing it.
             tests = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"], cwd=root,
-                                   env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=300)
+                                   env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=1200)
             self.assertEqual(tests.returncode, 0, tests.stderr[-2000:])
             self.assertRegex(tests.stderr, r"Ran (\d{2,}) tests")
             self.assertEqual(make_bubs_app.build(tmp), path)
