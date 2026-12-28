@@ -685,7 +685,45 @@ def serve(port=None, host=None, service=False):
         print(f"Read {', '.join(loaded)} from {svc.env_file()}")
     if not service:
         threading.Thread(target=lambda: _say_update(updates, cfg), daemon=True).start()
-    uvicorn.run(app, host=host, port=port, log_level="warning")
+    # Not in the container: the address inside it means nothing to an AI app on the computer.
+    address = None if os.environ.get("BUBS_CONTAINER") == "1" else _write_address(port)
+    # uvicorn re-raises SIGTERM after a clean shutdown, so a `finally` alone would never run on a service stop
+    router = getattr(app, "router", None)
+    if address and router is not None:
+        router.on_shutdown.append(lambda: _remove_address(address))
+    try:
+        uvicorn.run(app, host=host, port=port, log_level="warning")
+    finally:
+        _remove_address(address)
+
+
+def _write_address(port):
+    """Say where this app answers, in BUBS_HOME/app-address.json (yours alone), so `bubs-app mcp-server`
+    finds it on any port: Bubs Desktop's built-in engine picks a free one. Holds no secret."""
+    from bubs_core.db import home
+    from bubs_core.mcp_server import ADDRESS_FILE
+    path = os.path.join(home(), ADDRESS_FILE)
+    try:
+        tmp = path + f".{os.getpid()}.tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump({"url": f"http://127.0.0.1:{port}", "pid": os.getpid(), "version": __version__}, f)
+        os.replace(tmp, path)
+        return path
+    except OSError:
+        return None
+
+
+def _remove_address(path):
+    """Remove the address file if it is still this process's (another app may have started since)."""
+    if not path:
+        return
+    try:
+        with open(path, encoding="utf-8") as f:
+            if json.load(f).get("pid") == os.getpid():
+                os.remove(path)
+    except (OSError, ValueError, AttributeError):
+        pass
 
 
 def _say_update(updates, cfg):

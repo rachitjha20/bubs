@@ -44,6 +44,10 @@
 - **API token**: `serve` keeps its token in `BUBS_HOME/api-token` (mode 600) so scripts work across restarts.
   Anyone who can read your files can read it, as they could your database. `token --rotate` replaces it.
   `GET /health` is the only call without a token, and returns only whether it's up and its version.
+- **MCP server** (`bubs-app mcp-server`, see [MCP_SERVER.md](MCP_SERVER.md)): local only, over stdio, for AI
+  apps on your computer. It reads the token itself, so the AI app never sees it. It has no tool that answers
+  an approval or changes a setting, and it refuses to start a run that could bill you unless a cost limit is
+  set. `serve` writes its address (no secret) to `BUBS_HOME/app-address.json`, mode 600.
 - **Service keys**: a background service reads keys from the OS keyring, or from `BUBS_HOME/service.env`, a
   file you write. Bubs reads only key variable names from it, never writes it, and refuses it on macOS and
   Linux if other users can read it.

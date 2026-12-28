@@ -1,5 +1,21 @@
 # Changelog (Bubs app)
 
+## 2.0.0b26 (2026-12-28): Bubs as an MCP server for AI apps on your computer
+
+- New `bubs-app mcp-server`: an MCP server over stdio, so Claude Desktop, Cursor, Claude Code and other AI
+  apps on the same computer can start a Bubs team, follow it and read its results. Seven tools:
+  `bubs_status`, `bubs_suggest_workflows`, `bubs_start_run`, `bubs_get_run`, `bubs_get_result`,
+  `bubs_list_runs`, `bubs_cancel_run`. Local only: it talks to the Bubs app already running (Desktop or the
+  web app) over its loopback API, so nothing is hosted and keys stay on your computer. See
+  [MCP_SERVER.md](MCP_SERVER.md).
+- Another app can't start a run that could bill you unless a cost limit per run is set (`run_cost_limit`);
+  the offline demo model, Ollama and LM Studio need none. Backup AIs and the AI per kind of task count.
+- Approvals stay with you: no tool answers or lists the details of one. `bubs_get_run` says a run waits
+  for your yes in Bubs Desktop or the web app.
+- `bubs-app mcp-server --print-config` prints the entry to paste into an AI app's MCP settings.
+- `serve` writes its address to `BUBS_HOME/app-address.json` (mode 600, no secret) and removes it when it
+  stops, so the MCP server finds Bubs Desktop's built-in engine on whatever port it picked.
+
 ## 2.0.0b24 (2026-12-28): MCP tested against real servers
 
 - Tried against ten published MCP servers with no AI key: the official filesystem, memory, everything, git,

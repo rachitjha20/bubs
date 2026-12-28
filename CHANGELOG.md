@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: app 2.0.0b26, Bubs as an MCP server
+
+- `bubs-app mcp-server` lets AI apps on your computer (Claude Desktop, Cursor, Claude Code) start a Bubs team
+  and read its results. Local only, with your own keys. A run that could bill you needs a cost limit, and
+  approvals stay with you in Bubs. See the app's MCP_SERVER.md.
+
 ## Unreleased: Bubs Desktop 0.8.2, with app 2.0.0b24 inside
 
 - Desktop's own code is unchanged. The engine packed inside is now app 2.0.0b24, so Desktop gets workload

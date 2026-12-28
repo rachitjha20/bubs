@@ -3,6 +3,9 @@
 The web app is a JSON API with one page on top of it. Anything the page does, a script or another program
 can do: start runs, follow them live, answer approvals, read and add memories, change settings.
 
+An AI app on your computer that speaks MCP (Claude Desktop, Cursor, Claude Code) can use this API through
+`bubs-app mcp-server` instead: see [MCP_SERVER.md](MCP_SERVER.md).
+
 ## Start it
 
 ```bash
