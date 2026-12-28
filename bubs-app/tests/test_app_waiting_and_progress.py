@@ -9,6 +9,7 @@ does not count, a hung call still times out, and only a real no is logged as a d
 import os
 import threading
 import time
+import unittest
 
 from test_app_core_starts import tool_call
 from test_app_provider_correctness import RunBase
@@ -121,6 +122,23 @@ class RegistryWaitingHook(RunBase):
         self.assertEqual(calls, [])                                # nothing to ask, nothing to wait for
 
 
+
+try:
+    import fastapi  # noqa: F401
+    HAVE_WEB = True
+except ImportError:
+    HAVE_WEB = False
+
+
+@unittest.skipUnless(HAVE_WEB, "the web app's packages aren't installed")
+class UnansweredCards(RunBase):
+    def test_a_card_nobody_answers_returns_none_and_a_stopped_task_returns_false(self):
+        from bubs_app.server import Approvals
+        a = Approvals(timeout=0.3)
+        self.assertIsNone(a.ask("tool", "write_file (write)", {}))
+        self.assertEqual(a.ask("tool", "write_file (write)", {}, scoped=True), (None, None))
+        self.assertIs(a.ask("tool", "write_file (write)", {}, should_stop=lambda: True), False)
+
+
 if __name__ == "__main__":
-    import unittest
     unittest.main()

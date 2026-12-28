@@ -34,8 +34,10 @@ class Approvals:
         self.pending, self.timeout, self.lock = {}, timeout, threading.Lock()
 
     def ask(self, kind, summary, detail, should_stop=None, folder=None, run_scope=False, scoped=False):
-        """Wait for the user's answer. Returns False on timeout, or as soon as should_stop() says the run
-        was cancelled or the task timed out (the request then disappears from the UI)."""
+        """Wait for the user's answer. Returns None when nobody answered before the timeout (2.0.0b28: an
+        unanswered question is not a no; the pet food run logged one as "deny-by-user"), and False as soon as
+        should_stop() says the run was cancelled or the task was stopped (the request then disappears from the
+        UI). With scoped=True the answer comes as (answer, scope)."""
         aid = uuid.uuid4().hex[:8]
         ev = threading.Event()
         with self.lock:
@@ -48,6 +50,8 @@ class Approvals:
                 break
         with self.lock:
             p = self.pending.pop(aid)
+        if not ev.is_set() and not (should_stop and should_stop()):
+            return (None, None) if scoped else None        # nobody answered in time
         ok = p["answer"] is True
         return (ok, p["scope"] if ok else None) if scoped else ok
 
@@ -119,7 +123,7 @@ def create_app(bubs=None, token=None):
                                   folder=folder, run_scope=writes and bool(state["running"]), scoped=True)
         if ok and scope == "run" and writes:
             grant.update(run=state["running"], folder=folder, new_only=False)
-        return ok
+        return ok        # True, False, or None when nobody answered (the registry logs that as "no-answer")
     b.tools.approver = tool_approver
     run_lock = threading.Lock()
     # The OpenAPI schema is under /api/, so it needs the token like every other API call.
