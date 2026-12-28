@@ -1,0 +1,281 @@
+"""A code check that runs nothing: does the code a run wrote fit together as one program?
+
+The fifth real cafe-system run (app 2.0.0b23) wrote 47 files, and every role read its own part and called it
+done, but `npm start` crashed at once: routes/offers.js took `requireRole` from auth.js, which doesn't export
+it. Nothing had looked at the code as one program. This module reads the workspace (it never imports,
+installs or runs anything) and reports what a start would trip on first:
+
+- the start file: package.json's "main" and the file its "start" script runs exist;
+- every relative import (`require('./x')`, `import ... from './x'`, Python `from .x import y`) points to a
+  file that exists;
+- every name taken from such a file (`const { a } = require('./x')`, `import { a } from './x'`, `from .x
+  import a`) is one the file exports or defines, when that file's exports can be read;
+- every package a JavaScript file requires is listed in package.json (Node's own modules aside).
+
+It also gives a code map (each code file and the names it exports), so a later code task builds on the
+core instead of improvising a second one. Text only, standard library only, quick on a few hundred files.
+"""
+import json
+import os
+import re
+
+JS = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx")
+PY = (".py",)
+CODE_FILES = JS + PY + (".json",)
+SKIP_DIRS = {"node_modules", ".git", "dist", "build", "coverage", "__pycache__", ".venv", "venv", ".next"}
+MAX_FILES = 400
+MAX_BYTES = 400_000
+
+NODE_BUILTINS = set("""assert async_hooks buffer child_process cluster console constants crypto dgram diagnostics_channel
+dns domain events fs http http2 https inspector module net os path perf_hooks process punycode querystring
+readline repl stream string_decoder sys test timers tls trace_events tty url util v8 vm wasi worker_threads
+zlib""".split())
+
+_STR = r"""['"]([^'"\n]+)['"]"""
+_REQUIRE = re.compile(r"\brequire\(\s*" + _STR + r"\s*\)")
+_REQUIRE_NAMES = re.compile(r"\b(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(\s*" + _STR + r"\s*\)")
+_IMPORT_FROM = re.compile(r"^\s*(?:import|export)\s+([^'\";]*?)\s+from\s+" + _STR, re.M)
+_IMPORT_BARE = re.compile(r"^\s*import\s+" + _STR, re.M)
+_DYNAMIC = re.compile(r"\bimport\(\s*" + _STR + r"\s*\)")
+_CJS_OBJ = re.compile(r"\bmodule\.exports\s*=\s*\{")
+_CJS_PROP = re.compile(r"\b(?:module\.)?exports\.([A-Za-z_$][\w$]*)\s*=")
+_CJS_ANY = re.compile(r"\bmodule\.exports\s*=(?!=)(?!\s*\{)")
+_ESM_DECL = re.compile(r"^\s*export\s+(?:default\s+)?(?:async\s+)?(?:const|let|var|function\*?|class)\s+([A-Za-z_$][\w$]*)", re.M)
+_ESM_LIST = re.compile(r"^\s*export\s*\{([^}]*)\}(?!\s*from)", re.M)
+_ESM_STAR = re.compile(r"^\s*export\s*\*\s*from", re.M)
+_ESM_DEFAULT = re.compile(r"^\s*export\s+default\b", re.M)
+_PY_FROM = re.compile(r"^\s*from\s+(\.*[\w.]*)\s+import\s+\(?([^)\n#]+)", re.M)
+_PY_DEF = re.compile(r"^(?:async\s+def|def|class)\s+([A-Za-z_]\w*)|^([A-Za-z_]\w*)\s*(?::[^=\n]+)?=", re.M)
+_PY_IMPORTED = re.compile(r"^\s*(?:from\s+\S+\s+)?import\s+\(?([^)\n#]+)", re.M)
+_COMMENT = re.compile(r"/\*.*?\*/|(?<![:'\"\\])//[^\n]*", re.S)
+
+
+def _files(root):
+    out = []
+    for d, dirs, names in os.walk(root):
+        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not x.startswith("."))
+        for n in sorted(names):
+            if n.endswith(JS + PY):
+                out.append(os.path.relpath(os.path.join(d, n), root).replace(os.sep, "/"))
+                if len(out) >= MAX_FILES:
+                    return out
+    return out
+
+
+def _read(root, rel):
+    try:
+        with open(os.path.join(root, rel), encoding="utf-8", errors="replace") as f:
+            return f.read(MAX_BYTES)
+    except OSError:
+        return ""
+
+
+def _resolve_js(root, base, spec):
+    """The file a relative import names, or None. Tries the path, its extensions and its index file."""
+    p = os.path.normpath(os.path.join(os.path.dirname(base), spec)).replace(os.sep, "/")
+    if p.startswith(".."):
+        return None
+    cands = [p] + [p + e for e in JS + (".json",)] + [p + "/index" + e for e in JS]
+    if p.endswith(".js"):             # TypeScript sources imported with a .js ending
+        cands += [p[:-3] + ".ts", p[:-3] + ".tsx"]
+    for c in cands:
+        if os.path.isfile(os.path.join(root, c)):
+            return c
+    return None
+
+
+def js_exports(text):
+    """The names a JavaScript file exports, or None when they can't be read (module.exports = something
+    built at run time, a spread, `export *`)."""
+    text = _COMMENT.sub("", text)
+    names, unknown = set(), False
+    for m in _CJS_OBJ.finditer(text):
+        body, depth, i = "", 1, m.end()
+        while i < len(text) and depth:
+            c = text[i]
+            depth += c == "{"
+            depth -= c == "}"
+            if depth:
+                body += c
+            i += 1
+        if "..." in body:
+            unknown = True
+        flat = re.sub(r"\{[^{}]*\}|\([^()]*\)|\[[^\[\]]*\]", "", body)
+        flat = re.sub(r"\{[^{}]*\}|\([^()]*\)", "", flat)
+        for part in flat.split(","):
+            key = re.match(r"\s*(?:async\s+)?['\"]?([A-Za-z_$][\w$]*)['\"]?", part)
+            if key:
+                names.add(key.group(1))
+    names.update(_CJS_PROP.findall(text))
+    if _CJS_ANY.search(text):
+        unknown = True
+    names.update(_ESM_DECL.findall(text))
+    for m in _ESM_LIST.finditer(text):
+        for part in m.group(1).split(","):
+            bits = part.split(" as ")
+            if bits[-1].strip():
+                names.add(bits[-1].strip())
+    if _ESM_DEFAULT.search(text):
+        names.add("default")
+    if _ESM_STAR.search(text):
+        unknown = True
+    if not names and not unknown:
+        return None                    # exports nothing we can see (a script): don't judge its importers
+    return None if unknown else names
+
+
+def _names(spec):
+    """`a, b: c, d = 1` -> [a, b, d] (the names taken from the module)."""
+    out = []
+    for part in spec.split(","):
+        part = part.split("=")[0].strip()
+        if not part or part.startswith("..."):
+            continue
+        name = re.split(r"\s*:\s*|\s+as\s+", part)[0].strip()
+        if re.fullmatch(r"[A-Za-z_$][\w$]*", name):
+            out.append(name)
+    return out
+
+
+def _pkg_name(spec):
+    if spec.startswith("node:"):
+        return None
+    parts = spec.split("/")
+    name = "/".join(parts[:2]) if spec.startswith("@") else parts[0]
+    return None if name in NODE_BUILTINS else name
+
+
+def _py_module(root, base, mod):
+    """The file a Python import names inside the workspace, or None (an outside package)."""
+    dots = len(mod) - len(mod.lstrip("."))
+    rest = mod.lstrip(".").replace(".", "/")
+    if dots:
+        d = os.path.dirname(base)
+        for _ in range(dots - 1):
+            d = os.path.dirname(d)
+        start = [d]
+    else:
+        start = [os.path.dirname(base), ""]
+    for d in start:
+        p = os.path.normpath(os.path.join(d, rest)).replace(os.sep, "/") if rest else d
+        for c in (p + ".py", p + "/__init__.py"):
+            if os.path.isfile(os.path.join(root, c)):
+                return c
+    if dots:
+        return False                   # a relative import that names nothing here: a real problem
+    return None
+
+
+def py_defines(text):
+    names = set()
+    for a, b in _PY_DEF.findall(text):
+        names.add(a or b)
+    for m in _PY_IMPORTED.finditer(text):
+        for part in m.group(1).split(","):
+            bits = part.strip().split(" as ")
+            if bits[-1].strip():
+                names.add(bits[-1].strip().split(".")[0])
+    return names
+
+
+def check(root):
+    """Problems a start would trip on, as plain sentences, plus what was looked at."""
+    problems, files = [], _files(root)
+    if not files and not os.path.isfile(os.path.join(root, "package.json")):
+        return {"files": 0, "problems": []}
+    deps, pkg = None, None
+    if os.path.isfile(os.path.join(root, "package.json")):
+        try:
+            pkg = json.loads(_read(root, "package.json") or "{}")
+        except ValueError as e:
+            problems.append(f"package.json is not valid JSON ({e})")
+            pkg = None
+    if isinstance(pkg, dict):
+        deps = set()
+        for k in ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies"):
+            deps.update((pkg.get(k) or {}).keys())
+        main = pkg.get("main")
+        if isinstance(main, str) and main and not _resolve_js(root, "package.json", "./" + main.lstrip("./")):
+            problems.append(f'package.json "main" is {main}, which does not exist')
+        start = ((pkg.get("scripts") or {}).get("start") or "")
+        m = re.search(r"\bnode\s+(?:--\S+\s+)*([^\s&|;]+)", start)
+        if m and not _resolve_js(root, "package.json", "./" + m.group(1).lstrip("./")):
+            problems.append(f'the start script runs {m.group(1)}, which does not exist')
+    exports_cache = {}
+
+    def exports_of(rel):
+        if rel not in exports_cache:
+            exports_cache[rel] = js_exports(_read(root, rel)) if rel.endswith(JS) else None
+        return exports_cache[rel]
+
+    missing_pkgs = {}
+    for rel in files:
+        text = _read(root, rel)
+        if rel.endswith(JS):
+            code = _COMMENT.sub("", text)
+            specs = set(_REQUIRE.findall(code)) | {s for _, s in _IMPORT_FROM.findall(code)} \
+                | set(_IMPORT_BARE.findall(code)) | set(_DYNAMIC.findall(code))
+            for spec in sorted(specs):
+                if spec.startswith("."):
+                    if not _resolve_js(root, rel, spec):
+                        problems.append(f"{rel} imports {spec}, which does not exist")
+                elif deps is not None:
+                    name = _pkg_name(spec)
+                    if name and name not in deps:
+                        missing_pkgs.setdefault(name, rel)
+            taken = [(n, s) for n, s in _REQUIRE_NAMES.findall(code)]
+            for what, s in _IMPORT_FROM.findall(code):
+                m = re.search(r"\{([^}]*)\}", what)
+                if m and not what.strip().startswith("*"):
+                    taken.append((m.group(1), s))
+            for names, spec in taken:
+                if not spec.startswith("."):
+                    continue
+                target = _resolve_js(root, rel, spec)
+                have = exports_of(target) if target else None
+                if have is None:
+                    continue
+                for n in _names(names.replace(" as ", ":")):
+                    if n not in have and n != "default":
+                        problems.append(f"{rel} takes {n} from {spec}, but {target} does not export it")
+        elif rel.endswith(PY):
+            for mod, names in _PY_FROM.findall(text):
+                target = _py_module(root, rel, mod)
+                if target is False:
+                    problems.append(f"{rel} imports from {mod}, which does not exist")
+                    continue
+                if not target:
+                    continue
+                have = py_defines(_read(root, target))
+                for n in [x.strip().split(" as ")[0].strip() for x in names.split(",")]:
+                    if not n or n == "*" or not re.fullmatch(r"[A-Za-z_]\w*", n):
+                        continue
+                    sub = _py_module(root, target, "." + n) if target.endswith("__init__.py") else None
+                    if n not in have and not sub:
+                        problems.append(f"{rel} imports {n} from {mod}, but {target} does not define it")
+    for name, rel in sorted(missing_pkgs.items()):
+        problems.append(f"{rel} requires the package {name}, which package.json does not list")
+    return {"files": len(files), "problems": problems}
+
+
+def code_map(root, limit=60):
+    """Each code file with the names it exports, so later tasks build on what exists. Short text."""
+    lines = []
+    if os.path.isfile(os.path.join(root, "package.json")):
+        try:
+            pkg = json.loads(_read(root, "package.json") or "{}")
+            lines.append(f"package.json: main {pkg.get('main', '-')}; start: {(pkg.get('scripts') or {}).get('start', '-')}; "
+                         f"dependencies: {', '.join(sorted((pkg.get('dependencies') or {}).keys())) or '-'}")
+        except ValueError:
+            lines.append("package.json: not valid JSON")
+    for rel in _files(root)[:limit]:
+        text = _read(root, rel)
+        if rel.endswith(JS):
+            have = js_exports(text)
+            names = ", ".join(sorted(have)) if have else ("(exports built at run time)" if have is None and
+                                                         re.search(r"module\.exports|export\s", text) else "(no exports)")
+        else:
+            top = sorted({a or b for a, b in _PY_DEF.findall(text) if not (a or b).startswith("_")})
+            names = ", ".join(top[:20]) or "(no top-level names)"
+        lines.append(f"{rel}: {names}")
+    return "\n".join(lines)

@@ -17,6 +17,11 @@ this version, has been reported yet. Please tell us what breaks.
 
 ## On main since this release (not released yet)
 
+- **App 2.0.0b25:** a build is checked as one program. The fifth real cafe-system run wrote 47 files, but
+  the app crashed on start because one file imported a name another didn't export. Bubs now finds that
+  kind of problem without running anything, and the task that caused it fixes it. Code tasks build on
+  one core in turn. If you turn on the new run check, Bubs asks you, then installs the app and starts it
+  briefly.
 - **App 2.0.0b24:** MCP tried against ten published servers, such as the official filesystem, git and
   fetch servers, DeepWiki and Hugging Face. With Gemini, any official MCP server broke the request; servers
   that fetch the web failed behind a proxy; Cloudflare-hosted servers refused Bubs. All fixed.

@@ -259,7 +259,8 @@ class OrchestratorStreamTest(Base):
         time.sleep(0.3)
         self.assertEqual(sum(1 for e in self.events(o, "c1") if e["type"] == "text"), n_text)   # nothing after
         self.assertTrue(self.db.q("SELECT 1 FROM trace WHERE run_id = 'c1' AND event = 'stopped'"))
-        self.assertEqual(self.ledger.summary("c1")["totals"]["unknown"]["calls"], 1)
+        totals = self.ledger.summary("c1")["totals"]       # an estimate from what was sent and streamed (2.0.0b25)
+        self.assertEqual((totals["estimated"]["calls"], totals["unknown"]["calls"]), (1, 0))
 
 
 @unittest.skipUnless(HAVE_WEB, "optional web app: FastAPI not installed")

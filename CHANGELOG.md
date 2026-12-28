@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: app 2.0.0b25, a build is checked as one program
+
+- Bubs reads a build's code as one program and gives the task that broke it one turn to fix missing
+  files, imports, exported names and packages. A run whose code still has problems ends partial. Code
+  tasks run one after another, building on a map of the code so far. A build plan that is too big falls
+  back to Bubs' staged plan. An opt-in `run_check` setting (off by default, asks each time) installs and
+  briefly starts the app. See the app's changelog.
 ## Unreleased: app 2.0.0b24, MCP tested against real servers
 
 - The app's MCP support was tried against ten published MCP servers, local and remote. Fixed: Gemini

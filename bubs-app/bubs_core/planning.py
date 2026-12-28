@@ -37,7 +37,11 @@ Give each decision to one role only (colours and look to the designer, structure
 architect), so two roles never make the same choice differently. In a software build the FIRST code task
 delivers a core that starts: the package manifest, the entry file, the data setup and the main user path
 end to end, with integrations as stubs; admin screens and extras come in later tasks. Planning roles write
-little; most of the work is code. No task's check may need code to be run unless a role can run it."""
+little; most of the work is code. No task's check may need code to be run unless a role can run it.
+Exactly one code task builds that core; every later code task depends on the one before it, so code tasks
+never run side by side, and each builds on the files already written. Planning roles (product manager,
+database engineer) are folded into the architect and the core task unless the size leaves room. The "goal"
+restates the user's request in one line: never add limits, redactions or conditions they did not ask for."""
 
 
 _TRAILING_COMMA = re.compile(r",(\s*[}\]])")
@@ -85,6 +89,31 @@ ROLE_ALIASES = {"qa": "qa-tester", "tester": "qa-tester", "qa-engineer": "qa-tes
                 "judge": "critic", "reviewer": "critic", "engineer": "developer", "programmer": "developer",
                 "coder": "developer", "ux-designer": "designer", "ui-designer": "designer", "writer": "content-writer",
                 "copywriter": "content-writer", "security-reviewer": "security", "security-engineer": "security"}
+
+
+BUILDERS = ("developer", "builder", "db-engineer", "devops")   # roles that write the app's code itself
+
+
+def chain_code(plan):
+    """In a software build, code tasks run one after another, in plan order: the first builds the core that
+    starts, and each later one gets what exists (see the orchestrator's code map) instead of improvising its
+    own entry file or data layer side by side with another. The fifth cafe run had three developers writing
+    at once with no shared contract. Returns the dependencies added."""
+    ids = {t["id"]: t for t in plan.get("tasks") or []}
+    code = [t for t in plan.get("tasks") or [] if t.get("role") in BUILDERS]
+    added = []
+
+    def before(t, target, seen=None):          # does t wait on target, directly or not?
+        seen = seen or set()
+        for d in t.get("deps") or []:
+            if d == target or (d not in seen and d in ids and before(ids[d], target, seen | {d})):
+                return True
+        return False
+    for prev, t in zip(code, code[1:]):
+        if not before(t, prev["id"]) and not before(prev, t["id"]):
+            t["deps"] = list(t.get("deps") or []) + [prev["id"]]
+            added.append(f"{t['id']} now waits for {prev['id']} (one code task at a time)")
+    return added
 
 
 def tidy(plan, known_roles):

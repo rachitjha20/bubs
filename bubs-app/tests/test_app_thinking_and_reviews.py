@@ -94,7 +94,7 @@ class ThinkingStaysValid(RunBase):
     """The b22 developer's steps: two big files, a reply cut off at the limit, one more file, done."""
 
     def run_dev(self):
-        api = FakeThinkingAPI([write("package.json", 40), write("src/server.js", 200), cut_off,
+        api = FakeThinkingAPI([write("src/config.js", 40), write("src/server.js", 200), cut_off,
                                write("src/app.js", 200), done])
         for _ in range(8):
             self.api.add(api)
@@ -107,7 +107,7 @@ class ThinkingStaysValid(RunBase):
         self.assertEqual(api.rejected, [])                   # b22: "messages.3.content.0: Invalid `signature` ..."
         self.assertEqual(api.dropped, [])                    # nothing needed the safety net either
         self.assertEqual(r["tasks"]["t6"]["status"], "done", r["tasks"]["t6"].get("reason"))
-        for f in ("package.json", "src/server.js", "src/app.js"):
+        for f in ("src/config.js", "src/server.js", "src/app.js"):
             self.assertTrue(os.path.exists(os.path.join(self.tmp, "ws", f)), f)
         # Every request repeats the one before it word for word (cache points aside), and only adds to it.
         for a, b in zip(api.calls, api.calls[1:]):
@@ -234,9 +234,17 @@ class PlanFitsTheSquad(RunBase):
 
     def test_a_second_plan_over_the_limit_is_kept_with_a_warning(self):
         p, sent = self.captain([self.plan_json(self.SEVEN), self.plan_json(self.SEVEN)])
-        plan = self.orch(p).plan(CAFE, size="squad")
+        plan = self.orch(p).plan("Research the Alwar cafe market, price a menu and plan the launch", size="squad")
         self.assertEqual(len(sent), 2)
         self.assertIn("where squad allows 4", plan["warning"])
+
+    def test_a_build_still_over_the_limit_gets_bubs_own_build_plan(self):     # app 2.0.0b25
+        p, sent = self.captain([self.plan_json(self.SEVEN), self.plan_json(self.SEVEN)])
+        plan = self.orch(p).plan(CAFE, size="squad")
+        self.assertEqual(len(sent), 2)
+        self.assertTrue(plan.get("staged"))
+        self.assertIn("used its staged build plan", plan["note"])
+        self.assertLessEqual(len({t["role"] for t in plan["tasks"] if t["role"] != "critic"}), 4)
 
     def test_no_research_tasks_when_no_role_can_reach_the_web(self):
         p, sent = self.captain([self.plan_json(("architect", "developer"))])

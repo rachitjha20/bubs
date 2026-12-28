@@ -25,6 +25,13 @@
     that task only: it is never written to the trace, run record or database. Gemini thought signatures are
     handled the same way.
   - *Anthropic and Gemini*: Bubs sets no retention option for them; their own data policies apply.
+  - *Run check* (`run_check`, off by default): after a build run whose code passed Bubs' code check, Bubs
+    may install and briefly start the app it wrote, in the run's workspace: `npm install`, then `npm start`
+    for 15 seconds with `PORT` set to a free local port, then it stops the process. It is a tool at the
+    "external" level, so it asks you every time, in every tool mode, and with nobody to ask it doesn't run.
+    Models never see it as a tool. What it runs is code a model wrote, and `npm install` runs the packages'
+    install scripts, so turn it on only for builds you would run yourself. The code check itself (imports,
+    exported names, packages, the start file) only reads files.
   - *Web search* (`web_search`, off by default) lets the provider (Google, OpenAI or Anthropic) run
     searches based on the prompt, billed by that provider. The queries and source links go in the run
     trace; turn it on only if that is acceptable. Search results are the provider's, not Bubs's

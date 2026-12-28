@@ -1,5 +1,45 @@
 # Changelog (Bubs app)
 
+## 2.0.0b25 (2026-12-28): a build is checked as one program, and one task owns the core
+
+- **Code check (reads files, runs nothing).** After a code task writes code, Bubs reads the workspace's
+  code as one program (`bubs_core/codecheck.py`). It checks that package.json's `main` and the file its
+  `start` script runs exist. It checks that every relative import (`require`, `import ... from`, Python
+  `from .x import y`) names a file that exists, and that every name taken from such a file is one it
+  exports or defines. It also checks that every package a JavaScript file requires is listed in
+  package.json. JavaScript (CommonJS and ES modules, TypeScript endings) and Python are covered. Exports
+  built at run time are not judged.
+  - The task that wrote the code gets one fix turn with the problems, in its own conversation.
+  - The security review, QA and the critic get the current result as a "Code check" section.
+  - The final answer gets the whole run's result. A run whose code still has problems ends partial, not
+    ok.
+  - On the fifth cafe run's files it reports the crash (`requireRole` taken from auth.js, which doesn't
+    export it) and the clash between the in-memory db.js and the 13 files that took `query` from it.
+- **One code task at a time, building on the core.** In a software build, code tasks (developer,
+  builder, db-engineer, devops) run one after another in plan order: `planning.chain_code` adds the
+  missing dependency, and it is listed in `plan["tidied"]`. Each code task gets a "Code so far" section
+  listing every code file, the names it exports, and package.json's start script and dependencies. It
+  is told to build on those files and never write a second entry file, server or data layer. The
+  Captain's rules say the same, and fold planning roles into the architect and the core task.
+- **A plan that fits the size.** If the Captain's plan for a software build still gives the work to more
+  roles than the size allows after the one ask, Bubs uses its staged build plan (architect, core
+  developer, designer, pages developer, critic) and says so in the plan note. The fifth cafe run had 10
+  roles where a squad allows 4, and the money ran out before the critic's fixes.
+- **The goal can't add limits.** The Captain's rules say the plan's goal restates the request and never
+  adds limits, redactions or conditions the user didn't ask for. In one MCP check it had added "with any
+  check word redacted".
+- **A timed-out call has a price.** A call that Bubs gave up on is recorded as an estimate, from what was
+  sent and what had streamed back, instead of a call of unknown usage.
+- **Run check, opt-in (the `run_check` setting, off by default).** Aditya chose this on 28 Dec 2026.
+  After a build whose code check is clean, Bubs may install and briefly start the app: `npm install`, then
+  `npm start` for 15 seconds with `PORT` set to a free local port. Then it stops the process and reports
+  whether the app started, whether it answered on the port, and the last lines of output if it crashed.
+  The tool's level is "external", so it asks each time in every tool mode, and with nobody to ask it does
+  not run. Models never see it as a tool. It is in Settings in the web app.
+- Found by the fifth real cafe-system run (app 2.0.0b23, Anthropic, Claude Haiku 5.5, $0.24 of a $0.25
+  limit, 16 minutes). It wrote 47 files, and security, QA and the critic ran, but `npm start` crashed at
+  once. Tests: tests/test_app_core_starts.py (the run check's tests use a fake npm and are skipped on
+  Windows).
 ## 2.0.0b24 (2026-12-28): MCP tested against real servers
 
 - Tried against ten published MCP servers with no AI key: the official filesystem, memory, everything, git,
