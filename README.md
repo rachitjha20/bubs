@@ -191,8 +191,8 @@ curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/inst
 irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
 ```
 
-Or download [`dist/bubs-app-2.0.0b23.zip`](dist/bubs-app-2.0.0b23.zip) and its
-[checksum](dist/bubs-app-2.0.0b23.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md).
+Or download [`dist/bubs-app-2.0.0b24.zip`](dist/bubs-app-2.0.0b24.zip) and its
+[checksum](dist/bubs-app-2.0.0b24.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md).
 Then:
 
 ```bash
@@ -222,9 +222,10 @@ What it adds to the roles:
 
 The app's tests run every provider adapter against a local stand-in that speaks the provider's documented
 format, and the web app in a real headless browser. Wrong-key handling was checked against the live Claude
-and Gemini services. No full run with a real key has been made from this repository, and MCP has only been
-tried against a stand-in server. `python3 -m bubs_core live-check` runs a short, capped test against the
-services you have keys for ([how](bubs-app/docs/LIVE_CHECK.md)).
+and Gemini services. No full run with a real key has been made from this repository. MCP was tried against
+ten published servers, local and remote, with the offline test model
+([list](bubs-app/docs/MCP.md#tested-with)). `python3 -m bubs_core live-check` runs a short, capped test
+against the services you have keys for ([how](bubs-app/docs/LIVE_CHECK.md)).
 
 More: [app README](bubs-app/README.md), [providers](bubs-app/docs/PROVIDER_SETUP.md),
 [using it](bubs-app/docs/APPLICATION_MODE.md), [troubleshooting](bubs-app/docs/TROUBLESHOOTING.md),
@@ -358,7 +359,8 @@ real installer. macOS jobs sometimes wait so long for a machine that they are ca
 
 - A full run of the app with a real AI key. A short, capped [live check](bubs-app/docs/LIVE_CHECK.md) is
   ready for anyone with keys.
-- Real MCP servers; only a stand-in has been used.
+- A real AI model calling MCP tools. Real MCP servers were tried with the offline test model only
+  ([list](bubs-app/docs/MCP.md#tested-with)).
 - The background service under a real systemd, launchd or Task Scheduler.
 - Ollama with a real model.
 - Bubs Desktop on GNOME and KDE, on Wayland, with the tray, and across several monitors.

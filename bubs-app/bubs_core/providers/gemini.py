@@ -3,6 +3,71 @@ import urllib.parse
 
 from .base import Provider, ProviderError, Result, Usage, sse
 
+# Gemini's function "parameters" take an OpenAPI-style subset of JSON Schema, and ANY other key fails the whole
+# request ("Unknown name \"$schema\""). Every official MCP server sends "$schema", many send
+# "additionalProperties", "$ref"/"$defs" or "x-..." keys, so tool schemas are cut down to this subset first
+# (Google's own SDK does the same with MCP tools). Checked against the live API's request parser, 28 Dec 2026.
+_KEEP = {"type", "format", "title", "description", "nullable", "enum", "maxItems", "minItems", "properties",
+         "required", "minProperties", "maxProperties", "minLength", "maxLength", "pattern", "example", "anyOf",
+         "propertyOrdering", "default", "items", "minimum", "maximum"}
+
+
+def gemini_schema(schema, defs=None, depth=0):
+    """A JSON Schema (as an MCP server or Bubs gives it) -> the subset Gemini accepts. Local "#/$defs/X"
+    references are inlined (to a depth of 8), "oneOf" becomes "anyOf", "const" becomes a one-value enum and
+    a type list such as ["string", "null"] becomes one type plus "nullable"."""
+    if not isinstance(schema, dict) or depth > 8:
+        return {}
+    if defs is None:
+        defs = {**(schema.get("definitions") or {}), **(schema.get("$defs") or {})}
+    ref = schema.get("$ref")
+    if isinstance(ref, str):
+        target = defs.get(ref.rsplit("/", 1)[-1]) if ref.startswith(("#/$defs/", "#/definitions/")) else None
+        merged = {**(target or {}), **{k: v for k, v in schema.items() if k != "$ref"}}
+        return gemini_schema(merged, defs, depth + 1) if target else {"type": "object"}
+    out = {}
+    for k, v in schema.items():
+        if k == "oneOf":
+            k = "anyOf"
+        if k == "const":
+            out["enum"] = [v]
+            continue
+        if k not in _KEEP:
+            continue
+        if k == "type" and isinstance(v, list):
+            kinds = [t for t in v if t != "null"]
+            if "null" in v:
+                out["nullable"] = True
+            if len(kinds) > 1:
+                out["anyOf"] = [{"type": t} for t in kinds]
+                continue
+            v = kinds[0] if kinds else "string"
+        if k == "properties" and isinstance(v, dict):
+            v = {name: gemini_schema(sub, defs, depth + 1) for name, sub in v.items()}
+        elif k == "items":
+            v = gemini_schema(v, defs, depth + 1) if isinstance(v, dict) else {}
+        elif k == "anyOf" and isinstance(v, list):
+            subs = [s for s in v if not (isinstance(s, dict) and s.get("type") == "null")]
+            if len(subs) < len(v):
+                out["nullable"] = True
+            subs = [gemini_schema(s, defs, depth + 1) for s in subs]
+            if len(subs) == 1:
+                out.update(subs[0])
+                continue
+            v = subs
+        elif k == "enum" and isinstance(v, list):
+            v = [str(x) for x in v if x is not None]
+        elif k == "required" and isinstance(v, list):
+            v = [x for x in v if isinstance(x, str) and x in (schema.get("properties") or {})]
+            if not v:
+                continue
+        out[k] = v
+    if "enum" in out and out.get("type") not in (None, "string"):       # Gemini enums are for strings only
+        out["description"] = (out.get("description", "") + " One of: " + ", ".join(out.pop("enum"))).strip()
+    if out.get("type") == "object" and "properties" not in out and depth == 0:
+        out["properties"] = {}
+    return out
+
 
 class Gemini(Provider):
     name = "gemini"
@@ -60,7 +125,8 @@ class Gemini(Provider):
         if req.tools:
             tools.append({"functionDeclarations": [
                 {"name": t["name"], "description": t.get("description", ""),
-                 "parameters": t.get("parameters", {"type": "object", "properties": {}})} for t in req.tools]})
+                 "parameters": gemini_schema(t.get("parameters") or {"type": "object", "properties": {}})}
+                for t in req.tools]})
         if tools:
             body["tools"] = tools
         if req.web_search and req.tools:

@@ -184,6 +184,46 @@ class GeminiTest(Base):
         self.assertEqual((r.text, r.usage.output_tokens, r.usage.cache_read_tokens), ("Hi", 5, 4))
         self.assertEqual(r.tool_calls[0]["name"], "read_file")
 
+    def test_mcp_tool_schemas_are_cut_to_what_gemini_accepts(self):
+        # Every official MCP server sends "$schema"; Gemini's live API refused the whole request over it
+        # ('Unknown name "$schema" ... Cannot find field', checked 28 Dec 2026), and likewise
+        # additionalProperties, $ref/$defs and x-... keys.
+        from bubs_core.providers.gemini import gemini_schema
+        mcp_schema = {
+            "type": "object", "$schema": "https://json-schema.org/draft/2020-12/schema", "additionalProperties": False,
+            "$defs": {"Item": {"type": "object", "title": "Item", "properties": {
+                "sku": {"type": "string"}, "qty": {"anyOf": [{"type": "integer"}, {"type": "null"}], "default": None}},
+                "required": ["sku"]}},
+            "properties": {
+                "items": {"type": "array", "items": {"$ref": "#/$defs/Item"}},
+                "region": {"type": "string", "x-mcp-header": "Region"},
+                "mode": {"const": "fast"},
+                "tag": {"type": ["string", "null"]},
+                "pick": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                "level": {"type": "integer", "enum": [1, 2], "description": "How hard."}},
+            "required": ["items", "gone"]}
+        self.assertEqual(gemini_schema(mcp_schema), {
+            "type": "object",
+            "properties": {
+                "items": {"type": "array", "items": {"type": "object", "title": "Item", "properties": {
+                    "sku": {"type": "string"}, "qty": {"nullable": True, "type": "integer", "default": None}},
+                    "required": ["sku"]}},
+                "region": {"type": "string"},
+                "mode": {"enum": ["fast"]},
+                "tag": {"nullable": True, "type": "string"},
+                "pick": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                "level": {"type": "integer", "description": "How hard. One of: 1, 2"}},
+            "required": ["items"]})
+        self.assertEqual(gemini_schema({"type": "object"}), {"type": "object", "properties": {}})
+        self.assertEqual(gemini_schema({"$ref": "#/$defs/Missing"}), {"type": "object"})
+        loop = {"$defs": {"N": {"type": "object", "properties": {"next": {"$ref": "#/$defs/N"}}}}, "$ref": "#/$defs/N"}
+        self.assertLess(len(json.dumps(gemini_schema(loop))), 2000)            # a self-reference stops
+        self.api.add({"candidates": [{"content": {"parts": [{"text": "ok"}]}, "finishReason": "STOP"}]})
+        self.p.generate(self.req(tools=[{"name": "mcp__x__y", "description": "d", "parameters": mcp_schema}]))
+        sent = self.sent["body"]["tools"][0]["functionDeclarations"][0]["parameters"]
+        self.assertNotIn("$schema", json.dumps(sent))
+        self.assertNotIn("additionalProperties", json.dumps(sent))
+
     def test_stream_and_block(self):
         self.api.add(sse({"candidates": [{"content": {"parts": [{"text": "a"}]}}]},
                          {"candidates": [{"content": {"parts": [{"text": "b"}]}, "finishReason": "STOP"}],

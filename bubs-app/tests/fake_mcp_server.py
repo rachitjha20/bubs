@@ -1,8 +1,10 @@
 """A tiny MCP server for the tests: stdio (default) or Streamable HTTP (``--http``, prints its URL).
 
-Tools: echo (read-only hint), wipe (destructive hint), fail (isError), env (shows FAKE_TOKEN and whether
-OPENAI_API_KEY reached it), and with --many 30 extra tools over two pages. Logs a non-JSON line to
-stdout first, as some real servers do."""
+Tools: echo (read-only hint), wipe (destructive hint), fail (isError), env (shows FAKE_TOKEN, HTTPS_PROXY and
+whether OPENAI_API_KEY reached it), links (resource links), and with --many 30 extra tools over two pages.
+Logs a non-JSON line to stdout first, as some real servers do. ``--die`` writes an error to stderr and exits,
+as a real server does when it can't start. Over HTTP, a request with Python's default user agent gets
+HTTP 403 "error code: 1010", as Cloudflare-hosted servers answered on 28 Dec 2026."""
 import http.server
 import json
 import os
@@ -20,6 +22,7 @@ def tools(cursor):
          "inputSchema": {"type": "object", "properties": {}}},
         {"name": "fail", "description": "Always fails", "inputSchema": {"type": "object", "properties": {}}},
         {"name": "env", "description": "Show env", "inputSchema": {"type": "object", "properties": {}}},
+        {"name": "links", "description": "Resource links", "inputSchema": {"type": "object", "properties": {}}},
         {"name": "weird.name/with spaces", "description": "x" * 5000, "inputSchema": {"type": "object"}},
     ]
     if not MANY:
@@ -47,7 +50,11 @@ def handle(msg):
             return {"content": [{"type": "text", "text": "it broke"}], "isError": True}
         if name == "env":
             return {"content": [{"type": "text", "text": json.dumps(
-                {"FAKE_TOKEN": os.environ.get("FAKE_TOKEN"), "openai": "OPENAI_API_KEY" in os.environ})}]}
+                {"FAKE_TOKEN": os.environ.get("FAKE_TOKEN"), "openai": "OPENAI_API_KEY" in os.environ,
+                 "proxy": os.environ.get("HTTPS_PROXY")})}]}
+        if name == "links":
+            return {"content": [{"type": "resource_link", "uri": "demo://doc/1", "name": "Doc one"},
+                                {"type": "resource_link", "uri": "demo://doc/2"}]}
         return {"content": [{"type": "image", "data": "x"}]}
     raise KeyError(m)
 
@@ -78,6 +85,13 @@ class H(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
+        if self.headers.get("user-agent", "").startswith("Python-urllib"):
+            body = b"error code: 1010"
+            self.send_response(403)
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         msg = json.loads(self.rfile.read(int(self.headers["content-length"])))
         sid = self.headers.get("mcp-session-id")
         if msg.get("method") != "initialize" and sid not in H.sessions:
@@ -110,5 +124,8 @@ if __name__ == "__main__":
         print(f"http://127.0.0.1:{srv.server_address[1]}/mcp", flush=True)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         sys.stdin.read()                  # run until the test closes stdin
+    elif "--die" in sys.argv:
+        print("Error: None of the specified directories are accessible", file=sys.stderr, flush=True)
+        sys.exit(1)
     else:
         stdio()

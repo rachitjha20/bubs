@@ -1,5 +1,25 @@
 # Changelog (Bubs app)
 
+## 2.0.0b24 (2026-12-28): MCP tested against real servers
+
+- Tried against ten published MCP servers with no AI key: the official filesystem, memory, everything, git,
+  time and fetch servers over stdio (and "everything" over Streamable HTTP), a server built with the
+  official Python SDK, and the remote DeepWiki, Hugging Face, Cloudflare docs and Context7 servers. The
+  list is in [MCP.md](MCP.md#tested-with).
+- Gemini: tool schemas are cut to the subset Gemini's `parameters` accept. Every official MCP server sends
+  `$schema`, and Gemini refused the whole request over it (`Unknown name "$schema"`), and likewise over
+  `additionalProperties`, `x-...` keys and `$ref`. Local `$ref`s are inlined, `oneOf` becomes `anyOf`,
+  `const` a one-value enum, and `["string", "null"]` one type plus `nullable`.
+- A stdio server now gets your proxy and certificate settings (`HTTPS_PROXY`, `NO_PROXY`, `SSL_CERT_FILE`
+  and the like). Without them `mcp-server-fetch` couldn't fetch anything behind a proxy. Provider keys
+  still don't reach it.
+- HTTP servers get the user agent `bubs-app/<version>`: Cloudflare-hosted servers answered Python's
+  default with HTTP 403 (error 1010). An HTTP error now shows the server's own words.
+- A program named without a folder (`npx`, `uvx`) is looked up on `PATH`, so it can start on Windows.
+- A server that stops while starting shows its exit code and the end of its error output. Resource links
+  are shown as `[link: name uri]` instead of hidden. Start-up waits the server's full timeout, since
+  `npx -y` and `uvx` may download first.
+
 ## 2.0.0b23 (2026-12-28): a thinking model's conversation stays valid, and reviews check what exists
 
 - A role's history is sent back unchanged when the model thinks. Current Claude models bind each thinking
