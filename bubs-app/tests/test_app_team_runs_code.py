@@ -58,6 +58,14 @@ class RunnerTest(Base):
         self.assertFalse(out["ran"])
         self.assertIn("has no 'rm -rf /' script; it has: seed, start, test", out["detail"])
 
+    def test_a_proxy_in_the_environment_is_not_used_for_the_local_app(self):
+        # The macOS runner has one; the page request went to it and came back as an error (PR 137's first run).
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"http_proxy": "http://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9",
+                                          "no_proxy": "", "NO_PROXY": ""}):
+            self.assertTrue(self.runner.start(wait_seconds=10)["started"])
+            self.assertEqual(self.runner.open_page("/index.html").get("status"), 200)
+
     def test_the_app_starts_its_pages_open_and_it_stops(self):
         out = self.runner.start(wait_seconds=10)
         self.assertTrue(out["started"], out)

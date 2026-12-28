@@ -29,6 +29,12 @@ START_SECONDS = 15
 TAIL = 40
 
 
+def _local(*handlers):
+    """An opener for the app on 127.0.0.1 that never goes through a proxy: a proxy from the environment or the
+    system settings (macOS CI has one) would answer for it, or not at all."""
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}), *handlers)
+
+
 def _free_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -96,7 +102,7 @@ def start_check(workspace, install_seconds=INSTALL_SECONDS, start_seconds=START_
                 time.sleep(0.5)
                 if answered is None:
                     try:
-                        with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1) as r:
+                        with _local().open(f"http://127.0.0.1:{port}/", timeout=1) as r:
                             answered = r.status
                     except urllib.error.HTTPError as e:
                         answered = e.code          # an HTTP answer, even an error page, means it is serving
@@ -243,7 +249,7 @@ class Runner:
 
     def _status(self, path):
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=1) as r:
+            with _local().open(f"http://127.0.0.1:{self.port}{path}", timeout=1) as r:
                 return r.status
         except urllib.error.HTTPError as e:
             return e.code
@@ -269,7 +275,7 @@ class Runner:
             return {"error": "method must be GET or POST"}
         data = urllib.parse.urlencode(form or {}).encode() if method == "POST" else None
         req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=data, method=method)
-        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+        opener = _local(urllib.request.HTTPCookieProcessor(self.jar))
         try:
             with opener.open(req, timeout=10) as r:
                 status, ctype, body, final = r.status, r.headers.get("Content-Type", ""), r.read(PAGE_CHARS * 2), r.url
