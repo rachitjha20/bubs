@@ -420,16 +420,22 @@ class ConcurrencyTest(Base):
         self.assertIsNone(rows["boom"]["lease_until"])
 
     def test_a_hung_worker_is_timed_out_and_its_slot_reused(self):
+        # The hung call waits on an event the test sets only after the run returned, so "the run did not
+        # wait for it" is checked directly, not by wall-clock time (a slow Windows runner took 15 s once).
+        release, hung_done = threading.Event(), threading.Event()
+
         def answer(req):
             if task_of(req) == "hang":
-                time.sleep(5.0)
+                release.wait(60)
+                hung_done.set()
             return "fine"
         o = self.orch(Tracker(answer=answer), task_timeout=0.2, task_retries=0,
                       sched={"workers_per_role": 1, "max_active_per_worker": 1})
         o.task_timeout = 0.2
-        t0 = time.monotonic()
+        self.addCleanup(release.set)
         r = o.run(plan({"id": "hang", "role": "developer", "task": "x"}, {"id": "next", "role": "developer", "task": "y"}))
-        self.assertLess(time.monotonic() - t0, 3.5)                     # did not wait for the hung call (5 s)
+        self.assertFalse(hung_done.is_set())                            # did not wait for the hung call
+        release.set()
         self.assertEqual((r["tasks"]["hang"]["status"], r["tasks"]["hang"]["reason"]), ("failed", "timed out"))
         self.assertEqual(r["tasks"]["next"]["status"], "done")
         ev = self.db.q("SELECT COUNT(*) FROM board_events WHERE run_id = ? AND type = 'worker.failed'", (r["id"],))[0][0]

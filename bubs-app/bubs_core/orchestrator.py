@@ -57,6 +57,7 @@ FILE_BY_FILE = ("FILES: write each file with its own write_file call, a few call
                 "under about 300 lines (split a bigger one). Don't paste code into your reply. When the files "
                 "are written, end with a short list of them and anything left to do.")
 # Code roles start with what makes the app start; the rest write little, since every later role reads it all.
+REVIEW_ROLES = set(_board.REVIEW_ROLES)   # they check others' work, so they still run when part of it failed
 CODE_ROLES = {"developer", "builder", "db-engineer", "devops", "qa-tester"}
 START_FIRST = ("START FIRST: before anything else, write what makes the code start: the package manifest (for "
                "example package.json or pyproject.toml), the entry file and how to run it, then the main user path "
@@ -127,6 +128,7 @@ class Orchestrator:
         self.cancelled = threading.Event()
         self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
         self.abandon_lock = threading.Lock()
+        self.written = {}             # (run_id, task_id) -> paths its write_file calls saved, so a failed task's files are known
         self.save_lock = threading.Lock()     # a task's final state is decided (and saved) once, by whoever is first
         self._call_no = {}      # (run, task) -> number of model calls started, so "unknown" is counted once per call
         # One run at a time per orchestrator: they share the cancel event, cache and provider.
@@ -340,7 +342,10 @@ class Orchestrator:
             msgs[0]["content"] += ("\n\nThis follows up on an earlier run. Plan only the work the new request "
                                    "needs; the earlier answer is below.\n" +
                                    security.untrusted("EARLIER RUN", f"GOAL: {prev['goal']}\n{prev['answer'][:3000]}"))
-        last = None
+        last, first_bad = None, ""
+        if not self.can_browse():
+            rules += ("\nNo role can search or open the web in this run: plan no research task that needs live "
+                      "sources. The roles that do the work state their assumptions instead.")
         # Both attempts share one deadline, like a task's, so a provider that ignores its timeout can't stall
         # the run before it starts: on timeout the run goes on with Bubs's own plan.
         deadline = time.monotonic() + self.task_timeout * 2 + min(5, self.task_timeout)
@@ -369,14 +374,24 @@ class Orchestrator:
                 plan = planning.extract_json(res.text)
                 tidied = planning.tidy(plan, allowed)
                 planning.validate(plan, allowed)
+                used = sorted({t["role"] for t in plan["tasks"] if t["role"] != "critic"})
+                if len(used) > cap and not attempt:     # asked once; a second plan over the limit gets a warning
+                    raise BubsError(f"it gives the work to {len(used)} roles ({', '.join(used)}); use at most "
+                                    f"{cap}, and merge the rest into their tasks")
                 plan.setdefault("goal", goal)
                 if attempt:
                     plan["note"] = f"The Captain's first plan was rejected ({last}) and repaired once."
+                    if first_bad:
+                        plan["rejected_excerpt"] = first_bad
                 if tidied:
                     plan["tidied"] = tidied
                 return plan
             except BubsError as e:
                 last = e
+                if not attempt:   # kept with the plan, so the next unreadable plan can be traced to its cause
+                    at = re.search(r"\(char (\d+)\)", str(e))
+                    text = res.text or ""
+                    first_bad = text[max(0, int(at.group(1)) - 150):int(at.group(1)) + 150] if at else ""
                 msgs += [{"role": "assistant", "content": (res.text or "")[:4000]},
                          {"role": "user", "content": f"That plan was rejected: {e}. Return ONLY the corrected JSON object."}]
         raise last
@@ -416,11 +431,19 @@ class Orchestrator:
         if rid == "critic" and len(task["deps"]) > 1:
             do += ("\nYou are checking tasks " + ", ".join(task["deps"]) + ". Give one line per task first: "
                    "`PASS <id>: <evidence>` or `FIX <id>: <what to change>`, then the VERDICT block.")
-        missing = [d for d in task["deps"] if (results.get(d) or {}).get("status") in BLOCKING]
-        if rid == "critic" and missing:
-            do += ("\nThese tasks did not finish, so there is nothing of theirs to check: "
-                   + ", ".join(f"{d} ({results[d]['status']})" for d in missing)
-                   + ". Check the others, and say in your verdict what the missing work means for the goal.")
+        # A review is told about unfinished work anywhere before it, not only in what it checks directly:
+        # a critic after a security review must still know the developer failed.
+        ahead = self.upstream(task, plan) if rid in REVIEW_ROLES else task["deps"]
+        missing = [d for d in ahead if (results.get(d) or {}).get("status") in BLOCKING]
+        if rid in REVIEW_ROLES and missing:
+            left = {d: results[d]["files"] for d in missing if results[d].get("files")}   # files unfinished work left
+            do += ("\nThese tasks did not finish: "
+                   + ", ".join(f"{d} ({results[d]['status']})" for d in missing) + ".")
+            if left:
+                do += (" Unfinished work left files in the workspace; open them with read_file and check them "
+                       "as they are: " + "; ".join(f"{d}: " + ", ".join(f[:12]) for d, f in left.items()) + ".")
+            do += (" Check what exists, and say in your verdict what the missing work means for the goal"
+                   " (for code: whether it can start).")
         if task.get("second_review"):
             n = task.get("review_round") or 1
             if n == 1 and task.get("last_review", True):
@@ -736,10 +759,23 @@ class Orchestrator:
                 self.events.publish(run_id, "tool", task=task["id"], role=task["role"], tool=c["name"])
                 out = self.tools.call(c["name"], c["arguments"], actor=f"{task['role']}:{task['id']}",
                                       should_stop=should_stop)
+                if c["name"] == "write_file" and isinstance(out, dict) and "result" in out:
+                    path = str((c["arguments"] or {}).get("path") or "")
+                    got = self.written.setdefault((run_id, task["id"]), [])
+                    if path and path not in got:
+                        got.append(path)
                 req.messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
                                      "content": security.untrusted(f"TOOL {c['name']}", json.dumps(out, ensure_ascii=False)[:8000])})
 
     MAX_PIECES = 3          # times one task is asked to go on in smaller pieces after cut-off replies
+
+    def can_browse(self):
+        """True if a role could reach the web: provider web search is on, or a tool fetches or browses pages."""
+        if self.web_search_on():
+            return True
+        if not self.tools:
+            return False
+        return any(re.search(r"(?i)fetch|brows|web|http|search_web|url", t.get("name", "")) for t in self.tools.specs())
 
     def can_run(self):
         """True if a tool can run code or tests (an MCP tool named like run, exec, shell, test or bash)."""
@@ -754,7 +790,14 @@ class Orchestrator:
         step sends the whole conversation again, so a role writing 20 files sent every file ~20 times (738k
         input tokens in the b20 cafe run). The newest assistant turn is left exactly as it was: providers
         replay it (Anthropic checks it), and the model may still be working from it. The provider's own copy
-        of an older turn (replay data) is changed the same way, so both views agree."""
+        of an older turn (replay data) is changed the same way, so both views agree.
+
+        Not when the conversation holds the model's own reasoning (Anthropic thinking blocks, OpenAI reasoning
+        items, Gemini thought signatures): those are bound to the exact history before them, so editing an
+        earlier turn makes the next call fail (the b22 cafe run's developer: "Invalid signature in thinking
+        block ... bound to a different conversation"). There the provider's cache keeps the steps cheap."""
+        if any(Orchestrator._has_reasoning(m.get("provider_data")) for m in messages if m.get("role") == "assistant"):
+            return
         last = max((i for i, m in enumerate(messages) if m.get("role") == "assistant"), default=None)
         for i, m in enumerate(messages):
             if i == last or m.get("role") != "assistant" or not m.get("tool_calls"):
@@ -773,6 +816,19 @@ class Orchestrator:
                 Orchestrator._compact_replay(m.get("provider_data") or {}, c.get("id"), text, note)
 
     @staticmethod
+    def _has_reasoning(data):
+        """True if a turn's replay data carries reasoning that the provider checks against the history."""
+        if not data:
+            return False
+        if any(b.get("type") in ("thinking", "redacted_thinking") for b in data.get("anthropic_content") or []
+               if isinstance(b, dict)):
+            return True
+        if any(isinstance(i, dict) and i.get("type") == "reasoning" for i in data.get("openai_output") or []):
+            return True
+        return any(isinstance(p, dict) and ("thoughtSignature" in p or "thought_signature" in p or p.get("thought"))
+                   for p in data.get("gemini_parts") or [])
+
+    @staticmethod
     def _compact_replay(data, call_id, text, note):
         for b in data.get("anthropic_content") or []:                 # Anthropic tool_use blocks
             if b.get("type") == "tool_use" and b.get("id") == call_id and (b.get("input") or {}).get("content") == text:
@@ -789,6 +845,18 @@ class Orchestrator:
             fc = part.get("functionCall") if isinstance(part, dict) else None
             if fc and (fc.get("args") or {}).get("content") == text:
                 fc["args"] = dict(fc["args"], content=note)
+
+    @staticmethod
+    def upstream(task, plan):
+        """Every task this one waits on, directly or through others, nearest first."""
+        deps = {t["id"]: t.get("deps") or [] for t in plan.get("tasks") or []}
+        out, todo = [], list(task.get("deps") or [])
+        while todo:
+            d = todo.pop(0)
+            if d not in out:
+                out.append(d)
+                todo += deps.get(d, [])
+        return out
 
     def can_write(self):
         """True if this run's roles may write files (write_file is offered, not denied by the tool mode)."""
@@ -1059,6 +1127,13 @@ class Orchestrator:
             change = {"status": "cancelled" if str(e) == "cancelled" else "failed", "reason": str(e)}
         except Exception as e:     # a bug must not leave a task "running" forever
             change = {"status": "failed", "reason": f"{type(e).__name__}: {e}"}
+        files = self.written.get((run_id, i)) or []
+        if files and change["status"] != "done":
+            # What it saved stays in the workspace: say so, or the final answer reports that nothing was written.
+            change["files"] = list(files)
+            change["reason"] += (f" (before it stopped it wrote {len(files)} file{'s' if len(files) > 1 else ''}, "
+                                 "unfinished and unchecked: " + ", ".join(files[:12])
+                                 + (", ..." if len(files) > 12 else "") + ")")
         with self.save_lock:
             with self.abandon_lock:
                 abandoned = (run_id, i) in self.abandoned
@@ -1142,6 +1217,8 @@ class Orchestrator:
         finally:
             beat.set()
             self._spent_base.pop(run_id, None)
+            for k in [k for k in self.written if k[0] == run_id]:
+                self.written.pop(k, None)
             self._cost_base.pop(run_id, None)
 
     def _execute_inner(self, plan, run_id, tasks, results, todo):
