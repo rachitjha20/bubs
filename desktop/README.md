@@ -246,6 +246,32 @@ The token file is the app's own password, which the app makes. If it holds what 
 Desktop won't send it and says where the key belongs instead, and the app (2.0.0b17) refuses to start with
 the same advice, without changing or deleting the file.
 
+### Files and Preview (0.10.0)
+
+For work that builds something, the full window's right column has three tabs: **Team** (as before),
+**Files** and **Preview**. The *Files* and *Preview* buttons at the top of the chat open them too.
+
+- **Files** lists the folder the chat's team worked in (the folder of its last request, else the Bubs app's
+  workspace). Files written during this chat are marked *changed*, and the folders holding them open by
+  themselves. Pick a file to read or change it in the editor, with colours for JavaScript, TypeScript,
+  Python, HTML, CSS, JSON, Markdown, Rust and PHP, line numbers, search (Ctrl+F) and undo. **Ctrl+S** or
+  *Save* saves it. If the team wrote the file again after you opened it, nothing is overwritten: you choose
+  *Load theirs* or *Save mine anyway*. Files over 2 MB and pictures or other non-text files aren't opened.
+  *Open in my editor* opens the folder in the program your computer uses for folders.
+- **Preview** shows the page the team built, straight from the folder (its `index.html`, or one in
+  `public/`, `dist/`, `build/`, `site/` or `docs/`), or any app running on this computer: type its address,
+  such as `localhost:5173`. Back, forward and reload work on the addresses you open there. Any other web
+  address opens in a separate *Bubs preview* window.
+
+The editor is [CodeMirror 6](https://codemirror.net) (MIT), about 0.8 MB, bundled in `src/vendor/`. The
+preview uses the system web view Desktop already runs in, so it adds nothing to the download.
+
+What it can and can't reach: the page only names a file by its path inside the folder. Rust finds the folder
+itself, refuses `..`, absolute paths and links, and only saves files that already exist, through a new file
+that then replaces the old one in one step. Pages shown in Preview and in the preview window can't call any
+Bubs command (no capability names them), can't see the window around them, and only the full window's Preview
+tab is served the team's files. A page from an app running on this computer can't read them either.
+
 ### Settings
 
 The Bubs app's setup (above), then the backend address and type, the token file, launch at login, always on top, a click-through mascot, the
@@ -329,6 +355,8 @@ desktop/
     chat.js             the team chat, built from the squad model and the live run events (tested too)
     avatars.js          the Bubs bots, the same drawing as the plugin widget's
     fonts/              DM Sans, IBM Plex Mono, Instrument Serif (SIL OFL), as on the website
+    workspace.js        the full window's Files and Preview tabs (tested too)
+    vendor/             CodeMirror 6 (MIT), built by tools/codemirror/build.sh from the pinned packages
   src-tauri/
     src/lib.rs          app setup, commands, settings changes, single instance, shortcut
     src/window.rs       collapsed and expanded placement, edges, snapping, monitors, saving the spot
@@ -337,6 +365,7 @@ desktop/
     src/tray.rs         tray icon and menu
     src/display.rs      X11 / Wayland detection, the XWayland choice, the features report
     src/settings.rs     the settings file (atomic writes, safe defaults)
+    src/files.rs        the Files tab's folder: list, read, save, and the bubsfiles: address for Preview
     capabilities/       what the page may call: listening to Rust's events, nothing else
   icons-src/            the icon and tray icon as SVG (npm run icons regenerates the PNGs)
 ```
@@ -351,7 +380,9 @@ pending approvals, when it ended and was last active, plus which one is followed
 `restart_connection`, `start_drag`, `start_resize`, `start_run`, `stop_run`, `list_projects`,
 `select_project` (an id, or `null` to follow the latest), `list_approvals` (id, kind, summary and time only,
 never the request's details), `answer_approval` (an id and yes or no), `open_app_page` (the Bubs app's page
-in the browser, at the saved address, which is always this computer) and `quit_app`. `set_mode` also takes
+in the browser, at the saved address, which is always this computer), `files_list` (a run id or `null`),
+`files_read`, `files_save` (a path, the text, the change time it was read at, and whether to save anyway),
+`files_open_folder`, `preview_open` (an address; says where it opened) and `quit_app`. `set_mode` also takes
 `peek`: the mascot with a note beside it.
 
 ## What has been tested, and what hasn't
@@ -371,6 +402,11 @@ opening on Projects with the app run and three plugin jobs. Since 0.7.0: startin
 message box, a request, a follow-up and a second follow-up in one chat (checked in the app's run list), a new
 chat, the Chats list, reopening the older chat with its history, choosing a provider, model and limit, saving
 a key (the file is mode 600 and the key is in no log), the box turning on once the key was there, and Stop.
+Since 0.10.0, in the real window against the Bubs app: the Files list with the chat's changed files marked,
+opening and saving a file (no temporary file left), a save refused when the file changed on disk meanwhile,
+the team's page in Preview with its CSS and script, an app on `localhost` in Preview, another site opening in
+its own window, and a test page in Preview finding no Bubs functions, no access to the window around it, and
+(served from `localhost`) no access to the team's files. Not tested yet: macOS and Windows, and a snap.
 Since 0.8.0, with no Bubs app installed: the engine inside the extracted `.deb` starting by itself, the
 window's welcome, a request from it, a follow-up in the same chat, the chats and history after a restart,
 Settings in the window, the engine killed and started again within seconds, the engine stopping with
