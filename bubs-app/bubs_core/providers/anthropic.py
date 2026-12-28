@@ -39,6 +39,26 @@ class Anthropic(Provider):
     def headers(self):
         return {"x-api-key": self.key, "anthropic-version": API_VERSION}
 
+    BOUND = "bound to a different conversation"
+    BINDING_BETA = "thinking-binding-controls-2026-08-01"
+
+    def _http(self, method, url, body=None, timeout=60, stream=False, extra_headers=None):
+        """One retry for the thinking prefix check. Current Claude models bind each thinking block to the
+        exact conversation before it; if something earlier changed, the API refuses with a 400 that says the
+        block "is bound to a different conversation", and the same request can never pass. Bubs keeps its
+        history append-only, so this is a safety net: send once more asking the API to drop the blocks that
+        fail (they cost a little more output; the rest of the conversation is kept)."""
+        try:
+            return super()._http(method, url, body, timeout, stream, extra_headers)
+        except ProviderError as e:
+            if not isinstance(body, dict) or not body.get("messages") or self.BOUND not in str(e) \
+                    or (body.get("thinking") or {}).get("block_binding"):
+                raise
+            body = dict(body, thinking={"type": "adaptive",
+                                        "block_binding": {"prefix_mismatch_behavior": "drop_block"}})
+            beta = {"anthropic-beta": self.BINDING_BETA}
+            return super()._http(method, url, body, timeout, stream, dict(extra_headers or {}, **beta))
+
     def build(self, req, stream=False):
         msgs = []
         for m in req.messages:
@@ -56,14 +76,17 @@ class Anthropic(Provider):
                 content += [{"type": "tool_use", "id": c["id"], "name": c["name"], "input": c["arguments"]}
                             for c in m["tool_calls"]]
                 msgs.append({"role": "assistant", "content": content})
+            elif isinstance(m["content"], str):
+                # Always as a list of blocks, never sometimes a plain string: thinking blocks are bound to the
+                # exact content before them, so a message must look the same in every request that sends it.
+                msgs.append({"role": m["role"], "content": [{"type": "text", "text": m["content"]}]})
             else:
                 msgs.append({"role": m["role"], "content": m["content"]})
         if req.cache_history and msgs and msgs[-1]["role"] == "user":     # never mark a replayed turn
             # One cache point on the newest message: the next step reads everything before it from the cache
-            # (about a tenth of the input price) instead of paying for the whole conversation again.
+            # (about a tenth of the input price) instead of paying for the whole conversation again. Moving it
+            # is fine: cache_control isn't content the thinking check compares.
             last = msgs[-1]
-            if isinstance(last["content"], str):
-                last["content"] = [{"type": "text", "text": last["content"]}]
             if last["content"]:
                 last["content"][-1] = dict(last["content"][-1], cache_control={"type": "ephemeral"})
         body = {"model": req.model, "max_tokens": req.max_tokens, "messages": msgs}

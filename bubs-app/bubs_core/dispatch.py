@@ -23,6 +23,7 @@ from . import BubsError, board as B, scheduler as S, security
 from .memory import now
 
 FINISHED = ("done", "verified")
+REVIEW_ROLES = B.REVIEW_ROLES             # reviews still run on the part of the work that exists (see _ready)
 BLOCKING = ("failed", "skipped", "needs-approval", "cancelled")
 
 
@@ -153,6 +154,14 @@ class Dispatcher:
                 return True
         return False
 
+    def _something_to_check(self, t):
+        """True if a task this review waits on (directly or not) finished, or left files when it failed."""
+        for d in self.o.upstream(t, self.plan):
+            r = self.results.get(d) or {}
+            if r.get("status") in FINISHED or r.get("files"):
+                return True
+        return False
+
     # ------------------------------------------------------------ choosing and starting
     def _ready(self):
         """Plan tasks and extra tasks that may start now, best first. Skips the ones that never can."""
@@ -162,10 +171,10 @@ class Dispatcher:
             if r["status"] != "queued" or (i in self.approvals and self.approvals[i]["answer"] is not True):
                 continue
             blocked = [d for d in t["deps"] if self.results[d]["status"] in BLOCKING]
-            # A critic still checks what did finish (a failed stage must not leave the rest unchecked); any
-            # other task needs all of its inputs.
-            critic_can = t["role"] == "critic" and len(blocked) < len(t["deps"])
-            if blocked and not critic_can:
+            # A critic or security review still checks what did finish (a failed stage must not leave the
+            # rest unchecked), also when its own inputs failed but work before them, or files they left, exist.
+            # Any other task needs all of its inputs.
+            if blocked and not (t["role"] in REVIEW_ROLES and self._something_to_check(t)):
                 r.update(status="skipped", reason="a dependency did not finish")
                 o._end(rid, i, r)
                 self._board_block(i, r["reason"])
