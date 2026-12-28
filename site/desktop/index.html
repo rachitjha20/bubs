@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bubs Desktop: a floating window for your AI agent team (Linux beta)</title>
-<meta name="description" content="Bubs Desktop 0.6.3 is a free Linux beta: a small always-on-top window with Pip, the Captain, that shows every Bubs job on your computer as a live team chat. AppImage and .deb downloads.">
+<meta name="description" content="Bubs Desktop 0.8.1 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.">
 <link rel="canonical" href="https://bubs.getarq.in/desktop/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#F5F0E6">
@@ -21,14 +21,14 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Bubs">
 <meta property="og:title" content="Bubs Desktop: a floating window for your AI agent team (Linux beta)">
-<meta property="og:description" content="Bubs Desktop 0.6.3 is a free Linux beta: a small always-on-top window with Pip, the Captain, that shows every Bubs job on your computer as a live team chat. AppImage and .deb downloads.">
+<meta property="og:description" content="Bubs Desktop 0.8.1 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.">
 <meta property="og:url" content="https://bubs.getarq.in/desktop/">
 <meta property="og:image" content="https://bubs.getarq.in/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Bubs Desktop: a floating window for your AI agent team (Linux beta)">
-<meta name="twitter:description" content="Bubs Desktop 0.6.3 is a free Linux beta: a small always-on-top window with Pip, the Captain, that shows every Bubs job on your computer as a live team chat. AppImage and .deb downloads.">
+<meta name="twitter:description" content="Bubs Desktop 0.8.1 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.">
 <meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
 <script type="application/ld+json">
 {
@@ -39,7 +39,7 @@
    "@id": "https://bubs.getarq.in/desktop/#page",
    "url": "https://bubs.getarq.in/desktop/",
    "name": "Bubs Desktop: a floating window for your AI agent team (Linux beta)",
-   "description": "Bubs Desktop 0.6.3 is a free Linux beta: a small always-on-top window with Pip, the Captain, that shows every Bubs job on your computer as a live team chat. AppImage and .deb downloads.",
+   "description": "Bubs Desktop 0.8.1 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.",
    "inLanguage": "en",
    "dateModified": "2026-12-26",
    "isPartOf": {
@@ -82,7 +82,7 @@
      "name": "Is there a Windows or macOS version of Bubs Desktop?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "No. Bubs Desktop 0.6.3 is a Linux beta. Windows and macOS builds don't exist yet."
+      "text": "No. Bubs Desktop 0.8.1 is a Linux beta. Windows and macOS builds don't exist yet."
      }
     },
     {
@@ -127,7 +127,7 @@
       <h1>Bubs Desktop, for Linux</h1>
       <p class="sec-lede">Bubs Desktop is a free, open-source native window (built with Tauri 2) that stays on top of your other apps. Collapsed, it's Pip, the Captain: a coral bird in a navy cap who reacts to what the team is doing. Click Pip and it opens into a team chat of the run, with every Bubs job on your computer listed by itself.</p>
     </header>
-    <p class="honest guide-status">Public beta, version 0.6.3, Linux only. Tested in a virtual X display and on one real Linux desktop. GNOME and KDE, native Wayland, the tray and several monitors haven't been checked yet, and there are no Windows or macOS builds.</p>
+    <p class="honest guide-status">Public beta, version 0.8.1, Linux only. Built and checked with its engine inside, and earlier 0.8 builds were tried in a virtual X display. Version 0.8.1 hasn't been installed on a real Linux desktop yet. GNOME and KDE, native Wayland, the tray and several monitors haven't been checked, and there are no Windows or macOS builds.</p>
     <figure class="guide-fig guide-fig-narrow">
       <img src="../img/desktop-team-chat.png" width="380" height="590" loading="lazy" decoding="async" alt="The Bubs Desktop panel: Pip and the crew along the top, 2 of 6 tasks done, and the team chat where Quill has finished the launch offer and Lens is still working.">
       <figcaption>The open panel during a Bubs app run, shown with sample data</figcaption>
@@ -138,12 +138,12 @@
     </section>
     <section class="guide-part" aria-labelledby="install">
       <h2 id="install">Install</h2>
-      <p>Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b13">v2.0.0b13 release</a>:</p>
-      <div class="desk-dl"><a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.AppImage">AppImage <span class="mono">78 MB</span></a> <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/Bubs_0.6.3_amd64.deb">.deb package <span class="mono">2.9 MB</span></a></div>
-      <ol class="inst-steps"><li><p>Check the download against the published checksums:</p><div class="cmd"><pre><code>sha256sum -c bubs-desktop-0.6.3-SHA256SUMS --ignore-missing</code></pre><button class="copy" type="button" data-copy="sha256sum -c bubs-desktop-0.6.3-SHA256SUMS --ignore-missing" aria-label="Copy the checksum command">Copy</button></div><p class="hint">Get <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b13/bubs-desktop-0.6.3-SHA256SUMS"><code>bubs-desktop-0.6.3-SHA256SUMS</code></a> from the same release.</p></li><li><p>Run the AppImage, with no install:</p><div class="cmd"><pre><code>chmod +x Bubs_0.6.3_amd64.AppImage
-./Bubs_0.6.3_amd64.AppImage</code></pre><button class="copy" type="button" data-copy="chmod +x Bubs_0.6.3_amd64.AppImage
-./Bubs_0.6.3_amd64.AppImage" aria-label="Copy the AppImage commands">Copy</button></div></li><li><p>Or install the Debian and Ubuntu package:</p><div class="cmd"><pre><code>sudo apt install ./Bubs_0.6.3_amd64.deb
-bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo apt install ./Bubs_0.6.3_amd64.deb
+      <p>Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b20">v2.0.0b20 release</a>:</p>
+      <div class="desk-dl"><a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b20/Bubs_0.8.1_amd64.AppImage">AppImage <span class="mono">97 MB</span></a> <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b20/Bubs_0.8.1_amd64.deb">.deb package <span class="mono">24 MB</span></a></div>
+      <ol class="inst-steps"><li><p>Check the download against the published checksums:</p><div class="cmd"><pre><code>sha256sum -c bubs-desktop-0.8.1-SHA256SUMS --ignore-missing</code></pre><button class="copy" type="button" data-copy="sha256sum -c bubs-desktop-0.8.1-SHA256SUMS --ignore-missing" aria-label="Copy the checksum command">Copy</button></div><p class="hint">Get <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b20/bubs-desktop-0.8.1-SHA256SUMS"><code>bubs-desktop-0.8.1-SHA256SUMS</code></a> from the same release.</p></li><li><p>Run the AppImage, with no install:</p><div class="cmd"><pre><code>chmod +x Bubs_0.8.1_amd64.AppImage
+./Bubs_0.8.1_amd64.AppImage</code></pre><button class="copy" type="button" data-copy="chmod +x Bubs_0.8.1_amd64.AppImage
+./Bubs_0.8.1_amd64.AppImage" aria-label="Copy the AppImage commands">Copy</button></div></li><li><p>Or install the Debian and Ubuntu package:</p><div class="cmd"><pre><code>sudo apt install ./Bubs_0.8.1_amd64.deb
+bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo apt install ./Bubs_0.8.1_amd64.deb
 bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div></li></ol>
       <p class="hint">It needs something to show: the <a href="../claude-code/">Claude Code plugin</a> or the <a href="../local-ai/">Bubs app</a>.</p>
     </section>
@@ -177,7 +177,7 @@ bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div></li></ol>
     </section>
     <section class="guide-part faq" aria-labelledby="faq">
       <h2 id="faq">Questions</h2>
-      <div class="qa"><h3 class="q-static">Is there a Windows or macOS version of Bubs Desktop?</h3><div class="a"><p>No. Bubs Desktop 0.6.3 is a Linux beta. Windows and macOS builds don&#x27;t exist yet.</p></div></div><div class="qa"><h3 class="q-static">Does Bubs Desktop send my data anywhere?</h3><div class="a"><p>No. It reads your projects&#x27; Bubs files and talks only to the Bubs app on localhost. Bubs has no server, account or telemetry.</p></div></div><div class="qa"><h3 class="q-static">Do I need the plugin or the app?</h3><div class="a"><p>Yes. Bubs Desktop shows the work of the Claude Code plugin (1.5.7 or later) or the Bubs app (2.0.0b4 or later). On its own it has nothing to show.</p></div></div>
+      <div class="qa"><h3 class="q-static">Is there a Windows or macOS version of Bubs Desktop?</h3><div class="a"><p>No. Bubs Desktop 0.8.1 is a Linux beta. Windows and macOS builds don&#x27;t exist yet.</p></div></div><div class="qa"><h3 class="q-static">Does Bubs Desktop send my data anywhere?</h3><div class="a"><p>No. It reads your projects&#x27; Bubs files and talks only to the Bubs app on localhost. Bubs has no server, account or telemetry.</p></div></div><div class="qa"><h3 class="q-static">Do I need the plugin or the app?</h3><div class="a"><p>Yes. Bubs Desktop shows the work of the Claude Code plugin (1.5.7 or later) or the Bubs app (2.0.0b4 or later). On its own it has nothing to show.</p></div></div>
     </section>
     <p class="guide-more">Guides: <a href="../claude-code/">Claude Code</a>, <a href="../chatgpt/">ChatGPT</a>, <a href="../gemini/">Gemini</a>, <a href="../cursor/">Cursor</a>, <a href="../copilot/">GitHub Copilot</a>, <a href="../codex/">Codex</a>, <a href="../windsurf/">Windsurf</a>, <a href="../cline/">Cline</a>, <a href="../local-ai/">Local AI app</a>, <a href="../desktop/">Bubs Desktop</a>. Comparisons: <a href="../compare/bubs-vs-claude-code-subagents/">Bubs vs Claude Code subagents</a>, <a href="../compare/bubs-vs-crewai-langgraph/">Bubs vs CrewAI and LangGraph</a>. All results, including the bad ones, are in <a href="../evals/">the evaluation</a>.</p>
   </div>
