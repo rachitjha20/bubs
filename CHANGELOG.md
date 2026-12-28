@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.8.2, with app 2.0.0b24 inside
+
+- Desktop's own code is unchanged. The engine packed inside is now app 2.0.0b24, so Desktop gets workload
+  balancing, the big-build fixes and the MCP fixes from apps 2.0.0b21 to 2.0.0b24.
+
 ## Unreleased: app 2.0.0b24, MCP tested against real servers
 
 - The app's MCP support was tried against ten published MCP servers, local and remote. Fixed: Gemini
