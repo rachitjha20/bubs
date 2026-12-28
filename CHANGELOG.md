@@ -7,6 +7,12 @@
   tasks run one after another, building on a map of the code so far. A build plan that is too big falls
   back to Bubs' staged plan. An opt-in `run_check` setting (off by default, asks each time) installs and
   briefly starts the app. See the app's changelog.
+
+## Unreleased: Bubs Desktop 0.8.2, with app 2.0.0b24 inside
+
+- Desktop's own code is unchanged. The engine packed inside is now app 2.0.0b24, so Desktop gets workload
+  balancing, the big-build fixes and the MCP fixes from apps 2.0.0b21 to 2.0.0b24.
+
 ## Unreleased: app 2.0.0b24, MCP tested against real servers
 
 - The app's MCP support was tried against ten published MCP servers, local and remote. Fixed: Gemini
