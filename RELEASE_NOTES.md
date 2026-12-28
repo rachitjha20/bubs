@@ -23,6 +23,9 @@ big job. Please tell us what breaks.
   kind of problem without running anything, and the task that caused it fixes it. Code tasks build on
   one core in turn. If you turn on the new run check, Bubs asks you, then installs the app and starts it
   briefly.
+- **App 2.0.0b26:** Bubs as an MCP server. AI apps on your computer (Claude Desktop, Cursor, Claude Code) can
+  start a Bubs team and read its results through `bubs-app mcp-server`. It's local only, with your own keys.
+  A run that could bill you needs a cost limit, and approvals stay with you in Bubs.
 
 ## Which download
 

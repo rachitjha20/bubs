@@ -11,6 +11,9 @@ Bubs speaks MCP revision `2025-11-25` (servers that answer with an older revisio
 - **Streamable HTTP**: JSON-RPC by POST to one URL; the reply may be JSON or a short event stream. The
   session id the server hands out is sent back on every request, and the session is ended when Bubs stops.
 
+This page is about Bubs using other programs' tools. For the other direction, AI apps on your computer
+starting Bubs runs, see [MCP_SERVER.md](MCP_SERVER.md).
+
 Only tools are used. Prompts, resources and sampling requests from a server are not supported (a server
 that asks Bubs for something gets "method not found").
 

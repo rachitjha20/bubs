@@ -249,6 +249,9 @@ def main(argv=None, ask=input, say=print):
     lc.add_argument("--out", help="where to write the report (default: live-check-<time>.md in this folder)")
     lc.add_argument("--yes", action="store_true", help="don't ask before spending")
     sub.add_parser("mcp", help="the MCP servers in config.json: started or not, and the tools each one gives")
+    ms = sub.add_parser("mcp-server", help="be an MCP server (stdio) so AI apps on this computer can start Bubs runs")
+    ms.add_argument("--print-config", action="store_true",
+                    help="print the entry to paste into an AI app's MCP settings, then stop")
     s = sub.add_parser("serve", help="start the local web app and API (needs the optional FastAPI install)")
     s.add_argument("--port", type=int)
     s.add_argument("--service", action="store_true", help=argparse.SUPPRESS)   # started by `service install`
@@ -343,6 +346,12 @@ def main(argv=None, ask=input, say=print):
             info = skillzip.check(done["path"])
             say(f"Wrote {done['path']} ({done['files']} files, top folder {info['top']}/, checked)")
             return 0
+        if a.cmd == "mcp-server":
+            from . import mcp_server
+            if a.print_config:
+                say(json.dumps(mcp_server.client_config(), indent=2))
+                return 0
+            return mcp_server.main()
         if a.cmd == "serve":
             try:
                 from bubs_app.server import serve

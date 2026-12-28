@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: app 2.0.0b26, Bubs as an MCP server
+
+- `bubs-app mcp-server` lets AI apps on your computer (Claude Desktop, Cursor, Claude Code) start a Bubs team
+  and read its results. Local only, with your own keys. A run that could bill you needs a cost limit, and
+  approvals stay with you in Bubs. See the app's MCP_SERVER.md.
+
 ## Unreleased: app 2.0.0b25, a build is checked as one program
 
 - Bubs reads a build's code as one program and gives the task that broke it one turn to fix missing
