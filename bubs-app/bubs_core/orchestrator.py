@@ -1,7 +1,8 @@
-"""Run lifecycle: plan -> validate -> schedule waves -> brief -> call -> tools -> verify -> record.
+"""Run lifecycle: plan -> validate -> dispatch (dispatch.py) -> brief -> call -> tools -> review -> record.
 
 Task states: queued, running, done, verified, failed, skipped, needs-approval, cancelled.
 'done' means the role finished; 'verified' only when a separate critic task returned VERDICT: PASS.
+The shared task board (board.py) adds the Kanban view of the same run: owners, leases, reviews, corrections.
 """
 import concurrent.futures
 import hashlib
@@ -12,7 +13,7 @@ import time
 import unicodedata
 import uuid
 
-from . import BubsError, context, documents, planning, security
+from . import BubsError, board as _board, context, documents, planning, scheduler, security
 from .events import EventBus
 from .memory import now
 from .providers.base import ProviderError, Request, Result
@@ -64,11 +65,13 @@ WRAP_UP = ("You have used all {n} tool steps for this task. Don't call any more 
 
 
 class Orchestrator:
+    VERDICT_RE, TASK_VERDICT_RE = VERDICT, TASK_VERDICT
+
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=8192, task_timeout=180, task_retries=1, parallel=4,
                  max_tool_steps=20, scope="global", synthesize=False, revise=False, streaming=True, events=None,
                  web_search=False, captain_plans_teams=False, model_tiers=None, run_token_limit=0, team_providers=None,
-                 run_cost_limit=0, max_tokens_ceiling=16384):
+                 run_cost_limit=0, max_tokens_ceiling=16384, scheduler_settings=None):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
         self.approver = approver or (lambda task: False)
@@ -117,6 +120,14 @@ class Orchestrator:
         self.pending_cancel = None            # a cancel for a run that has been reserved but not started yet
         self.last_context = {}
         self._windows = {}                    # (provider, model, budget, max_tokens) -> plan_window result
+        # Who runs what, and when (scheduler.py): workers, weights, resource limits, correction rounds.
+        # An empty object keeps the defaults, which match how Bubs ran before the board existed.
+        self.sched = scheduler.settings({"scheduler": scheduler_settings or {}})
+        self.board = _board.Board(db, bus=self.events)
+        self.telemetry = scheduler.telemetry       # what the OS reports about memory and load
+        if "heartbeat_seconds" in (scheduler_settings or {}):
+            self.HEARTBEAT = float(self.sched["heartbeat_seconds"])
+        self.approval_lock = threading.Lock()      # one approval question at a time
         if store is not None:   # any memory change invalidates cached memory context, from any caller
             store.listeners.append(lambda action, mid: self.cache.bump("memory"))
 
@@ -392,7 +403,12 @@ class Orchestrator:
                    + ", ".join(f"{d} ({results[d]['status']})" for d in missing)
                    + ". Check the others, and say in your verdict what the missing work means for the goal.")
         if task.get("second_review"):
-            do += "\nThis is the second and last review: the flagged tasks were revised once after your feedback."
+            n = task.get("review_round") or 1
+            if n == 1 and task.get("last_review", True):
+                do += "\nThis is the second and last review: the flagged tasks were revised once after your feedback."
+            else:
+                do += (f"\nThis is review {n + 1}: the flagged tasks were revised after your feedback."
+                       + (" It is the last one." if task.get("last_review", True) else ""))
         if rid != "critic" and self.can_write():
             do += "\n" + FILE_BY_FILE
         if rid != "critic" and len(task["deps"]) > 1:
@@ -827,10 +843,28 @@ class Orchestrator:
             raise ProviderError(f"{p.name}: the stream ended without a final result", "server")
         return final
 
+    def _backoff(self, run_id, task, attempt, error):
+        """Wait before retrying a task: the service's Retry-After if it gave one, else
+        retry_backoff_seconds doubling per attempt, at most 30 s. A cancel or the task's deadline ends the
+        wait at once."""
+        base = float(self.sched.get("retry_backoff_seconds") or 0)
+        delay = min(30.0, getattr(error, "retry_after", None) or base * 2 ** attempt)
+        if delay <= 0:
+            return
+        end = time.monotonic() + delay
+        while time.monotonic() < end:
+            if self.cancelled.wait(min(0.1, max(0.0, end - time.monotonic()))):
+                break
+            if self.stop_reason(run_id, task["id"]):
+                break
+        self._guard(run_id, task, "after retry wait")
+
     def _run_task(self, run_id, task, plan, results):
         r = results[task["id"]]
         last = None
         for attempt in range(self.task_retries + 1):
+            if attempt and last is not None:
+                self._backoff(run_id, task, attempt - 1, last)
             r["attempts"] = attempt + 1
             try:
                 req = self.request_for(task, plan, results, run_id)
@@ -854,7 +888,7 @@ class Orchestrator:
                 self.cancelled.set()
             self.pending_cancel = None
 
-    HEARTBEAT = 5          # seconds; recovery treats a run with no heartbeat for recovery.STALE_AFTER as stopped
+    HEARTBEAT = 5          # seconds (scheduler.heartbeat_seconds overrides it); recovery treats a run with no heartbeat for recovery.STALE_AFTER as stopped
 
     def _heartbeat(self, run_id):
         """Write runs.heartbeat_at every HEARTBEAT seconds until the returned event is set. Its own thread, so a
@@ -865,6 +899,7 @@ class Orchestrator:
             while not stop.wait(self.HEARTBEAT):
                 try:
                     self.db.x("UPDATE runs SET heartbeat_at = ? WHERE id = ?", (now(), run_id))
+                    self.board.heartbeat(run_id)
                 except Exception:   # a closed database at shutdown: nothing to keep alive
                     return
         threading.Thread(target=beat, daemon=True, name=f"bubs-heartbeat-{run_id}").start()
@@ -1030,102 +1065,27 @@ class Orchestrator:
             self._cost_base.pop(run_id, None)
 
     def _execute_inner(self, plan, run_id, tasks, results, todo):
-        pool = concurrent.futures.ThreadPoolExecutor(max_workers=max(1, self.parallel))
-        limit_traced = False
-        try:
-            for wave in planning.waves(plan):
-                if self.cancelled.is_set():
-                    break
-                batch = []
-                for i in wave:
-                    if i not in todo:
-                        continue
-                    t = tasks[i]
-                    blocked = [d for d in t["deps"] if results[d]["status"] in BLOCKING]
-                    # A critic still checks what did finish (a failed stage must not leave the rest unchecked);
-                    # any other task needs all of its inputs.
-                    if blocked and not (t["role"] == "critic" and len(blocked) < len(t["deps"])):
-                        results[i].update(status="skipped", reason="a dependency did not finish")
-                        self._end(run_id, i, results[i])
-                        continue
-                    if self.cancelled.is_set():
-                        results[i].update(status="cancelled")
-                        self._end(run_id, i, results[i])
-                        continue
-                    limit = self.over_limit(run_id)
-                    if limit:
-                        if not limit_traced:
-                            self.trace(run_id, "token_limit", {"task": i, "why": limit})
-                            limit_traced = True
-                        results[i].update(status="skipped", reason=limit)
-                        self._end(run_id, i, results[i])
-                        continue
-                    if t.get("side_effect"):
-                        self.events.publish(run_id, "approval_wanted", task=i, role=t["role"], what=t["task"])
-                        ok = self.approver(t) is True
-                        if self.cancelled.is_set():       # cancelled while waiting for the yes
-                            results[i].update(status="cancelled", reason="cancelled while waiting for approval")
-                            self._end(run_id, i, results[i])
-                            continue
-                        if self.tools:
-                            self.tools.audit("user", "approve-task", f"{run_id}:{i}", "allow" if ok else "deny", t["task"])
-                        if not ok:
-                            results[i].update(status="needs-approval", reason="the user did not approve this side effect")
-                            self._end(run_id, i, results[i])
-                            continue
-                        results[i]["approved"] = True
-                    results[i]["status"] = "running"
-                    results[i]["started_at"] = now()
-                    results[i].pop("reason", None)
-                    self._save(run_id, i, results[i])
-                    self.events.publish(run_id, "task_start", task=i, role=t["role"], phase="task")
-                    batch.append(i)
-                futures = {pool.submit(self._work, run_id, tasks[i], plan, results): i for i in batch}
-                deadline = time.monotonic() + self.task_timeout * (self.task_retries + 1) + min(5, self.task_timeout)
-                pending = set(futures)
-                while pending:
-                    done, pending = concurrent.futures.wait(pending, timeout=0.2)
-                    for f in done:
-                        i = futures[f]
-                        self.trace(run_id, "task_end", {"task": i, "status": results[i]["status"]})
-                    stop = "cancelled" if self.cancelled.is_set() else (
-                        "timed out" if time.monotonic() >= deadline else None)
-                    if stop and pending:
-                        # Stop waiting. The threads may still be inside a provider call; marking them abandoned
-                        # means anything they return can't start a tool or an approval, or change the result.
-                        for f in pending:
-                            i = futures[f]
-                            with self.save_lock:
-                                with self.abandon_lock:
-                                    self.abandoned.add((run_id, i))
-                                if results[i]["status"] != "running":
-                                    continue     # it finished just now and was saved: keep that
-                                results[i].update(status="cancelled" if stop == "cancelled" else "failed",
-                                                  reason=stop, ended_at=now())
-                                self._save(run_id, i, results[i])
-                                self.events.publish(run_id, "task_end", task=i, role=tasks[i]["role"],
-                                                    status=results[i]["status"], reason=stop)
-                            self._unknown(run_id, i)
-                            self.trace(run_id, "task_end", {"task": i, "status": results[i]["status"], "why": stop})
-                        pending = set()
-        finally:
-            pool.shutdown(wait=False, cancel_futures=True)  # a hung provider call can't hold the run open
+        from .dispatch import Dispatcher
+        d = Dispatcher(self, plan, run_id, tasks, results, todo)
+        d.run()      # every task in todo has ended, been skipped, or (on cancel) stopped waiting
         for i in tasks:
             if results[i]["status"] == "queued":
                 results[i].update(status="cancelled" if self.cancelled.is_set() else "skipped")
                 self._end(run_id, i, results[i])
-        self._verify(tasks, results)
+        # Critics that ran were applied the moment they finished (dispatch.py); this covers critics reused by
+        # a retry, whose checked tasks were reused too.
+        self._verify(tasks, results, skip=d.applied)
         for i in tasks:
             if results[i]["status"] == "verified":
                 self._save(run_id, i, results[i])
-        if self.revise and not self.cancelled.is_set():
-            limit = self.over_limit(run_id)
-            if limit:
-                self.trace(run_id, "token_limit", {"task": "revision", "why": limit})
-            else:
-                self._revision_round(run_id, tasks, plan, results, todo)
+        d.finalize()
+        # "ok" only when everything finished AND nothing a critic checked was left unapproved: a FIX that
+        # its correction didn't settle, a FAIL, or a review with no verdict makes the run partial.
+        unapproved = sorted(i for i in d.unapproved if results[i]["status"] != "verified")
+        if unapproved:
+            self.trace(run_id, "not_approved", {"tasks": unapproved})
         status = "cancelled" if self.cancelled.is_set() else (
-            "ok" if all(r["status"] in FINISHED for r in results.values()) else "partial")
+            "ok" if all(r["status"] in FINISHED for r in results.values()) and not unapproved else "partial")
         final = self._synthesis(run_id, tasks, plan, results) if self.synthesize else None
         with self.db.tx():
             for i, r in results.items():
@@ -1169,7 +1129,7 @@ class Orchestrator:
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
 
-    # ------------------------------------------------------------ critic revision (one round, bounded)
+    # ------------------------------------------------------------ critic decisions (applied in dispatch.py)
     @staticmethod
     def flagged(critic_task, output, results):
         """Which of a critic's dependencies its FIX points at. Per-task lines name them; with no per-task
@@ -1183,92 +1143,6 @@ class Orchestrator:
         if per:
             return [d for d in deps if per.get(d) in ("FIX", "FAIL")]
         return deps
-
-    def _revision_round(self, run_id, tasks, plan, results, todo=None):
-        """For each critic that said FIX: rerun each flagged task once with the feedback, then let that
-        critic review once more. Never more than one revision per task, never a third review, never a
-        task with side effects (that would repeat them)."""
-        revised_once = set()
-        for cid, ct in tasks.items():
-            cr = results[cid]
-            if ct["role"] != "critic" or cr["status"] != "done" or cr.get("verdict") != "FIX":
-                continue
-            if todo is not None and cid not in todo:
-                continue       # a reused critic from before a retry: its round already happened
-            feedback = cr.get("output", "")
-            targets = []
-            for d in self.flagged(ct, feedback, results):
-                if d in revised_once:
-                    continue
-                if tasks[d].get("side_effect"):
-                    results[d]["revision"] = {"critic": cid, "feedback": feedback, "status": "not-revised",
-                                              "reason": "has side effects; rerunning it could repeat them"}
-                    self._save_revision(run_id, d, results[d]["revision"])
-                    continue
-                targets.append(d)
-            for d in targets:
-                if self.cancelled.is_set():
-                    break
-                revised_once.add(d)
-                r = results[d]
-                rev = {"critic": cid, "feedback": feedback, "original_output": r.get("output", ""), "status": "running"}
-                r["revision"] = rev
-                task = dict(tasks[d], revision={"critic": cid, "feedback": feedback, "original": r.get("output", "")})
-                self.trace(run_id, "revision_start", {"task": d, "critic": cid})
-                self.events.publish(run_id, "task_start", task=d, role=tasks[d]["role"], phase="revision", critic=cid)
-                before, r["attempts"] = r["attempts"], 0      # _run_task counts this round's tries from 0
-                kind, value = self._await(run_id, d, lambda t=task: self._run_task(run_id, t, plan, results))
-                rev["attempts"] = r["attempts"]
-                r["attempts"] = before + rev["attempts"]
-                if kind == "ok":
-                    rev.update(status="revised", revised_output=value.text)
-                    r.update(output=value.text, revised=True)
-                else:
-                    rev.update(status="failed", reason=value)      # the original output stays the task's output
-                self._save(run_id, d, r)
-                self._save_revision(run_id, d, rev)
-                self.trace(run_id, "revision_end", {"task": d, "status": rev["status"]})
-                self.events.publish(run_id, "task_end", task=d, role=tasks[d]["role"], phase="revision",
-                                    status=rev["status"], reason=rev.get("reason"), output=r.get("output"))
-            if not any(results[d].get("revision", {}).get("status") == "revised" for d in targets):
-                continue
-            if self.cancelled.is_set():
-                break
-            # The critic's second (and last) review, of the revised outputs.
-            cr["first_verdict"], cr["first_output"] = cr.get("verdict"), feedback
-            review = dict(ct, second_review=True)
-            self.trace(run_id, "review_start", {"critic": cid})
-            self.events.publish(run_id, "task_start", task=cid, role="critic", phase="review")
-            before, cr["attempts"] = cr["attempts"], 0
-            kind, value = self._await(run_id, cid, lambda t=review: self._run_task(run_id, t, plan, results))
-            cr["attempts"] = before + cr["attempts"]
-            if kind != "ok":
-                cr["second_review"] = {"status": "failed", "reason": value}
-                for d in targets:
-                    results[d]["revision"]["review_verdict"] = None
-                self.trace(run_id, "review_end", {"critic": cid, "status": "failed"})
-                self.events.publish(run_id, "task_end", task=cid, role="critic", phase="review", status="failed",
-                                    reason=value)
-                continue
-            out = value.text
-            m = VERDICT.search(out)
-            cr.update(output=out, verdict=m.group(1) if m else None, second_review={"status": "done"})
-            per = {tid: v for v, tid in TASK_VERDICT.findall(out) if tid in ct["deps"]}
-            for d in targets:
-                rv = results[d]["revision"]
-                if rv["status"] != "revised":
-                    continue
-                verdict = per.get(d) or cr["verdict"]
-                rv["review_verdict"] = verdict
-                if verdict == "PASS" and results[d]["status"] == "done":
-                    results[d].update(status="verified", verified_by=cid)
-                self._save(run_id, d, results[d])
-                if rv.get("saved_id"):
-                    self.db.x("UPDATE task_revisions SET review_verdict = ? WHERE id = ?", (verdict, rv["saved_id"]))
-            self._save(run_id, cid, cr)
-            self.trace(run_id, "review_end", {"critic": cid, "verdict": cr["verdict"]})
-            self.events.publish(run_id, "task_end", task=cid, role="critic", phase="review", status="done",
-                                verdict=cr["verdict"], output=out)
 
     # ------------------------------------------------------------ the Captain's final answer
     def _synthesis_sections(self, tasks, plan, results):
@@ -1362,11 +1236,11 @@ class Orchestrator:
         return final
 
     @staticmethod
-    def _verify(tasks, results):
+    def _verify(tasks, results, skip=()):
         """A critic's PASS verifies the tasks it depended on: someone other than the author checked them."""
         for i, t in tasks.items():
             r = results[i]
-            if t["role"] != "critic" or r["status"] != "done":
+            if t["role"] != "critic" or r["status"] != "done" or i in skip:
                 continue
             m = VERDICT.search(r.get("output", ""))
             r["verdict"] = m.group(1) if m else None

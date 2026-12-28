@@ -152,8 +152,10 @@ class Database:
         with self.lock:
             return self._execute(sql, args).rowcount
 
-    def tx(self):
-        return _Tx(self)
+    def tx(self, immediate=False):
+        """A transaction. immediate=True takes the write lock at the start (BEGIN IMMEDIATE), for a
+        read-then-write that another connection must not interleave with (a board claim)."""
+        return _Tx(self, immediate)
 
     def close(self):
         with self.lock:
@@ -161,12 +163,19 @@ class Database:
 
 
 class _Tx:
-    def __init__(self, db):
-        self.db = db
+    def __init__(self, db, immediate=False):
+        self.db, self.immediate = db, immediate
 
     def __enter__(self):
         self.db.lock.acquire()
-        self.db.conn.execute("BEGIN")
+        try:
+            self.db.conn.execute("BEGIN IMMEDIATE" if self.immediate else "BEGIN")
+        except sqlite3.Error as e:
+            self.db.lock.release()
+            friendly = storage_error(e, self.db.path)
+            if friendly:
+                raise friendly from e
+            raise
         return self.db
 
     def __exit__(self, exc_type, *_):

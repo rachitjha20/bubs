@@ -75,7 +75,8 @@ class Bubs:
                                  model_tiers=cfgmod.tiers_for(self.cfg, self.provider),
                                  team_providers=team_providers(self.cfg, self.provider),
                                  run_token_limit=int(self.cfg.get("run_token_limit") or 0),
-                                 run_cost_limit=float(self.cfg.get("run_cost_limit") or 0))
+                                 run_cost_limit=float(self.cfg.get("run_cost_limit") or 0),
+                                 scheduler_settings=self.cfg.get("scheduler") or {})
 
     def set_tool_settings(self, mode=None, rules=None):
         """Validate the whole change first, then apply and save it. rules: {tool: allow|ask|deny|None}."""
@@ -126,6 +127,9 @@ class Bubs:
             self.orch.model_tiers = cfgmod.tiers_for(self.cfg, provider)
         if {"team_ai", "provider", "base_url", "num_ctx", "fallbacks", "fallback_on"} & set(clean):
             self.orch.team_providers = team_providers(self.cfg, provider)
+        if "scheduler" in clean:
+            from . import scheduler
+            self.orch.sched = scheduler.settings({"scheduler": clean["scheduler"]})
         if "run_token_limit" in clean:
             self.orch.run_token_limit = clean["run_token_limit"]
         if "prices" in clean:

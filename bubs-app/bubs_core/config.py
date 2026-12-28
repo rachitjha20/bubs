@@ -29,6 +29,7 @@ DEFAULTS = {
     "streaming": True,            # stream model output where the provider can (live text in the web app)
     "captain_plans_teams": True,  # with a team preset, the Captain picks and briefs its roles (one model call)
     "mcp_servers": {},            # MCP servers whose tools Bubs may use; set here only, never through the web API
+    "scheduler": {},              # workload balancing (scheduler.py): workers, weights, limits; {} = the defaults
     "team_ai": {},                # an AI of its own for a kind of task {"engineering": {"provider", "model"}, ...}; {} = the main AI for all
     "model_tiers": {},            # model per role size {"small": .., "medium": .., "large": ..}, or "auto"; {} = one model
     "run_token_limit": 0,         # most tokens one run (or one retry) may use; 0 = no limit
@@ -177,6 +178,15 @@ def validate(changes):
                         continue
                     clean[g] = {"provider": e["provider"], **({"model": e["model"].strip()} if (e.get("model") or "").strip() else {})}
                 out[k] = clean
+        elif k == "scheduler":
+            from . import scheduler
+            if v in (None, "", {}):
+                out[k] = {}
+            else:
+                problems = scheduler.validate(v)
+                errors.extend(problems)
+                if not problems:
+                    out[k] = v
         elif k == "num_ctx":
             if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 512 <= v <= 2_000_000):
                 errors.append("num_ctx must be a whole number from 512 to 2000000, or empty")

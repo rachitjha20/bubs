@@ -14,11 +14,13 @@ ask again, and the preview says when one may already have happened.
 import datetime as dt
 import hashlib
 import json
+import time
 
 from . import BubsError
 from .memory import now
 
 STALE_AFTER = 60                              # seconds without a heartbeat before a run counts as stopped
+LEASE_REASON = "Bubs stopped while this task was on the board; its lease ended with the process"
 UNFINISHED = ("queued", "running", "retrying")
 REUSABLE = ("done", "verified")
 RETRYABLE_RUNS = ("interrupted", "partial", "cancelled")
@@ -78,6 +80,14 @@ def recover(db, stale_after=STALE_AFTER, at=None):
                     if t["id"] not in have:
                         db.x("INSERT INTO run_tasks(run_id, task_id, role, status, attempts, reason) VALUES (?,?,?,?,?,?)",
                              (row["id"], t["id"], t["role"], "interrupted", 0, INTERRUPTED_REASON))
+            # The board: whatever a worker of the stopped process held goes back to nobody, marked failed
+            # (the run is interrupted; a retry puts it back on the board). Its workers are gone.
+            db.x("UPDATE board_tasks SET state = 'failed', worker_id = NULL, lease_until = NULL, reason = ?,"
+                 " ended_at = ?, version = version + 1 WHERE run_id = ? AND state IN ('in_progress', 'pending', 'backlog')",
+                 (LEASE_REASON, time.time(), row["id"]))
+            db.x("UPDATE board_workers SET state = 'unavailable', active = 0 WHERE run_id = ?", (row["id"],))
+            db.x("INSERT INTO board_events(run_id, at, type, detail) VALUES (?,?,?,?)",
+                 (row["id"], time.time(), "worker.unavailable", json.dumps({"reason": LEASE_REASON})))
             db.x("INSERT INTO trace(run_id, at, event, detail) VALUES (?,?,?,?)",
                  (row["id"], now(), "recovered", json.dumps({"heartbeat_at": row["heartbeat_at"],
                                                               "plan_readable": plan is not None})))

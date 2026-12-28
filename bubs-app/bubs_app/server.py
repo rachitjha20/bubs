@@ -299,6 +299,7 @@ def create_app(bubs=None, token=None):
                                                     " WHERE run_id = ? ORDER BY id", (rid,))]
         out["trace"] = [dict(t) for t in b.db.q("SELECT at, event, detail FROM trace WHERE run_id = ? ORDER BY id", (rid,))]
         out["usage"] = b.ledger.summary(rid)
+        out["board"] = b.orch.board.summary(rid)
         if rid in state["results"]:
             out["card"] = card(state["results"][rid], b.ledger)
         out["context"] = b.orch.last_context if rid == _last_run(b) else {}
@@ -306,6 +307,37 @@ def create_app(bubs=None, token=None):
             out["size"] = state["results"][rid].get("size")
             out["trimmed"] = state["results"][rid].get("trimmed")
         return out
+
+    @app.get("/api/runs/{rid}/board")
+    def run_board(rid: str, after: int = 0):
+        """The run's task board as stored: Kanban counts, every task with its owner and lease, the workers
+        with their load and history, assignments, critic decisions, average times, and board events after
+        ``after`` (an event id). Read-only: tasks are created only by the orchestrator."""
+        if not b.db.q("SELECT 1 FROM runs WHERE id = ?", (rid,)):
+            raise HTTPException(404, "no such run")
+        out = b.orch.board.summary(rid)
+        out["events"] = b.orch.board.events(rid, after=max(0, after), limit=500)
+        return out
+
+    @app.get("/api/board")
+    def board_overview(limit: int = 20):
+        """Totals over the latest runs' boards, for the Home page."""
+        limit = max(1, min(int(limit), 200))
+        ids = [r["id"] for r in b.db.q("SELECT id FROM runs ORDER BY started_at DESC LIMIT ?", (limit,))]
+        totals, workers, ex, rv = {}, {"busy": 0, "idle": 0, "total": 0}, [], []
+        for rid in ids:
+            sm = b.orch.board.summary(rid)
+            for k, v in sm["counts"].items():
+                totals[k] = totals.get(k, 0) + v
+            if sm["avg_exec_seconds"] is not None:
+                ex.append(sm["avg_exec_seconds"])
+            if sm["avg_review_seconds"] is not None:
+                rv.append(sm["avg_review_seconds"])
+            for k in workers:
+                workers[k] += sm["workers"].get(k, 0)
+        return {"runs": len(ids), "counts": totals, "workers": workers,
+                "avg_exec_seconds": round(sum(ex) / len(ex), 2) if ex else None,
+                "avg_review_seconds": round(sum(rv) / len(rv), 2) if rv else None}
 
     @app.get("/api/runs/{rid}/events")
     def run_events(rid: str, request: Request, after: int = 0):

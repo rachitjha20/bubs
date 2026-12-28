@@ -172,7 +172,9 @@ without moving.
    lines) and says so in the plan's note; a missing key or bad config still stops the run. The offline demo
    model always plans this way. `captain_plans_teams: false` makes presets skip the model call and use the
    words-based pick (it still prefers on-topic roles over the preset's first ones).
-2. Tasks are grouped into waves by dependency and run in parallel inside a wave (default 4 at once).
+2. Each task starts as soon as its own dependencies have ended and a worker of its role has room (default 4
+   at once; one at a time for a model on this machine). It doesn't wait for unrelated tasks. See
+   [Workload balancing and the task board](SCHEDULING.md).
 3. A task marked `side_effect` waits for your yes. A no marks it `needs-approval` and skips what depends on it.
 4. Each task gets a context: security policy and role card (cacheable prefix), then the task, relevant
    memories and dependency outputs (both wrapped as untrusted data), fitted to the token budget.
@@ -181,14 +183,16 @@ without moving.
 7. A critic task returning `VERDICT: PASS` marks the tasks it depended on `verified`. A critic that checks
    several tasks is asked for one line per task (`PASS <id>: ...` / `FIX <id>: ...`), and those lines
    count per task. Everything else that finished is `done`, which the card says was not independently checked.
-8. **Revision (one round)**: if a critic says `VERDICT: FIX`, each task it flags is rerun once with the
-   feedback and its earlier output (both as untrusted data). Flagged means named in a `FIX <id>` or
-   `FAIL <id>` line; with no per-task lines, a critic of one task flags it, and a critic of several flags
-   every one of them that finished. Then that critic reviews once more. A PASS verifies the revised task; a
-   second FIX is reported, never looped. No task is revised twice, a third review never happens, an
-   overall `FAIL` is not revised, and a task with side effects is never rerun (it would repeat them). Only
-   flagged tasks rerun: tasks that already used the original output are not rerun either, and the
-   Captain's answer notes revisions. Both outputs are kept in `task_revisions`. Turn it off with `revise: false`.
+8. **Correction (one round by default)**: if a critic says `VERDICT: FIX`, each task it flags gets a linked
+   correction task (`<task>.fix1`) as soon as the critic finishes, while other work goes on. The correction
+   reruns the task with the feedback and its earlier output (both as untrusted data). Flagged means named in a
+   `FIX <id>` or `FAIL <id>` line; with no per-task lines, a critic of one task flags it, and a critic of
+   several flags every one of them that finished. Then that critic reviews once more (`<critic>.review1`). A
+   PASS verifies the revised task; another FIX within `scheduler.max_rework` rounds (default 1) starts the
+   next correction, and past it a person decides. An overall `FAIL` is not revised, and a task with side
+   effects is never rerun (it would repeat them). Only flagged tasks rerun: tasks that already used the
+   original output are not rerun either, and the Captain's answer notes revisions. Both outputs are kept in
+   `task_revisions`, and the original stays on the task board in Rework. Turn it off with `revise: false`.
 9. **The Captain's final answer**: after the tasks (and any revision), the Captain combines their outputs
    into one answer with fixed sections: executive summary, consolidated findings, role contributions,
    recommendations or deliverables, unresolved questions, and limitations and failures. It gets every

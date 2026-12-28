@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: app 2.0.0b21, workload balancing and a shared task board
+
+- Tasks start as soon as their own inputs are ready instead of in waves, go to the least-loaded worker of
+  their role, and wait in Review until a separate critic approves them; rejected work gets a linked
+  correction task. Local models run one call at a time by default. See the app's changelog and
+  bubs-app/docs/SCHEDULING.md.
+
 ## Unreleased: app 2.0.0b20, big builds written file by file
 
 - A developer that tries to write a whole app in one reply is asked to go on one file at a time; a role can
