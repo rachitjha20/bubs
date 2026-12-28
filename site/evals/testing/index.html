@@ -146,7 +146,7 @@
           <h2 id="ev-untested">Not tested yet</h2>
           <ul>
             <li><strong>Real AI services.</strong> A live check and round seven's pilot ran with a real Anthropic key (Haiku 5.5). Other services and local models haven't been run live.</li>
-            <li><strong>Real MCP servers.</strong> MCP tools are tested only against a local stand-in server, over stdio and HTTP.</li>
+            <li><strong>MCP with a real AI, beyond one check.</strong> Ten published MCP servers were tried with the app's MCP client and the offline test model, and one short run with Claude Haiku used the official filesystem server. Whether OpenAI and Anthropic accept every server's tool format, and <code>npx</code> servers on a real Windows computer, aren't checked.</li>
             <li>The background service under a real systemd, launchd or Task Scheduler. Its commands are tested with the system calls faked.</li>
             <li>The Docker setup with Ollama and a real model. Its compose file is checked, not run.</li>
             <li>Only Claude Code is tested end to end. The other install routes on this page follow each tool's documentation.</li>
