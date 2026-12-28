@@ -12,7 +12,7 @@ import stat
 import sys
 import unittest
 
-from test_app_core_starts import PKG, tree
+from test_app_core_starts import PKG, SERVE, tree
 from test_app_provider_correctness import RunBase
 from bubs_core import runcheck, tools as T
 from bubs_core.providers.mock import Mock
@@ -21,7 +21,7 @@ NPM = """#!/bin/sh
 case "$1" in
   install) echo "added 3 packages"; exit 0;;
   run) if [ "$2" = test ]; then echo "1 passing"; echo "1 failing: cart total" >&2; exit 1; fi; echo "ran $2"; exit 0;;
-  start) exec {py} -m http.server $PORT --bind 127.0.0.1;;
+  start) exec {py} {serve} $PORT;;
 esac
 exit 2
 """
@@ -33,8 +33,11 @@ class Base(RunBase):
     def setUp(self):
         super().setUp()
         self.npm = os.path.join(self.tmp, "npm")
+        serve = os.path.join(self.tmp, "serve.py")
+        with open(serve, "w") as f:
+            f.write(SERVE)
         with open(self.npm, "w") as f:
-            f.write(NPM.replace("{py}", sys.executable))
+            f.write(NPM.replace("{py}", sys.executable).replace("{serve}", serve))
         os.chmod(self.npm, os.stat(self.npm).st_mode | stat.S_IEXEC)
         self.ws = os.path.join(self.tmp, "ws")
         pkg = dict(PKG, scripts={"start": "node src/server.js", "test": "node --test", "seed": "node src/seed.js"})

@@ -31,6 +31,21 @@ def tree(root, files):
 
 PKG = {"name": "cafe", "main": "src/server.js", "scripts": {"start": "node src/server.js"},
        "dependencies": {"express": "4.21.2"}}
+# A tiny file server for the fake "npm start". Not `python -m http.server`: its HTTPServer looks up the
+# machine's full name when it binds, and on the macOS runner that took longer than the test waits, so the
+# app never answered (PR 137's first runs).
+SERVE = """import socketserver, sys
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+class Server(ThreadingHTTPServer):
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "localhost", self.server_address[1]
+
+print("serving", flush=True)
+Server(("127.0.0.1", int(sys.argv[1])), SimpleHTTPRequestHandler).serve_forever()
+"""
+
 B23 = {   # the b23 crash, cut down: the same names and the same mismatch
     "package.json": PKG,
     "src/server.js": "const express = require('express');\nconst offers = require('./routes/offers');\n"
@@ -237,11 +252,14 @@ class RunCheck(RunBase):
         return ws
 
     def test_an_app_that_keeps_running_started(self):
-        npm = self.fake_npm(f"exec {sys.executable} -m http.server $PORT --bind 127.0.0.1")
+        serve = os.path.join(self.tmp, "serve.py")
+        with open(serve, "w") as f:
+            f.write(SERVE)
+        npm = self.fake_npm(f"exec {sys.executable} {serve} $PORT")
         out = runcheck.start_check(self.ws(), start_seconds=3, npm=npm)
         self.assertTrue(out["started"], out)
         self.assertIn("still running after 3 s", out["detail"])
-        self.assertIn("answered on port", out["detail"])
+        self.assertIn("it answered on port", out["detail"])
 
     def test_a_crash_is_reported_with_its_output(self):
         npm = self.fake_npm("echo \"Error: Cannot find module './app'\" >&2; exit 1")
