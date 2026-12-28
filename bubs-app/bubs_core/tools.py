@@ -72,10 +72,12 @@ class Registry:
         answer = self.approver(tool, args, should_stop) if params >= 3 else self.approver(tool, args)
         return True if answer is True else (None if answer is None else False)   # only a real yes counts
 
-    def call(self, name, args, actor="agent", should_stop=None, waiting=None):
+    def call(self, name, args, actor="agent", should_stop=None, waiting=None, ask_mode=None):
         """Run a tool if permitted. should_stop() is checked before asking, after the answer, and before
         running, so a cancelled or timed-out task never acts. waiting(True) / waiting(False) is called around
-        the wait for a person's answer, so the caller can stop its clock meanwhile."""
+        the wait for a person's answer, so the caller can stop its clock meanwhile. ask_mode is the run's
+        run_check_ask setting for the team's run tools: "never" runs them without asking (the person chose
+        that for their project), "run" and "each" ask (the web app turns a yes "for this run" into a grant)."""
         should_stop = should_stop or (lambda: False)
         if should_stop():
             self.audit(actor, "tool", name, "stopped")
@@ -85,6 +87,11 @@ class Registry:
             self.audit(actor, "tool", name, "unknown")
             return {"error": f"no tool named {name}"}
         d = self.decision(tool)
+        if getattr(tool, "run_tool", False):
+            if ask_mode is None:
+                d = "deny"           # run tools only work in a run whose person turned running code on
+            elif d != "deny":
+                d = "allow" if ask_mode == "never" else "ask"
         if d == "ask" and not self.can_ask:
             self.audit(actor, "tool", name, "no-one-to-ask", args)
             return {"error": f"{name} needs a person's yes in {self.mode} mode, and nobody is here to ask (this run "

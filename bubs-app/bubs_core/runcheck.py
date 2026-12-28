@@ -15,8 +15,10 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from . import security
@@ -127,5 +129,196 @@ def register(registry, workspace):
                 f"{START_SECONDS} s), in the run's workspace only", {"type": "object", "properties": {}}, "external",
                 lambda: start_check(workspace))
     tool.hidden = True
+    tool.run_tool = True        # how often it asks is the run's run_check_ask choice
     registry.register(tool)
     return tool
+
+
+# ---------------------------------------------------------------- the team's own run tools (b29)
+# With run_check on, the developer, tester and critic can run the build's own commands and look at the
+# running app, instead of judging code only by reading it (the pet food review: "Nothing was run: I have no
+# tool that executes code"). Only the project's own scripts run, in the run's workspace, with time limits.
+
+SCRIPT_SECONDS = 180
+PAGE_CHARS = 6000
+
+
+def _scripts(workspace):
+    try:
+        with open(os.path.join(workspace, "package.json"), encoding="utf-8") as f:
+            return dict((json.load(f) or {}).get("scripts") or {})
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _python_project(workspace):
+    return any(os.path.exists(os.path.join(workspace, n)) for n in ("pyproject.toml", "requirements.txt", "setup.py"))
+
+
+class Runner:
+    """The build's commands and its running app, for one workspace. One app runs at a time."""
+
+    def __init__(self, workspace, npm=None, python=None):
+        # workspace: a folder, or a function giving the run's folder now (a run can have a folder of its own)
+        self._ws, self.npm_path, self.python = workspace, npm, python or sys.executable
+        self.proc, self.port, self.log_path = None, None, None
+        self.jar = None
+
+    @property
+    def workspace(self):
+        return self._ws() if callable(self._ws) else self._ws
+
+    def npm(self):
+        return self.npm_path or shutil.which("npm") or shutil.which("npm.cmd")
+
+    def run_script(self, script="test"):
+        """Run one of the project's own commands: "install", "test", or a script named in package.json.
+        For a Python project, "install" is pip install -r requirements.txt and "test" is pytest."""
+        script = str(script or "test").strip()
+        ws, scripts = self.workspace, _scripts(self.workspace)
+        env = dict(os.environ, CI="1", NODE_ENV="development")
+        if scripts is not None:
+            npm = self.npm()
+            if not npm:
+                return {"ran": False, "detail": "npm is not installed on this computer"}
+            if script == "install":
+                cmd, limit = [npm, "install", "--no-audit", "--no-fund"], INSTALL_SECONDS
+            elif script in scripts:
+                cmd, limit = [npm, "run", script], SCRIPT_SECONDS
+            else:
+                return {"ran": False, "detail": f"package.json has no {script!r} script; it has: "
+                                                + (", ".join(sorted(scripts)) or "none")}
+        elif _python_project(ws):
+            if script == "install" and os.path.isfile(os.path.join(ws, "requirements.txt")):
+                cmd, limit = [self.python, "-m", "pip", "install", "-r", "requirements.txt"], INSTALL_SECONDS
+            elif script == "test":
+                cmd, limit = [self.python, "-m", "pytest", "-q"], SCRIPT_SECONDS
+            else:
+                return {"ran": False, "detail": "for a Python project Bubs runs only \"install\" and \"test\""}
+        else:
+            return {"ran": False, "detail": "no package.json, pyproject.toml or requirements.txt, so Bubs doesn't "
+                                            "know this project's commands"}
+        try:
+            p = subprocess.run(cmd, cwd=ws, env=env, capture_output=True, text=True, timeout=limit)
+        except subprocess.TimeoutExpired:
+            return {"ran": True, "ok": False, "detail": f"{' '.join(cmd[1:])} took longer than {limit} s"}
+        except OSError as e:
+            return {"ran": False, "detail": f"could not run it ({e})"}
+        return {"ran": True, "ok": p.returncode == 0, "exit": p.returncode, "command": " ".join(cmd[1:]),
+                "output": _tail(p.stdout + "\n" + p.stderr)}
+
+    def start(self, wait_seconds=START_SECONDS):
+        """Start the app (npm start) on a free local port and wait until it answers or exits."""
+        self.stop()
+        scripts = _scripts(self.workspace)
+        if not scripts or not scripts.get("start"):
+            return {"started": False, "detail": "package.json has no start script"}
+        npm = self.npm()
+        if not npm:
+            return {"started": False, "detail": "npm is not installed on this computer"}
+        self.port = _free_port()
+        env = dict(os.environ, CI="1", NODE_ENV="development", PORT=str(self.port))
+        kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+        self.log_path = os.path.join(self.workspace, ".bubs-app.log")
+        log = open(self.log_path, "w", encoding="utf-8")
+        try:
+            self.proc = subprocess.Popen([npm, "start"], cwd=self.workspace, env=env, stdout=log,
+                                         stderr=subprocess.STDOUT, **kw)
+        finally:
+            log.close()
+        import http.cookiejar
+        self.jar = http.cookiejar.CookieJar()
+        end, answered = time.monotonic() + wait_seconds, None
+        while time.monotonic() < end and self.proc.poll() is None and answered is None:
+            time.sleep(0.3)
+            answered = self._status("/")
+        if self.proc.poll() is not None:
+            code, out = self.proc.returncode, self._log()
+            self.stop()
+            return {"started": False, "detail": f"npm start exited (code {code})", "output": out}
+        return {"started": True, "port": self.port,
+                "detail": f"running on port {self.port}" + (f"; / answered HTTP {answered}" if answered else
+                                                            f"; nothing answered on / within {wait_seconds} s"),
+                "output": self._log()}
+
+    def _status(self, path):
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=1) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            return e.code
+        except (OSError, ValueError):
+            return None
+
+    def _log(self):
+        try:
+            with open(self.log_path, encoding="utf-8", errors="replace") as f:
+                return _tail(f.read())
+        except (OSError, TypeError):
+            return ""
+
+    def open_page(self, path="/", method="GET", form=None):
+        """Open a page of the running app (local only), keeping cookies between calls like a browser would."""
+        if not self.proc or self.proc.poll() is not None:
+            return {"error": "the app is not running: call start_app first"}
+        path = "/" + str(path or "/").lstrip("/")
+        if "://" in path or path.startswith("//"):
+            return {"error": "give a path on the app, such as /menu"}
+        method = str(method or "GET").upper()
+        if method not in ("GET", "POST"):
+            return {"error": "method must be GET or POST"}
+        data = urllib.parse.urlencode(form or {}).encode() if method == "POST" else None
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=data, method=method)
+        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+        try:
+            with opener.open(req, timeout=10) as r:
+                status, ctype, body, final = r.status, r.headers.get("Content-Type", ""), r.read(PAGE_CHARS * 2), r.url
+        except urllib.error.HTTPError as e:
+            status, ctype, body, final = e.code, e.headers.get("Content-Type", ""), e.read(PAGE_CHARS * 2), e.url
+        except (OSError, ValueError) as e:
+            return {"error": f"no answer ({e})", "log": self._log()}
+        text = body.decode("utf-8", errors="replace")[:PAGE_CHARS]
+        out = {"status": status, "content_type": ctype, "url": final.split(str(self.port), 1)[-1], "body": text}
+        if status >= 500:
+            out["log"] = self._log()
+        return out
+
+    def stop(self):
+        if self.proc is not None and self.proc.poll() is None:
+            _stop(self.proc)
+        stopped = self.proc is not None
+        self.proc = None
+        if self.log_path:
+            try:
+                os.remove(self.log_path)
+            except OSError:
+                pass
+            self.log_path = None
+        return {"stopped": stopped}
+
+
+TEAM_TOOLS = ("run_project_script", "start_app_for_testing", "open_app_page", "stop_app")
+
+
+def register_team(registry, workspace, runner=None):
+    """The run tools the roles can use, with run_check on. Their level is "external"; how often they ask is
+    the user's run_check_ask setting (Registry.decision)."""
+    r = runner or Runner(workspace)
+    obj = lambda props, req=(): {"type": "object", "properties": props, "required": list(req)}  # noqa: E731
+    tools = [
+        Tool("run_project_script", "Run one of this build's own commands in its folder and get the exit code and "
+             "the last output lines: \"install\", \"test\", or a script named in package.json (Python: install, "
+             "test)", obj({"script": {"type": "string"}}, ["script"]), "external", r.run_script),
+        Tool("start_app_for_testing", "Start this build's app (npm start) on a free local port, to try it with "
+             "open_app_page", obj({}), "external", lambda: r.start()),
+        Tool("open_app_page", "Open a page of the app started with start_app_for_testing: GET or POST (with "
+             "form fields), cookies kept between calls. Returns status, type and the start of the page",
+             obj({"path": {"type": "string"}, "method": {"type": "string"},
+                  "form": {"type": "object"}}, ["path"]), "external", r.open_page),
+        Tool("stop_app", "Stop the app started with start_app_for_testing", obj({}), "external", lambda: r.stop()),
+    ]
+    for t in tools:
+        t.run_tool = True
+        registry.register(t)
+    registry.runner = r
+    return r

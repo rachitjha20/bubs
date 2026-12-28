@@ -71,6 +71,20 @@ DECIDE = ("DECIDE AND GO ON: nobody can answer questions during this run. Where 
           "adapter, do the work, and list the choices you made at the end.")
 NO_RUN = ("No role in this run can run code or tests. Write code that should run as written, mark it "
           "unverified, and don't stop because you can't run it.")
+# With running code on (the run_check setting or the project's own choice): how to test a build for real.
+# The pet food critic wrote "Nothing was run: I have no tool that executes code"; now it can.
+TEST_BUILD = ("You can run this build. Use the tools, don't guess: run_project_script(\"install\") once, then "
+              "run_project_script(\"test\") if package.json has a test script; start_app_for_testing, then "
+              "open_app_page on the pages and forms the request names (GET, and POST with the form fields a "
+              "page shows, a CSRF token included); stop_app when done. Every claim that something works names "
+              "the command or page and what came back (exit code, HTTP status, the line that shows it). "
+              "{who}")
+TEST_FIX = "If something fails, fix the file, then run the same command or open the same page again to show it passes."
+TEST_REPORT = ("Report failures as FIX with the command or page and the output; don't fix them yourself. A check "
+               "you couldn't run is \"not run\", not a pass.")
+RUN_OFFER = ("Nothing in this run can execute code, because running code is off. Judge by reading, mark run-time "
+             "behaviour as not run, and end your review with one line: \"To let Bubs install, start and test this "
+             "build itself, turn on Run code in Settings (or in the project's setup).\"")
 # A file already written lives in the workspace, so its text needn't be sent again with every later step.
 WROTE = "[{n:,} characters written to {path}; read_file to see them]"
 KEEP_TEXT = 400
@@ -93,7 +107,7 @@ class Orchestrator:
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=8192, task_timeout=180, task_retries=1, parallel=4,
                  max_tool_steps=20, scope="global", synthesize=False, revise=False, streaming=True, events=None,
-                 web_search=False, run_check=False, captain_plans_teams=False, model_tiers=None, run_token_limit=0, team_providers=None,
+                 web_search=False, run_check=False, run_check_ask="never", captain_plans_teams=False, model_tiers=None, run_token_limit=0, team_providers=None,
                  run_cost_limit=0, max_tokens_ceiling=16384, scheduler_settings=None):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
@@ -115,7 +129,9 @@ class Orchestrator:
         # a preset plan is built from the goal's words with no model call, as before.
         self.captain_plans_teams = captain_plans_teams
         self.web_search = web_search   # off unless the user turns it on: provider-side search costs money
-        self.run_check = run_check     # off unless the user turns it on: start the built app, asking each time
+        self.run_check = run_check     # off unless the user turns it on: the team may run the code it builds
+        self.run_check_ask = run_check_ask   # how often that asks first: never, run (once per run) or each
+        self.run_ask_now = None        # this run's ask mode while running code is on for it, else None
         # Model per role size: {"small": model, "medium": model, "large": model}. A role card says which size
         # does its job; a size with no model here uses the main model. Planning, review and the final answer
         # always use the main model.
@@ -478,6 +494,10 @@ class Orchestrator:
             do += "\n" + DECIDE
             if not self.can_run():
                 do += " " + NO_RUN
+        if self.run_ask_now is not None and (rid in CODE_ROLES or rid in REVIEW_ROLES):
+            do += "\n" + TEST_BUILD.format(who=TEST_FIX if rid in CODE_ROLES and rid != "qa-tester" else TEST_REPORT)
+        elif rid in REVIEW_ROLES and planning.is_build(plan.get("goal", "")):
+            do += "\n" + RUN_OFFER
         if rid != "critic" and self.can_write():
             do += "\n" + FILE_BY_FILE
             do += "\n" + (START_FIRST if rid in CODE_ROLES else FEW_FILES)
@@ -654,8 +674,18 @@ class Orchestrator:
                 return f"run cost limit reached ({money(usd)} of {money(self.run_cost_limit)})"
         return None
 
+    def visible_specs(self):
+        """The tools a model may be offered now: the team's run tools only while running code is on."""
+        if not self.tools:
+            return []
+        from .runcheck import TEAM_TOOLS
+        specs = self.tools.specs()
+        if self.run_ask_now is None:
+            specs = [t for t in specs if t.get("name") not in TEAM_TOOLS]
+        return specs
+
     def request_for(self, task, plan, results, run_id=None):
-        tools = self.tools.specs() if self.tools else []
+        tools = self.visible_specs()
         # The budget is an ESTIMATE of input content. Tool definitions are sent too, so they come off it first.
         tool_tokens = context.estimate_tokens(json.dumps(tools)) if tools else 0
         w = self.window()      # a model with a smaller context window lowers the budget, never raises it
@@ -831,7 +861,8 @@ class Orchestrator:
                 self.trace(run_id, "tool_call", {"task": task["id"], "tool": c["name"], "args": c["arguments"]})
                 self.events.publish(run_id, "tool", task=task["id"], role=task["role"], tool=c["name"])
                 out = self.tools.call(c["name"], c["arguments"], actor=f"{task['role']}:{task['id']}",
-                                      should_stop=should_stop, waiting=lambda on: self.wait_for_person(run_id, task["id"], on))
+                                      should_stop=should_stop, waiting=lambda on: self.wait_for_person(run_id, task["id"], on),
+                                      ask_mode=self.run_ask_now)
                 self.touch(run_id, task["id"])
                 if c["name"] == "write_file" and isinstance(out, dict) and "result" in out:
                     path = str((c["arguments"] or {}).get("path") or "")
@@ -849,14 +880,14 @@ class Orchestrator:
             return True
         if not self.tools:
             return False
-        return any(re.search(r"(?i)fetch|brows|web|http|search_web|url", t.get("name", "")) for t in self.tools.specs())
+        return any(re.search(r"(?i)fetch|brows|web|http|search_web|url", t.get("name", "")) for t in self.visible_specs())
 
     def can_run(self):
         """True if a tool can run code or tests (an MCP tool named like run, exec, shell, test or bash)."""
         if not self.tools:
             return False
         return any(re.search(r"(?i)run|exec|shell|bash|test|terminal|command", t.get("name", ""))
-                   for t in self.tools.specs())
+                   for t in self.visible_specs())
 
     @staticmethod
     def compact_history(messages):
@@ -953,13 +984,13 @@ class Orchestrator:
     def _start_check(self, run_id):
         """With the run_check setting on: install and briefly start the app (runcheck.py), after asking the
         person (the tool always asks; with nobody to ask it doesn't run). None when the setting is off."""
-        if not self.run_check or not self.tools or "start_app" not in self.tools.tools:
+        if self.run_ask_now is None or not self.tools or "start_app" not in self.tools.tools:
             return None
         if not os.path.isfile(os.path.join(self.workspace(), "package.json")):
             return None
         self.events.publish(run_id, "tool", task="run-check", role="captain", tool="start_app")
         out = self.tools.call("start_app", {}, actor="bubs:run-check",
-                              should_stop=lambda: self.cancelled.is_set())
+                              should_stop=lambda: self.cancelled.is_set(), ask_mode=self.run_ask_now)
         if "result" in out:
             return out["result"]
         return {"ran": False, "started": None, "detail": out.get("error", "not run")}
@@ -998,7 +1029,7 @@ class Orchestrator:
         """True if this run's roles may write files (write_file is offered, not denied by the tool mode)."""
         if not self.tools:
             return False
-        return any(t.get("name") == "write_file" for t in self.tools.specs())
+        return any(t.get("name") == "write_file" for t in self.visible_specs())
 
     def _wrap_up(self, run_id, task, req, res):
         """The task used all its tool steps. Its files stay written, so instead of failing it, ask once for a
@@ -1335,6 +1366,11 @@ class Orchestrator:
         rev["saved_id"] = self.db.q("SELECT last_insert_rowid()")[0][0]
 
     def _run(self, plan, run_id, roles):
+        # Running code: the run's own choice (made when the project was set up) wins over the setting.
+        perms = plan.get("permissions") if isinstance(plan.get("permissions"), dict) else {}
+        on = perms["run_check"] is True if isinstance(perms.get("run_check"), bool) else self.run_check is True
+        ask = perms.get("run_check_ask") if perms.get("run_check_ask") in ("never", "run", "each") else self.run_check_ask
+        self.run_ask_now = (ask if ask in ("never", "run", "each") else "each") if on else None
         results = {t["id"]: {"role": t["role"], "status": "queued", "attempts": 0} for t in plan["tasks"]}
         ids = plan.pop("usage_ids", None) or []
         with self.db.tx():   # the run and every task row exist from the start, so a crash leaves a full record
@@ -1382,6 +1418,13 @@ class Orchestrator:
                 self.touched.pop(k, None)
             for k in [k for k in self.waiting if k[0] == run_id]:
                 self.waiting.pop(k, None)
+            runner = getattr(self.tools, "runner", None) if self.tools else None
+            if runner is not None:
+                try:
+                    runner.stop()          # an app a role started for testing never outlives its run
+                except Exception:
+                    pass
+            self.run_ask_now = None
             self._cost_base.pop(run_id, None)
 
     def _execute_inner(self, plan, run_id, tasks, results, todo):

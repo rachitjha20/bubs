@@ -264,7 +264,7 @@ class RunCheck(RunBase):
         r = self.orch(Mock(responder=answer)).run({"goal": CAFE, "tasks": [{"id": "t5", "role": "developer", "task": "x"}]})
         self.assertEqual(asked, [])
         self.assertIsNone(r["code_check"].get("start"))
-        r = self.orch(Mock(responder=answer), run_check=True).run(
+        r = self.orch(Mock(responder=answer), run_check=True, run_check_ask="each").run(
             {"goal": CAFE, "tasks": [{"id": "t5", "role": "developer", "task": "x"}]})
         self.assertEqual(asked, ["start_app"])                 # asked, said no: nothing ran
         self.assertFalse(r["code_check"]["start"]["ran"])
