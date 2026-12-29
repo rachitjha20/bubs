@@ -46,7 +46,7 @@ An illustration. The roles and rules are real; the request is an example.
 
 | Works in | [Claude Code](https://bubs.getarq.in/claude-code/) (tested end to end); [Google Antigravity](https://bubs.getarq.in/gemini/) (used in [evaluation round eight](https://bubs.getarq.in/evals/round-8/)); [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini CLI and the Gemini app](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/) and [Cline](https://bubs.getarq.in/cline/) (not yet tested live); [the Bubs app](https://bubs.getarq.in/local-ai/) for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server
 
-| Latest versions | Public beta v2.0.0b31: plugin 1.6.5, app 2.0.0b31, [Bubs Desktop](https://bubs.getarq.in/desktop/) 0.12.0 for Linux
+| Latest versions | Public beta v2.0.0b32: plugin 1.6.5, app 2.0.0b32, [Bubs Desktop](https://bubs.getarq.in/desktop/) 0.12.1 for Linux
 
 | How work is checked | No task closes without a check. It counts as verified only when a different role checks it with evidence; self-checks exist and are marked
 
@@ -178,7 +178,7 @@ Methods, every task, the bugs we found and the 1,095 automated tests that run on
 
 Free under Apache 2.0. Pick where you work. The full table is in the [README](https://github.com/rachitjha20/bubs#-install).
 
-Public beta 8: [Plugin 1.6.5, app 2.0.0b31 and Bubs Desktop 0.12.0](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b31): release notes, downloads and what has and hasn't been tested.
+Public beta 8: [Plugin 1.6.5, app 2.0.0b32 and Bubs Desktop 0.12.1](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32): release notes, downloads and what has and hasn't been tested.
 
 Step-by-step guides: [Claude Code](https://bubs.getarq.in/claude-code/) [ChatGPT](https://bubs.getarq.in/chatgpt/) [Gemini](https://bubs.getarq.in/gemini/) [Cursor](https://bubs.getarq.in/cursor/) [GitHub Copilot](https://bubs.getarq.in/copilot/) [Codex](https://bubs.getarq.in/codex/) [Windsurf](https://bubs.getarq.in/windsurf/) [Cline](https://bubs.getarq.in/cline/) [Any model or a local one](https://bubs.getarq.in/local-ai/) [Bubs Desktop](https://bubs.getarq.in/desktop/)
 
@@ -214,9 +214,13 @@ A Linux beta, and an app of its own: the Bubs engine is inside, so there's nothi
 
 Pip's panel during a run, on the offline demo model
 
-- Set up inside the app. Pick the AI provider and model, paste a key, set a spending limit per run, and if you want, a different AI for each kind of task. The key is saved where only you can read it.
+- Set up inside the app. Pick the AI provider and model, paste a key, set a spending limit per request (checked before every model call), and if you want, a different AI for each kind of task. The key is saved where only you can read it.
 
-- Stays on your computer. It only talks to `localhost`. The app's token is read and sent by the native side, never by the page.
+- Projects, replies and voice. Chats in a project share a folder, its permissions and what the team should know. Reply to one teammate's part and only that part is redone. Press Ctrl+Space and speak.
+
+- Files, Preview and Run code. See and edit what the team wrote, look at the page it built, and if you turn Run code on, let the team install, test and start it.
+
+- No Bubs server. Your requests go only to the AI you pick, with your key. The engine listens only on `localhost`, and its token is read and sent by the native side, never by the page.
 
 - Out of the way. Drag it anywhere and it snaps to the edges and remembers its spot. Ctrl+Alt+B opens and collapses it from any app. A badge counts what needs you.
 
@@ -226,15 +230,15 @@ Pip's panel during a run, on the offline demo model
 
 ### Install on Linux
 
-Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b31 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b31).
+Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b32 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32).
 
-[AppImage 121 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b31/Bubs_0.12.0_amd64.AppImage) [.deb package 46 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b31/Bubs_0.12.0_amd64.deb)
+[AppImage 121 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.AppImage) [.deb package 46 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.deb)
 
 Tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on [the Bubs Desktop page](https://bubs.getarq.in/desktop/).
 
 ## Questions
 
-Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b31 (plugin 1.6.5).
+Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b32 (plugin 1.6.5).
 
 Claude Code, where it has been installed and tested end to end. In Google Antigravity it was installed as an Agent Skill and run on 18 tasks for an evaluation. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet.
 
@@ -923,9 +927,15 @@ Source: https://bubs.getarq.in/desktop/
 
 Bubs Desktop is a free, open-source app (built with Tauri 2) with the Bubs engine inside. A full window holds your projects and chats, the team at work, and the files it wrote. Close it and Pip, the Captain, a coral bird in a navy cap, keeps watch in a small window above your other apps and opens into the team chat when you click.
 
-Public beta, version 0.12.0, Linux only. Built and checked with its engine inside (app 2.0.0b31), and run in a virtual X display for the pictures on this page. The .deb installs and starts on Ubuntu 22.04 and 24.04. Voice input hasn't been tried with a real microphone. GNOME and KDE, native Wayland, the tray and several monitors haven't been checked, and there are no Windows or macOS builds.
+Public beta, version 0.12.1, Linux only. Built and checked with its engine inside (app 2.0.0b32), and run in a virtual X display for the pictures on this page. The .deb installs and starts on Ubuntu 22.04 and 24.04. Voice input hasn't been tried with a real microphone. GNOME and KDE, native Wayland, the tray and several monitors haven't been checked, and there are no Windows or macOS builds.
 
-The full window during a run, on the offline demo model
+A whole request in the full window, sped up: the Captain's plan, four teammates, then Judge's check. Offline demo model, so the answers are samples.
+
+Files: what's in the project folder, in a small code editor. Preview: the page it makes. The menu page was put in the folder for this picture.
+
+Reply to one teammate's part, and only that part is redone
+
+Settings: the spending limit per request, file saves, Running code and voice
 
 First start: the AI, its key, then a model from the list that key can use
 
@@ -933,7 +943,7 @@ Pip's panel, the small window, during a run
 
 ## What it does
 
-- Runs a Bubs team on the AI you pick (Claude, OpenAI, Gemini, OpenRouter, Ollama, LM Studio and more), with a spending limit per run, and if you want, a different AI for each kind of task.
+- Runs a Bubs team on the AI you pick (Claude, OpenAI, Gemini, OpenRouter, Ollama, LM Studio and more), with a spending limit per request that is checked before every model call, keeps a fifth for the final reviews and still ends with a summary, and if you want, a different AI for each kind of task.
 
 - Shows the work as a chat: the Captain's plan, each teammate's progress, the critic's check and the final answer, from real run events only. Unfinished work is marked as not finished, never as done.
 
@@ -941,35 +951,37 @@ Pip's panel, the small window, during a run
 
 - Asks before it acts, in words: which file it will save or replace, in which folder. One yes can cover a build's file saves, and a copy of each replaced file is kept. A system notification tells you when something waits.
 
+- Voice input: press Ctrl+Space or the microphone and speak. Speech is turned into words on your computer, or through your OpenAI or Gemini key if you choose.
+
 - With Run code on (off by default), the team can install, test and start what it builds on your computer.
 
 - Also lists the Claude Code plugin's jobs, if you use it.
 
 ## Install
 
-Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b31 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b31):
+Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b32 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32):
 
-[AppImage 121 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b31/Bubs_0.12.0_amd64.AppImage) [.deb package 46 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b31/Bubs_0.12.0_amd64.deb)
+[AppImage 121 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.AppImage) [.deb package 46 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.deb)
 
 Check the download against the published checksums:
 
 ```
-sha256sum -c bubs-desktop-0.12.0-SHA256SUMS --ignore-missing
+sha256sum -c bubs-desktop-0.12.1-SHA256SUMS --ignore-missing
 ```
 
-Get [`bubs-desktop-0.12.0-SHA256SUMS`](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b31/bubs-desktop-0.12.0-SHA256SUMS) from the same release.
+Get [`bubs-desktop-0.12.1-SHA256SUMS`](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/bubs-desktop-0.12.1-SHA256SUMS) from the same release.
 
 Run the AppImage, with no install:
 
 ```
-chmod +x Bubs_0.12.0_amd64.AppImage
-./Bubs_0.12.0_amd64.AppImage
+chmod +x Bubs_0.12.1_amd64.AppImage
+./Bubs_0.12.1_amd64.AppImage
 ```
 
 Or install the Debian and Ubuntu package:
 
 ```
-sudo apt install ./Bubs_0.12.0_amd64.deb
+sudo apt install ./Bubs_0.12.1_amd64.deb
 bubs-desktop
 ```
 
@@ -1021,7 +1033,7 @@ More, and how to build it yourself, in [`desktop/`](https://github.com/rachitjha
 
 ### Is there a Windows or macOS version of Bubs Desktop?
 
-No. Bubs Desktop 0.12.0 is a Linux beta. Windows and macOS builds don't exist yet.
+No. Bubs Desktop 0.12.1 is a Linux beta. Windows and macOS builds don't exist yet.
 
 ### Does Bubs Desktop send my data anywhere?
 
@@ -1041,7 +1053,7 @@ Source: https://bubs.getarq.in/install/
 
 Free under Apache 2.0. Pick where you work. The full table is in the [README](https://github.com/rachitjha20/bubs#-install).
 
-Public beta 8: [Plugin 1.6.5, app 2.0.0b31 and Bubs Desktop 0.12.0](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b31): release notes, downloads and what has and hasn't been tested.
+Public beta 8: [Plugin 1.6.5, app 2.0.0b32 and Bubs Desktop 0.12.1](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32): release notes, downloads and what has and hasn't been tested.
 
 Step-by-step guides: [Claude Code](https://bubs.getarq.in/claude-code/) [ChatGPT](https://bubs.getarq.in/chatgpt/) [Gemini](https://bubs.getarq.in/gemini/) [Cursor](https://bubs.getarq.in/cursor/) [GitHub Copilot](https://bubs.getarq.in/copilot/) [Codex](https://bubs.getarq.in/codex/) [Windsurf](https://bubs.getarq.in/windsurf/) [Cline](https://bubs.getarq.in/cline/) [Any model or a local one](https://bubs.getarq.in/local-ai/) [Bubs Desktop](https://bubs.getarq.in/desktop/)
 
@@ -1226,7 +1238,7 @@ Or run it in this terminal with `bubs-app serve`, at `http://127.0.0.1:8765/`.
 For a server, or to keep everything in a container. Build the image from the unzipped release zip, which carries the skill files the app needs:
 
 ```
-unzip bubs-app-2.0.0b31.zip
+unzip bubs-app-2.0.0b32.zip
 docker build -t bubs-app bubs-app/
 docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
 docker exec bubs bubs-app token
@@ -1234,7 +1246,7 @@ docker exec bubs bubs-app token
 
 The last command prints the API token; then open `http://127.0.0.1:8765/`. To keep everything local, `bubs-app/compose.yaml` runs Ollama next to Bubs. The image was built and run on Linux with a demo run; the Ollama setup hasn't been run with a real model yet.
 
-Get the zip from the [2.0.0b31 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b31). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
+Get the zip from the [2.0.0b32 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
 
 What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app has run with a real Anthropic key only in small tests ([round seven](https://bubs.getarq.in/evals/round-7/#evals-round7)), and Bubs hasn't been installed in ChatGPT, Gemini CLI or the Gemini app. A ChatGPT evaluation ran with the skill's text read directly ([round six](https://bubs.getarq.in/evals/round-6/#evals-round6)), and the skill was installed in Google Antigravity for an evaluation ([round eight](https://bubs.getarq.in/evals/round-8/#evals-round8)). See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
 
