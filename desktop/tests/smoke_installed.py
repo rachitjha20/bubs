@@ -75,6 +75,12 @@ def main():
                 break
         time.sleep(0.5)
     if port is None:
+        if sys.platform == "darwin":
+            # Where Desktop is stuck: a few seconds of stack samples from every thread.
+            r = subprocess.run(["sample", str(app.pid), "3"], capture_output=True, text=True, timeout=60)
+            lines = [l for l in r.stdout.splitlines() if l.strip()]
+            print("--- sample of Bubs Desktop ---")
+            print("\n".join(lines[:400]))
         app.kill()
         fail(f"no engine started within {START_WAIT} s", home)
     print(f"engine started after {time.time() - t:.1f} s on port {port}")
