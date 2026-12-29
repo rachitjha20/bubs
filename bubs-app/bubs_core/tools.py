@@ -176,15 +176,54 @@ def check_workspace(raw):
     return real
 
 
+# How much of a file one read_file answer holds. The tool answer a role sees is cut at TOOL_RESULT_CHARS
+# (orchestrator.py) after JSON escaping, so a part stays well under it. In the b36 booking run a 20,000
+# character read was cut to 8,000 without a word, nobody saw the end of src/routes/admin.js, and the critic
+# called a working route "possibly missing".
+READ_CHARS = 8000
+
+
+def read_window(text, path, start_line=1):
+    """The whole text if it fits, else the lines from start_line that fit in READ_CHARS, with a note that says
+    which lines these are and how to read on. A part never ends in the middle of a line (unless one line alone
+    is longer than a part)."""
+    if len(text) <= READ_CHARS and (start_line or 1) <= 1:
+        return text
+    lines = text.splitlines(keepends=True)
+    total = len(lines)
+    try:
+        first = max(1, int(start_line or 1))
+    except (TypeError, ValueError):
+        first = 1
+    if first > total:
+        return f"[{path} has {total} lines; there is nothing from line {first}]"
+    out, size, last = [], 0, first - 1
+    for line in lines[first - 1:]:
+        if out and size + len(line) > READ_CHARS:
+            break
+        out.append(line if len(line) <= READ_CHARS else line[:READ_CHARS] + " [this line goes on]\n")
+        size += len(out[-1])
+        last += 1
+    body = "".join(out)
+    if not body.endswith("\n"):
+        body += "\n"
+    head = f"[{path}: lines {first} to {last} of {total}]\n"
+    if last < total:
+        return head + body + (f"[{path} goes on: lines {last + 1} to {total} are not shown. Read them with "
+                              f"read_file(path=\"{path}\", start_line={last + 1}) before saying anything about "
+                              f"what the rest of the file has or lacks.]")
+    return head + body + f"[end of {path}]"
+
+
 def builtin(registry, workspace, store=None):
     """File tools confined to one workspace folder, plus memory search."""
     os.makedirs(workspace, exist_ok=True)
     registry.workspace = workspace     # the code check (codecheck.py) reads what the tools wrote here
     s = {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}
 
-    def read_file(path):
+    def read_file(path, start_line=1):
         with open(_inside(workspace, path), encoding="utf-8") as f:
-            return f.read()[:20000]
+            return read_window(f.read(), path, start_line)
 
     def list_files(path="."):
         return sorted(os.listdir(_inside(workspace, path)))
@@ -200,7 +239,11 @@ def builtin(registry, workspace, store=None):
         os.remove(_inside(workspace, path))
         return f"deleted {path}"
 
-    registry.register(Tool("read_file", "Read a text file in the workspace", s, "read", read_file))
+    registry.register(Tool("read_file", "Read a text file in the workspace. A long file comes in parts: the "
+                           "answer then says which lines it shows and the start_line to read the next part",
+                           {"type": "object", "properties": {"path": {"type": "string"},
+                                                             "start_line": {"type": "integer"}},
+                            "required": ["path"]}, "read", read_file))
     registry.register(Tool("list_files", "List a folder in the workspace",
                            {"type": "object", "properties": {"path": {"type": "string"}}}, "read", list_files))
     registry.register(Tool("write_file", "Create or overwrite a text file in the workspace",

@@ -848,11 +848,14 @@ def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadlin
                     note = f"no journeys: {security.redact(str(e))[:200]}"
             if note:
                 report["journeys_note"] = note
+            report["forms"] = has_fields(maps)
             for j in journeys:
                 if t.should_stop() or time.monotonic() > t.deadline:
                     report["notes"].append("some journeys were not tried: the browser test ran out of time")
                     break
-                report["journeys"].append(t.journey(j))
+                res = t.journey(j)
+                res["sends_form"] = sends_form(j)
+                report["journeys"].append(res)
     except BrowserError as e:
         report["detail"] = security.redact(str(e))
     for p in report["pages"]:
@@ -864,6 +867,9 @@ def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadlin
             report["problems"].append(f"journey \u201c{j['name']}\u201d failed at \u201c{bad.get('step')}\u201d: "
                                       f"{bad.get('detail')}")
     report["passed"] = sum(1 for j in report["journeys"] if j["ok"])
+    if report["journeys"] and tried_main_job(report) is False:
+        report["untried"] = ("no journey filled in a form and sent it, so the app's main job (such as booking or "
+                             "ordering) was not tried in the browser")
     report["ok"] = report["ran"] and not report["problems"]
     return _write(out_dir, report)
 
@@ -888,6 +894,8 @@ def summary(report):
         mark = "PASSED" if j["ok"] else "FAILED"
         bad = next((s for s in j["steps"] if not s["ok"]), None)
         lines.append(f"- {mark}: {j['name']}" + (f" (at \u201c{bad['step']}\u201d: {bad['detail']})" if bad else ""))
+    if report.get("untried"):
+        lines.append(f"- NOT TRIED: {report['untried']}. Don't call the main job tested.")
     if report.get("journeys_note"):
         lines.append(f"- {report['journeys_note']}")
     lines += [f"- problem: {p}" for p in report["problems"] if not p.startswith("journey ")][:15]
@@ -916,9 +924,15 @@ JOURNEY_PROMPT = """You test a web app the way its real users would, in a browse
 you write, one by one, and judge each step by what the browser shows, so only use pages, buttons, links and
 fields from the map below, or ones an earlier step of the same journey leads to.
 
-Write up to {n} journeys that try the main things the request asked for (for a shop: find a product, add it
-to the cart, check out; for an admin side: sign in and use one screen). Use made-up test data, never real
-people. If a sign-in is needed, use only accounts the README or the team's notes give.
+Write up to {n} journeys that try the main things the request asked for. The FIRST journey does the main job
+of the app from start to end, the way a customer would: fill in its main form with made-up details and send it
+(for a booking site: pick a class, fill in the booking form, press the book button, see the confirmation; for a
+shop: add to the cart, check out, see the order number). Looking at a form is not trying it: a journey that
+doesn't press the button that sends the form doesn't count. If the request lets people undo it (cancel a
+booking, remove an item), another journey does that too, then checks the page shows it. Then the owner or admin
+side, if there is one: sign in and use one screen. Use made-up test data, never real people. If a sign-in is
+needed, use only accounts the README or the team's notes give. Bubs runs the app in a scratch copy, so what
+the journeys add is thrown away afterwards.
 
 Reply with JSON only, no other text:
 {{"journeys": [{{"name": "Customer orders a coffee", "screen": "phone",
@@ -928,6 +942,35 @@ Reply with JSON only, no other text:
 Step kinds: go (a path on this app), click (the words on a button or link), fill (a field's label, placeholder
 or name, with "with"), choose (a drop-down, with "with"), see / not_see (words the page must or must not show).
 screen is "phone" or "desktop". End every journey with a "see" step that proves it worked."""
+
+# Said to the model once more when its journeys never send a form though the app has fields (the b36 booking
+# site's journeys stopped at the booking form, so booking a class, the site's whole point, went untested).
+SEND_AGAIN = ("None of these journeys fills in a form and presses the button that sends it, so the app's main "
+              "job is still untried. Write them again: the first journey must fill in the main form with made-up "
+              "details, press its send or book button, and end with a \"see\" step for the confirmation.")
+
+
+def sends_form(journey):
+    """True when a journey fills a field and then clicks something (the button that sends it)."""
+    filled = False
+    for s in journey.get("steps") or []:
+        k = next(iter(s), None)
+        if k in ("fill", "choose"):
+            filled = True
+        elif k == "click" and filled:
+            return True
+    return False
+
+
+def has_fields(maps):
+    return any((m or {}).get("fields") for m in maps or [])
+
+
+def tried_main_job(report):
+    """Did any journey that passed send a form? None when the app shows no form at all."""
+    if not report.get("forms"):
+        return None
+    return any(j.get("ok") and j.get("sends_form") for j in report.get("journeys") or [])
 
 
 # ------------------------------------------------------------------ as a tool Bubs calls at the end of a build
@@ -1021,5 +1064,45 @@ def register(registry, workspace):
     tool.hidden = True
     tool.run_tool = True
     tool.jobs = jobs
+    registry.register(tool)
+    return tool
+
+
+def register_team(registry, runner):
+    """try_in_browser: the tester (and the critic) walk one journey through the app they started with
+    start_app_for_testing, in a real browser, instead of judging it by reading the code (b38; the b36 QA
+    reported two "major bugs" it found by reading). Offered only when running code is on."""
+    from .tools import Tool
+
+    def fn(steps=None, screen="phone", name="Journey"):
+        if not runner.proc or runner.proc.poll() is not None or not runner.port:
+            return {"ran": False, "detail": "the app is not running: call start_app_for_testing first"}
+        js = clean_journeys([{"name": name, "screen": screen, "steps": steps if isinstance(steps, list) else []}])
+        if not js:
+            return {"ran": False, "detail": "no steps Bubs can do. Steps look like {\"go\": \"/\"}, {\"click\": "
+                    "\"Book\"}, {\"fill\": \"Name\", \"with\": \"Test Person\"}, {\"choose\": \"Class\", "
+                    "\"with\": \"Hatha\"}, {\"see\": \"You're booked\"}, {\"not_see\": \"Error\"}"}
+        found = find_browser()
+        if not found:
+            return {"ran": False, "detail": NO_BROWSER}
+        with tempfile.TemporaryDirectory(prefix="bubs-try-browser-") as out:
+            try:
+                with Browser(found) as b:
+                    res = Tester(runner.port, out, b, deadline=90).journey(js[0])
+            except BrowserError as e:
+                return {"ran": False, "detail": security.redact(str(e))[:300]}
+        res.pop("shot", None)
+        return {"ran": True, "browser": found["name"]} | res
+
+    tool = Tool("try_in_browser", "Walk one journey through the app started with start_app_for_testing, in a "
+                "real browser (headless, local pages only), the way a customer would: steps such as "
+                "{\"go\": \"/\"}, {\"click\": \"Book\"}, {\"fill\": \"Name\", \"with\": \"Test Person\"}, "
+                "{\"choose\": \"Class\", \"with\": \"Hatha\"}, {\"see\": \"You're booked\"}. Says which "
+                "step failed and what the page showed",
+                {"type": "object", "properties": {
+                    "steps": {"type": "array", "items": {"type": "object"}},
+                    "screen": {"type": "string"}, "name": {"type": "string"}}, "required": ["steps"]},
+                "external", fn)
+    tool.run_tool = True
     registry.register(tool)
     return tool

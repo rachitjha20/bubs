@@ -51,6 +51,135 @@ def safe_env(extra=None):
     return env
 
 
+# ---------------------------------------------------------------- the scratch copy (2.0.0b38)
+# Tests and test servers add rows to the app's own data: the b31 cafe build was handed over with a test
+# order and test staff, the b36 booking build with QA's test bookings in data/studio.db. Bubs now runs a
+# build's tests and its app in a scratch copy of the folder, so nothing they add reaches the user's folder,
+# and data that was already there (the user's own) is never written to. Installing (and a build script)
+# still runs in the folder itself, since its output is part of the build. Dependency folders are linked into
+# the copy, not copied.
+
+LINK_DIRS = ("node_modules", ".venv", "venv")
+COPY_SKIP = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".next", ".cache"}
+SCRATCH_MAX_FILES = 5000
+SCRATCH_MAX_BYTES = 200 * 1024 * 1024
+IN_FOLDER_SCRIPTS = ("install", "build")
+
+
+class Scratch:
+    """One scratch copy of a workspace. path is None when the folder was too big to copy (then the command
+    runs in the folder itself, and note says so)."""
+
+    def __init__(self, workspace):
+        import tempfile
+        self.workspace, self.path, self.links, self.note = workspace, None, [], ""
+        files, size = 0, 0
+        for d, dirs, names in os.walk(workspace):
+            dirs[:] = [x for x in dirs if x not in COPY_SKIP and not (d == workspace and x in LINK_DIRS)]
+            for n in names:
+                files += 1
+                try:
+                    size += os.lstat(os.path.join(d, n)).st_size
+                except OSError:
+                    pass
+            if files > SCRATCH_MAX_FILES or size > SCRATCH_MAX_BYTES:
+                self.note = ("the folder is too big for a scratch copy, so this ran in the folder itself and "
+                             "anything it added to the app's data is still there")
+                return
+        self.path = tempfile.mkdtemp(prefix="bubs-try-")
+        try:
+            shutil.copytree(workspace, self.path, dirs_exist_ok=True, symlinks=True,
+                            ignore=self._ignore)
+            for name in LINK_DIRS:
+                src = os.path.join(workspace, name)
+                if os.path.isdir(src):
+                    self._link(src, os.path.join(self.path, name))
+        except Exception as e:                  # no copy: run in the folder, and say so
+            self.close()
+            self.note = (f"Bubs couldn't make a scratch copy ({type(e).__name__}), so this ran in the folder itself "
+                         "and anything it added to the app's data is still there")
+
+    def _ignore(self, d, names):
+        top = os.path.normpath(d) == os.path.normpath(self.workspace)
+        return {n for n in names if n in COPY_SKIP or (top and n in LINK_DIRS)
+                or n in (".bubs-app.log", ".bubs-start.log")}
+
+    def _link(self, src, dst):
+        try:
+            os.symlink(src, dst, target_is_directory=True)
+        except (OSError, NotImplementedError, AttributeError):
+            if os.name != "nt":
+                raise
+            import _winapi                      # a junction needs no special rights on Windows
+            _winapi.CreateJunction(src, dst)
+        self.links.append(dst)
+
+    @property
+    def cwd(self):
+        return self.path or self.workspace
+
+    def close(self):
+        if not self.path:
+            return
+        for link in self.links:                 # take the links away first: never delete what they point to
+            try:
+                os.unlink(link)
+            except OSError:
+                try:
+                    os.rmdir(link)              # a Windows junction
+                except OSError:
+                    pass
+        self.links = []
+        shutil.rmtree(self.path, ignore_errors=True)
+        self.path = None
+
+
+DATA_EXTS = (".db", ".sqlite", ".sqlite3", ".db3")
+DATA_SIDE = ("-wal", "-shm", "-journal")
+
+
+def data_files(workspace, limit=5000):
+    """The database files in a workspace (SQLite and the like), as paths relative to it."""
+    from .codecheck import SKIP_DIRS
+    out, n = set(), 0
+    for d, dirs, names in os.walk(workspace):
+        dirs[:] = [x for x in dirs if x not in SKIP_DIRS and x not in LINK_DIRS and not x.startswith(".")]
+        for name in names:
+            n += 1
+            base = next((name[:-len(s)] for s in DATA_SIDE if name.endswith(s)), name)
+            if base.lower().endswith(DATA_EXTS):
+                out.add(os.path.relpath(os.path.join(d, name), workspace).replace(os.sep, "/"))
+        if n > limit:
+            break
+    return out
+
+
+def sweep_test_data(workspace, before, keep, dest):
+    """Move out database files that appeared in workspace during a run without a role writing them (so code
+    Bubs ran made them: a test, the test server). Files that were there before the run are the user's and are
+    never touched, nor are files a role saved on purpose. Moved, not deleted, to dest. Returns what moved."""
+    moved = []
+    for rel in sorted(data_files(workspace) - set(before) - set(keep)):
+        src = os.path.join(workspace, *rel.split("/"))
+        dst = os.path.join(dest, *rel.split("/"))
+        try:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.move(src, dst)
+            moved.append(rel)
+        except OSError:
+            pass
+    return moved
+
+
+def _where(scratch):
+    if scratch is None:
+        return "in the build's folder"
+    if scratch.path:
+        return ("in a scratch copy of the build's folder: data it adds (orders, bookings, accounts) is thrown "
+                "away afterwards and never reaches the folder")
+    return scratch.note
+
+
 def _free_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -109,9 +238,17 @@ def start_check(workspace, install_seconds=INSTALL_SECONDS, start_seconds=START_
     port = _free_port()
     env["PORT"] = str(port)
     kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-    log_path = os.path.join(workspace, ".bubs-start.log")
+    scratch = Scratch(workspace)
+    log_path = os.path.join(scratch.cwd, ".bubs-start.log")
+    try:
+        return _started(npm, scratch, env, kw, port, log_path, start_seconds)
+    finally:
+        scratch.close()
+
+
+def _started(npm, scratch, env, kw, port, log_path, start_seconds):
     with open(log_path, "w", encoding="utf-8") as log:
-        proc = subprocess.Popen([npm, "start"], cwd=workspace, env=env, stdout=log, stderr=subprocess.STDOUT, **kw)
+        proc = subprocess.Popen([npm, "start"], cwd=scratch.cwd, env=env, stdout=log, stderr=subprocess.STDOUT, **kw)
         answered, end = None, time.monotonic() + start_seconds
         try:
             while time.monotonic() < end and proc.poll() is None:
@@ -184,7 +321,7 @@ class Runner:
         # workspace: a folder, or a function giving the run's folder now (a run can have a folder of its own)
         self._ws, self.npm_path, self.python = workspace, npm, python or sys.executable
         self.proc, self.port, self.log_path = None, None, None
-        self.jar = None
+        self.jar = self.scratch = None
 
     @property
     def workspace(self):
@@ -220,14 +357,21 @@ class Runner:
         else:
             return {"ran": False, "detail": "no package.json, pyproject.toml or requirements.txt, so Bubs doesn't "
                                             "know this project's commands"}
+        scratch = None if script in IN_FOLDER_SCRIPTS else Scratch(ws)
+        where = _where(scratch)
         try:
-            p = subprocess.run(cmd, cwd=ws, env=env, capture_output=True, text=True, timeout=limit)
+            p = subprocess.run(cmd, cwd=scratch.cwd if scratch else ws, env=env, capture_output=True, text=True,
+                               timeout=limit)
         except subprocess.TimeoutExpired:
-            return {"ran": True, "ok": False, "detail": f"{' '.join(cmd[1:])} took longer than {limit} s"}
+            return {"ran": True, "ok": False, "detail": f"{' '.join(cmd[1:])} took longer than {limit} s",
+                    "where": where}
         except OSError as e:
             return {"ran": False, "detail": f"could not run it ({e})"}
+        finally:
+            if scratch:
+                scratch.close()
         return {"ran": True, "ok": p.returncode == 0, "exit": p.returncode, "command": " ".join(cmd[1:]),
-                "output": _tail(p.stdout + "\n" + p.stderr)}
+                "where": where, "output": _tail(p.stdout + "\n" + p.stderr)}
 
     def start(self, wait_seconds=START_SECONDS):
         """Start the app (npm start) on a free local port and wait until it answers or exits."""
@@ -241,11 +385,15 @@ class Runner:
         self.port = _free_port()
         env = safe_env({"CI": "1", "NODE_ENV": "development", "PORT": str(self.port)})
         kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-        self.log_path = os.path.join(self.workspace, ".bubs-app.log")
+        self.scratch = Scratch(self.workspace)      # a fresh copy each start, so it has the latest files
+        self.log_path = os.path.join(self.scratch.cwd, ".bubs-app.log")
         log = open(self.log_path, "w", encoding="utf-8")
         try:
-            self.proc = subprocess.Popen([npm, "start"], cwd=self.workspace, env=env, stdout=log,
+            self.proc = subprocess.Popen([npm, "start"], cwd=self.scratch.cwd, env=env, stdout=log,
                                          stderr=subprocess.STDOUT, **kw)
+        except OSError:
+            self.scratch.close()
+            raise
         finally:
             log.close()
         import http.cookiejar
@@ -261,7 +409,7 @@ class Runner:
         return {"started": True, "port": self.port,
                 "detail": f"running on port {self.port}" + (f"; / answered HTTP {answered}" if answered else
                                                             f"; nothing answered on / within {wait_seconds} s"),
-                "output": self._log()}
+                "where": _where(self.scratch), "output": self._log()}
 
     def _status(self, path):
         try:
@@ -316,6 +464,9 @@ class Runner:
             except OSError:
                 pass
             self.log_path = None
+        if getattr(self, "scratch", None) is not None:
+            self.scratch.close()            # what the app added while it ran goes with the copy
+            self.scratch = None
         return {"stopped": stopped}
 
 
