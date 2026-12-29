@@ -1,5 +1,13 @@
 # Changelog (Bubs app)
 
+## 2.0.0b35 (2026-12-29): the look of a build
+
+- `tech.STYLES` (custom, material, apple, astryx), `check_style()`, `style_named()` and `style_brief()`.
+  `question()` adds `style_question` and `styles`; an answer's `style` is kept on the tech record (and in
+  `projects.tech`), `resolve()` applies a look the request names, else the project's or earlier run's.
+- `brief()` and `captain_rule()` add the LOOK line; the style id joins the words that load topic packs, so
+  the designer gets `designer-<style>.md`. "You choose" keeps the person's look on the Captain's stack.
+
 ## 2.0.0b34 (2026-12-29): role packs from the best published skills
 
 - Expertise packs updated for all 31 roles and new topic packs: developer-web, db-engineer-postgres,

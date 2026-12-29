@@ -246,6 +246,14 @@ The token file is the app's own password, which the app makes. If it holds what 
 Desktop won't send it and says where the key belongs instead, and the app (2.0.0b17) refuses to start with
 the same advice, without changing or deleting the file.
 
+### Which look (0.14.0, needs app 2.0.0b35)
+
+The same card also asks which look the build should have: **Its own look** (recommended, designed for the
+subject), **Material (Google)**, **Apple style** or **Astryx (Meta)**. The designer, the developers and the
+design critic all follow it. A request that already names a look ("in Material", "like an iPhone app", "our
+brand colours") is the answer. In a project it is kept with the technology and can be changed under
+**Look for builds** in the project's settings.
+
 ### Which technology (0.13.0, needs app 2.0.0b33)
 
 Before a build, Pip asks in the chat which technology the team should use: three choices with one

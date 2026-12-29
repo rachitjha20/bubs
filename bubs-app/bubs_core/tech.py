@@ -66,6 +66,29 @@ AUTO = "auto"
 OTHER = "other"
 MAX_TEXT = 120
 
+# The look of what Bubs builds (2.0.0b35). Asked on the same card as the technology; a request that names a look
+# (Material, an iPhone app, Astryx, its own colours or brand) is the answer. Each id but custom has a designer
+# style pack (expertise/designer-<id>.md) that its load words bring in.
+STYLES = [
+    {"id": "custom", "label": "Its own look",
+     "why": "Designed for this subject: its colours, type and one memorable touch."},
+    {"id": "material", "label": "Material (Google)",
+     "why": "Google's design system: colour roles from one seed colour, familiar Android-style parts."},
+    {"id": "apple", "label": "Apple style",
+     "why": "Apple's Human Interface Guidelines: system fonts, Dynamic Type, glass bars over content."},
+    {"id": "astryx", "label": "Astryx (Meta)",
+     "why": "Meta's open-source React design system, themed through tokens."},
+]
+STYLE_BY_ID = {s["id"]: s for s in STYLES}
+_STYLE_NAMES = [
+    ("material", re.compile(r"(?i)\b(material design|material 3|material you|m3 design|in material)\b")),
+    ("apple", re.compile(r"(?i)\b(apple style|apple look|human interface guidelines|hig|ios style|like an? "
+                         r"(iphone|ios|apple) app|cupertino|liquid glass)\b")),
+    ("astryx", re.compile(r"(?i)\bastryx\b")),
+    ("custom", re.compile(r"(?i)(\b(our|its|my|the) (own )?(colou?rs?|palette|brand|branding|logo)\b|#[0-9a-f]{6}\b|"
+                          r"\b(colou?rs?|palette) (of|like|from)\b)")),
+]
+
 # Request words that call for a server and stored data (orders, logins), not a plain website.
 _SERVER = re.compile(r"(?i)\b(admin|login|log in|sign ?up|account|order|orders|payment|checkout|booking|"
                      r"inventory|dashboard|database|backend|back end|api|system|crm|staff|users?)\b")
@@ -88,6 +111,35 @@ def clean_text(raw):
     return text
 
 
+def check_style(raw):
+    """A look id from the card or a project's settings, or None for none chosen."""
+    if raw in (None, ""):
+        return None
+    if raw not in STYLE_BY_ID:
+        raise BubsError(f"unknown look {raw!r}; pick one of {', '.join(STYLE_BY_ID)}")
+    return raw
+
+
+def style_named(goal):
+    """The look the request names itself ("in Material", "like an iPhone app", "our brand colours"), or None."""
+    for sid, rx in _STYLE_NAMES:
+        if rx.search(goal or ""):
+            return sid
+    return None
+
+
+def style_brief(sid):
+    """The LOOK rule for every task: the person's choice of look, which no role may swap."""
+    s = STYLE_BY_ID.get(sid)
+    if not s:
+        return ""
+    if sid == "custom":
+        return ("LOOK (the person chose): a look of its own for this subject. If the request names colours, a brand or "
+                "a site to look like, follow that exactly; otherwise design one, not a generic template.")
+    return (f"LOOK (the person chose): {s['label']}. Design and build in this style ({s['why']}) and nothing else; "
+            f"the designer's {sid} style pack says how. The design critic fails a page built in another style.")
+
+
 def key_of(tech):
     """A stable key for matching a technology to a learned skill: the stack id, or the typed words."""
     if not tech:
@@ -102,6 +154,14 @@ def from_choice(choice):
     Returns None for "auto" (the Captain picks), which the caller records as such."""
     if not isinstance(choice, dict):
         raise BubsError("tech must be an object like {\"choice\": \"node-sqlite\"}")
+    rec = _from_choice(choice)
+    style = check_style(choice.get("style"))
+    if style:
+        rec["style"] = style
+    return rec
+
+
+def _from_choice(choice):
     c = choice.get("choice")
     if c == AUTO:
         return {"id": AUTO, "label": "Bubs chooses", "parts": [], "source": "you"}
@@ -122,7 +182,8 @@ def check_saved(t):
     if not isinstance(t, dict):
         raise BubsError("tech must be an object")
     c = t.get("choice") or t.get("id")
-    rec = from_choice({"choice": c, "text": t.get("text") or (t.get("label") if c == OTHER else None)})
+    rec = from_choice({"choice": c, "text": t.get("text") or (t.get("label") if c == OTHER else None),
+                       "style": t.get("style")})
     rec["source"] = "project"
     return rec
 
@@ -231,7 +292,9 @@ def question(goal, knows, can_learn):
                           if can_learn else
                           ("Bubs can't read the web in this setup (web search is off in Settings, or this AI "
                            "can't search), so the team works from what the AI already knows."),
-            "remember": "Use this for every build in this project"}
+            "remember": "Use this for every build in this project",
+            "style_question": "And which look?",
+            "styles": [{**s, "recommended": s["id"] == (style_named(goal) or "custom")} for s in STYLES]}
 
 
 def needs_learning(tech, knows):
@@ -258,7 +321,8 @@ def brief(tech):
     return (f"TECHNOLOGY ({who}): {tech.get('label')} ({parts}). Design and build with exactly this. Don't swap in "
             "another language, framework, database or data store, not even a simpler one that is quicker to get "
             "running, and don't keep data in a JSON file instead of the database named here. If a part can't be "
-            "done with it in this run, say so plainly and leave that part unfinished.")
+            "done with it in this run, say so plainly and leave that part unfinished."
+            + (("\n" + style_brief(tech["style"])) if tech.get("style") in STYLE_BY_ID else ""))
 
 
 def captain_rule(tech):
@@ -271,7 +335,8 @@ def captain_rule(tech):
                 "\"tech\": {\"label\": \"Node.js + Express + SQLite\", \"parts\": [\"Node.js\", \"Express\", \"SQLite\"]}."
                 " Every task must use that stack; the architect designs with it and never picks another.")
     return ("\nThe technology is fixed: " + tech.get("label", "") + ". Every task uses it; the architect designs "
-            "with it and the developers build with it. Don't plan a task that picks a stack.")
+            "with it and the developers build with it. Don't plan a task that picks a stack."
+            + (("\n" + style_brief(tech["style"])) if tech.get("style") in STYLE_BY_ID else ""))
 
 
 def from_plan(plan):
@@ -422,6 +487,22 @@ def _choice_of(t):
 
 def resolve(goal, answer=None, project=None, earlier=None, folder=None, knows=lambda t: False, can_learn=False,
             build=True):
+    """tech_resolve(), then the look: the card's answer, else the look the request names, else the project's
+    or earlier run's saved one. A look alone never asks; it rides on the technology question."""
+    out = _resolve(goal, answer, project, earlier, folder, knows, can_learn, build)
+    if out[0] == "use" and out[1]:
+        named = style_named(goal)
+        if named and not (answer or {}).get("style"):
+            out = ("use", {**out[1], "style": named}, out[2])
+        elif not out[1].get("style"):
+            saved = next((s.get("style") for s in (project, earlier) if isinstance(s, dict) and s.get("style")), None)
+            if saved in STYLE_BY_ID:
+                out = ("use", {**out[1], "style": saved}, out[2])
+    return out
+
+
+def _resolve(goal, answer=None, project=None, earlier=None, folder=None, knows=lambda t: False, can_learn=False,
+             build=True):
     """What a new run builds with. Returns ("use", tech or None, learn) or ("ask", question).
 
     Order: the person's answer to the question; the technology the request names; the project's saved answer;

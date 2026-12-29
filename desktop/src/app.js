@@ -806,6 +806,8 @@ document.addEventListener("click", (e) => {
   const st = ui.techAsk.state;
   const pk = e.target.closest("[data-tech-pick]");
   if (pk) { st.pick = pk.dataset.techPick; ui.chatKey = ""; drawChat(); if (st.pick === "other") setTimeout(() => $("#tq-text")?.focus(), 20); return; }
+  const sk = e.target.closest("[data-tech-style]");
+  if (sk) { st.style = sk.dataset.techStyle; ui.chatKey = ""; drawChat(); return; }
   if (e.target.closest("[data-tech-more]")) { st.more = true; ui.chatKey = ""; drawChat(); return; }
   const go = e.target.closest("[data-tech]");
   if (go) answerTech(go.dataset.tech === "go" ? st.pick : go.dataset.tech);

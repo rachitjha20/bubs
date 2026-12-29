@@ -60,6 +60,7 @@
     empty: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
     plugin: () => ({ kind: "plugin", data: { ...liveSquad(false), run: null } }),
     offline: () => null,
+    tech: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
   };
   const squad = (scenes[scene] || scenes.live)();
   const n = Number(q.get("projects") || 0);
@@ -76,7 +77,7 @@
 
   const listeners = {};
   let approvals = [{ id: "a1b2c3d4", kind: "task", summary: "t5 [marketer] Schedule the posts on Instagram", asked_at: now / 1000 - 30 }];
-  const settings = { theme: q.get("theme") || "light", animations: q.get("motion") || "full", backend_url: "http://127.0.0.1:8765", backend_kind: "auto",
+  const settings = { ...(scene === "tech" ? { engine: "external" } : {}), theme: q.get("theme") || "light", animations: q.get("motion") || "full", backend_url: "http://127.0.0.1:8765", backend_kind: "auto",
     always_on_top: true, click_through: false, default_position: "bottom-right", widget_size: "regular", shortcut: "Ctrl+Alt+B", launch_on_startup: false, display_backend: "auto" };
   const conn = squad ? { state: "online", kind: squad.kind, live: scene === "live" || scene === "approval", url: "http://127.0.0.1:8765", version: "2.0.0b6" }
     : { state: "offline", message: "Nothing answered at http://127.0.0.1:8765", retry_in_ms: 4000, url: "http://127.0.0.1:8765" };
@@ -87,11 +88,18 @@
       { id: "node-sqlite", label: "Node.js + Express + SQLite", why: "Runs on any computer with nothing else to install, and Bubs can run and test it itself.", runs: true, recommended: true, learn: false },
       { id: "nextjs-postgres", label: "Next.js + PostgreSQL + Prisma", why: "For a product you will host online and grow; needs a PostgreSQL server.", runs: true, recommended: false, learn: true },
       { id: "django", label: "Python + Django + SQLite", why: "Comes with a ready admin panel and logins; Bubs can run and test it itself.", runs: true, recommended: false, learn: false }],
-    more: [{ id: "laravel", label: "Laravel (PHP) + MySQL", why: "Popular with PHP hosting.", runs: false, recommended: false, learn: false }] };
+    more: [{ id: "laravel", label: "Laravel (PHP) + MySQL", why: "Popular with PHP hosting.", runs: false, recommended: false, learn: false }],
+    style_question: "And which look?",
+    styles: [
+      { id: "custom", label: "Its own look", why: "Designed for this subject: its colours, type and one memorable touch.", recommended: true },
+      { id: "material", label: "Material (Google)", why: "Google's design system: colour roles from one seed colour, familiar Android-style parts.", recommended: false },
+      { id: "apple", label: "Apple style", why: "Apple's Human Interface Guidelines: system fonts, Dynamic Type, glass bars over content.", recommended: false },
+      { id: "astryx", label: "Astryx (Meta)", why: "Meta's open-source React design system, themed through tokens.", recommended: false }] };
   const answers = {
     snapshot: () => ({ settings, display: { session: "x11", desktop: "GNOME", backend: "x11", xwayland: false, composited: true, features: [] },
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
-      connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects }),
+      connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects,
+      ...(scene === "tech" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
     list_projects: () => projects,
     list_approvals: () => (q.get("approvals") ? approvals : []),
     answer_approval: (a) => { approvals = approvals.filter((x) => x.id !== a.id); return null; },

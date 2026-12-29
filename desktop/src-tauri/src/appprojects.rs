@@ -65,6 +65,9 @@ pub fn check_project(body: &Value) -> Result<Value, String> {
 pub const TECH_IDS: &[&str] = &["node-sqlite", "nextjs-postgres", "django", "fastapi", "laravel", "react-vite", "static", "auto", "other"];
 
 /// An answer to the technology question: {"choice", "text"?, "learn"?, "remember"?}. The app checks it again.
+/// Looks the same card offers (app 2.0.0b35).
+pub const STYLE_IDS: &[&str] = &["custom", "material", "apple", "astryx"];
+
 pub fn check_tech(t: &Value) -> Result<Value, String> {
     let choice = t["choice"].as_str().or_else(|| t["id"].as_str()).unwrap_or("");
     if !TECH_IDS.contains(&choice) {
@@ -82,6 +85,13 @@ pub fn check_tech(t: &Value) -> Result<Value, String> {
         if let Some(b) = t[k].as_bool() {
             out[k] = json!(b);
         }
+    }
+    // The look (app 2.0.0b35), asked on the same card and kept with the technology.
+    if let Some(s) = t["style"].as_str() {
+        if !STYLE_IDS.contains(&s) {
+            return Err("Pick one of the looks Bubs offers.".into());
+        }
+        out["style"] = json!(s);
     }
     Ok(out)
 }
@@ -106,6 +116,15 @@ pub fn slim_ask(q: &Value) -> Value {
         "learn_note": clip(q["learn_note"].as_str().unwrap_or(""), 400),
         "tech": opt(&q["tech"]),
         "answer": check_tech(&q["answer"]).unwrap_or(Value::Null),
+        "style_question": clip(q["style_question"].as_str().unwrap_or("And which look?"), 200),
+        "styles": Value::Array(q["styles"].as_array().map(|l| l.iter().take(8)
+            .filter(|s| STYLE_IDS.contains(&s["id"].as_str().unwrap_or("")))
+            .map(|s| json!({
+                "id": s["id"].as_str().unwrap_or(""),
+                "label": clip(s["label"].as_str().unwrap_or(""), 80),
+                "why": clip(s["why"].as_str().unwrap_or(""), 200),
+                "recommended": s["recommended"].as_bool().unwrap_or(false),
+            })).collect()).unwrap_or_default()),
     })
 }
 
@@ -227,7 +246,8 @@ pub fn slim_project(p: &Value) -> Value {
             "run_check_ask": perms["run_check_ask"].as_str().unwrap_or("run"),
         },
         "tech": if p["tech"].is_object() { json!({"id": clip(p["tech"]["id"].as_str().unwrap_or(""), 40),
-                                                   "label": clip(p["tech"]["label"].as_str().unwrap_or(""), 120)}) } else { Value::Null },
+                                                   "label": clip(p["tech"]["label"].as_str().unwrap_or(""), 120),
+                                                   "style": p["tech"]["style"].as_str().filter(|s| STYLE_IDS.contains(s))}) } else { Value::Null },
         "items": p["items"].as_u64().unwrap_or(0),
         "updated_at": p["updated_at"].as_str().unwrap_or(""),
     })
@@ -336,6 +356,10 @@ mod tests {
         assert_eq!(check_tech(&json!({"choice": "django", "remember": true, "extra": 1})).unwrap(),
                    json!({"choice": "django", "remember": true}));
         assert_eq!(check_tech(&json!({"choice": "other", "text": "  SvelteKit   + SQLite "})).unwrap()["text"], "SvelteKit + SQLite");
+        assert_eq!(check_tech(&json!({"choice": "django", "style": "apple"})).unwrap()["style"], "apple");
+        assert!(check_tech(&json!({"choice": "django", "style": "neon"})).is_err());
+        let q = slim_ask(&json!({"kind": "tech", "styles": [{"id": "material", "label": "Material", "why": "w", "recommended": true}, {"id": "evil", "label": "x"}]}));
+        assert_eq!(q["styles"].as_array().unwrap().len(), 1);
         for bad in [json!({"choice": "cobol"}), json!({"choice": "other", "text": " "}), json!("django"),
                     json!({"choice": "other", "text": "x".repeat(121)})] {
             assert!(check_tech(&bad).is_err(), "{bad}");
