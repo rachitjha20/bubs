@@ -46,6 +46,9 @@ big job. Please tell us what breaks.
   steps and reply room, and the code check finds pages the server serves that nobody wrote.
 - **Bubs Desktop 0.12.1 and app 2.0.0b32:** the cost limit holds inside a task and for the final
   summary, 20% of it is kept for the security review and critic, and test data stays out of the app.
+- **Bubs Desktop 0.13.0 and app 2.0.0b33:** before a build, Pip asks which technology to use (once per
+  project, with a recommendation and "You choose"), every role sticks to it and Bubs checks the files, and
+  for a technology Bubs doesn't know it can read the official docs first and keep them as a skill.
 
 ## Which download
 

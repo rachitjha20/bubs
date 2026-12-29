@@ -9,6 +9,7 @@ import { animate, moodFor } from "./mascot.js";
 import { groupChats, chatOf, followUpOf, historyMessages, when } from "./chats.js";
 import { makeRender, copyMessage } from "./render.js";
 import { aiSetup } from "./aisetup.js";
+import { techCard, answerFor, firstPick } from "./techask.js";
 
 const T = window.__TAURI__;
 const invoke = (cmd, args) => T.core.invoke(cmd, args);
@@ -658,8 +659,9 @@ function drawChat() {
   if (chat) loadTurns(chat, liveId);
   const earlier = chat ? historyMessages(chat.runs.map((id) => ui.turns[id] || (id === liveId ? null : { id, loading: true })).filter((t) => t && !t.loading), liveId) : [];
   const mine = ui.pending && (ui.pending.chatId || null) === (ui.chatId === "new" ? "new" : chat ? chat.id : ui.chatId || null);
+  const asking = !!(ui.pending && ui.techAsk && ui.techAsk.pendingAt === ui.pending.at);
   const now = ui.pending && (mine || !appAround())
-    ? pendingChat(ui.pending.goal, ui.pending.at)
+    ? pendingChat(ui.pending.goal, ui.pending.at).slice(0, asking ? 1 : 2)
     : liveId || (!appView() && sq) ? buildChat(sq, ui.live).messages : [];
   const messages = [...earlier, ...now];
   // The plan lists who has each task, so the Captain's one-by-one hand-offs aren't repeated.
@@ -672,13 +674,14 @@ function drawChat() {
       : "<b>Nothing to show yet.</b>Ask Claude with /bubs and the team's conversation shows up here as it works."}</li>`;
     return;
   }
-  const key = JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
+  const key = JSON.stringify([asking && ui.techAsk.state]) + JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
   if (key === ui.chatKey) return;          // nothing new: leave the DOM (and any text selection) alone
   ui.chatKey = key;
   const view = $("#view-chat");
   const atBottom = view.scrollHeight - view.scrollTop - view.clientHeight < 40;
   const fresh = shown.filter((m) => !ui.seen.has(m.id));
-  list.innerHTML = shown.map((m, i) => msgHTML(m, shown[i - 1])).join("");
+  list.innerHTML = shown.map((m, i) => msgHTML(m, shown[i - 1])).join("")
+    + (asking ? `<li class="msg captain tq-li" data-id="tech-ask"><span class="m-av">${pip("awake", { size: 28 })}</span><div class="m-main"><div class="m-head"><b class="m-name">Pip</b><span class="m-role">before the team starts</span></div>${techCard(ui.techAsk.q, ui.techAsk.state, esc)}</div></li>` : "");
   for (const m of shown) if (m.history) list.querySelector(`[data-id="${CSS.escape(m.id)}"]`)?.classList.add("history");
   if (ui.seen.size) for (const m of fresh) list.querySelector(`[data-id="${CSS.escape(m.id)}"]`)?.classList.add("enter");
   for (const m of shown) ui.seen.add(m.id);
@@ -745,16 +748,13 @@ async function sendAsk() {
   growAsk();
   drawChat();
   try {
-    const id = await invoke("start_run", { goal, after });
-    if (ui.pending) {
-      ui.pending.id = id;
-      if (chatId === "new") { ui.pending.chatId = id; ui.chatId = id; } else ui.chatId = chatId;
+    const res = await invoke("start_run", { goal, after });
+    if (res && res.ask) {               // a build: Pip asks which technology first (app 2.0.0b33)
+      ui.techAsk = { q: res.ask, args: { goal, after }, chatId, pendingAt: ui.pending && ui.pending.at,
+        state: { pick: res.ask.kind === "learn" ? null : firstPick(res.ask), text: "", learn: true, more: false, busy: false } };
+      return;
     }
-    if (!appView()) {                    // asked from a plugin job: follow the Bubs app, where it went
-      ui.projects = { ...ui.projects, selected: "app", auto: false };
-      invoke("select_project", { id: "app" }).catch(() => {});
-    }
-    refreshRuns();
+    panelStarted(res.id, chatId);
   } catch (e) {
     ui.pending = null;
     ask.value = goal;                 // give the words back, so nothing typed is lost
@@ -766,6 +766,57 @@ async function sendAsk() {
     drawChat();
   }
 }
+function panelStarted(id, chatId) {
+  if (ui.pending) {
+    ui.pending.id = id;
+    if (chatId === "new") { ui.pending.chatId = id; ui.chatId = id; } else ui.chatId = chatId;
+  }
+  {
+    if (!appView()) {                    // asked from a plugin job: follow the Bubs app, where it went
+      ui.projects = { ...ui.projects, selected: "app", auto: false };
+      invoke("select_project", { id: "app" }).catch(() => {});
+    }
+    refreshRuns();
+  }
+}
+async function answerTech(pick) {
+  const t = ui.techAsk;
+  if (!t || t.state.busy) return;
+  if (pick === "cancel") {
+    const goal = ui.pending && ui.pending.goal;
+    ui.techAsk = null; ui.pending = null; ui.chatKey = "";
+    if (goal) { $("#ask").value = goal; growAsk(); }
+    drawChat();
+    return;
+  }
+  const answer = t.q.kind === "learn" ? answerFor(t.q, pick) : answerFor(t.q, t.state.pick, t.state);
+  if (t.state.pick === "other" && !answer.text) { $("#tq-text")?.focus(); return; }
+  t.state.busy = true; ui.chatKey = ""; drawChat();
+  try {
+    const res = await invoke("start_run", { ...t.args, place: { tech: answer } });
+    if (!res || !res.id) throw new Error("The Bubs app didn't start the run.");
+    ui.techAsk = null;
+    panelStarted(res.id, t.chatId);
+  } catch (e) { t.state.busy = false; ui.askError = String(e); }
+  ui.chatKey = "";
+  drawChat();
+}
+document.addEventListener("click", (e) => {
+  if (!ui.techAsk) return;
+  const st = ui.techAsk.state;
+  const pk = e.target.closest("[data-tech-pick]");
+  if (pk) { st.pick = pk.dataset.techPick; ui.chatKey = ""; drawChat(); if (st.pick === "other") setTimeout(() => $("#tq-text")?.focus(), 20); return; }
+  if (e.target.closest("[data-tech-more]")) { st.more = true; ui.chatKey = ""; drawChat(); return; }
+  const go = e.target.closest("[data-tech]");
+  if (go) answerTech(go.dataset.tech === "go" ? st.pick : go.dataset.tech);
+});
+document.addEventListener("change", (e) => { if (ui.techAsk && e.target.matches("[data-tech-learn]")) ui.techAsk.state.learn = e.target.checked; });
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "tq-text" || !ui.techAsk) return;
+  ui.techAsk.state.text = e.target.value;
+  const go = document.querySelector('[data-tech="go"]');
+  if (go) go.disabled = !e.target.value.trim();
+});
 
 $("#composer").addEventListener("submit", (e) => { e.preventDefault(); sendAsk(); });
 $("#ask").addEventListener("keydown", (e) => {

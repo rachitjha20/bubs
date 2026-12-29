@@ -80,6 +80,14 @@
     always_on_top: true, click_through: false, default_position: "bottom-right", widget_size: "regular", shortcut: "Ctrl+Alt+B", launch_on_startup: false, display_backend: "auto" };
   const conn = squad ? { state: "online", kind: squad.kind, live: scene === "live" || scene === "approval", url: "http://127.0.0.1:8765", version: "2.0.0b6" }
     : { state: "offline", message: "Nothing answered at http://127.0.0.1:8765", retry_in_ms: 4000, url: "http://127.0.0.1:8765" };
+  const TECH_ASK = { kind: "tech", question: "Which technology should the team build this with?", can_learn: true,
+    learn_note: "Bubs has no skill for this yet. A researcher reads the official docs on the web first (web search costs a few cents), and Bubs keeps the notes as a skill once you say so.",
+    remember: "Use this for every build in this project",
+    options: [
+      { id: "node-sqlite", label: "Node.js + Express + SQLite", why: "Runs on any computer with nothing else to install, and Bubs can run and test it itself.", runs: true, recommended: true, learn: false },
+      { id: "nextjs-postgres", label: "Next.js + PostgreSQL + Prisma", why: "For a product you will host online and grow; needs a PostgreSQL server.", runs: true, recommended: false, learn: true },
+      { id: "django", label: "Python + Django + SQLite", why: "Comes with a ready admin panel and logins; Bubs can run and test it itself.", runs: true, recommended: false, learn: false }],
+    more: [{ id: "laravel", label: "Laravel (PHP) + MySQL", why: "Popular with PHP hosting.", runs: false, recommended: false, learn: false }] };
   const answers = {
     snapshot: () => ({ settings, display: { session: "x11", desktop: "GNOME", backend: "x11", xwayland: false, composited: true, features: [] },
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
@@ -90,7 +98,12 @@
     open_app_page: () => null,
     set_mode: (a) => { setTimeout(() => window.__preview.emit("bubs://mode", { mode: a.mode, anchor: { right: true, bottom: true } }), 10); return null; },
     select_project: (a) => { if (projects) { projects.selected = a.id; projects.auto = a.id == null; } return null; },
-    start_run: () => ({ id: "new-run" }), stop_run: () => "Stop requested.", update_settings: (a) => Object.assign(settings, a.patch || {}),
+    // scene=tech: a build comes back with the technology question first (app 2.0.0b33).
+    start_run: (a) => (scene === "tech" && !(a.place && a.place.tech) ? { ask: TECH_ASK } : { id: "new-run" }),
+    learned_skills: () => (scene === "tech" ? [{ id: "0123456789ab", label: "Next.js + PostgreSQL + Prisma", status: "pending",
+      sources: ["https://nextjs.org/docs", "https://www.prisma.io/docs"], created_at: iso(60), run_id: "a41f0c22e9b1", chars: 900,
+      body: "# Next.js\n## Version\n16\n## Set up\nnpx create-next-app@latest cafe" }] : []),
+    keep_skill: () => null, tech_list: () => TECH_ASK.options.concat(TECH_ASK.more), stop_run: () => "Stop requested.", update_settings: (a) => Object.assign(settings, a.patch || {}),
   };
   window.__TAURI__ = {
     core: { invoke: async (cmd, args) => (answers[cmd] ? answers[cmd](args || {}) : null) },

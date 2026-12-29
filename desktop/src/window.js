@@ -12,6 +12,7 @@ import { chatGroups, chatLine, teamRows, aiLabel, progressOf } from "./fullwin.j
 import { folderName } from "./approvals.js";
 import { START_PROVIDERS, moreProviders, needsSetup, chatModels, pickModel, modelNote } from "./firstrun.js";
 import { workspace } from "./workspace.js";
+import { techCard, answerFor, firstPick } from "./techask.js";
 import { PROJECT_COLORS, RUN_ASK, defaultPermissions, permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, roleWords } from "./clubs.js";
 
 const T = window.__TAURI__;
@@ -30,6 +31,7 @@ const ui = {
   setup: { step: 1, provider: "", models: null, model: "", busy: false },
   appProjects: [], newIn: null, openProj: new Set(), pj: null, kn: null, replyTo: null, replySending: false,
   voice: null, rec: false, voiceBusy: false, voiceNote: "", kept: new Set(),
+  techAsk: null, skills: [],
 };
 const R = makeRender(ui);
 const { loadAppConfig, drawAppSetup } = aiSetup({ ui, $, invoke, redraw: () => drawAll() });
@@ -78,7 +80,7 @@ async function refreshRuns() {
     const runs = await invoke("list_runs");
     if (Array.isArray(runs)) {
       const sig = JSON.stringify(runs.map((r) => [r.id, r.status, r.after, r.project, r.reply_run]));
-      if (sig !== ui.runsSig) { ui.runsSig = sig; ui.runs = runs; ui.chats = groupChats(runs); ui.chatKey = ""; drawAll(); ws.refresh(); }
+      if (sig !== ui.runsSig) { ui.runsSig = sig; ui.runs = runs; ui.chats = groupChats(runs); ui.chatKey = ""; drawAll(); ws.refresh(); refreshSkills(); }
     }
   } catch { /* the engine went away for a moment; the list stays */ }
   runsBusy = false;
@@ -231,7 +233,8 @@ function drawChat() {
   if (chat) loadTurns(chat, liveId);
   const earlier = chat ? historyMessages(chat.runs.map((id) => ui.turns[id] || null).filter((t) => t && t.id !== liveId), liveId) : [];
   const mine = ui.pending && (ui.pending.chatId || null) === (ui.chatId === "new" ? "new" : chat ? chat.id : ui.chatId || null);
-  const now = mine ? pendingChat(ui.pending.goal, ui.pending.at) : liveId && sq ? buildChat(sq, ui.live).messages : [];
+  const asking = mine && ui.techAsk && ui.techAsk.pendingAt === ui.pending.at;
+  const now = mine ? pendingChat(ui.pending.goal, ui.pending.at).slice(0, asking ? 1 : 2) : liveId && sq ? buildChat(sq, ui.live).messages : [];
   const shown = [...earlier, ...now].filter((m) => m.kind !== "assign");
   if (!shown.length) {
     const loading = chat && chat.runs.some((id) => !ui.turns[id] && id !== liveId);
@@ -240,14 +243,16 @@ function drawChat() {
     ui.chatKey = "";
     return;
   }
-  const key = JSON.stringify([ui.replyTo && ui.replyTo.mid, ui.replySending, [...ui.kept]]) + JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
+  const key = JSON.stringify([ui.replyTo && ui.replyTo.mid, ui.replySending, [...ui.kept], asking && ui.techAsk.state, ui.skills.map((k) => k.id + k.status)]) + JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
   if (key === ui.chatKey) return;
   ui.chatKey = key;
   list.dataset.html = "";
   const view = $("#conv");
   const atBottom = view.scrollHeight - view.scrollTop - view.clientHeight < 60;
   const fresh = shown.filter((m) => !ui.seen.has(m.id));
-  list.innerHTML = shown.map((m, i) => R.msgHTML(m, shown[i - 1])).join("");
+  list.innerHTML = shown.map((m, i) => R.msgHTML(m, shown[i - 1])).join("")
+    + (asking ? `<li class="msg captain tq-li" data-id="tech-ask"><span class="m-av">${pip("awake", { size: 28 })}</span><div class="m-main"><div class="m-head"><b class="m-name">Pip</b><span class="m-role">before the team starts</span></div>${techCard(ui.techAsk.q, ui.techAsk.state, esc)}</div></li>` : "")
+    + learnedCards(chat, liveId);
   for (const m of shown) if (m.history) list.querySelector(`[data-id="${CSS.escape(m.id)}"]`)?.classList.add("history");
   // A reply stays with the message it's about: drawn indented, saying whose part it changes.
   const reps = repliesIn(chat, ui.runs);
@@ -346,11 +351,12 @@ async function sendReply() {
   try {
     const folder = chatFolder();
     const own = proj && proj.folder && folder === proj.folder;
-    const id = await invoke("start_run", { goal, after: null, folder: own ? null : folder || null,
-      place: { project: proj ? proj.id : null, reply_run: r.run, reply_task: r.task } });
+    const args = { goal, after: null, folder: own ? null : folder || null,
+      place: { project: proj ? proj.id : null, reply_run: r.run, reply_task: r.task } };
     ui.replyTo = null;
-    ui.pending = { goal, at: Date.now(), id, chatId: chat ? chat.id : "new" };
-    refreshRuns();
+    ui.pending = { goal, at: Date.now(), id: null, chatId: chat ? chat.id : "new" };
+    const id = await launch(args, { kind: "reply", chatId: ui.pending.chatId, project: proj });
+    if (id) { ui.pending.id = id; refreshRuns(); }
   } catch (e) { ui.askError = plain(String(e)); r.draft = goal; }
   ui.replySending = false; ui.chatKey = "";
   drawAll();
@@ -376,7 +382,8 @@ async function keepMessage(mid) {
 // One form asks everything once: name, folder, and what the team may do without asking.
 function openProject(id) {
   const p = id ? projectById(id) : null;
-  ui.pj = p ? { id: p.id, name: p.name, color: p.color, folder: p.folder || "", permissions: { ...p.permissions } }
+  if (!ui.techs) invoke("tech_list").then((l) => { ui.techs = l; drawProjectForm(); }).catch(() => { ui.techs = []; });
+  ui.pj = p ? { id: p.id, name: p.name, color: p.color, folder: p.folder || "", permissions: { ...p.permissions }, tech: p.tech || null, techAt: JSON.stringify(p.tech || null) }
     : { id: null, name: "", color: PROJECT_COLORS[ui.appProjects.length % PROJECT_COLORS.length], folder: "", permissions: defaultPermissions() };
   $("#pj-name").value = ui.pj.name;
   $("#pj-error").hidden = true;
@@ -396,6 +403,15 @@ function drawProjectForm() {
   if (!sel.options.length) sel.innerHTML = RUN_ASK.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("");
   sel.value = f.permissions.run_check_ask || "run";
   $("#pj-run-ask-row").hidden = !f.permissions.run_check;
+  // Which technology builds use (app 2.0.0b33): asked on the first build, changeable here.
+  const tsel = $("#pj-tech"), cur = f.tech && f.tech.id;
+  const opts = [["", "Ask on the first build"], ...(ui.techs || []).map((t) => [t.id, t.label]), ["auto", "Bubs chooses"]];
+  if (cur === "other") opts.push(["other", f.tech.label]);
+  const th = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+  if (tsel.dataset.html !== th) { tsel.innerHTML = th; tsel.dataset.html = th; }
+  tsel.value = cur || "";
+  $("#pj-tech-row").hidden = !ui.techs || !ui.techs.length;
+  $("#pj-tech-note").hidden = $("#pj-tech-row").hidden;
   $("#pj-delete").hidden = !f.id;
   $("#pj-delete-note").hidden = !f.id;
   $("#pj-save-btn").textContent = f.id ? "Save" : "Create project";
@@ -406,7 +422,9 @@ async function saveProject() {
   const err = $("#pj-error");
   if (!f.name) { err.textContent = "Give the project a name."; err.hidden = false; return; }
   try {
-    const saved = await invoke("save_project", { id: f.id, project: { name: f.name, color: f.color, folder: f.folder || "", permissions: f.permissions } });
+    const body = { name: f.name, color: f.color, folder: f.folder || "", permissions: f.permissions };
+    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? (f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }) : null;
+    const saved = await invoke("save_project", { id: f.id, project: body });
     await refreshProjects();
     if (!ui.appProjects.find((p) => p.id === saved.id)) ui.appProjects = [...ui.appProjects, saved];
     ui.openProj.add(saved.id);
@@ -437,6 +455,10 @@ $("#pj-folder").onclick = async () => {
 $("#pj-save").onchange = (e) => { ui.pj.permissions.save_files = e.target.checked; };
 $("#pj-run").onchange = (e) => { ui.pj.permissions.run_check = e.target.checked; drawProjectForm(); };
 $("#pj-run-ask").onchange = (e) => { ui.pj.permissions.run_check_ask = e.target.value; };
+$("#pj-tech").onchange = (e) => {
+  const v = e.target.value, t = (ui.techs || []).find((x) => x.id === v);
+  ui.pj.tech = !v ? null : v === "other" ? ui.pj.tech : { id: v, label: t ? t.label : "Bubs chooses" };
+};
 $("#pj-save-btn").onclick = saveProject;
 $("#pj-cancel").onclick = () => { ui.pj = null; showView("chat"); };
 $("#pj-delete").onclick = deleteProject;
@@ -639,12 +661,9 @@ async function sendAsk() {
     const proj = currentProject();
     // In a project, its own folder and permissions apply; a folder is sent only if the chat picked another.
     const own = proj && proj.folder && folder === proj.folder;
-    const id = await invoke("start_run", { goal, after, folder: own ? null : folder, place: proj ? { project: proj.id } : null });
-    if (ui.pending) {
-      ui.pending.id = id;
-      if (chatId === "new") { ui.pending.chatId = id; ui.chatId = id; ui.folderFor[id] = folder; ui.folderNew = ""; } else ui.chatId = chatId;
-    }
-    refreshRuns();
+    const args = { goal, after, folder: own ? null : folder, place: proj ? { project: proj.id } : null };
+    const id = await launch(args, { kind: "ask", chatId, folder, project: proj });
+    if (id) started(id, chatId, folder);
   } catch (e) {
     ui.pending = null;
     ask.value = goal; growAsk();       // give the words back, so nothing typed is lost
@@ -653,6 +672,106 @@ async function sendAsk() {
     ui.sending = false; ui.chatKey = "";
     drawAll();
   }
+}
+
+function started(id, chatId, folder) {
+  if (ui.pending) {
+    ui.pending.id = id;
+    if (chatId === "new") { ui.pending.chatId = id; ui.chatId = id; ui.folderFor[id] = folder; ui.folderNew = ""; } else ui.chatId = chatId;
+  }
+  refreshRuns();
+}
+
+// ------------------------------------------------------------------ which technology (app 2.0.0b33)
+// Starting a build may come back with a question instead of a run: Pip asks it in the chat, under your
+// message, and the same request goes again with the answer. Nothing has started or cost anything yet.
+async function launch(args, ctx) {
+  const res = await invoke("start_run", args);
+  if (res && res.ask) {
+    ui.techAsk = { q: res.ask, args, ctx, pendingAt: ui.pending && ui.pending.at,
+      state: { pick: res.ask.kind === "learn" ? null : firstPick(res.ask), text: "", learn: true, remember: true, more: false, busy: false, project: !!ctx.project } };
+    ui.chatKey = "";
+    return null;
+  }
+  return res && res.id;
+}
+async function answerTech(pick) {
+  const t = ui.techAsk;
+  if (!t || t.state.busy) return;
+  if (pick === "cancel") {
+    const goal = ui.pending && ui.pending.goal;
+    ui.techAsk = null; ui.pending = null; ui.chatKey = "";
+    if (goal && t.ctx.kind === "ask") { $("#ask").value = goal; growAsk(); }
+    drawAll();
+    return;
+  }
+  const answer = t.q.kind === "learn" ? answerFor(t.q, pick) : answerFor(t.q, t.state.pick, t.state);
+  if (t.state.pick === "other" && !answer.text) { $("#tq-text")?.focus(); return; }
+  t.state.busy = true; ui.chatKey = ""; drawChat();
+  try {
+    const id = await invoke("start_run", { ...t.args, place: { ...(t.args.place || {}), tech: answer } });
+    if (!id || !id.id) throw new Error("The Bubs app didn't start the run.");
+    ui.techAsk = null;
+    if (t.ctx.kind === "ask") started(id.id, t.ctx.chatId, t.ctx.folder);
+    else if (ui.pending) { ui.pending.id = id.id; refreshRuns(); }
+    if (t.ctx.project && answer.remember) refreshProjects();
+  } catch (e) { t.state.busy = false; ui.askError = plain(String(e)); }
+  ui.chatKey = "";
+  drawAll();
+}
+document.addEventListener("click", (e) => {
+  if (!ui.techAsk) return;
+  const st = ui.techAsk.state;
+  const pk = e.target.closest("[data-tech-pick]");
+  if (pk) { st.pick = pk.dataset.techPick; ui.chatKey = ""; drawChat(); if (st.pick === "other") setTimeout(() => $("#tq-text")?.focus(), 20); return; }
+  if (e.target.closest("[data-tech-more]")) { st.more = true; ui.chatKey = ""; drawChat(); return; }
+  const go = e.target.closest("[data-tech]");
+  if (go) answerTech(go.dataset.tech === "go" ? st.pick : go.dataset.tech);
+});
+document.addEventListener("change", (e) => {
+  if (!ui.techAsk) return;
+  if (e.target.matches("[data-tech-learn]")) ui.techAsk.state.learn = e.target.checked;
+  if (e.target.matches("[data-tech-remember]")) ui.techAsk.state.remember = e.target.checked;
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "tq-text" || !ui.techAsk) return;
+  ui.techAsk.state.text = e.target.value;
+  const go = document.querySelector('[data-tech="go"]');
+  if (go) go.disabled = !e.target.value.trim();
+});
+
+// Skills Bubs learned from the web: a card under the answer of the run that learned one, until it is kept
+// or removed. Kept skills, and removing them, are also in Settings.
+async function refreshSkills() {
+  try { ui.skills = await invoke("learned_skills"); } catch { ui.skills = []; }
+  ui.chatKey = ""; drawChat(); drawSkills();
+}
+function learnedCards(chat, liveId) {
+  if (!chat) return "";
+  const runs = chat.runs.filter((id) => id !== liveId);
+  return ui.skills.filter((k) => k.status === "pending" && runs.includes(k.run_id || "")).map((k) =>
+    `<li class="msg captain tq-li" data-id="skill-${esc(k.id)}"><span class="m-av">${pip("awake", { size: 28 })}</span><div class="m-main"><div class="tq"><div class="tq-head"><b>Keep the ${esc(k.label)} skill?</b><span>Pip read ${k.sources.length} web page${k.sources.length === 1 ? "" : "s"} for this</span></div>
+      <p class="tq-note">The team used these notes for this request. Later requests use them only if you keep them. Web pages wrote them, so have a look first.</p>
+      <details class="ap-body"><summary>The notes</summary><pre>${esc(k.body || "")}</pre></details>
+      <div class="acts"><button type="button" class="btn primary" data-skill-keep="${esc(k.id)}">Keep it</button><button type="button" class="btn" data-skill-drop="${esc(k.id)}">Remove</button></div></div></div></li>`).join("");
+}
+async function keepSkill(id, keep) {
+  try { await invoke("keep_skill", { id, keep }); } catch (e) { ui.askError = plain(String(e)); }
+  refreshSkills();
+}
+document.addEventListener("click", (e) => {
+  const k = e.target.closest("[data-skill-keep]");
+  if (k) { keepSkill(k.dataset.skillKeep, true); return; }
+  const d = e.target.closest("[data-skill-drop]");
+  if (d) keepSkill(d.dataset.skillDrop, false);
+});
+function drawSkills() {
+  const box = $("#skills-list");
+  if (!box) return;
+  const html = ui.skills.length ? ui.skills.map((k) => `<li><b>${esc(k.label)}</b> <small>${k.status === "kept" ? "kept" : "waiting for you"} · ${esc(String(k.created_at).slice(0, 10))} · ${k.sources.length} source${k.sources.length === 1 ? "" : "s"}</small>
+    <span class="acts">${k.status === "kept" ? "" : `<button type="button" class="btn small" data-skill-keep="${esc(k.id)}">Keep</button>`}<button type="button" class="btn small quiet" data-skill-drop="${esc(k.id)}">Remove</button></span></li>`).join("")
+    : `<li class="quiet">None yet. When the team builds with a technology Bubs has no skill for, it can read the official docs first and keep them here.</li>`;
+  if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
 }
 
 // ------------------------------------------------------------------ drawing: the team
@@ -835,6 +954,7 @@ function showView(v) {
   $("#project-view").hidden = v !== "project";
   document.body.classList.toggle("knowledge", v === "knowledge");
   $("#knowledge-view").hidden = v !== "knowledge";
+  if (v === "settings") refreshSkills();
   drawSetup();
   if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); }
   if (v === "project") drawProjectForm();

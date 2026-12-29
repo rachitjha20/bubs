@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.13.0 and app 2.0.0b33, Bubs asks which technology
+
+From the b31 cafe run, where nobody asked: the architect designed Next.js, PostgreSQL and Prisma, and the
+developers built plain Node with a JSON file.
+
+- **Bubs asks which technology to use before a build.** In the chat, Pip offers three choices with one
+  recommended (the ones Bubs can run and test itself come first), "You choose" and "Something else". It is
+  instant and costs nothing. It isn't asked when the request already names a technology, when the folder
+  already has code, for a follow-up, or once a project has its answer. Change the answer in the project's
+  settings.
+- **Every role sticks to it.** The Captain plans with it, the architect designs with it and the developers
+  build with it. After code is written Bubs checks the files (for example, that package.json uses Next.js),
+  tells the next developer and the reviewers when the team drifted, says so in the final answer, and marks
+  the run partial.
+- **Bubs can learn a technology it doesn't know.** When it has no skill for the choice, the same question
+  offers to read the official docs on the web first. A researcher does that before the team starts, the
+  team uses the notes, and Bubs keeps them as a skill once you say so. Web text is outside content: later
+  requests use it only after you keep it, and always as data, never as instructions.
+
 ## Unreleased: Bubs Desktop 0.12.1 and app 2.0.0b32, the cost limit is a limit
 
 - **The cost limit holds inside a task.** It was checked only before a task started, so a $0.25 limit

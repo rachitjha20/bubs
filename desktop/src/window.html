@@ -101,6 +101,8 @@
             <label class="switch"><input id="pj-save" type="checkbox"><span>Save and replace files in the folder without asking</span></label>
             <label class="switch"><input id="pj-run" type="checkbox"><span>Install and run the code it writes, to check it works</span></label>
             <label class="field" id="pj-run-ask-row"><span>Before running code</span><select id="pj-run-ask"></select></label>
+            <label class="field" id="pj-tech-row"><span>Technology for builds</span><select id="pj-tech"></select></label>
+            <p class="hint" id="pj-tech-note">Bubs asks once, on the project's first build, and every role sticks to the answer.</p>
             <p class="hint">Bubs keeps a copy of any file it replaces. Deleting a file, and anything that goes outside this computer, always asks.</p>
           </fieldset>
           <p class="error" id="pj-error" role="alert" hidden></p>
@@ -180,6 +182,11 @@
             <label class="field" id="run-ask-row"><span>Ask before running</span>
               <select id="run-ask"><option value="never">Never, only in the chat's folder</option><option value="run">Once per chat</option><option value="each">Before every command</option></select></label>
             <p class="hint" id="run-note">A project's own choice wins over this one.</p>
+          </fieldset>
+          <fieldset id="skills-set">
+            <legend>Skills Bubs learned</legend>
+            <p class="hint">Notes Bubs read from official docs on the web for a technology it didn't know. The team uses one again only after you keep it.</p>
+            <ul class="skills-list" id="skills-list"></ul>
           </fieldset>
           <fieldset id="voice-set">
             <legend>Voice</legend>

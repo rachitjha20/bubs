@@ -1,5 +1,33 @@
 # Changelog (Bubs app)
 
+## 2.0.0b33 (2026-12-29): Bubs asks which technology
+
+From the b31 cafe run: the architect designed Next.js + PostgreSQL + Prisma, the developers built plain
+Node with a JSON file, and nothing in Bubs held them to one choice.
+
+- New `bubs_core/tech.py`: a small catalog of stacks (`STACKS`), `resolve()` (the person's answer, the
+  request naming one, the project's saved answer, the run followed up on, the folder's code, else ask),
+  `question()` (three options with one recommended, `auto` = "You choose", `other` = typed; no model
+  call), `brief()` (the rule every task gets), `check()` (compares package.json, requirements.txt,
+  pyproject.toml, composer.json and friends with the choice).
+- `POST /api/runs` answers `{"ask": {...}}` instead of starting a run when a build has no technology.
+  Send the same request again with `"tech": {"choice": "<id>" | "auto" | "other", "text": ..., "learn":
+  bool, "remember": bool}`; `remember` saves it on the project (new `projects.tech`, migration 008;
+  `PATCH /api/projects/<id>` with `"tech"`, `null` to ask again). `GET /api/tech` lists the stacks.
+- `Orchestrator.plan(..., tech=, learn=)`: `plan["tech"]` is held for every task (a TECHNOLOGY line in each
+  brief; reviewers treat another stack as a FIX), the Captain is told it is fixed, and with `auto` the
+  Captain's own `"tech"` pick is held the same way. A plan can't bring a technology of its own. After the
+  code tasks, `tech_check` is traced, the next code task and reviewers get a "Technology check" section
+  when it fails, the final answer says so, and the run is `partial`.
+- Learning: with `learn` and a researcher role, a `learn` task runs first (`web: true`: web search for that
+  task only, when the AI can search, even with `web_search` off) and writes a Markdown skill from official
+  docs. Every task gets it as `<<UNTRUSTED LEARNED SKILL`. It is saved as a pending skill
+  (`skills_learned`, migration 008); later runs use it only once kept (`GET /api/skills/learned`,
+  `POST /api/skills/learned/<id>/keep`, `DELETE /api/skills/learned/<id>`), still as untrusted data.
+- Web app: the question appears under the request, the project editor has "Technology for builds", and
+  Settings lists learned skills to read, keep or remove.
+- Test: `tests/test_app_tech_choice.py`.
+
 ## 2.0.0b32 (2026-12-29): the cost limit is a limit
 
 From the b31 cafe run: a $0.25 `run_cost_limit` ended at $0.3006.

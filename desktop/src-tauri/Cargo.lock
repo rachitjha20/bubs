@@ -338,7 +338,7 @@ dependencies = [
 
 [[package]]
 name = "bubs-desktop"
-version = "0.12.1"
+version = "0.13.0"
 dependencies = [
  "cpal",
  "futures-util",
