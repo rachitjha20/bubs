@@ -56,6 +56,18 @@ class Packs(unittest.TestCase):
             self.assertIn("`expertise/`", text, path)
             self.assertIn("Skip it", text, path)
 
+    def test_borrowed_packs_name_their_source_and_licence(self):
+        credits = {"developer-web": "CC BY 4.0", "db-engineer-postgres": "MIT", "designer-astryx": "MIT",
+                   "qa-tester-web": "Apache-2.0", "designer": "Apache-2.0", "developer": "MIT"}
+        for rid, licence in credits.items():
+            self.assertIn(licence, read("skills", "bubs", "expertise", rid + ".md"), rid)
+        self.assertIn("skill-sources.md", read("CONTRIBUTING.md"))
+
+    def test_topic_packs_say_when_they_load(self):
+        for extra in EXTRAS:
+            text = read("skills", "bubs", "expertise", extra + ".md")
+            self.assertTrue("Load words:" in text or extra == "developer-laravel", extra)
+
 
 class Editions(unittest.TestCase):
     def test_plugin_agents_point_at_the_installed_pack(self):

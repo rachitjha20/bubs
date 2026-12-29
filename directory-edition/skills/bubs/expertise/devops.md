@@ -27,3 +27,9 @@ the checks before you hand back, and which approach to pick when.
 - Daily database backups kept 7 to 30 days, and one test restore written down.
 - A billing alert on day one (the usual surprises: egress, idle databases, logs kept forever, autoscaling
   without a cap).
+
+## Before you hand back
+- A stranger can start it: one command to install, one to start, the steps in the README, and an
+  example environment file listing every setting with no real secret in it.
+- A health endpoint that checks the database, and the start command tried from a clean checkout.
+- Test data stays out of what ships: seed scripts are separate and safe to run twice.

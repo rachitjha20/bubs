@@ -22,8 +22,12 @@ the checks before you hand back, and which approach to pick when.
 - Each acceptance criterion gets one pass and one deliberate failure, then the time goes to the riskiest
   flows.
 
+## Packs
+- Testing in a real browser: also read `expertise/qa-tester-web.md` before you start.
+
 ## The bug report
 - Title: what, where, in one line. Numbered steps from a clean start with the exact values. Expected,
   actual, evidence (screenshot path, response, log line). Severity: blocker, major, minor or cosmetic,
   and how often (3 of 5 tries). One bug per report.
 - List what you didn't test; untested isn't passing.
+- A pass needs fresh evidence: the command and its output, or a screenshot, from after the last change.

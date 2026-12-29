@@ -83,6 +83,27 @@ class ExpertiseTest(unittest.TestCase):
         self.assertIn("Expertise: expertise/developer-laravel.md", prompts[-1])
         self.assertIn("Laravel 13", prompts[-1])
 
+    def test_topic_packs_come_by_their_load_words(self):
+        from bubs_core.catalog import load_words
+        self.assertIn("website", load_words(self.catalog.expertise_extras("developer")["web"]))
+        self.assertIn("supabase", load_words(self.catalog.expertise_extras("db-engineer")["postgres"]))
+        self.assertEqual(load_words("# No line here"), set())
+        prompts = []
+        o = Orchestrator(self.catalog, make("mock", responder=lambda req: prompts.append(
+            req.cache_prefix + req.system + json.dumps(req.messages, ensure_ascii=False)) or "done"),
+            self.db, self.store, self.ledger)
+        o.run({"goal": "Build a cafe website", "tasks": [{"id": "a", "role": "developer", "task": "the menu"}]})
+        self.assertIn("Expertise: expertise/developer-web.md", prompts[-1])
+        self.assertNotIn("Expertise: expertise/developer-laravel.md", prompts[-1])
+        o.run({"goal": "Price list", "tech": "Supabase", "tasks": [
+            {"id": "a", "role": "db-engineer", "task": "the tables"}]})
+        self.assertIn("Expertise: expertise/db-engineer-postgres.md", prompts[-1])
+        o.run({"goal": "Fix the CSV export", "tasks": [{"id": "a", "role": "developer", "task": "dates"}]})
+        self.assertNotIn("Expertise: expertise/developer-web.md", prompts[-1])
+        o.run({"goal": "An iPhone look for the app", "tasks": [{"id": "a", "role": "designer", "task": "home"}]})
+        self.assertIn("Expertise: expertise/designer-apple.md", prompts[-1])
+        self.assertNotIn("Expertise: expertise/designer-material.md", prompts[-1])
+
 
 if __name__ == "__main__":
     unittest.main()

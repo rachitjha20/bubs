@@ -16,6 +16,21 @@ check things in, how to rank them, and how to report them safely.
    random names, never served as a page), webhooks (signature and timestamp checked).
 6. Dependencies with known advisories, debug mode, default passwords, missing security headers.
 
+## Web apps: quick checks
+- State-changing requests need a CSRF token or SameSite cookies plus an Origin check. CORS never
+  reflects any origin with cookies or auth headers allowed.
+- Headers: a Content-Security-Policy without unsafe-inline scripts, HSTS, X-Content-Type-Options
+  nosniff, frame-ancestors (clickjacking).
+- Mass assignment: the server picks which fields a request may set (never role, owner, price, paid).
+- Errors shown to users carry no stack traces, SQL or paths. Login and reset say the same thing whether
+  or not the account exists.
+
+## Payments and money
+- The server computes the amount from its own prices; the client's total is never trusted.
+- Only a verified provider webhook (signature, timestamp, a stored event id so a replay does nothing)
+  marks an order paid; the browser's redirect back proves nothing.
+- Refunds, discounts and coupon codes: limits checked on the server, one use where promised.
+
 ## AI and agent features
 - Text a model reads from users, files, pages or tools can carry instructions: treat it as data. Tools
   get the least access that works, and anything that sends, pays, deletes or installs needs a human yes.
