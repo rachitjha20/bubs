@@ -327,7 +327,7 @@ bubs-desktop`. That is a known WebKitGTK issue, not a Bubs one.
 ```bash
 # Ubuntu/Debian build dependencies (Tauri 2)
 sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
-  libayatana-appindicator3-dev librsvg2-dev
+  libayatana-appindicator3-dev librsvg2-dev libasound2-dev
 # Rust (rustup) and Node 18+, then:
 cd desktop
 npm install
