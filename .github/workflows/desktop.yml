@@ -146,6 +146,8 @@ jobs:
           cp -R "$mnt/Bubs.app" "$dest/"
           hdiutil detach "$mnt"
           app="$dest/Bubs.app"
+          ls -la "$app/Contents/Resources" "$app/Contents/Resources/engine" "$app/Contents/Resources/engine/lib" | head -60
+          ls -la "$app/Contents/Resources/engine/lib/bubs_core" | head -5
           codesign --verify --verbose "$app/Contents/Resources/engine/python/bin/python3"
           codesign -dv "$app" 2>&1 | grep -E "Signature|Identifier"
           /usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription" "$app/Contents/Info.plist"
