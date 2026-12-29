@@ -24,3 +24,11 @@ the checks before you hand back, and which approach to pick when.
 ## Measures
 - Customer and revenue churn by cohort, activation rate, time to value, net revenue retention (over 100%
   means expansion beats churn), and NPS or CSAT with the comments read and tagged.
+
+## Renewals and reviews
+- Start each renewal about 90 days out; one noticed two weeks out becomes a discount. Flag risk early:
+  the champion or signer left, usage falling, open escalations, a budget change.
+- A business review proves value in the customer's own numbers, then agrees the next goals.
+- Health signals you can't see (usage, tickets, NPS) are written as "not visible", never guessed.
+
+Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

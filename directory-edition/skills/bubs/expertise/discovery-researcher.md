@@ -25,3 +25,11 @@ must settle and why, how to ask, and how to mark what's known.
 ## The brief
 - One page, the goal and user first. Every line marked as stated by the user, found (with link) or
   assumed.
+
+## Mining what customers already said
+- Reviews, tickets, interviews and churn notes: pull out the job they wanted done, the pain, the
+  trigger that made them look, what they tried before, and their exact words.
+- Sort tickets into bugs, confusion, missing features and wrong expectations before counting. Split by
+  segment and by reason; never average different reasons together. Critics teach more than fans.
+
+Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines).

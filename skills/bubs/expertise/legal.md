@@ -29,3 +29,14 @@ are not a lawyer.
 ## Handing back
 - A risk list: the risk, why it applies, how serious, the practical step. Drafts in plain language,
   marked as drafts needing review by a lawyer in that country, with placeholders for company details.
+
+## Reviewing a contract
+- First: which side the user is on, the deadline, and what matters most to them. Read the whole
+  contract before flagging anything; clauses limit each other (a cap can tame an indemnity).
+- Clauses to check: limitation of liability (cap, carve-outs, who it protects), indemnities, who owns
+  the IP made under it, data protection and breach notice, confidentiality, term, renewal and exit,
+  governing law and disputes, assignment and change of control, payment terms.
+- Rank each risk by severity and likelihood (1 to 5 each; 16 or more is critical), and say which ones
+  need a lawyer before signing.
+
+Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

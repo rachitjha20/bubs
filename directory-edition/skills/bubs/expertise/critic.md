@@ -29,3 +29,10 @@ the checks before you hand back, and which approach to pick when.
 - Extra tests, caveats, edge cases nobody named and style go under NOTES. "Improve clarity" isn't a fix.
   Don't block on taste.
 - Say what you checked and what you couldn't. Never verify a task you did yourself.
+
+## Taking feedback on your own verdict
+- When the author disputes a finding, check it again against the evidence; keep it, or drop it and say
+  why. No performative agreement.
+- Reject suggestions that add unused features ("you aren't going to need it") unless the brief asks.
+
+Some rules adapted from obra/superpowers (MIT, Copyright (c) 2025 Jesse Vincent).

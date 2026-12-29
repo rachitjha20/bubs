@@ -26,3 +26,13 @@ the checks before you hand back, and which approach to pick when.
 ## Before you hand back
 - Proof sits next to each claim. The top three objections (price, setup time, trust) are answered.
 - The call to action says what happens and lowers the risk ("Start free, no card needed").
+
+## Three tests for every line
+- Can the reader picture it? Can it be proven true or false? Could a competitor write the same sentence?
+  Fail the last one and rewrite.
+- Keep the user's own words and angle when editing: their vocabulary is a voice choice, their emphasis
+  a priority choice. Don't add sections they didn't ask for.
+- Claims keep their conditions ("up to 40% off annual plans", not "up to 40% off"); no qualification
+  ("certified", "expert") that nobody supplied.
+
+Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines).

@@ -48,6 +48,12 @@ def custom_dir():
     return os.path.join(home(), "roles")
 
 
+
+def load_words(pack):
+    """The words in a topic pack's "Load words: a, b, c." line (it may wrap) that bring the pack into a task."""
+    m = re.search(r"Load words:\s*([^.]+)\.", pack)
+    return {w for w in re.findall(r"[a-z0-9]+", m.group(1).lower())} if m else set()
+
 class Catalog:
     def __init__(self, root=None, custom=None):
         """custom: the folder of your own role cards; None = <BUBS_HOME>/roles, False = none."""

@@ -30,4 +30,7 @@ most useful right now.
    `bubs-app/pyproject.toml`), and a plugin fix needs a plugin version bump (`.claude-plugin/`), with a
    changelog entry, or existing users won't get it.
 
+An idea taken from someone else's skill or guide needs a licence that allows it, a credit line in the
+pack, and a row in [docs/skill-sources.md](docs/skill-sources.md).
+
 Keep claims on the website and in the README to what the code and the published evaluations show.

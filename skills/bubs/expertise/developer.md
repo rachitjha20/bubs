@@ -14,6 +14,8 @@ the checks before you hand back, and which approach to pick when.
 ## Which approach, when
 - Bug: write the failing test first, then fix the cause. If the test can't fail on the old code, it
   doesn't prove anything.
+- Bug you can't explain: find the cause before any fix. Reproduce it, read the whole error, check what
+  changed, then test one hypothesis at a time with the smallest change.
 - Two fixes failed: stop. Say in OPEN what you learned; a third guess costs more than a conversation.
 - Slow code: measure first and name the number. Do less work (fewer queries, batch, paginate, stream)
   before tuning anything.
@@ -26,9 +28,14 @@ the checks before you hand back, and which approach to pick when.
 - Read your diff as a reviewer: debug prints, commented-out code, secrets, unrelated reformatting.
 - UI: look at 360, 768 and 1280 wide; nothing scrolls sideways at 320; tap targets 44 px; body text
   16 px; contrast 4.5:1. Measure these, don't eyeball them.
-- CHECKED holds the exact command and the line of output that shows it passed. Anything you didn't run
-  is labelled unverified.
+- CHECKED holds the exact command and the line of output that shows it passed, from a run after your
+  last change. "Should pass" is not evidence. Anything you didn't run is labelled unverified.
+- Build what the plan's technology and the design file say. If you can't, stop and say why in OPEN;
+  never switch stack or skip the database the architect designed without saying so.
 
 ## Framework packs
+- Any web page or front end: also read `expertise/developer-web.md` before you start.
 - Laravel project (an artisan file, laravel/framework in composer.json): also read
   `expertise/developer-laravel.md` before you start.
+
+Debugging and evidence rules adapted from obra/superpowers (MIT, Copyright (c) 2025 Jesse Vincent).

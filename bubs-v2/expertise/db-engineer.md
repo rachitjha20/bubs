@@ -7,6 +7,9 @@ the checks before you hand back, and which approach to pick when.
 - Rules live in the database as well as the code: NOT NULL, foreign keys, UNIQUE, CHECK.
 - Every table: a surrogate key (bigint identity, or UUID v7 which sorts by time), created_at and
   updated_at in UTC. Money as integer minor units or numeric, with its currency next to it.
+- Types: bigint ids, text over varchar(n), timestamptz never timestamp, boolean not strings, numeric or
+  integer minor units for money. Lowercase snake_case names, never quoted mixed case.
+- The app connects as a role with only the grants it needs, never as the owner or a superuser.
 - Seeds look real (cents, accents, long text, dates across months and zones), contain no real personal
   data, and can be reloaded safely.
 
@@ -17,6 +20,10 @@ the checks before you hand back, and which approach to pick when.
 - Read-modify-write: an atomic UPDATE (SET stock = stock - 1 WHERE stock > 0) or SELECT ... FOR UPDATE.
   Read committed alone allows lost updates.
 - Multi-tenant: tenant_id leads every index that serves a tenant query; consider row-level security too.
+
+- N+1 (one query per row in a loop): one query with a join or = any(array). Bulk writes in batches.
+- Insert-or-update: INSERT ... ON CONFLICT, never select-then-insert. Job queues: FOR UPDATE SKIP LOCKED.
+- Transactions short: no network calls (payments, email) while holding a lock.
 
 ## Indexes
 - Postgres doesn't index foreign keys for you; add one for each, or parent deletes scan the child.
@@ -29,3 +36,12 @@ the checks before you hand back, and which approach to pick when.
 - Renames and type changes: expand and contract over releases (add, write both, backfill, switch reads,
   drop later). Never rename in one step under a running app.
 - Set a lock timeout; a statement waiting on a lock blocks everything queued behind it.
+
+## Database packs
+- Postgres (also Supabase, Neon): also read `expertise/db-engineer-postgres.md` before you start.
+
+## Before you hand back
+- The schema in the design is the schema the code uses: one migration folder, and the app runs against
+  it. A designed database the app never touches is a finding, not a detail.
+
+Some rules adapted from Supabase's Postgres best practices skill (MIT licence).

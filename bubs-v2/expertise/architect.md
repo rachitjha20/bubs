@@ -10,6 +10,8 @@ the checks before you hand back, and which approach to pick when.
 - Background jobs only for work over about a second or that must retry; a database-backed queue is
   enough until thousands of jobs a minute. No cache until a measurement shows a slow read.
 - The stack the builders already know beats a faster one they don't.
+- The technology the user chose (the plan's tech) is fixed. Design inside it; if it can't work, say why
+  in OPEN instead of designing for another stack the developers won't build.
 
 ## Where to spend the thinking
 - Hard-to-undo decisions only: the data model, the public API, the sign-in and permission model, tenancy.
@@ -25,3 +27,7 @@ the checks before you hand back, and which approach to pick when.
   the open risks.
 - The build order as small chunks, each with its acceptance check, riskiest unknown first so a wrong
   assumption fails early and cheaply.
+
+## System design packs
+- Anything that must scale, stay up, run in real time or move work between services: also read
+  `expertise/architect-system-design.md` before you start.

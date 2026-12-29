@@ -25,3 +25,10 @@ the checks before you hand back, and which approach to pick when.
 ## Handing back
 - By month for year one, by quarter after; revenue, costs and cash for all three; the inputs with
   sources; what must be true for the base case, and the first sign of the downside.
+
+## Methods and how to state them
+- Start from a naive baseline (next period = this one, or the same period last year) and beat it before
+  trusting anything fancier. Seasonal data is compared year over year.
+- Give ranges, not points: "10,000 to 12,000 sign-ups next month", never "11,234".
+
+Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

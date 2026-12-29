@@ -21,6 +21,9 @@ big job. Please tell us what breaks.
 - **Bubs Desktop 0.13.0 and app 2.0.0b33:** before a build, Pip asks which technology to use (once per
   project, with a recommendation and "You choose"), every role sticks to it and Bubs checks the files, and
   for a technology Bubs doesn't know it can read the official docs first and keep them as a skill.
+- **Plugin 1.6.6 and app 2.0.0b34:** all 31 roles' packs take ideas from the best published skills
+  (Anthropic, Google Chrome, Google Labs, Meta's Astryx, Supabase and others, credited), with new packs for
+  the web, Postgres, system design, browser testing and the Material, Apple and Astryx looks.
 
 ## Which download
 

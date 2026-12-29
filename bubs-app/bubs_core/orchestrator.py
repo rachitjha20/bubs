@@ -15,6 +15,7 @@ import unicodedata
 import uuid
 
 from . import BubsError, board as _board, codecheck, context, documents, planning, scheduler, security, tech as techs
+from .catalog import load_words
 from .events import EventBus
 from .memory import now
 from .providers.base import ProviderError, Request, Result, Usage, estimate_tokens
@@ -613,12 +614,17 @@ class Orchestrator:
             # looking for that file in the workspace spends tool steps on it (seen in the b20 cafe run).
             secs.append(context.Section(f"Expertise: expertise/{rid}.md (included here; there is no file to open)",
                                         pack, "expertise", stable=True))
-            # A topic pack (developer-laravel) only when the goal or the task names its topic.
-            words = set(re.findall(r"[a-z0-9]+", (plan.get("goal", "") + " " + task["task"]).lower()))
+            # A topic pack (developer-laravel, developer-web) only when the goal, the task or the chosen
+            # technology names its topic or one of the pack's own "Load words".
+            tech = plan.get("tech")
+            tech_words = (tech.get("label") or "") + " " + " ".join(tech.get("parts") or []) if isinstance(tech, dict) \
+                else str(tech or "")
+            said = " ".join((plan.get("goal", ""), task["task"], tech_words))
+            words = set(re.findall(r"[a-z0-9]+", said.lower()))
             extras = self.cache.get_or_build(f"expertise-extras:{rid}", [f"role:{rid}"],
                                              lambda: self.catalog.expertise_extras(rid))
             for topic, text in extras.items():
-                if set(topic.split("-")) <= words:
+                if set(topic.split("-")) <= words or load_words(text) & words:
                     secs.append(context.Section(f"Expertise: expertise/{rid}-{topic}.md (included here; there is no "
                                                 "file to open)", text, "expertise", stable=True))
         if task.get("revision"):

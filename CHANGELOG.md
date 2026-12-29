@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased: plugin 1.6.6 and app 2.0.0b34, every role learns from the best published skills
+
+Bubs' 31 role packs now carry ideas from the strongest published agent skills, each read first, used only
+as its licence allows, written in Bubs' own words and credited (sources and reasons: docs/skill-sources.md).
+
+- **Designer follows the look you pick.** Packs for Material (Google), Apple's Human Interface Guidelines
+  and Astryx (Meta), and a custom look when none is named. A list of the habits that make a page look
+  generated, no invented numbers or lorem ipsum, drawn artwork instead of broken photo links, and design
+  tokens in every design file (from Anthropic's frontend-design and Google Labs' Stitch skills).
+- **Web pack for developers** from Google Chrome's Modern Web Guidance: native dialogs and popovers,
+  forms that autofill and validate properly, image, font and script speed, accessibility you can test.
+  Developers must build the stack and the database the design names, or say why.
+- **Postgres pack** from Supabase's best practices: pooling, keys, types, indexes, row-level security,
+  locks. **System design pack** written by Bubs: estimates, caches, queues, real time, staying up.
+- **Browser testing pack** for the tester (from Anthropic's webapp-testing), web and payment checks for
+  security, and "a stranger can start it" for devops.
+- **The other 23 roles**: support triage priorities, renewals, analysis checks before sharing, ranges in
+  forecasts, budget against actual, contract review, copy and landing-page tests, cold email, specs,
+  structured interviews, runbooks, research reporting, and skill licence checks (from Anthropic's
+  knowledge-work plugins and Corey Haines' marketingskills).
+- **Topic packs load by their own "Load words"**, from the request, the task or the chosen technology,
+  so a cafe website gets the web pack and a Supabase build the Postgres pack, and nothing else pays.
+
 ## Unreleased: Bubs Desktop 0.13.0 and app 2.0.0b33, Bubs asks which technology
 
 From the b31 cafe run, where nobody asked: the architect designed Next.js, PostgreSQL and Prisma, and the

@@ -1,5 +1,12 @@
 # Changelog (Bubs app)
 
+## 2.0.0b34 (2026-12-29): role packs from the best published skills
+
+- Expertise packs updated for all 31 roles and new topic packs: developer-web, db-engineer-postgres,
+  architect-system-design, qa-tester-web, designer-material, designer-apple, designer-astryx.
+- `catalog.load_words()`: a topic pack's "Load words: a, b." line. The orchestrator adds a topic pack
+  when the goal, the task or the technology's label and parts name its topic or one of its load words.
+
 ## 2.0.0b33 (2026-12-29): Bubs asks which technology
 
 From the b31 cafe run: the architect designed Next.js + PostgreSQL + Prisma, the developers built plain
