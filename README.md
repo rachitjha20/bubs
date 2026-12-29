@@ -81,7 +81,7 @@ what has been checked.
 | Codex, the OpenAI API and other assistants that read skills | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip); see [`bubs-v2/README.md`](bubs-v2/README.md) | the runtime-aware V2 skill |
 | Cursor, Copilot, Windsurf, Cline, OpenCode, Amp | `npx skills add rachitjha20/bubs` (the open [Agent Skills](https://agentskills.io) format; `-a cursor`, or `-g` for global) | the skills |
 | Your own computer, any model | the [Bubs app](#the-bubs-app) | the same roles, with local memory and a cost dashboard |
-| A Linux desktop | [Bubs Desktop](#bubs-desktop) | the team in a small floating window |
+| A Linux desktop | `sudo snap install bubs-desktop` ([Snap Store](https://snapcraft.io/bubs-desktop)), or see [Bubs Desktop](#bubs-desktop) | the team in a small floating window |
 | Plain files | `./install.sh` (`--project`, `--install-mode=ask\|trusted\|direct`, `--yes`) | skills and agents in `~/.claude`; it shows the hooks and status line it would add to `settings.json` and asks first (`--yes` skips the question) |
 | Anything else | load `skills/bubs/SKILL.md` as the manager prompt and `skills/bubs/roles/*.md` as subagent prompts | the protocol |
 
@@ -259,7 +259,15 @@ The pictures and the [screen recording](site/img/desktop-run.mp4) use the offlin
 are samples; the menu page was put in the project folder for the picture.
 
 
-Download the AppImage or the `.deb` from the
+Install it from the Snap Store on Ubuntu and other Linux systems with snap:
+
+<a href="https://snapcraft.io/bubs-desktop"><img alt="Get it from the Snap Store" src="https://snapcraft.io/static/images/badges/en/snap-store-black.svg"></a>
+
+```bash
+sudo snap install bubs-desktop
+```
+
+Or download the AppImage or the `.deb` from the
 [v2.0.0b32 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32) and check it against
 `bubs-desktop-0.12.1-SHA256SUMS`, or build it from [`desktop/`](desktop/). It needs WebKitGTK 4.1 and GTK 3
 (Ubuntu 22.04, Debian 12, Fedora 37 or later). Setup and options are in
