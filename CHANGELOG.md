@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased: app 2.0.0b37, the Captain's first plan is readable the first time
+
+Aditya chose "Make the first plan reliable". In every cafe run the Captain's first plan was unreadable and
+Bubs paid for a repair call; in the b31 run the first reply had no JSON in it at all. The planning call sends
+the whole Bubs skill as the Captain's text, and the skill tells the Captain to write its plan as text (a
+capabilities line, "T1 [developer]" lines, team cards) and to ask a question; the JSON instruction lost.
+
+- The planning rules say the skill's own layout and questions don't apply to this reply, and the request
+  ends by asking for the JSON object alone.
+- The reply's shape is enforced with the provider's structured output setting (Anthropic, OpenAI, Gemini,
+  Ollama and OpenAI-compatible servers), with the known role ids as the only allowed roles.
+- A provider or model that refuses the setting gets the same request once more without it, so older models
+  and servers plan as before. The one-repair round and Bubs' own fallback plan stay.
+
 ## Unreleased: Bubs Desktop 0.15.0 and app 2.0.0b36, Bubs tries its builds in a browser, then finishes them
 
 Aditya chose "Browser test and Finish button": Bubs checks its builds in a real browser with screenshots, and

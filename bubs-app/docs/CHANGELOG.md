@@ -1,5 +1,17 @@
 # Changelog (Bubs app)
 
+## 2.0.0b37 (2026-12-29): the Captain's plan in a fixed shape
+
+- `planning.plan_schema(roles, tech)`: the plan's JSON Schema (closed objects, role ids as an enum, `tech`
+  required when the Captain picks the stack). `PLAN_RULES` says the skill's text plan layout, cards and
+  questions don't apply; `PLAN_LAST` ends the planning request.
+- `Request.json_schema`: sent as Anthropic `output_config.format`, OpenAI Responses `text.format`
+  (`json_schema`, not strict), Gemini `responseMimeType` + `responseJsonSchema` (only without tools), Ollama
+  `format` and OpenAI-compatible `response_format`. Other requests send nothing new.
+- A planning call refused for the setting (a 400 naming the schema or format, or Anthropic's
+  `schema_enforcement_failed`) is sent once more without it, and the plan says so in `schema_note`.
+- Test: `tests/test_app_plan_shape.py`.
+
 ## 2.0.0b36 (2026-12-29): the browser test and Finish this
 
 - `browsertest.py`: finds Chrome, Chromium, Edge, Brave or Firefox (or `BUBS_BROWSER`), runs it headless with
