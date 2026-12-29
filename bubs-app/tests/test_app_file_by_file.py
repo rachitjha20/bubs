@@ -75,9 +75,11 @@ class FileByFileTest(RunBase):
             with open(os.path.join(self.tmp, "ws", "cafe", f), encoding="utf-8") as fh:
                 self.assertIn("line 149", fh.read())                    # each whole file was saved
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "ws", "app.js")))   # the cut-off one never ran
-        # It was told once to go on one file at a time, at the same limit, not given more room first.
+        # It was told once to go on one file at a time, at the same limit, not given more room first. A code
+        # role starts at 16,384 (2.0.0b31), the critic at max_tokens.
         self.assertEqual(len(self.db.q("SELECT 1 FROM trace WHERE event = 'reply_cut_off_split'")), 1)
-        self.assertEqual({c["max_tokens"] for c in model.calls}, {8192})
+        dev = [c["max_tokens"] for c in model.calls if "ROLE: developer" in json.dumps(c)]
+        self.assertEqual(set(dev), {16384})
         self.assertIn("Payments are a stub", r["tasks"]["t1"]["output"])
 
     def test_writing_roles_are_briefed_to_work_file_by_file(self):
@@ -111,11 +113,15 @@ class ToolStepsAndCriticTest(RunBase):
         o = self.orch(Mock(responder=responder), max_tool_steps=3)
         r = o.run({"goal": "g", "tasks": [{"id": "a", "role": "developer", "task": "build", "deps": []}]})
         a = r["tasks"]["a"]
-        self.assertEqual(a["status"], "done", a.get("reason"))
+        # Its summary is kept, and it is "unfinished", not "done" (2.0.0b31). A code role gets twice the steps.
+        self.assertEqual(a["status"], "unfinished", a.get("reason"))
+        self.assertIn("used all 6 tool steps", a["reason"])
+        self.assertEqual(a["files"], ["f1.py", "f2.py", "f3.py", "f4.py", "f5.py", "f6.py"])
         self.assertIn("Left: payments.", a["output"])
-        self.assertIn("stopped after 3 tool steps", a["output"])
-        self.assertEqual(sorted(os.listdir(os.path.join(self.tmp, "ws"))), ["a.txt", "b.txt", "f1.py", "f2.py", "f3.py"])
-        self.assertEqual(len(self.db.q("SELECT 1 FROM usage WHERE task_id = 'a'")), 5)   # the summary call too
+        self.assertIn("stopped after 6 tool steps", a["output"])
+        self.assertEqual(sorted(os.listdir(os.path.join(self.tmp, "ws"))),
+                         ["a.txt", "b.txt"] + [f"f{i}.py" for i in range(1, 7)])
+        self.assertEqual(len(self.db.q("SELECT 1 FROM usage WHERE task_id = 'a'")), 8)   # the summary call too
 
     def test_the_critic_checks_what_finished_when_one_stage_failed(self):
         seen = []

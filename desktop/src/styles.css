@@ -432,6 +432,7 @@ legend { padding: 0 6px 0 0; font-size: 12px; font-weight: 600; color: var(--ink
 .at { border: 0; background: color-mix(in oklab, var(--c) 22%, transparent); color: var(--ink); font-weight: 600; padding: 0 4px; border-radius: 4px; cursor: pointer; line-height: 1.5; }
 .at:hover { background: color-mix(in oklab, var(--c) 36%, transparent); }
 .ok { color: var(--ok) !important; font-weight: 600; }
+.unfin { color: var(--coral-ink, var(--run)) !important; font-weight: 600; }
 .bad { color: var(--bad) !important; }
 .muted { color: var(--ink-3) !important; }
 .note, .tool { color: var(--ink-2) !important; font-size: 12px !important; }

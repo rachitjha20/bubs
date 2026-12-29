@@ -89,7 +89,9 @@ class WaitingForAPersonDoesNotCount(RunBase):
             {"goal": "Write the server", "tasks": [{"id": "t2", "role": "developer", "task": "server"}]})
         self.assertEqual(audit(self.db), ["no-answer"])
         self.assertNotIn("deny-by-user", audit(self.db, "tool"))
-        self.assertEqual(r["tasks"]["t2"]["status"], "done")
+        # It saved nothing, so it is not done (2.0.0b31: the b30 admin-panel task was).
+        self.assertEqual(r["tasks"]["t2"]["status"], "unfinished")
+        self.assertIn("not allowed or not answered", r["tasks"]["t2"]["reason"])
 
     def test_a_task_stopped_while_asking_is_logged_as_stopped(self):
         o = self.orch(Mock(responder=self.dev))

@@ -30,6 +30,13 @@ def _no_one(tool, args):
     return False
 
 
+class Granted(str):
+    """An approver's automatic yes from a standing grant (2.0.0b31): the person said yes once (a project's "save
+    files", "allow for this run"), and this request falls under it. It is audited as Bubs applying that grant,
+    with the reason, never as if the person had clicked yes again (the b30 cafe run's audit showed 24 "user
+    approve allow" rows for one grant). The string is the reason."""
+
+
 class Registry:
     def __init__(self, db, mode="restricted", approver=None, rules=None):
         if mode not in MODES:
@@ -70,6 +77,8 @@ class Registry:
         except (TypeError, ValueError):
             params = 2
         answer = self.approver(tool, args, should_stop) if params >= 3 else self.approver(tool, args)
+        if isinstance(answer, Granted):
+            return answer
         return True if answer is True else (None if answer is None else False)   # only a real yes counts
 
     def call(self, name, args, actor="agent", should_stop=None, waiting=None, ask_mode=None):
@@ -105,11 +114,16 @@ class Registry:
             finally:
                 if waiting:
                     waiting(False)
+            if isinstance(answer, Granted):
+                # A standing grant covered it: nobody was asked, so it isn't logged as the person's answer.
+                self.audit("bubs", "approve", name, "auto-allow", {"grant": str(answer), "args": args})
+                answer, d = None, "allow"
             # Only a real no is a denial: a task stopped while asking, or a question nobody answered, is not
             # (the pet food run logged an unanswered file save as "deny-by-user").
-            d = "allow" if answer is True else ("stopped" if should_stop() else
-                                                 "no-answer" if answer is None else "deny-by-user")
-            self.audit("user", "approve", name, d, args)
+            else:
+                d = "allow" if answer is True else ("stopped" if should_stop() else
+                                                     "no-answer" if answer is None else "deny-by-user")
+                self.audit("user", "approve", name, d, args)
             if d == "stopped":
                 self.audit(actor, "tool", name, "stopped", args)
                 return {"error": f"{name} not run: the task was stopped"}

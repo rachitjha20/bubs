@@ -40,6 +40,10 @@ big job. Please tell us what breaks.
   folder, one set of permissions chosen once at setup, and one shared knowledge base. You can reply to a
   single message and only that part is redone. Voice turns speech into words on your computer, free, or
   through your provider's key. The web app gets the same.
+- **Bubs Desktop 0.12.0 and app 2.0.0b31:** whole builds get further. One yes covers creating and
+  replacing files (Bubs keeps a copy of what it replaces), waiting requests show a system notification,
+  unfinished work is never shown as done, the critic's fixes go back to the code, developers get more
+  steps and reply room, and the code check finds pages the server serves that nobody wrote.
 
 ## Which download
 

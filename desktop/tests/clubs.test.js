@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, defaultPermissions } from "../src/clubs.js";
 
 test("permissions read as words", () => {
-  assert.equal(permsSummary({ permissions: defaultPermissions() }), "saves new files without asking");
+  assert.equal(permsSummary({ permissions: defaultPermissions() }), "saves files without asking");
   assert.equal(permsSummary({ permissions: { save_files: false, run_check: true, run_check_ask: "never" } }), "asks before saving, runs code without asking");
   assert.equal(permsSummary({}), "asks before saving");
 });

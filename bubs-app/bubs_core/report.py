@@ -8,7 +8,7 @@ import os
 
 from . import BubsError
 
-ICON = {"verified": "✓ verified", "done": "✓ done", "failed": "✗ failed", "skipped": "⊘ skipped",
+ICON = {"verified": "✓ verified", "done": "✓ done", "unfinished": "◐ not finished", "failed": "✗ failed", "skipped": "⊘ skipped",
         "needs-approval": "⏸ needs approval", "cancelled": "■ cancelled", "interrupted": "⚠ interrupted"}
 
 

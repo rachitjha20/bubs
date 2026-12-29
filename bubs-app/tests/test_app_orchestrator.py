@@ -147,12 +147,20 @@ class LifecycleTest(Base):
             o.plan("x", team="startup", size="huge")
 
     def test_captain_plan_over_the_cap_is_flagged(self):
-        many = ", ".join(f'{{"id": "t{i}", "role": "researcher", "task": "r{i}"}}' for i in range(4))
+        roles = ["researcher", "data-analyst", "strategist", "finance"]
+        many = ", ".join(f'{{"id": "t{i}", "role": "{r}", "task": "r{i}"}}' for i, r in enumerate(roles))
         o = self.orch(lambda req: '{"goal": "g", "tasks": [' + many + ']}')
         p = o.plan("What is TAM?")
         self.assertEqual(p["size"], "solo")
         self.assertIn("allows 1", p["warning"])
         self.assertIn("at most 1 roles", self.provider.calls[0].system)
+
+    def test_many_tasks_for_few_roles_is_not_over_the_cap(self):
+        # 2.0.0b31: the warning counted tasks as roles (b30 cafe: "7 roles where squad allows 4").
+        many = ", ".join(f'{{"id": "t{i}", "role": "researcher", "task": "r{i}"}}' for i in range(4))
+        o = self.orch(lambda req: '{"goal": "g", "tasks": [' + many + ']}')
+        p = o.plan("What is TAM?")
+        self.assertNotIn("warning", p)
 
 
 class ContextAndPrivacyTest(Base):

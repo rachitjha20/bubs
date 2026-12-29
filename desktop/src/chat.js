@@ -22,6 +22,7 @@ const WAITING = new Set(["needs_approval", "blocked"]);
 export function taskPhase(status) {
   const s = String(status || "").toLowerCase();
   if (ACTIVE.has(s)) return "active";
+  if (s === "unfinished") return "unfinished";     // answered, but the work isn't finished (app 2.0.0b31)
   if (DONE.has(s)) return "done";
   if (FAILED.has(s)) return "failed";
   if (WAITING.has(s)) return "waiting";
@@ -130,9 +131,10 @@ export function buildChat(sq, live = {}) {
       push({ id: `work-${t.id}`, from: t.agent, kind: "progress", typing: true, at: null, task: t.id,
         since: t.started, text, tool: lv.tool || "", tokens: t.tokens });
       working.push({ agent: a, task: t.id, since: t.started });
-    } else if (phase === "done") {
+    } else if (phase === "done" || phase === "unfinished") {
       push({ id: `done-${t.id}`, from: t.agent, kind: "done", at: t.ended, task: t.id,
-        text: outputs[t.id] || (lv.text || "").trim() || "", title: t.short, tokens: t.tokens });
+        text: outputs[t.id] || (lv.text || "").trim() || "", title: t.short, tokens: t.tokens,
+        unfinished: phase === "unfinished" ? String(t.reason || "the work isn't finished") : "" });
     } else if (phase === "failed") {
       const e = friendlyError(t.reason);
       push({ id: `fail-${t.id}`, from: t.agent, kind: "failed", at: t.ended, task: t.id,
@@ -160,7 +162,7 @@ export function buildChat(sq, live = {}) {
   if (pending > waitingTasks) push({ id: "approvals", from: cap, kind: "attention", at: null,
     text: `${plural(pending, "step")} ${pending === 1 ? "is" : "are"} waiting for your OK.` });
 
-  const allEnded = sq.tasks.length > 0 && sq.tasks.every((t) => ["done", "failed", "stopped"].includes(taskPhase(t.status)));
+  const allEnded = sq.tasks.length > 0 && sq.tasks.every((t) => ["done", "unfinished", "failed", "stopped"].includes(taskPhase(t.status)));
   if (!runOver && allEnded && capState === "working") {
     const lv = live.synthesis || {};
     push({ id: "synth", from: cap, kind: "progress", typing: true, at: null, text: (lv.text || "").trim(),

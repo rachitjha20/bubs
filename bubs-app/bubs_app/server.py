@@ -4,6 +4,7 @@ X-Bubs-Token header) and a localhost Host header (blocks other sites in your bro
 docs/API.md. GET /health answers without a token and holds nothing private."""
 import json
 import os
+import shutil
 import secrets as pysecrets
 import threading
 import time
@@ -104,33 +105,61 @@ def create_app(bubs=None, token=None):
     # each one stalled real runs. The person can say yes once for the run's write-level tools (saving files,
     # confined to the run's folder). Deletes and external or financial tools still ask every time. The yes
     # ends with the run, or if the folder changes.
-    # A client may also start a run with "save_files": the person picked its folder for this work, so new
-    # files there go ahead from the start; replacing a file that's already there still asks.
-    grant = {"run": None, "folder": None, "new_only": False}
+    # A client may also start a run with "save_files" (a project's "save files without asking"): the person
+    # picked its folder for this work, so saving there goes ahead from the start. Since 2.0.0b31 that covers
+    # replacing a file too: in the b30 cafe run two developers each waited the full ten minutes to rewrite a
+    # file the team itself had written, and the admin panel was never built. A file that was there before is
+    # copied to Bubs' own folder first (replaced/<run>/...), so nothing the person had is lost.
+    grant = {"run": None, "folder": None, "why": None, "files_only": False}
+    backed_up = {"run": None, "paths": set()}
     # Running the build (2.0.0b29), with run_check_ask "run": one yes for the team's run tools in this run.
     run_tools = {"run": None}
+
+    def keep_copy(folder, target):
+        """Copy a file about to be replaced into BUBS_HOME/replaced/<run>/, once per file per run. Returns
+        False when the copy couldn't be made (then the person is asked, as before)."""
+        rid = state["running"]
+        try:
+            full = tools_mod._inside(folder, target)
+        except (PermissionError, OSError, ValueError):
+            return False
+        if not os.path.isfile(full):
+            return True
+        if backed_up["run"] != rid:
+            backed_up.update(run=rid, paths=set())
+        if full in backed_up["paths"]:
+            return True
+        home = os.path.dirname(os.path.abspath(b.db.path)) if b.db.path != ":memory:" else None
+        if not home:
+            return True
+        dest = os.path.join(home, "replaced", str(rid), os.path.relpath(full, folder))
+        try:
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copy2(full, dest)
+        except OSError:
+            return False
+        backed_up["paths"].add(full)
+        return True
 
     def tool_approver(tool, args, should_stop):
         folder = getattr(b.tools, "workspace", None)
         writes = tool.level == "write"
         if writes and grant["run"] and grant["run"] == state["running"] and grant["folder"] == folder:
-            if not grant["new_only"]:
-                return True
             target = (args or {}).get("path") if isinstance(args, dict) else None
-            try:
-                fresh = isinstance(target, str) and not os.path.exists(tools_mod._inside(folder, target))
-            except (PermissionError, OSError, ValueError):
-                fresh = False         # outside the folder or unreadable: ask (and the tool refuses it anyway)
-            if fresh:
-                return True
+            if tool.name != "write_file":
+                if not grant["files_only"]:
+                    return tools_mod.Granted(grant["why"])
+            elif isinstance(target, str) and keep_copy(folder, target):
+                return tools_mod.Granted(grant["why"])
         runs_code = getattr(tool, "run_tool", False) and b.orch.run_ask_now == "run"
         if runs_code and run_tools["run"] and run_tools["run"] == state["running"]:
-            return True
+            return tools_mod.Granted("the yes to running the build for this run")
         ok, scope = approvals.ask("tool", f"{tool.name} ({tool.level})", args, should_stop=should_stop,
                                   folder=folder, run_scope=(writes or runs_code) and bool(state["running"]),
                                   scoped=True)
         if ok and scope == "run" and writes:
-            grant.update(run=state["running"], folder=folder, new_only=False)
+            grant.update(run=state["running"], folder=folder, why="the yes to saving files in this folder for this run",
+                         files_only=False)
         if ok and runs_code:          # "once per run": the first yes covers the rest of the run
             run_tools["run"] = state["running"]
         return ok        # True, False, or None when nobody answered (the registry logs that as "no-answer")
@@ -342,7 +371,7 @@ def create_app(bubs=None, token=None):
                 p["reply_to"] = {"run": reply["run"], "task": reply["task"], "role": reply["role"]}
             picked = body.get("workspace") or (proj and proj["folder"])
             if picked and (body.get("save_files") is True or perms.get("save_files") is True):
-                grant.update(run=rid, folder=ws, new_only=True)
+                grant.update(run=rid, folder=ws, why="the project's choice to save files in its folder without asking", files_only=True)
 
             def work():
                 try:

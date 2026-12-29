@@ -142,7 +142,8 @@ class BigBuildEndToEnd(RunBase):
         self.assertEqual(r["final"]["status"], "done")
         # Each cut-off reply was asked again with twice the room, never with the same limit.
         limits = [c["max_tokens"] for c in model.calls]
-        self.assertEqual(sorted(set(limits)), [2048, 4096, 8192])
+        # Code roles start with more room (2.0.0b31: 16,384, the ceiling here); the rest start at max_tokens.
+        self.assertEqual(sorted(set(limits)), [2048, 4096, 8192, 16384])
         cut = [json.loads(d) for (d,) in self.db.q("SELECT detail FROM trace WHERE event = 'reply_cut_off'")]
         self.assertTrue(cut and all(c["retry_with"] == 2 * c["max_tokens"] for c in cut))
         # Every call, the cut-off ones included, is in the ledger with the provider's own count.
@@ -207,8 +208,11 @@ class CutOffTest(RunBase):
         for _ in range(3):
             self.api.add(lambda r: (200, stream([{"type": "text", "text": "word " * 40000}], r["body"]["max_tokens"])))
         r = self.run_one(self.p, max_tokens=2048, max_tokens_ceiling=4096)
-        self.assertEqual(r["tasks"]["a"]["status"], "done")
+        # Kept, but never shown as done (2.0.0b31).
+        self.assertEqual(r["tasks"]["a"]["status"], "unfinished")
+        self.assertIn("cut off", r["tasks"]["a"]["reason"])
         self.assertIn("so it is incomplete", r["tasks"]["a"]["output"])
+        self.assertEqual(r["status"], "partial")
 
     def test_the_ceiling_never_goes_below_max_tokens(self):
         self.tools.mode = "read-only"        # no file writes: a cut-off reply just gets more room

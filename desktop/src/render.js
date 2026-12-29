@@ -30,7 +30,7 @@ export function makeRender(ui) {
   const CHECK = `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5.2 4.1 7.3 8 3" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const BANG = `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 2.2v3.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="5" cy="7.7" r=".95" fill="#fff"/></svg>`;
   const CROSS = `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 3l4 4M7 3 3 7" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`;
-  const PHASE_FACE = { active: "working", done: "done", failed: "error", waiting: "thinking", queued: "idle", stopped: "idle" };
+  const PHASE_FACE = { active: "working", done: "done", unfinished: "thinking", failed: "error", waiting: "thinking", queued: "idle", stopped: "idle" };
   function avatar(a, phase, size = 26) {
     const mark = phase === "done" ? `<span class="tick">${CHECK}</span>` : phase === "waiting" ? `<span class="tick wait">${BANG}</span>`
       : phase === "failed" ? `<span class="tick bad">${CROSS}</span>` : "";
@@ -89,13 +89,13 @@ export function makeRender(ui) {
     };
     return `<p>${esc(m.text)} Handing out to ${owners.map(mention).join(" ")}.</p>
       <div class="plan"><div class="plan-head"><span>Plan</span><span>${done} of ${m.items.length} done</span></div>
-      <ol>${m.items.map((it) => `<li class="${it.phase}"><span class="mark" aria-label="${PHASE_LABEL[it.phase]}">${it.phase === "done" ? CHECK : it.phase === "waiting" ? BANG : it.phase === "failed" ? CROSS : ""}</span>
+      <ol>${m.items.map((it) => `<li class="${it.phase}"><span class="mark" aria-label="${PHASE_LABEL[it.phase]}">${it.phase === "done" ? CHECK : it.phase === "waiting" || it.phase === "unfinished" ? BANG : it.phase === "failed" ? CROSS : ""}</span>
         <span class="p-title">${esc(it.title || it.id)}</span>
         <button type="button" class="p-who" data-agent="${esc(it.agent.id)}" title="${esc(it.agent.name)}" aria-label="${esc(it.agent.name)}">${bot(it.agent.color, PHASE_FACE[it.phase], { size: 16 })}</button>
         <span class="p-r">${right(it)}</span></li>`).join("")}</ol></div>`;
   }
 
-  const PHASE_LABEL = { active: "working", done: "done", failed: "failed", waiting: "needs you", queued: "waiting", stopped: "stopped" };
+  const PHASE_LABEL = { active: "working", done: "done", unfinished: "not finished", failed: "failed", waiting: "needs you", queued: "waiting", stopped: "stopped" };
 
   function msgBody(m) {
     switch (m.kind) {
@@ -106,7 +106,7 @@ export function makeRender(ui) {
           ${m.note ? `<p class="note">${esc(m.note)}</p>` : ""}
           ${m.text ? `<p class="stream">${esc(m.text.slice(-360))}<span class="caret"></span></p>` : `<div class="typing" aria-label="working"><i></i><i></i><i></i></div>`}
           ${foot(m.since ? `Working for <span data-since="${m.since}">${elapsed(m.since)}</span>` : "", tokText(m.tokens, true))}`;
-      case "done": return `<p><span class="ok">Done</span>${m.title && !m.text ? `: ${esc(m.title)}` : ""}</p>
+      case "done": return `<p>${m.unfinished ? `<span class="unfin">Not finished</span>: ${esc(m.unfinished)}` : `<span class="ok">Done</span>${m.title && !m.text ? `: ${esc(m.title)}` : ""}`}</p>
           ${m.text ? clampBlock(m.id, m.text, "work", 4) : ""}${foot(tokText(m.tokens))}`;
       case "failed": return `<p class="bad" title="${esc(m.raw || "")}">${esc(m.text)}</p>${m.next ? `<p class="muted">${esc(m.next)}</p>` : ""}${foot(tokText(m.tokens))}`;
       case "attention": {

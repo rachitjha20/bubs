@@ -132,7 +132,12 @@ async function pollApprovals() {
   // A new request for your OK: the taskbar marks the window, and the title says so, so it isn't missed.
   const fresh = ui.approvals.filter((a) => !askedBefore.has(a.id));
   for (const a of fresh) askedBefore.add(a.id);
-  if (fresh.length) { invoke("need_attention").catch(() => {}); ui.chatKey = ""; drawAll(); }
+  if (fresh.length) {
+    const a = fresh[0], s = String(a.summary || "").replace(/\s*\((write|external|destructive|financial|read)\)$/, "");
+    const path = a.detail && typeof a.detail === "object" && a.detail.path ? ` ${a.detail.path}` : "";
+    invoke("need_attention", { title: "Bubs is waiting for your OK", body: `${s}${path}`.trim().slice(0, 200) }).catch(() => {});
+    ui.chatKey = ""; drawAll();
+  }
   document.title = ui.approvals.length ? `(${ui.approvals.length}) Waiting for your OK · Bubs` : "Bubs";
   drawTeam();
 }

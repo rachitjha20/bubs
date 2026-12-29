@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.12.0 and app 2.0.0b31, whole builds get further
+
+From a real cafe run on 0.11.0 that built about a third of the app:
+
+- **One yes covers the build's file saves.** A project that saves files without asking now also replaces
+  them without asking, and Bubs keeps a copy of each replaced file first. Deleting a file and anything that
+  leaves the computer still ask. When something does wait for you, Bubs Desktop shows a system
+  notification and Pip's note stays until you answer (or asks again two minutes after *Not now*).
+- **"Not finished" is not "done".** A task that saved nothing, ran out of steps or was cut off shows as not
+  finished, with why, and the run as partial. Later tasks still build on what it wrote.
+- **The critic's fixes reach the code.** In a build the critic checks the code tasks themselves, so a FIX
+  sends the developer back to change the files, not only a report.
+- **Developers get more room:** twice the tool steps, more reply room from the start, and a cut-off reply
+  no longer uses up a step.
+- **Plans:** the Captain's common JSON slips are mended without a repair call, the role limit counts roles
+  (not tasks), and a role isn't sent to read a file no one in the plan writes.
+- **The code check finds missing pages** the server serves (sendFile, static folders, views, templates).
+- **The audit log** shows a standing grant as Bubs applying it, not as you clicking yes.
+- **With Run code off,** Bubs' answer ends by saying plainly that nobody ran the build and how to turn it on.
+
 ## Unreleased: Bubs Desktop 0.11.0 and app 2.0.0b30, projects, replies and voice
 
 - **Projects:** group chats under a project. Setting one up asks once for its folder, whether new files
