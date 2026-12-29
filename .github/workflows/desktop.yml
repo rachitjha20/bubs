@@ -57,3 +57,101 @@ jobs:
             desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             desktop/src-tauri/target/release/bundle/deb/*.deb
           if-no-files-found: error
+
+  windows:
+    # Unsigned for now: Windows SmartScreen warns on first start ("More info", then "Run anyway").
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            desktop/src-tauri/target
+          key: desktop-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - name: Page tests
+        run: npm test
+      - name: Rust tests
+        working-directory: desktop/src-tauri
+        run: cargo test --locked
+      - name: Put the Bubs engine inside (a private Windows Python and the Bubs app from this checkout)
+        run: ./tools/bundle_engine.sh
+      - name: Build the installer
+        run: npx tauri build --bundles nsis
+      - name: Install it the way a person would (per user, no admin), then start it and check its engine
+        run: |
+          setup=$(ls src-tauri/target/release/bundle/nsis/*-setup.exe | head -1)
+          echo "installer: $setup ($(du -h "$setup" | cut -f1))"
+          "$setup" //S
+          sleep 5
+          exe=$(cygpath -u "$LOCALAPPDATA")/Bubs/bubs-desktop.exe
+          ls -la "$(dirname "$exe")"
+          test -f "$(dirname "$exe")/engine/python/python.exe"
+          python tests/smoke_installed.py "$(cygpath -w "$exe")"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bubs-desktop-windows
+          path: desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+
+  macos:
+    # Apple Silicon (M1 and later). Signed locally only (ad hoc), not by an Apple developer account, so
+    # macOS asks the first time: right-click Bubs, Open (or System Settings, Privacy & Security, Open Anyway).
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            desktop/src-tauri/target
+          key: desktop-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - name: Page tests
+        run: npm test
+      - name: Rust tests
+        working-directory: desktop/src-tauri
+        run: cargo test --locked
+      - name: Put the Bubs engine inside (a private macOS Python and the Bubs app from this checkout)
+        run: ./tools/bundle_engine.sh
+      - name: Build the app and the disk image
+        run: npx tauri build --bundles app,dmg
+      - name: Open the disk image the way a person would, copy Bubs out, then start it and check its engine
+        run: |
+          dmg=$(ls src-tauri/target/release/bundle/dmg/*.dmg | head -1)
+          echo "disk image: $dmg ($(du -h "$dmg" | cut -f1))"
+          mnt=$(mktemp -d)
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mnt"
+          dest=$(mktemp -d)
+          cp -R "$mnt/Bubs.app" "$dest/"
+          hdiutil detach "$mnt"
+          app="$dest/Bubs.app"
+          codesign --verify --verbose "$app/Contents/Resources/engine/python/bin/python3"
+          codesign -dv "$app" 2>&1 | grep -E "Signature|Identifier"
+          /usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription" "$app/Contents/Info.plist"
+          python3 tests/smoke_installed.py "$app/Contents/MacOS/bubs-desktop"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bubs-desktop-macos
+          path: desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
