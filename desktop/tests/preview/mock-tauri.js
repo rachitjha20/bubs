@@ -60,6 +60,8 @@
     empty: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
     plugin: () => ({ kind: "plugin", data: { ...liveSquad(false), run: null } }),
     offline: () => null,
+    build: () => { const d = doneSquad(); d.run.status = "partial"; d.goal = "Build a cafe ordering site: menu, cart and checkout for tables, plus an admin side.";
+      d.detail.final_output = "**The cafe site is built, but not finished.**\n\n- Customers can open the menu, add drinks and check out for a table.\n- The owner's sign-in page doesn't open yet, so the admin side couldn't be tried.\n- The About page has a script error and a missing picture."; return { kind: "app", data: d }; },
     tech: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
   };
   const squad = (scenes[scene] || scenes.live)();
@@ -95,6 +97,20 @@
       { id: "material", label: "Material (Google)", why: "Google's design system: colour roles from one seed colour, familiar Android-style parts.", recommended: false },
       { id: "apple", label: "Apple style", why: "Apple's Human Interface Guidelines: system fonts, Dynamic Type, glass bars over content.", recommended: false },
       { id: "astryx", label: "Astryx (Meta)", why: "Meta's open-source React design system, themed through tokens.", recommended: false }] };
+  const BT = { browser: { ran: true, ok: false, browser: "Google Chrome", passed: 1, journeys_note: "", detail: "",
+      journeys: [{ name: "Customer orders chai", ok: true, screen: "phone", shot: "09-customer-orders-chai.png", failed_at: null, why: null },
+        { name: "Owner signs in and sees today's orders", ok: false, screen: "phone", shot: "10-find-the-gallery.png", failed_at: "Tap “Sign in”", why: "nothing to click that says \"Sign in\"" }],
+      pages: [{ path: "/", title: "Chai Cafe", phone_shot: "01-home-phone.png", desktop_shot: "02-home-desktop.png", problems: [] },
+        { path: "/menu.html", title: "Menu", phone_shot: "03-menu-html-phone.png", problems: [] },
+        { path: "/about.html", title: "About", phone_shot: "05-about-html-phone.png", problems: ["error in the page: Uncaught ReferenceError: nope is not defined", "a file it needs failed to load: 404 /missing.png", "on a phone the page is 908 px wide for a 390 px screen, so it scrolls sideways"] },
+        { path: "/checkout.html", title: "Checkout", phone_shot: "07-checkout-html-phone.png", problems: [] }],
+      problems: ["/about.html: error in the page: Uncaught ReferenceError: nope is not defined", "/about.html: a file it needs failed to load: 404 /missing.png", "/about.html: on a phone the page is 908 px wide for a 390 px screen, so it scrolls sideways", "journey “Owner signs in and sees today's orders” failed"],
+      notes: ["/: hard to read: “Light grey words” has contrast 1.61:1 (needs 4.5:1)"] },
+    finish: { gaps: [{ kind: "browser", what: "browser test", detail: "journey “Owner signs in and sees today's orders” failed at “Tap “Sign in””: nothing to click that says \"Sign in\"" },
+      { kind: "browser", what: "browser test", detail: "/about.html: error in the page: Uncaught ReferenceError: nope is not defined" },
+      { kind: "browser", what: "browser test", detail: "/about.html: a file it needs failed to load: 404 /missing.png" },
+      { kind: "browser", what: "browser test", detail: "/about.html: on a phone the page is 908 px wide for a 390 px screen" },
+      { kind: "look", what: "browser test (how it looks)", detail: "/: hard to read: “Light grey words” has contrast 1.61:1 (needs 4.5:1)" }] } };
   const answers = {
     snapshot: () => ({ settings, display: { session: "x11", desktop: "GNOME", backend: "x11", xwayland: false, composited: true, features: [] },
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
@@ -111,6 +127,11 @@
     learned_skills: () => (scene === "tech" ? [{ id: "0123456789ab", label: "Next.js + PostgreSQL + Prisma", status: "pending",
       sources: ["https://nextjs.org/docs", "https://www.prisma.io/docs"], created_at: iso(60), run_id: "a41f0c22e9b1", chars: 900,
       body: "# Next.js\n## Version\n16\n## Set up\nnpx create-next-app@latest cafe" }] : []),
+    // scene=build: the browser test and Finish this (app 2.0.0b36)
+    browser_report: () => (scene === "build" ? BT : { browser: null, finish: null }),
+    browser_shot: async (a) => { const r = await fetch(`/__preview/shots/${a.name}`); if (!r.ok) throw new Error("no shot");
+      const b = await r.blob(); return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); },
+    finish_run: () => ({ id: "b52e1d33f0c2", gaps: BT.finish.gaps.length }),
     keep_skill: () => null, tech_list: () => TECH_ASK.options.concat(TECH_ASK.more), stop_run: () => "Stop requested.", update_settings: (a) => Object.assign(settings, a.patch || {}),
   };
   window.__TAURI__ = {

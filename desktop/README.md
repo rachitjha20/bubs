@@ -246,6 +246,19 @@ The token file is the app's own password, which the app makes. If it holds what 
 Desktop won't send it and says where the key belongs instead, and the app (2.0.0b17) refuses to start with
 the same advice, without changing or deleting the file.
 
+### Browser test and Finish this (0.15.0, needs app 2.0.0b36)
+
+With **Run code** on (in Settings or the project's setup), after a build Bubs starts the app and opens it in a
+browser already on your computer: Chrome, Chromium, Edge, Brave or Firefox, hidden, with a new empty profile
+and only the app's own pages. It opens the pages it can reach on a phone-sized and a desktop-sized screen,
+tries a few things a customer would do, and shows under the answer what worked and what didn't, with a
+screenshot of each (click one to see it larger). Nothing is downloaded; with no such browser it says so.
+
+When Bubs' own checks find gaps (tasks that didn't finish, a critic's fix that wasn't settled, a code
+problem, failed browser checks), **Finish this** under the answer sends the team back for only those, in the
+same folder, keeping the technology and the look. It is a new message in the same chat, inside your cost
+limit, and ends with a new browser test.
+
 ### Which look (0.14.0, needs app 2.0.0b35)
 
 The same card also asks which look the build should have: **Its own look** (recommended, designed for the

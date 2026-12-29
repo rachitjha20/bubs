@@ -1,5 +1,27 @@
 # Changelog (Bubs app)
 
+## 2.0.0b36 (2026-12-29): the browser test and Finish this
+
+- `browsertest.py`: finds Chrome, Chromium, Edge, Brave or Firefox (or `BUBS_BROWSER`), runs it headless with
+  a temporary profile, a dead proxy for every address but 127.0.0.1, and drives it over the DevTools protocol
+  (Chromium) or WebDriver BiDi (Firefox) with a stdlib WebSocket client. `survey()` opens up to 6 pages from
+  the start page (skipping log-out and delete links) on 390 and 1280 px screens; `journey()` runs go, click,
+  fill, choose, see and not_see steps and refuses a journey that never checks the page. Report and PNGs in
+  `BUBS_HOME/browser-tests/<run>/`.
+- The hidden tool `browser_test` (level external, a run tool: how often it asks is `run_check_ask`) runs at
+  the end of a build that saved files, with running code on, after the code and start checks pass. A plain
+  site with an `index.html` and no start script is served by a small local server. The journeys come from one
+  call (task `browser-test`, the qa-tester's model) that is skipped when it and the final answer wouldn't
+  fit the cost or token limit. Problems make an `ok` run `partial`; the synthesis gets a Browser test section.
+- `runcheck.safe_env()`: the environment for built code and the test browser, without `BUBS_*` or any
+  variable named like a key, token, secret or password. Used by the start check and the team's run tools.
+- `finish.py`: `gaps()` from run_tasks, critic FIX lines not settled (`not_approved`), the code check, start
+  check, technology check and browser report; `preview()` and `brief()`. `POST /api/runs/{id}/finish` starts a
+  follow-up with `after`, the run's folder, project and permissions; it never asks the technology question,
+  and `earlier()` accepts a run that finished nothing for it.
+- API: `GET /api/runs/{id}/browser`, `GET /api/runs/{id}/browser/{name}.png`, `GET`/`POST /api/runs/{id}/finish`.
+  The web app's CSP allows `blob:` images (the screenshots are fetched with the token).
+
 ## 2.0.0b35 (2026-12-29): the look of a build
 
 - `tech.STYLES` (custom, material, apple, astryx), `check_style()`, `style_named()` and `style_brief()`.

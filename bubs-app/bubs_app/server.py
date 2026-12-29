@@ -180,7 +180,8 @@ def create_app(bubs=None, token=None):
         resp = await call_next(request)
         resp.headers["cache-control"] = "no-store"
         resp.headers["x-content-type-options"] = "nosniff"
-        resp.headers["content-security-policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'"
+        resp.headers["content-security-policy"] = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                                                   "img-src 'self' blob:")   # blob: the browser test's screenshots
         return resp
 
     @app.exception_handler(BubsError)
@@ -338,7 +339,8 @@ def create_app(bubs=None, token=None):
                 except ValueError:
                     earlier = None
         # A follow-up or a reply keeps the earlier run's choice; only a new build in words is asked.
-        build = planning_mod.is_build(goal) and not body.get("workflow")
+        # Finish this (2.0.0b36) never asks: it carries on with whatever the earlier build used.
+        build = planning_mod.is_build(goal) and not body.get("workflow") and not body.get("finish")
         try:
             return tech_mod.resolve(goal, answer=answer, project=proj and proj.get("tech"),
                                     earlier=earlier if isinstance(earlier, dict) else None, folder=ws,
@@ -389,7 +391,7 @@ def create_app(bubs=None, token=None):
                                                 size=body.get("size") or "auto", docs=docs or None,
                                                 workflow=body.get("workflow") or None,
                                                 after=body.get("after") or (reply and reply["run"]) or None,
-                                                tech=tech, learn=learn)
+                                                tech=tech, learn=learn, finish=body.get("finish") is True)
             if isinstance(p, dict) and p.get("documents"):
                 from bubs_core import documents
                 p["documents"] = documents.check(p["documents"])
@@ -591,6 +593,74 @@ def create_app(bubs=None, token=None):
                         state["running"] = None
         threading.Thread(target=work, daemon=True).start()
         return {"id": rid, "retrying": True}
+
+    # ---------------------------------------------------------------- browser test and Finish this (2.0.0b36)
+    @app.get("/api/runs/{rid}/browser")
+    def browser_report(rid: str):
+        """The run's browser test: what Bubs opened and tried, each step's result, and screenshot names."""
+        from bubs_core import browsertest
+        try:
+            rep = browsertest.load(rid)
+        except ValueError:
+            raise HTTPException(404, "no such run")
+        if rep is None:
+            raise HTTPException(404, "this run has no browser test")
+        return rep
+
+    @app.get("/api/runs/{rid}/browser/{name}")
+    def browser_shot(rid: str, name: str):
+        from fastapi.responses import FileResponse
+        from bubs_core import browsertest
+        import re as _re
+        if not _re.fullmatch(r"[0-9]{2}-[a-z0-9-]{0,40}\.png", name):
+            raise HTTPException(404, "no such screenshot")
+        try:
+            path = os.path.join(browsertest.folder(rid), name)
+        except ValueError:
+            raise HTTPException(404, "no such run")
+        if not os.path.isfile(path):
+            raise HTTPException(404, "no such screenshot")
+        return FileResponse(path, media_type="image/png", headers={"cache-control": "no-store"})
+
+    @app.get("/api/runs/{rid}/finish")
+    def finish_preview(rid: str):
+        """What 'Finish this' would send the team back for: the run's gaps, from Bubs' own records."""
+        from bubs_core import finish
+        try:
+            return finish.preview(b.db, rid)
+        except BubsError as e:
+            raise HTTPException(409 if "still going" in str(e) else 404, str(e))
+
+    @app.post("/api/runs/{rid}/finish")
+    def finish_run(rid: str):
+        """Start a follow-up run for only the gaps, in the same folder, project, permissions and technology."""
+        from bubs_core import finish
+        try:
+            pre = finish.preview(b.db, rid)
+        except BubsError as e:
+            raise HTTPException(409 if "still going" in str(e) else 404, str(e))
+        if not pre["gaps"]:
+            raise HTTPException(409, "Bubs found nothing left to finish in this run")
+        try:
+            plan = json.loads(b.db.q("SELECT plan_json FROM runs WHERE id = ?", (rid,))[0]["plan_json"] or "{}") or {}
+        except (ValueError, IndexError):
+            plan = {}
+        body = {"goal": pre["goal"], "after": rid, "finish": True}
+        if plan.get("workspace"):
+            body["workspace"] = plan["workspace"]
+        if plan.get("project"):
+            try:
+                b.projects.get(plan["project"])
+                body["project"] = plan["project"]
+            except BubsError:
+                pass           # the project was deleted since: the run keeps its folder and permissions
+        if isinstance(plan.get("permissions"), dict):
+            body["permissions"] = plan["permissions"]
+        out = start(body)
+        if isinstance(out, dict) and out.get("id"):
+            out["finishing"] = rid
+            out["gaps"] = len(pre["gaps"])
+        return out
 
     @app.post("/api/runs/{rid}/feedback")
     def feedback(rid: str, body: dict = Body(...)):

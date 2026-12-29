@@ -11,6 +11,7 @@ Node apps with a package.json "start" script, for now. Output is cut to its last
 """
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -33,6 +34,21 @@ def _local(*handlers):
     """An opener for the app on 127.0.0.1 that never goes through a proxy: a proxy from the environment or the
     system settings (macOS CI has one) would answer for it, or not at all."""
     return urllib.request.build_opener(urllib.request.ProxyHandler({}), *handlers)
+
+
+SECRET_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|AUTH)", re.I)
+
+
+def safe_env(extra=None):
+    """The environment for code a model wrote (the app, its scripts, the test browser): this computer's,
+    without Bubs' own settings or any provider key, token or password (2.0.0b36). The app being tested has
+    no business with them, and a page or script written by an AI must not be able to read them."""
+    from . import keys
+    names = {n for n in keys.ENV_NAMES.values() if n} | {"GOOGLE_API_KEY"}
+    env = {k: v for k, v in os.environ.items()
+           if k not in names and not k.startswith("BUBS_") and not SECRET_NAME.search(k)}
+    env.update(extra or {})
+    return env
 
 
 def _free_port():
@@ -80,7 +96,7 @@ def start_check(workspace, install_seconds=INSTALL_SECONDS, start_seconds=START_
     npm = npm or shutil.which("npm") or shutil.which("npm.cmd")
     if not npm:
         return {"ran": False, "started": None, "detail": "npm is not installed on this computer"}
-    env = dict(os.environ, CI="1", NODE_ENV="development")
+    env = safe_env({"CI": "1", "NODE_ENV": "development"})
     try:
         inst = subprocess.run([npm, "install", "--no-audit", "--no-fund"], cwd=workspace, env=env,
                               capture_output=True, text=True, timeout=install_seconds)
@@ -182,7 +198,7 @@ class Runner:
         For a Python project, "install" is pip install -r requirements.txt and "test" is pytest."""
         script = str(script or "test").strip()
         ws, scripts = self.workspace, _scripts(self.workspace)
-        env = dict(os.environ, CI="1", NODE_ENV="development")
+        env = safe_env({"CI": "1", "NODE_ENV": "development"})
         if scripts is not None:
             npm = self.npm()
             if not npm:
@@ -223,7 +239,7 @@ class Runner:
         if not npm:
             return {"started": False, "detail": "npm is not installed on this computer"}
         self.port = _free_port()
-        env = dict(os.environ, CI="1", NODE_ENV="development", PORT=str(self.port))
+        env = safe_env({"CI": "1", "NODE_ENV": "development", "PORT": str(self.port)})
         kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
         self.log_path = os.path.join(self.workspace, ".bubs-app.log")
         log = open(self.log_path, "w", encoding="utf-8")

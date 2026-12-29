@@ -7,6 +7,7 @@
 pub mod appprojects;
 pub mod appsetup;
 pub mod backend;
+pub mod browsertest;
 pub mod display;
 pub mod engine;
 pub mod files;
@@ -285,6 +286,22 @@ async fn add_knowledge(app: AppHandle, id: String, item: Value) -> Result<Value,
 #[tauri::command]
 async fn tech_list(app: AppHandle) -> Result<Value, String> {
     appprojects::tech_list(&cfg(&app)).await
+}
+
+/// The browser test of a run and its gaps for Finish this (Bubs app 2.0.0b36).
+#[tauri::command]
+async fn browser_report(app: AppHandle, run_id: String) -> Result<Value, String> {
+    browsertest::report(&cfg(&app), &run_id).await
+}
+
+#[tauri::command]
+async fn browser_shot(app: AppHandle, run_id: String, name: String) -> Result<String, String> {
+    browsertest::shot(&cfg(&app), &run_id, &name).await
+}
+
+#[tauri::command]
+async fn finish_run(app: AppHandle, run_id: String) -> Result<Value, String> {
+    browsertest::finish(&cfg(&app), &run_id).await
 }
 
 /// Skills Bubs learned from web pages: listed, read, kept or removed by the person.
@@ -658,6 +675,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_open_folder, preview_open,
             app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill,
+            browser_report, browser_shot, finish_run,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel
         ])
         .setup(move |app| {

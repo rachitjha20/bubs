@@ -13,6 +13,7 @@ import { folderName } from "./approvals.js";
 import { START_PROVIDERS, moreProviders, needsSetup, chatModels, pickModel, modelNote } from "./firstrun.js";
 import { workspace } from "./workspace.js";
 import { techCard, answerFor, firstPick, STYLES } from "./techask.js";
+import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
 import { PROJECT_COLORS, RUN_ASK, defaultPermissions, permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, roleWords } from "./clubs.js";
 
 const T = window.__TAURI__;
@@ -27,6 +28,7 @@ const ui = {
   live: {}, open: new Set(), seen: new Set(), chatKey: "", chatScrolled: false,
   pending: null, sending: false, askError: "", stopArmed: 0, approvals: [], answering: new Set(),
   search: "", view: "chat", about: {},
+  bt: {}, btShots: {}, btState: {}, btLoading: new Set(), btVer: 0,
   folderNew: "", folderFor: {}, picking: false,
   setup: { step: 1, provider: "", models: null, model: "", busy: false },
   appProjects: [], newIn: null, openProj: new Set(), pj: null, kn: null, replyTo: null, replySending: false,
@@ -243,7 +245,7 @@ function drawChat() {
     ui.chatKey = "";
     return;
   }
-  const key = JSON.stringify([ui.replyTo && ui.replyTo.mid, ui.replySending, [...ui.kept], asking && ui.techAsk.state, ui.skills.map((k) => k.id + k.status)]) + JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
+  const key = JSON.stringify([ui.btVer, ui.replyTo && ui.replyTo.mid, ui.replySending, [...ui.kept], asking && ui.techAsk.state, ui.skills.map((k) => k.id + k.status)]) + JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
   if (key === ui.chatKey) return;
   ui.chatKey = key;
   list.dataset.html = "";
@@ -330,6 +332,13 @@ ui.msgTools = (m) => {
   return out;
 };
 ui.msgAfter = (m) => {
+  const brid = ui.view === "chat" ? runOfFinal(m, liveRunId()) : null;
+  if (brid) {
+    if (ui.bt[brid] === undefined) loadBrowserTest(brid);
+    const chat = currentChat();
+    const last = chat && (chat.last || chat.runs[chat.runs.length - 1]);
+    return browserCard(brid, ui.bt[brid], ui.btShots[brid], { ...(ui.btState[brid] || {}), canFinish: !chat || last === brid }, esc);
+  }
   if (!ui.replyTo || ui.replyTo.mid !== m.id) return "";
   const who = agentNameOf(m.from);
   return `<form class="reply-box" data-replyform="1"><textarea id="reply-text" rows="1" placeholder="Reply to ${esc(who)} about this…" aria-label="Your reply">${esc(ui.replyTo.draft || "")}</textarea>
@@ -690,6 +699,42 @@ function started(id, chatId, folder) {
   refreshRuns();
 }
 
+// ------------------------------------------------------------------ browser test and Finish this (app 2.0.0b36)
+// Under a build's final answer: what Bubs saw when it opened the app in a browser itself (screenshots come
+// from Rust as data: URLs), and the gaps its own checks found, with one button to send the team back.
+async function loadBrowserTest(rid) {
+  if (ui.btLoading.has(rid)) return;
+  ui.btLoading.add(rid);
+  try { ui.bt[rid] = await invoke("browser_report", { runId: rid }); } catch { ui.bt[rid] = null; }
+  ui.btVer++; ui.chatKey = ""; drawChat();
+  const rep = ui.bt[rid] && ui.bt[rid].browser;
+  const want = shotsOf(rep);
+  if (want.length) {
+    const got = ui.btShots[rid] = ui.btShots[rid] || {};
+    await Promise.allSettled(want.map((x) => invoke("browser_shot", { runId: rid, name: x.name }).then((u) => { got[x.name] = u; })));
+    ui.btVer++; ui.chatKey = ""; drawChat();
+  }
+  ui.btLoading.delete(rid);
+}
+function zoomShot(rid, name) {
+  const url = ui.btShots[rid] && ui.btShots[rid][name];
+  if (!url) return;
+  document.body.insertAdjacentHTML("beforeend", `<div class="bt-zoom" role="dialog" aria-label="Screenshot"><img alt="" src="${esc(url)}"></div>`);
+}
+async function finishRun(rid) {
+  const st = ui.btState[rid] = { finishing: true };
+  ui.btVer++; ui.chatKey = ""; drawChat();
+  try {
+    const res = await invoke("finish_run", { runId: rid });
+    const chat = currentChat();
+    ui.pending = { goal: `Finish the ${res.gaps === 1 ? "gap" : `${res.gaps} gaps`} Bubs found`, at: Date.now(), id: res.id, chatId: chat ? chat.id : ui.chatId };
+    ui.chatScrolled = false;
+    followApp();
+    refreshRuns();
+  } catch (e) { st.error = plain(String(e)); }
+  finally { st.finishing = false; ui.btVer++; ui.chatKey = ""; drawAll(); }
+}
+
 // ------------------------------------------------------------------ which technology (app 2.0.0b33)
 // Starting a build may come back with a question instead of a run: Pip asks it in the chat, under your
 // message, and the same request goes again with the answer. Nothing has started or cost anything yet.
@@ -1039,6 +1084,11 @@ document.addEventListener("click", (e) => {
   const rp = e.target.closest("[data-reply]");
   if (rp) { ui.replyTo = { run: rp.dataset.run, task: rp.dataset.reply, mid: rp.dataset.mid, draft: "" }; ui.chatScrolled = true; ui.chatKey = ""; drawChat(); setTimeout(() => $("#reply-text")?.focus(), 20); return; }
   if (e.target.closest("[data-replycancel]")) { ui.replyTo = null; ui.chatKey = ""; drawChat(); return; }
+  const fin = e.target.closest("[data-finish]");
+  if (fin) { finishRun(fin.dataset.finish); return; }
+  const shot = e.target.closest("[data-btshot]");
+  if (shot) { zoomShot(shot.dataset.btrun, shot.dataset.btshot); return; }
+  if (e.target.closest(".bt-zoom")) { $(".bt-zoom")?.remove(); return; }
   const kp = e.target.closest("[data-keep]");
   if (kp) { keepMessage(kp.dataset.keep); return; }
   const ans = e.target.closest("[data-answer]");

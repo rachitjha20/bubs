@@ -99,7 +99,7 @@
           <fieldset>
             <legend>What the team may do</legend>
             <label class="switch"><input id="pj-save" type="checkbox"><span>Save and replace files in the folder without asking</span></label>
-            <label class="switch"><input id="pj-run" type="checkbox"><span>Install and run the code it writes, to check it works</span></label>
+            <label class="switch"><input id="pj-run" type="checkbox"><span>Install and run the code it writes, to check it works and try it in a browser</span></label>
             <label class="field" id="pj-run-ask-row"><span>Before running code</span><select id="pj-run-ask"></select></label>
             <label class="field" id="pj-tech-row"><span>Technology for builds</span><select id="pj-tech"></select></label>
             <label class="field" id="pj-style-row"><span>Look for builds</span><select id="pj-style"></select></label>
@@ -179,9 +179,10 @@
           </fieldset>
           <fieldset id="run-set" hidden>
             <legend>Running code</legend>
-            <label class="switch"><input id="run-on" type="checkbox"><span>Let the team run the code it builds (install, tests, start)</span></label>
+            <label class="switch"><input id="run-on" type="checkbox"><span>Let the team run the code it builds (install, tests, start), and try it in a browser</span></label>
             <label class="field" id="run-ask-row"><span>Ask before running</span>
               <select id="run-ask"><option value="never">Never, only in the chat's folder</option><option value="run">Once per chat</option><option value="each">Before every command</option></select></label>
+            <p class="hint">After a build, Bubs opens it in Chrome, Edge, Brave or Firefox on this computer (hidden, with an empty profile, only the app's own pages) and shows screenshots of what worked.</p>
             <p class="hint" id="run-note">A project's own choice wins over this one.</p>
           </fieldset>
           <fieldset id="skills-set">
