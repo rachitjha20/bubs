@@ -117,6 +117,8 @@ class Gemini(Provider):
             else:
                 contents.append({"role": "user", "parts": [{"text": m["content"]}]})
         body = {"contents": contents, "generationConfig": {"maxOutputTokens": req.max_tokens}}
+        if req.json_schema and not req.tools and not req.web_search:
+            body["generationConfig"].update(responseMimeType="application/json", responseJsonSchema=req.json_schema)
         if req.full_system():
             body["systemInstruction"] = {"parts": [{"text": req.full_system()}]}
         tools = []

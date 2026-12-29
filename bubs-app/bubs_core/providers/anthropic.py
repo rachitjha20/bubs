@@ -119,6 +119,8 @@ class Anthropic(Provider):
             tools.append(self.search_tool(req.model))
         if tools:
             body["tools"] = tools
+        if req.json_schema:
+            body["output_config"] = {"format": {"type": "json_schema", "schema": req.json_schema}}
         if stream:
             body["stream"] = True
         return self.base + "/messages", body

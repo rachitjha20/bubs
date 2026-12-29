@@ -59,6 +59,10 @@ class OpenAI(Provider):
             tools.append({"type": "web_search"})
         if tools:
             body["tools"] = tools
+        if req.json_schema:
+            # Not strict: strict mode wants every property required, and a plan's "tech" is optional.
+            body["text"] = {"format": {"type": "json_schema", "name": "bubs_reply", "schema": req.json_schema,
+                                       "strict": False}}
         if stream:
             body["stream"] = True
         return self.base + "/responses", body
