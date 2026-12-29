@@ -4,6 +4,7 @@
 //! and the connection to the Bubs backend (`backend.rs`). The page in `../src` only draws what it is
 //! sent and asks for changes through the commands below. It never sees the API token.
 
+pub mod appprojects;
 pub mod appsetup;
 pub mod backend;
 pub mod display;
@@ -12,6 +13,7 @@ pub mod files;
 pub mod projects;
 pub mod settings;
 pub mod tray;
+pub mod voice;
 pub mod window;
 
 use serde_json::{json, Value};
@@ -242,10 +244,72 @@ fn start_resize(window: tauri::WebviewWindow, corner: String) {
 
 /// Give the team a request (the Bubs app only). The page sends only the words; Rust does the rest.
 #[tauri::command]
-async fn start_run(app: AppHandle, goal: String, after: Option<String>, folder: Option<String>) -> Result<String, String> {
+async fn start_run(app: AppHandle, goal: String, after: Option<String>, folder: Option<String>,
+                   place: Option<backend::RunPlace>) -> Result<String, String> {
     let st = app.state::<AppState>();
     let s = st.settings.lock().unwrap().clone();
-    backend::start_run(&st.backend, &s, &goal, after.as_deref(), folder.as_deref()).await
+    backend::start_run_in(&st.backend, &s, &goal, after.as_deref(), folder.as_deref(), &place.unwrap_or_default()).await
+}
+
+fn cfg(app: &AppHandle) -> settings::Settings {
+    app.state::<AppState>().settings.lock().unwrap().clone()
+}
+
+/// Projects: chats that share a folder, permissions and knowledge (Bubs app 2.0.0b30).
+#[tauri::command]
+async fn app_projects(app: AppHandle) -> Result<Value, String> {
+    appprojects::list(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn app_project(app: AppHandle, id: String) -> Result<Value, String> {
+    appprojects::get(&cfg(&app), &id).await
+}
+
+#[tauri::command]
+async fn save_project(app: AppHandle, id: Option<String>, project: Value) -> Result<Value, String> {
+    appprojects::save(&cfg(&app), id.as_deref(), &project).await
+}
+
+#[tauri::command]
+async fn delete_project(app: AppHandle, id: String) -> Result<(), String> {
+    appprojects::delete(&cfg(&app), &id).await
+}
+
+#[tauri::command]
+async fn add_knowledge(app: AppHandle, id: String, item: Value) -> Result<Value, String> {
+    appprojects::add_knowledge(&cfg(&app), &id, &item).await
+}
+
+#[tauri::command]
+async fn remove_knowledge(app: AppHandle, id: String, kid: String) -> Result<(), String> {
+    appprojects::remove_knowledge(&cfg(&app), &id, &kid).await
+}
+
+/// Voice input. The microphone is on only between voice_start and voice_stop (or voice_cancel).
+#[tauri::command]
+async fn voice_status(app: AppHandle) -> Result<Value, String> {
+    appprojects::voice_status(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn voice_model(app: AppHandle) -> Result<Value, String> {
+    appprojects::voice_model(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn voice_start() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(voice::start).await.map_err(|_| "The microphone didn't start.".to_string())?
+}
+
+#[tauri::command]
+async fn voice_stop(app: AppHandle) -> Result<String, String> {
+    appprojects::voice_finish(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn voice_cancel() {
+    let _ = tauri::async_runtime::spawn_blocking(voice::cancel).await;
 }
 
 /// Ask which folder a chat works in, with the system's own folder dialog. The page gets back only the
@@ -562,7 +626,9 @@ pub fn run() {
             });
         })
         .invoke_handler(tauri::generate_handler![
-            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_open_folder, preview_open
+            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_open_folder, preview_open,
+            app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge,
+            voice_status, voice_model, voice_start, voice_stop, voice_cancel
         ])
         .setup(move |app| {
             let h = app.handle().clone();

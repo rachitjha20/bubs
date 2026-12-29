@@ -246,6 +246,21 @@ The token file is the app's own password, which the app makes. If it holds what 
 Desktop won't send it and says where the key belongs instead, and the app (2.0.0b17) refuses to start with
 the same advice, without changing or deleting the file.
 
+### Projects, replies and voice (0.11.0, needs app 2.0.0b30)
+
+**Projects** sit in the left rail above the chats. *New project* asks once for a name, a colour, the
+folder, whether new files are saved without asking, whether the team may run the code it builds and how
+often to ask. Each chat in the project uses that folder and those choices, and shares the project's
+**knowledge**: notes, text files, and any result you keep with *Add to project knowledge*.
+
+**Reply** under a finished message redoes only that part, and the reply shows nested under the message
+it answers. The **mic** in the message box (Ctrl+Space) turns speech into words: on this computer by
+default (free, an 82 MB model downloaded once, audio never leaves it), or through your OpenAI or Gemini
+key (Settings, Voice). Desktop records with cpal and sends the recording only to its own engine.
+
+Settings also has **Running code**: let the team run what it builds, and ask never, once per chat or
+before every command. A project's own choice wins.
+
 ### Files and Preview (0.10.0)
 
 For work that builds something, the full window's right column has three tabs: **Team** (as before),
@@ -312,7 +327,7 @@ bubs-desktop`. That is a known WebKitGTK issue, not a Bubs one.
 ```bash
 # Ubuntu/Debian build dependencies (Tauri 2)
 sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
-  libayatana-appindicator3-dev librsvg2-dev
+  libayatana-appindicator3-dev librsvg2-dev libasound2-dev
 # Rust (rustup) and Node 18+, then:
 cd desktop
 npm install

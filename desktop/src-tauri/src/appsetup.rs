@@ -186,6 +186,10 @@ pub fn slim_config(providers: &Value, settings: &Value) -> Value {
             }))).collect::<serde_json::Map<_, _>>()).map(Value::Object).unwrap_or(json!({})),
         // Older apps (before 2.0.0b19) don't know team_ai: Desktop then hides it.
         "team_ai_supported": settings.get("team_ai").is_some(),
+        // Running the code it builds (app 2.0.0b29): older apps don't know run_check_ask, so Desktop hides it.
+        "run_check": settings.get("run_check").and_then(Value::as_bool).unwrap_or(false),
+        "run_check_ask": match settings.get("run_check_ask").and_then(Value::as_str) { Some(x @ ("never" | "run" | "each")) => x, _ => "never" },
+        "run_check_supported": settings.get("run_check_ask").is_some(),
     })
 }
 
@@ -237,7 +241,7 @@ pub fn slim_models(code: u16, v: &Option<Value>) -> Value {
 }
 
 /// The settings Bubs Desktop may change, each checked for shape here and fully by the app (config.validate).
-pub const CONFIG_KEYS: &[&str] = &["provider", "model", "run_cost_limit", "max_tokens", "max_tokens_ceiling", "model_tiers", "fallbacks", "team_ai"];
+pub const CONFIG_KEYS: &[&str] = &["provider", "model", "run_cost_limit", "max_tokens", "max_tokens_ceiling", "model_tiers", "fallbacks", "team_ai", "voice", "voice_provider", "run_check", "run_check_ask"];
 
 /// The kinds of task that may each have an AI of their own (the app's team_ai, 2.0.0b19).
 pub const TEAM_GROUPS: &[&str] = &["checking", "engineering", "product", "strategy", "growth", "operations", "core"];
@@ -311,6 +315,10 @@ pub fn check_config(patch: &Value) -> Result<Value, String> {
                 }
                 Value::Object(o)
             }
+            "voice" => match v.as_str() { Some(x @ ("local" | "provider")) => json!(x), _ => return Err("Pick how voice is turned into words.".into()) },
+            "voice_provider" => match v.as_str() { Some(x @ ("openai" | "gemini")) => json!(x), _ => return Err("Voice can go through OpenAI or Gemini.".into()) },
+            "run_check" => match v.as_bool() { Some(b) => json!(b), None => return Err("Running code is on or off.".into()) },
+            "run_check_ask" => match v.as_str() { Some(x @ ("never" | "run" | "each")) => json!(x), _ => return Err("Pick how often Bubs asks before running code.".into()) },
             _ => unreachable!(),
         };
         out.insert(k.clone(), v);

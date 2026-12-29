@@ -36,6 +36,10 @@ big job. Please tell us what breaks.
 - **App 2.0.0b29:** Bubs' team can run and test what it builds. With *Run code* on, the developer, tester
   and critic install the build, run its tests, start it and open its pages, then fix or report what
   fails. You choose how often it asks: never, once per run, or every command.
+- **Bubs Desktop 0.11.0 and app 2.0.0b30:** projects, replies and voice. A project groups chats with one
+  folder, one set of permissions chosen once at setup, and one shared knowledge base. You can reply to a
+  single message and only that part is redone. Voice turns speech into words on your computer, free, or
+  through your provider's key. The web app gets the same.
 
 ## Which download
 

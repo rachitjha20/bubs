@@ -29,7 +29,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 unzip -q "$ZIP" -d "$TMP"
 "$OUT/python/bin/python3" -m pip install --disable-pip-version-check --no-warn-script-location -q \
-  --target "$OUT/lib" "$TMP/bubs-app[web]"
+  --target "$OUT/lib" "$TMP/bubs-app[web,voice]"
 # Byte-code, tests and pip itself aren't needed at run time.
 rm -rf "$OUT/lib/bin" "$OUT/python/lib/python3.12/site-packages/pip" "$OUT/python/lib/python3.12/ensurepip" \
        "$OUT/python/lib/python3.12/test" "$OUT/python/lib/python3.12/idlelib" "$OUT/python/lib/python3.12/tkinter" \

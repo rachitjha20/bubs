@@ -14,6 +14,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Str
 
 from bubs_core import BubsError, __version__, context, keys, providers, security
 from bubs_core import tools as tools_mod
+from bubs_core import projects as projects_mod
+from bubs_core import voice as voice_mod
 from bubs_core import config as cfgmod
 from bubs_core.app import Bubs, doctor
 from bubs_core.memory import CATEGORIES, extract
@@ -252,6 +254,27 @@ def create_app(bubs=None, token=None):
             raise HTTPException(400, str(e)) from None
         return {"name": name, "text": text, "chars": len(text)}
 
+    def _reply_to(raw):
+        """A reply to one teammate's message (2.0.0b30): {"run", "task"}. Returns the earlier run, the task,
+        and a document that tells the team what the reply is about, or None."""
+        if not raw:
+            return None
+        if not (isinstance(raw, dict) and isinstance(raw.get("run"), str) and isinstance(raw.get("task"), str)):
+            raise HTTPException(400, "reply_to must name the run and the task the reply is about")
+        rows = b.db.q("SELECT t.role, t.output, t.status, r.status AS run_status FROM run_tasks t JOIN runs r ON r.id = t.run_id"
+                      " WHERE t.run_id = ? AND t.task_id = ?", (raw["run"], raw["task"]))
+        if not rows:
+            raise HTTPException(400, "the message this replies to isn't in Bubs any more")
+        if rows[0]["run_status"] in ("running", "starting"):
+            raise HTTPException(409, "that request is still going; reply once it ends")
+        role, out = rows[0]["role"], (rows[0]["output"] or "").strip()
+        task = next((t for t in json.loads((b.db.q("SELECT plan_json FROM runs WHERE id = ?", (raw["run"],))[0]["plan_json"]) or "{}").get("tasks", [])
+                     if t.get("id") == raw["task"]), {})
+        text = (f"The person is replying to ONE part of the earlier run: the {role}'s task \"{task.get('task', raw['task'])}\".\n"
+                "Work only on what the reply asks about that part, and keep everything else as it was.\n\n"
+                f"That part's output, as it was:\n{out[:60000] or '(it had no output)'}")
+        return {"run": raw["run"], "task": raw["task"], "role": role, "doc": {"name": "The part this reply is about.md", "text": text}}
+
     def _goal(body):
         """A run or plan needs a goal in words: refused here with a 400, before any slot or model is used."""
         g = body.get("goal", "")
@@ -284,12 +307,25 @@ def create_app(bubs=None, token=None):
             state["running"] = rid
         started = False
         try:
-            # The folder the team works in for this run: the one the client picked, else the configured one.
-            ws = b.use_workspace(body.get("workspace") or None)
+            # A project (2.0.0b30) gives the run its folder, permissions and shared knowledge, unless the
+            # request says otherwise. A reply is about one message of an earlier run: only that part is redone.
+            proj = b.projects.get(body["project"]) if body.get("project") else None
+            perms = projects_mod.check_permissions(body.get("permissions"))
+            if proj:
+                perms = {**proj["permissions"], **perms}
+            docs = list(body.get("documents") or [])
+            if proj and (kd := b.projects.as_document(proj["id"])):
+                docs.insert(0, kd)
+            reply = _reply_to(body.get("reply_to"))
+            if reply:
+                docs.insert(0, reply["doc"])
+            # The folder the team works in for this run: the one the client picked, else the project's, else
+            # the configured one.
+            ws = b.use_workspace(body.get("workspace") or (proj and proj["folder"]) or None)
             p = body.get("plan") or b.orch.plan(goal, team=body.get("team") or None,
-                                                size=body.get("size") or "auto", docs=body.get("documents"),
+                                                size=body.get("size") or "auto", docs=docs or None,
                                                 workflow=body.get("workflow") or None,
-                                                after=body.get("after") or None)
+                                                after=body.get("after") or (reply and reply["run"]) or None)
             if isinstance(p, dict) and p.get("documents"):
                 from bubs_core import documents
                 p["documents"] = documents.check(p["documents"])
@@ -297,7 +333,15 @@ def create_app(bubs=None, token=None):
             validate(p, b.catalog.roles())
             b.orch.check_extras(p)        # a bad workflow / follow-up / documents: refused now, not mid-run
             p["workspace"] = ws           # kept with the run, so a follow-up and a retry use the same folder
-            if body.get("save_files") is True and body.get("workspace"):
+            if proj:
+                p["project"] = proj["id"]
+                b.projects.touch(proj["id"])
+            if perms:
+                p["permissions"] = perms
+            if reply:
+                p["reply_to"] = {"run": reply["run"], "task": reply["task"], "role": reply["role"]}
+            picked = body.get("workspace") or (proj and proj["folder"])
+            if picked and (body.get("save_files") is True or perms.get("save_files") is True):
                 grant.update(run=rid, folder=ws, new_only=True)
 
             def work():
@@ -324,7 +368,11 @@ def create_app(bubs=None, token=None):
         # a run and its follow-ups as one conversation. Null for a run that starts a new one.
         return [dict(r) for r in b.db.q("SELECT id, goal, provider, model, status, started_at, ended_at,"
                                         " json_extract(plan_json, '$.after.run') AS after,"
-                                        " json_extract(plan_json, '$.workspace') AS workspace FROM runs"
+                                        " json_extract(plan_json, '$.workspace') AS workspace,"
+                                        " json_extract(plan_json, '$.project') AS project,"
+                                        " json_extract(plan_json, '$.reply_to.run') AS reply_run,"
+                                        " json_extract(plan_json, '$.reply_to.task') AS reply_task,"
+                                        " json_extract(plan_json, '$.reply_to.role') AS reply_role FROM runs"
                                         " ORDER BY started_at DESC LIMIT 100")]
 
     @app.get("/api/runs/{rid}")
@@ -496,6 +544,55 @@ def create_app(bubs=None, token=None):
                 raise HTTPException(409, "that run is not going")
             b.orch.cancel(rid)
         return {"cancelling": rid, "note": "Nothing new will start. A step already under way may still finish."}
+
+    # ---------------------------------------------------------------- projects (2.0.0b30)
+    @app.get("/api/projects")
+    def project_list():
+        return b.projects.list()
+
+    @app.post("/api/projects")
+    def project_create(body: dict = Body(...)):
+        return b.projects.create(body)
+
+    @app.get("/api/projects/{pid}")
+    def project_get(pid: str):
+        return {**b.projects.get(pid), "knowledge": b.projects.knowledge(pid)}
+
+    @app.patch("/api/projects/{pid}")
+    def project_update(pid: str, body: dict = Body(...)):
+        return b.projects.update(pid, body)
+
+    @app.delete("/api/projects/{pid}")
+    def project_delete(pid: str):
+        b.projects.delete(pid)
+        return {"ok": True}
+
+    @app.post("/api/projects/{pid}/knowledge")
+    def knowledge_add(pid: str, body: dict = Body(...)):
+        return b.projects.add(pid, body)
+
+    @app.get("/api/voice")
+    def voice_status():
+        return voice_mod.status(b.cfg)
+
+    @app.post("/api/voice/model")
+    def voice_model():
+        """Download the on-computer speech model (about 80 MB, once). Free; nothing is sent anywhere."""
+        voice_mod.download()
+        return voice_mod.status(b.cfg)
+
+    @app.post("/api/transcribe")
+    def transcribe(body: dict = Body(...)):
+        """16 kHz 16-bit WAV, base64, as {"audio": ..., "mode": "local"|"provider"}. Audio is never kept."""
+        mode = body.get("mode")
+        if mode is not None and mode not in ("local", "provider"):
+            raise HTTPException(400, 'mode must be "local" or "provider"')
+        return voice_mod.transcribe(b.cfg, body.get("audio"), mode)
+
+    @app.delete("/api/projects/{pid}/knowledge/{kid}")
+    def knowledge_remove(pid: str, kid: str):
+        b.projects.remove(pid, kid)
+        return {"ok": True}
 
     # ---------------------------------------------------------------- approvals
     @app.get("/api/approvals")

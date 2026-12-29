@@ -145,6 +145,13 @@ export function makeRender(ui) {
     return `<button type="button" class="copy" data-copy="${esc(m.id)}" title="Copy this message" aria-label="Copy this message"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13 7V5a1.5 1.5 0 0 0-1.5-1.5h-6A1.5 1.5 0 0 0 4 5v6.5A1.5 1.5 0 0 0 5.5 13H7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Copy</span></button>`;
   }
 
+  // The row under a message: Copy, plus what the window adds (Reply, keep in the project's knowledge).
+  function tools(m) {
+    const more = typeof ui.msgTools === "function" ? ui.msgTools(m) : "";
+    const c = copyBtn(m);
+    return c || more ? `<div class="m-tools">${c}${more}</div>${typeof ui.msgAfter === "function" ? ui.msgAfter(m) : ""}` : "";
+  }
+
   function msgHTML(m, prev) {
     if (m.from === "you") {
       return `<li class="msg you" data-id="${esc(m.id)}">${msgBody(m)}<div class="m-meta">${copyBtn(m)}<span class="num">${timeOf(m.at)}</span></div></li>`;
@@ -158,7 +165,7 @@ export function makeRender(ui) {
       <div class="m-main">
         ${cont ? "" : `<div class="m-head"><button type="button" class="m-name" data-agent="${esc(a.id)}">${esc(a.name)}</button>
           <span class="m-role">${esc(roleLabel(a))}</span><span class="m-at num">${timeOf(m.at)}</span></div>`}
-        ${msgBody(m)}${copyBtn(m) ? `<div class="m-tools">${copyBtn(m)}</div>` : ""}
+        ${msgBody(m)}${tools(m)}
       </div></li>`;
   }
 

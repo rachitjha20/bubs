@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bubs-app"
-version = "2.0.0b29"
+version = "2.0.0b30"
 description = "Bubs Application Mode: a local multi-role agent team with adaptive memory, context optimisation and any model provider"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,6 +14,8 @@ dependencies = []          # the core is standard library only
 [project.optional-dependencies]
 web = ["fastapi>=0.110", "uvicorn>=0.29"]
 keyring = ["keyring>=24"]
+# Voice input on this computer (2.0.0b30): whisper.cpp, about 20 MB with numpy; the speech model is fetched once, on first use.
+voice = ["pywhispercpp>=1.5"]
 test = ["httpx>=0.27"]
 
 [project.scripts]

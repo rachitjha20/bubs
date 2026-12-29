@@ -44,6 +44,8 @@ class Bubs:
         self.cfg = cfg or cfgmod.load()
         self.db = Database(db_path or default_path())
         self.store = MemoryStore(self.db)
+        from .projects import Projects
+        self.projects = Projects(self.db)
         from . import recovery
         # Runs left "running" by a process that stopped (crash, power cut, closed terminal) are marked
         # interrupted now. Finished tasks keep their output; nothing is rerun until you ask for a retry.

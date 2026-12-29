@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.11.0 and app 2.0.0b30, projects, replies and voice
+
+- **Projects:** group chats under a project. Setting one up asks once for its folder, whether new files
+  are saved without asking, whether the team may run code and how often to ask. Every chat in it shares
+  the project's knowledge: notes, text files, and any result you add with *Add to project knowledge*.
+- **Replies:** reply to one message of a finished chat. Only that part is redone, and the reply sits
+  under the message it answers.
+- **Voice:** a mic button (Ctrl+Space in Desktop) turns speech into words. By default it runs on your
+  computer for free after a one-time 82 MB model download, and the audio never leaves it. You can send it
+  through your OpenAI or Gemini key instead.
+- Desktop Settings gets *Running code* and *How often to ask*. The web app gets all of this too, plus
+  clearer approvals and a model list in Settings.
+
 ## Unreleased: app 2.0.0b29, the team runs and tests what it builds
 
 - Turn on *Run code* and Bubs' developer, tester and critic can install the build, run its tests, start it
