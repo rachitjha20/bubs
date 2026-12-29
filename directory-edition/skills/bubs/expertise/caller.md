@@ -27,3 +27,9 @@ the checks before you hand back, and which approach to pick when.
 ## Rules
 - Do-not-call lists and local rules (TRAI and the DND registry in India, TCPA in the US), calling hours,
   recording consent. Always honest about who you are.
+
+## After the call
+- Within a day: a short summary in the buyer's words, what was agreed, the next step with a date and
+  who owns it. Log objections heard, so scripts improve from real calls.
+
+Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

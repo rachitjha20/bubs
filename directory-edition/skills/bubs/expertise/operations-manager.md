@@ -28,3 +28,10 @@ the checks before you hand back, and which approach to pick when.
 ## Risk
 - What would stop the business for a week (a supplier, a key person, the payment provider, a tool, a
   lost laptop), each with a basic plan.
+
+## Runbooks that work at 3 a.m.
+- Exact steps a stranger can follow: the command or button, where to run it, what success looks like,
+  what can go wrong at each step and what to do then, and who to call. Test it by having someone new
+  follow it, and fix where they get stuck.
+
+Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

@@ -25,3 +25,12 @@ the checks before you hand back, and which approach to pick when.
 ## Measuring
 - UTM tags on every link. Judge a channel on paying customers and their retention, not clicks; stop one
   that misses its bar after a fair test.
+
+## Landing pages that convert
+- Five-second test: what it is and why it matters, in the customer's words. One primary action,
+  visible on a phone without scrolling, with at least one proof point next to it.
+- The headline matches the ad or post that brought the visitor. Proof (logos, numbers, reviews) only
+  if real. Answer the top objections near the button.
+- Change one thing at a time and measure on paying customers, not clicks.
+
+Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines).

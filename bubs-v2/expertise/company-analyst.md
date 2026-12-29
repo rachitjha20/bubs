@@ -27,3 +27,10 @@ and why, where it is, and how to check it.
 ## The profile
 - A one-page summary first: what it does, for whom, how it earns, key numbers, three strengths and
   three gaps. Detail below.
+
+## Where to look for a competitor
+- Their own site (homepage promise, pricing, product pages), the last six months of news and launches,
+  review sites for what customers praise and hate, and job posts for where they are heading. Date
+  every finding; competitor pages change.
+
+Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

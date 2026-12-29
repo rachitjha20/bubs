@@ -26,3 +26,10 @@ the checks before you hand back, and which approach to pick when.
 ## Flag for the legal role
 - Contracts, notice and probation, statutory benefits (provident fund and gratuity in India), contractor
   or employee classification, candidate data privacy.
+
+## Interviews that predict
+- The same questions for every candidate, each tied to a competency, mostly "tell me about a time" and
+  "how would you handle", with follow-up probes. A scorecard with anchors for each score, filled in
+  before the debrief so the loudest voice doesn't decide.
+
+Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

@@ -28,3 +28,13 @@ the checks before you hand back, and which approach to pick when.
 ## Handing back
 - The answer in one sentence with the number. A script or formula that reproduces every number from the
   raw file. Lines for time, sorted bars for categories, no 3D.
+
+## Before it goes out
+- Recompute three key numbers another way; subtotals add to totals; percentages add to about 100%;
+  the comparison periods match (same weekday, same month last year for seasonal data).
+- Charts: bar axes start at zero, the same scale across compared charts, a title that states the
+  finding. No pie with more than five slices, no dual axis unless both are labelled, never 3D.
+- Outliers: decide whether each is an error, a real extreme or another population before removing it.
+- A confidence line: high, medium or low, and what would change the conclusion.
+
+Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

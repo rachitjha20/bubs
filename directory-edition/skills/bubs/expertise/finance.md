@@ -28,3 +28,11 @@ the checks before you hand back, and which approach to pick when.
 - Sensitivity: runway with the two most uncertain inputs 30% worse.
 - Common errors: revenue where margin belongs, fees and refunds forgotten, bookings counted as revenue,
   monthly and annual mixed, tax unstated.
+
+## Budget against actual
+- Split each big variance into price and volume (and mix, when products have different margins), so the
+  story says which one moved. Flag a variance past about 10% against budget or 5% against forecast.
+- Look at the biggest amount first, then the biggest percentage, then anything moving against the
+  trend or newly off track. Each explanation names the cause, whether it repeats, and the action.
+
+Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

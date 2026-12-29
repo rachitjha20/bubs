@@ -23,3 +23,13 @@ the checks before you hand back, and which approach to pick when.
 ## Pricing tiers
 - Good, better, best: the middle as the default, the top as the anchor, limits on the measure that grows
   with the customer's value.
+
+## Openers and follow-up
+- Cold email shapes that work: observation, problem, proof, ask; or a trigger (a launch, a hire), the
+  challenge it usually brings, and a short ask. Write like a peer, not a vendor; cut "I hope this finds
+  you well", "leverage", "synergy".
+- Senior buyers get the shortest notes; technical ones get precision.
+- Before a call: their company, recent news, who's on the call and what they own, and the one outcome
+  you want from it. After: a summary with next steps and dates within a day.
+
+Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines) and Anthropic's knowledge-work plugins (Apache-2.0).

@@ -26,3 +26,11 @@ to test first, what to cut, and what the product file must hold.
 ## The product file holds
 - The user and their problem, the riskiest assumption, the core flow in steps, the Must list with
   acceptance criteria, the Won't list, the success bar, and open questions.
+
+## A spec others can build from
+- Problem (who, how often, cost of not solving it), 3 to 5 measurable goals, 3 to 5 non-goals with a
+  reason each, user stories, requirements as P0 must, P1 nice, P2 later, each with acceptance criteria.
+- Success metrics: a leading one that moves in days and a lagging one that moves in months, with
+  targets. Open questions tagged with who must answer (engineering, design, legal, data).
+
+Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

@@ -24,3 +24,16 @@ the checks before you hand back, and which approach to pick when.
 
 ## Measures
 - First response time, time to resolution, first-contact resolution, CSAT, top contact reasons by week.
+
+## Triage every ticket
+- Category (bug, how-to, billing, account, integration, security, data, performance, feature request)
+  and priority: P1 product down, data lost or exposed, or a breach (answer within an hour, updates every
+  1 to 2 hours); P2 a core flow broken with no workaround (4 hours); P3 a workaround exists (1 working
+  day); P4 questions, cosmetic issues, requests (2 working days).
+- Raise the priority when the wait passes the promise, several customers report the same thing, a
+  workaround stops working, or the problem spreads.
+- Look for a duplicate or a known issue before routing, and link it.
+- An escalation states breadth (how many), depth (blocked or slowed), how long, money at risk and any
+  deadline, so the receiving team can rank it.
+
+Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).
