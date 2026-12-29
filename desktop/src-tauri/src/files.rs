@@ -48,12 +48,7 @@ pub fn root(state: &FilesState) -> Result<PathBuf, String> {
 }
 
 fn expand_home(raw: &str) -> PathBuf {
-    if let Some(rest) = raw.strip_prefix("~/") {
-        if let Some(h) = std::env::var_os("HOME") {
-            return PathBuf::from(h).join(rest);
-        }
-    }
-    PathBuf::from(raw)
+    crate::snaphome::expand_home(raw)
 }
 
 /// A path the page sent, checked: relative, plain names only (no `..`, no root, no drive), at most 1024 bytes.

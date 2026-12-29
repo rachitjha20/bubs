@@ -13,6 +13,7 @@ pub mod engine;
 pub mod files;
 pub mod projects;
 pub mod settings;
+pub mod snaphome;
 pub mod tray;
 pub mod voice;
 pub mod window;
@@ -356,9 +357,10 @@ async fn voice_cancel() {
 #[tauri::command]
 async fn pick_folder(app: AppHandle, start: Option<String>) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
-    let start = start.filter(|p| std::path::Path::new(p).is_dir())
+    // In a snap, start in the person's own home folder, not the snap's private one (see snaphome.rs).
+    let start = start.map(|p| snaphome::current_revision(&p)).filter(|p| std::path::Path::new(p).is_dir())
         .map(std::path::PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(std::path::PathBuf::from));
+        .or_else(snaphome::user_home);
     let picked = tauri::async_runtime::spawn_blocking(move || {
         let mut d = app.dialog().file().set_title("Where should the team save its files?");
         if let Some(p) = start {

@@ -230,7 +230,9 @@ Pip's panel during a run, on the offline demo model
 
 ### Install on Linux
 
-Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b32 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32).
+On Ubuntu and other Linux systems with snap, install it from the Snap Store (version 0.12.1, a beta): `sudo snap install bubs-desktop`
+
+Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b32 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32).
 
 [AppImage 121 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.AppImage) [.deb package 46 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.deb)
 
@@ -959,7 +961,13 @@ Pip's panel, the small window, during a run
 
 ## Install
 
-Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b32 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32):
+The easiest way on Ubuntu and other Linux systems with snap is the Snap Store, which also keeps it up to date:
+
+```
+sudo snap install bubs-desktop
+```
+
+Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b32 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32):
 
 [AppImage 121 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.AppImage) [.deb package 46 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.deb)
 
