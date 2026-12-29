@@ -36,8 +36,15 @@ class ReleaseDocsTest(unittest.TestCase):
         for rel in INSTALL_DOCS:
             if not os.path.exists(os.path.join(REPO, rel)):
                 continue
-            for found in ZIP_NAME.findall(read(rel)):
-                self.assertEqual(found, v, f"{rel} names bubs-app-{found}.zip; the app is {v}")
+            text = read(rel)
+            want = v
+            if rel == "RELEASE_NOTES.md":
+                # The release notes describe the published release (its tag, such as v2.0.0b32), which main
+                # moves past before the next one: its downloads are that release's zip, not main's.
+                tag = re.search(r"/blob/v(\d+\.\d+\.\d+(?:[ab]\d+)?)/", text)
+                want = tag.group(1) if tag else v
+            for found in ZIP_NAME.findall(text):
+                self.assertEqual(found, want, f"{rel} names bubs-app-{found}.zip; expected {want}")
 
     def test_the_shipped_app_zip_is_the_current_version(self):
         zips = [os.path.basename(p) for p in glob.glob(os.path.join(REPO, "dist", "bubs-app-*.zip"))]
