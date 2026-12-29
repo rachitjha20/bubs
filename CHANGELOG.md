@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.12.1 and app 2.0.0b32, the cost limit is a limit
+
+- **The cost limit holds inside a task.** It was checked only before a task started, so a $0.25 limit
+  ended at $0.30 in a real cafe run. Bubs now checks it before every model call, expecting the next call
+  to cost what the last one did, and before the final summary. A task stopped by it shows as not finished,
+  with the files it wrote. If there's no room left for the Captain's summary, Bubs writes a plain one.
+  The token limit works the same way.
+- **The reviews keep their share.** Until the security review and the critic have run, the rest of the
+  team may spend only 80% of the limit, so the reviews aren't what gets dropped.
+- **Test data stays out of the app.** Developers who can run the build are told to test against separate
+  data, or put the app's data file back, so a finished app doesn't come with test orders and accounts.
+
 ## Unreleased: Bubs Desktop 0.12.0 and app 2.0.0b31, whole builds get further
 
 From a real cafe run on 0.11.0 that built about a third of the app:
