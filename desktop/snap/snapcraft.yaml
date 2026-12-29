@@ -2,14 +2,17 @@ name: bubs-desktop
 title: Bubs Desktop
 base: core26
 version: '0.12.1'
-summary: The Bubs agent squad as a floating desktop companion
+summary: Beta - the Bubs agent squad as a floating desktop companion
 description: |
+  Bubs is in beta: it is still changing quickly and has not had an outside
+  security review yet. Try it on projects you can afford to redo.
+
   Bubs Desktop shows your Bubs agent squad in a small always-on-top window:
   a mascot that expands into the squad dashboard. It carries its own Bubs
   engine, so you can give it a goal and watch the squad plan and build it,
   with your own AI provider key.
 
-  Bubs is in beta. Source and release notes: https://github.com/rachitjha20/bubs
+  Source and release notes: https://github.com/rachitjha20/bubs
 license: Apache-2.0
 website: https://github.com/rachitjha20/bubs
 source-code: https://github.com/rachitjha20/bubs
@@ -37,8 +40,6 @@ apps:
       # Voice input records through ALSA (cpal), routed to PulseAudio/PipeWire by the alsa part below.
       - audio-playback
       - audio-record
-    slots:
-      - single-instance
     environment:
       # The bundled engine is a relocatable Python; keep the snap's GTK and GIO modules out of it.
       PYTHONNOUSERSITE: '1'
@@ -50,13 +51,6 @@ layout:
     bind: $SNAP/usr/lib/x86_64-linux-gnu/alsa-lib
   /usr/share/alsa:
     bind: $SNAP/usr/share/alsa
-
-slots:
-  # tauri-plugin-single-instance owns this name on the session bus, so a second launch reaches the first.
-  single-instance:
-    interface: dbus
-    bus: session
-    name: dev.bubs.desktop.SingleInstance
 
 parts:
   bubs-desktop:
