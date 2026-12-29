@@ -400,7 +400,7 @@ class WebApp(Home):
         done = self.wait(new["id"])
         p = json.loads(done["plan_json"])
         self.assertEqual(p["after"]["run"], "aaaaaaaaaaaa")
-        self.assertEqual(p["workspace"], ws)                         # the same folder
+        self.assertEqual(os.path.realpath(p["workspace"]), os.path.realpath(ws))      # the same folder
         self.assertIn("Work only on the gaps", p.get("request") or p["goal"])
 
     def test_finish_refuses_a_run_with_nothing_left(self):
