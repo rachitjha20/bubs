@@ -22,7 +22,10 @@ def triage(goal):
     return "squad"
 
 
-PLAN_RULES = """You are planning only. Return ONLY a JSON object, no prose, in this shape:
+PLAN_RULES = """You are planning only. Bubs, the app running this team, shows the plan to the person and runs
+it itself, so the skill's own plan layout above (the capabilities line, T1 lines, team cards, the task
+ledger, a question to the user) does not apply to this reply: don't ask anything, decide and state
+assumptions in the tasks. Return ONLY a JSON object, no prose and no code fence, in this shape:
 {"goal": "...", "tasks": [{"id": "t1", "role": "<role id>", "task": "...", "deps": [],
  "check": "how the result is judged", "needs_web": false, "side_effect": false}]}
 Use the fewest roles: at most {max_roles} roles doing the work, plus one critic if checking is
@@ -42,6 +45,30 @@ Exactly one code task builds that core; every later code task depends on the one
 never run side by side, and each builds on the files already written. Planning roles (product manager,
 database engineer) are folded into the architect and the core task unless the size leaves room. The "goal"
 restates the user's request in one line: never add limits, redactions or conditions they did not ask for."""
+
+
+PLAN_LAST = "Reply with the plan as one JSON object and nothing else."
+
+
+def plan_schema(roles, tech=False):
+    """The JSON Schema of a Captain plan, sent as the provider's structured output setting (2.0.0b37). The
+    Captain's first plan was unreadable in every cafe run; in the b31 run it had no JSON in it at all. Role
+    ids are an enum, so an unknown role can't be named either. tech: the plan also names the stack it picked."""
+    task = {"type": "object", "additionalProperties": False,
+            "properties": {"id": {"type": "string"}, "role": {"type": "string", "enum": sorted(roles)},
+                           "task": {"type": "string"}, "deps": {"type": "array", "items": {"type": "string"}},
+                           "check": {"type": "string"}, "needs_web": {"type": "boolean"},
+                           "side_effect": {"type": "boolean"}},
+            "required": ["id", "role", "task", "deps", "check", "needs_web", "side_effect"]}
+    props = {"goal": {"type": "string"}, "tasks": {"type": "array", "items": task}}
+    required = ["goal", "tasks"]
+    if tech:
+        props["tech"] = {"type": "object", "additionalProperties": False,
+                         "properties": {"label": {"type": "string"},
+                                        "parts": {"type": "array", "items": {"type": "string"}}},
+                         "required": ["label", "parts"]}
+        required.append("tech")
+    return {"type": "object", "additionalProperties": False, "properties": props, "required": required}
 
 
 _TRAILING_COMMA = re.compile(r",(\s*[}\]])")

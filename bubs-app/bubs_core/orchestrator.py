@@ -436,6 +436,15 @@ class Orchestrator:
             msgs[0]["content"] += ("\n\nThis follows up on an earlier run. Plan only the work the new request "
                                    "needs; the earlier answer is below.\n" +
                                    security.untrusted("EARLIER RUN", f"GOAL: {prev['goal']}\n{prev['answer'][:3000]}"))
+        # The last word of the request: the planning call carries the whole skill as the Captain's text, and
+        # its own plan layout (T1 lines, cards, a question) is what a model fell back on in the b31 cafe run.
+        msgs[0]["content"] += "\n\n" + planning.PLAN_LAST
+        tech = getattr(self._planning, "tech", None)
+        self._planning.schema_note = None
+        # 2.0.0b37: the reply's shape is enforced where the provider can (structured outputs). A provider or
+        # model that refuses the setting gets the same request again without it, once, and is not sent it
+        # again in this plan.
+        schema = planning.plan_schema(allowed, tech=bool(tech and tech.get("id") == techs.AUTO))
         last, first_bad = None, ""
         if not self.can_browse():
             rules += ("\nNo role can search or open the web in this run: plan no research task that needs live "
@@ -447,13 +456,18 @@ class Orchestrator:
         for attempt in range(2):
             req = Request(list(msgs), system=rules, cache_prefix=system, max_tokens=room,
                           timeout=self.task_timeout, context_window=w["window"], cache_shared=len(head),
-                          cache_rest=False)     # repairs are rare: a 1.25x write would usually be wasted
+                          cache_rest=False,     # repairs are rare: a 1.25x write would usually be wasted
+                          json_schema=schema)
             tag = "plan" if attempt == 0 else "plan-repair"
             while True:
                 try:
                     res = self._bounded(lambda: self.provider.generate(req), deadline, "planning")
                 except ProviderError as e:
                     self._count_failed(e, None, tag, planning=True)
+                    if req.json_schema and self._schema_refused(e):
+                        schema = req.json_schema = None
+                        self._planning.schema_note = f"structured output refused ({e.kind}), planned without it"
+                        continue
                     raise
                 if self.ledger:
                     rid = self.ledger.record(res, task_id=tag)
@@ -484,6 +498,8 @@ class Orchestrator:
                     if chained:
                         tidied = (tidied or []) + chained
                 plan.setdefault("goal", goal)
+                if getattr(self._planning, "schema_note", None):
+                    plan["schema_note"] = self._planning.schema_note
                 if attempt:
                     plan["note"] = f"The Captain's first plan was rejected ({last}) and repaired once."
                     if first_bad:
@@ -502,6 +518,17 @@ class Orchestrator:
                 msgs += [{"role": "assistant", "content": (res.text or "")[:4000]},
                          {"role": "user", "content": f"That plan was rejected: {e}. Return ONLY the corrected JSON object."}]
         raise last
+
+    @staticmethod
+    def _schema_refused(e):
+        """Did the provider refuse the plan's structured output setting (an older model or server without
+        it), or fail to follow it (Anthropic's schema_enforcement_failed)? Then the request is worth sending
+        once more without it. A key, rate or network problem is not."""
+        if "schema_enforcement_failed" in str(e):
+            return True
+        return e.kind in ("bad_request", "config") and bool(re.search(
+            r"(?i)output_config|json_schema|response_format|responseJsonSchema|responseMimeType|structured|"
+            r"\bformat\b|schema", str(e)))
 
     def _bounded(self, fn, deadline, what):
         """fn() on a worker thread, given up at deadline (the thread is left to finish on its own)."""

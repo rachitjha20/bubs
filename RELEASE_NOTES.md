@@ -28,6 +28,7 @@ big job. Please tell us what breaks.
   style or Astryx), kept with the project; a request that names a look is the answer.
 - **Bubs Desktop 0.15.0 and app 2.0.0b36:** with Run code on, Bubs opens each build in a browser already on
   the computer and tries it itself, with screenshots; **Finish this** sends the team back for only the gaps.
+- **App 2.0.0b37:** the Captain's first plan comes back readable, so builds don't pay for a repair call.
 
 ## Which download
 
