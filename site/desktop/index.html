@@ -158,7 +158,10 @@
     </section>
     <section class="guide-part" aria-labelledby="install">
       <h2 id="install">Install</h2>
-      <p>Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32">v2.0.0b32 release</a>:</p>
+      <p>The easiest way on Ubuntu and other Linux systems with snap is the Snap Store, which also keeps it up to date:</p>
+      <div class="cmd"><pre><code>sudo snap install bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo snap install bubs-desktop" aria-label="Copy the snap command">Copy</button></div>
+      <iframe src="https://snapcraft.io/bubs-desktop/embedded?button=black" title="Bubs Desktop in the Snap Store" loading="lazy" frameborder="0" width="100%" height="380px" style="border: 1px solid #CCC; border-radius: 2px; margin: 12px 0; display: block;"></iframe>
+      <p>Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32">v2.0.0b32 release</a>:</p>
       <div class="desk-dl"><a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.AppImage">AppImage <span class="mono">121 MB</span></a> <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.deb">.deb package <span class="mono">46 MB</span></a></div>
       <ol class="inst-steps"><li><p>Check the download against the published checksums:</p><div class="cmd"><pre><code>sha256sum -c bubs-desktop-0.12.1-SHA256SUMS --ignore-missing</code></pre><button class="copy" type="button" data-copy="sha256sum -c bubs-desktop-0.12.1-SHA256SUMS --ignore-missing" aria-label="Copy the checksum command">Copy</button></div><p class="hint">Get <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/bubs-desktop-0.12.1-SHA256SUMS"><code>bubs-desktop-0.12.1-SHA256SUMS</code></a> from the same release.</p></li><li><p>Run the AppImage, with no install:</p><div class="cmd"><pre><code>chmod +x Bubs_0.12.1_amd64.AppImage
 ./Bubs_0.12.1_amd64.AppImage</code></pre><button class="copy" type="button" data-copy="chmod +x Bubs_0.12.1_amd64.AppImage
