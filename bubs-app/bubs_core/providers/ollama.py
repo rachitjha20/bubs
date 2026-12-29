@@ -108,6 +108,8 @@ class Ollama(Provider):
             body["tools"] = [{"type": "function", "function": {
                 "name": t["name"], "description": t.get("description", ""),
                 "parameters": t.get("parameters", {"type": "object", "properties": {}})}} for t in req.tools]
+        if req.json_schema:
+            body["format"] = req.json_schema          # Ollama 0.5+: structured output from a JSON Schema
         return self.base + "/api/chat", body
 
     @staticmethod
