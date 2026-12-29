@@ -61,6 +61,8 @@ class Bubs:
         runcheck.register(self.tools, self.cfg["workspace"])   # used only with the run_check setting, and asks first
         # The team's run tools: offered to a run only when running code is on for it (setting or project).
         runcheck.register_team(self.tools, lambda: getattr(self.tools, "workspace", None) or self.cfg["workspace"])
+        from . import browsertest   # Bubs' own browser test at the end of a build, with running code on
+        browsertest.register(self.tools, lambda: getattr(self.tools, "workspace", None) or self.cfg["workspace"])
         self.mcp_clients, self.mcp_status = mcp.connect_all(self.cfg.get("mcp_servers") or {}, self.tools)
         # Per-tool rules are kept in the database; unknown tools or values in it are ignored, not trusted.
         for name, rule in self.store.settings_with_prefix(RULE_PREFIX).items():

@@ -2,7 +2,9 @@
 
     python3 desktop/tests/preview/serve.py        # then open http://127.0.0.1:8790/?scene=live
 
-/window.html is the full window. Scenes: live (a run in progress), done (the fixture's finished run), approval, offline, plugin, empty, tech (a build gets the technology question).
+/window.html is the full window. Scenes: live (a run in progress), done (the fixture's finished run), approval, offline, plugin, empty, tech (a build gets the technology question),
+build (a finished build with its browser test and Finish this; set BUBS_PREVIEW_SHOTS to a folder of
+screenshots from a browser test, such as ~/.bubs/browser-tests/<run>).
 Add &theme=dark for the dark look and &projects=3 to show the project switcher with three projects.
 Only for looking at the page: nothing here talks to a real Bubs backend.
 """
@@ -48,6 +50,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(body)
         elif p == "/__preview/mock-tauri.js":
             self.send_file(os.path.join(HERE, "mock-tauri.js"), "text/javascript")
+        elif p.startswith("/__preview/shots/") and os.environ.get("BUBS_PREVIEW_SHOTS"):
+            # scene=build: real browser-test screenshots from a folder you name (any report folder)
+            name = os.path.basename(p)
+            path = os.path.join(os.environ["BUBS_PREVIEW_SHOTS"], name)
+            if name.endswith(".png") and os.path.isfile(path):
+                self.send_file(path, "image/png")
+            else:
+                self.send_error(404)
         elif p == "/__preview/app-squad.json":
             self.send_file(os.path.join(FIXTURES, "app-squad.json"), "application/json")
         else:

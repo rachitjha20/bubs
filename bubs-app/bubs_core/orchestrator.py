@@ -14,7 +14,7 @@ import time
 import unicodedata
 import uuid
 
-from . import BubsError, board as _board, codecheck, context, documents, planning, scheduler, security, tech as techs
+from . import BubsError, board as _board, browsertest, codecheck, context, documents, planning, scheduler, security, tech as techs
 from .catalog import load_words
 from .events import EventBus
 from .memory import now
@@ -169,6 +169,7 @@ class Orchestrator:
         self.written = {}             # (run_id, task_id) -> paths its write_file calls saved, so a failed task's files are known
         self.code_problems = {}       # (run_id, task_id) -> what the code check found after the task's last reply
         self._code_report = {}        # run_id -> the whole run's code check, while its final answer is written
+        self._browser_report = {}     # run_id -> the browser test's report, while its final answer is written
         self._tech_report = {}        # run_id -> the technology check (tech.check), while its final answer is written
         self._learn_sources = {}      # run_id -> pages the learning task's web search used
         self._in_flight = {}          # (run_id, task_id) -> [provider, model, input estimate, output estimate] of its latest call
@@ -232,7 +233,7 @@ class Orchestrator:
     # ------------------------------------------------------------ planning
     FOLLOW_CHARS = 6000      # how much of the earlier run a follow-up carries (its final answer, or role outputs)
 
-    def earlier(self, run_id):
+    def earlier(self, run_id, empty_ok=False):
         """What a follow-up run carries from an earlier one: its goal and final answer (or, without one, the
         outputs of the tasks that finished), cut to FOLLOW_CHARS. Refuses a run that is still going."""
         rows = self.db.q("SELECT id, goal, status, final_output, final_status FROM runs WHERE id = ?", (run_id,))
@@ -247,7 +248,9 @@ class Orchestrator:
                              " ('done', 'verified') AND output IS NOT NULL ORDER BY rowid", (run_id,))
             text = "\n\n".join(f"### {t['task_id']} ({t['role']})\n{t['output']}" for t in done)
         if not text.strip():
-            raise BubsError(f"run {run_id} has no finished output to follow up on")
+            if not empty_ok:
+                raise BubsError(f"run {run_id} has no finished output to follow up on")
+            text = "(that run finished nothing; what it left undone is listed in this request)"
         if len(text) > self.FOLLOW_CHARS:
             text = text[:self.FOLLOW_CHARS] + "\n[... cut: the rest is in the earlier run]"
         return {"run": r["id"], "goal": r["goal"], "status": r["status"], "answer": text}
@@ -269,14 +272,15 @@ class Orchestrator:
         if plan.get("documents") is not None:
             plan["documents"] = documents.check(plan["documents"])
 
-    def plan(self, goal, team=None, size="auto", docs=None, workflow=None, after=None, tech=None, learn=False):
+    def plan(self, goal, team=None, size="auto", docs=None, workflow=None, after=None, tech=None, learn=False,
+             finish=False):
         """Plan a goal (see _plan). docs: attached documents, kept on the plan for every task. after: an
         earlier run this one follows up on; every task, and the Captain, see that run's goal and answer.
         tech (2.0.0b33): the build's technology (tech.py), held for every task; "auto" lets the Captain pick.
         learn: a researcher reads the technology's official docs on the web first (the person said yes)."""
         self.check_cost_limit()                       # before the Captain's call costs anything
         docs = documents.check(docs)
-        prev = self.earlier(after) if after else None
+        prev = self.earlier(after, empty_ok=finish) if after else None     # Finish this works on any run
         self._planning.ids = []
         self._planning.tech = tech
         try:
@@ -1263,6 +1267,75 @@ class Orchestrator:
             return out["result"]
         return {"ran": False, "started": None, "detail": out.get("error", "not run")}
 
+    BROWSER_ROLE = "qa-tester"
+
+    def _browser_test(self, run_id, plan, results):
+        """With running code on, after a build that saved files: start the app and test it in a browser on this
+        computer (browsertest.py). None when it doesn't apply (running code off, nothing saved, nothing Bubs
+        knows how to start, or no browser tool)."""
+        if self.run_ask_now is None or not self.tools or "browser_test" not in self.tools.tools:
+            return None
+        ws = self.workspace()
+        wrote = any(k[0] == run_id and v for k, v in self.written.items())
+        if not wrote or not browsertest.can_test(ws):
+            return None
+        tool = self.tools.tools["browser_test"]
+        tool.jobs[run_id] = {"plan": lambda maps: self._journeys(run_id, plan, results, maps),
+                             "stop": lambda: self.cancelled.is_set(), **getattr(self, "browser_job", {})}
+        self.events.publish(run_id, "tool", task="browser-test", role=self.BROWSER_ROLE, tool="browser_test")
+        out = self.tools.call("browser_test", {"run": run_id}, actor="bubs:browser-test",
+                              should_stop=lambda: self.cancelled.is_set(), ask_mode=self.run_ask_now)
+        tool.jobs.pop(run_id, None)
+        if "result" not in out:
+            return {"ran": False, "detail": out.get("error", "not run"), "pages": [], "journeys": [], "problems": [],
+                    "notes": []}
+        report = browsertest.load(run_id) or {"ran": False, "detail": "the report was not saved", "pages": [],
+                                               "journeys": [], "problems": [], "notes": []}
+        self.events.publish(run_id, "browser_test", ok=report.get("ok"), ran=report.get("ran"),
+                            passed=report.get("passed"), journeys=len(report.get("journeys") or []),
+                            problems=len(report.get("problems") or []))
+        return report
+
+    def _journeys(self, run_id, plan, results, maps):
+        """One model call: the journeys a customer would try, from the pages Bubs found. ([journeys], note)."""
+        if self._limited():
+            avg = self._average_call(run_id)
+            why = self.over_limit(run_id, ahead=(avg[0] * 2, avg[1] * 2))   # this call and the final answer
+            if why:
+                self.trace(run_id, "token_limit", {"task": "browser-test", "why": why})
+                return [], f"no journeys were tried: the {why}, so only Bubs' own page checks ran"
+        role = self.BROWSER_ROLE if self.BROWSER_ROLE in self.catalog.roles() else "captain"
+        parts = [browsertest.JOURNEY_PROMPT.format(n=browsertest.MAX_JOURNEYS),
+                 "THE REQUEST:\n" + str(plan.get("request") or plan.get("goal") or "")[:3000],
+                 "PAGES BUBS FOUND (title, headings, buttons and links, fields):\n"
+                 + json.dumps(maps, ensure_ascii=False)[:9000]]
+        ws = self.workspace()
+        for name in ("README.md", "readme.md"):
+            try:
+                with open(os.path.join(ws, name), encoding="utf-8", errors="replace") as f:
+                    parts.append(security.untrusted("README", f.read(2500)))
+                break
+            except OSError:
+                pass
+        notes = [f"{i} ({results[i]['role']}):\n{(results[i].get('output') or '')[-1200:]}" for i in results
+                 if results[i].get("role") in CODE_ROLES and results[i].get("output")]
+        if notes:
+            parts.append(security.untrusted("TEAM NOTES", "\n\n".join(notes)[:5000]))
+        req = Request([{"role": "user", "content": "\n\n".join(parts)}], max_tokens=2500, timeout=self.task_timeout,
+                      model=self.model_for(role))
+        task = {"id": "browser-test", "role": role}
+        try:
+            res = self._generate(run_id, task, req)
+        except ProviderError as e:
+            self._count_failed(e, run_id, task["id"])
+            return [], f"no journeys: the AI didn't answer ({security.redact(str(e))[:160]})"
+        if self.ledger:
+            self.ledger.record(res, run_id, task["id"])
+        self._count_fallback_spend(res, run_id, task["id"])
+        journeys = browsertest.clean_journeys(res.text)
+        return journeys, ("" if journeys else "the AI wrote no journeys Bubs could follow, so only Bubs' own page "
+                          "checks ran")
+
     def code_section(self, title="Code check"):
         """What the code check finds in the workspace now, for a review or the final answer (None if no code)."""
         ws = self.workspace()
@@ -1734,6 +1807,16 @@ class Orchestrator:
             if (code["problems"] or started is False) and status == "ok":
                 status = "partial"          # a build whose code can't start is not done, whatever the roles said
         self._code_report[run_id] = code
+        # The browser test (2.0.0b36): Bubs opens the build in a real browser and tries it, with running code on.
+        btest = None
+        if not self.cancelled.is_set() and not (code and code["problems"]) and \
+                ((code or {}).get("start") or {}).get("started") is not False:
+            btest = self._browser_test(run_id, plan, results)
+        if btest is not None:
+            self.trace(run_id, "browser_test", {k: btest.get(k) for k in ("ran", "ok", "passed", "detail", "problems")})
+            if btest.get("ran") and btest.get("problems") and status == "ok":
+                status = "partial"          # a customer would hit these: the build isn't done
+        self._browser_report[run_id] = btest
         tech = plan.get("tech")
         tcheck = techs.check(tech, self.workspace() if self.can_write() else None) if tech else None
         if tcheck:
@@ -1747,6 +1830,7 @@ class Orchestrator:
         finally:
             self._code_report.pop(run_id, None)
             self._tech_report.pop(run_id, None)
+            self._browser_report.pop(run_id, None)
         if learned and final is not None and final.get("status") == "done" and final.get("output"):
             final["output"] = final["output"].rstrip() + "\n\n" + LEARNED_FOOTER.format(label=learned["label"])
         # A build nobody could run: say so in Bubs' own words, with how to change it, so the offer doesn't
@@ -1775,6 +1859,9 @@ class Orchestrator:
             out["tech"] = tech
         if tcheck:
             out["tech_check"] = tcheck
+        if btest is not None:
+            out["browser_test"] = {k: btest.get(k) for k in ("ran", "ok", "browser", "passed", "detail")} | {
+                "journeys": len(btest.get("journeys") or []), "problems": len(btest.get("problems") or [])}
         if learned:
             out["learned_skill"] = {k: learned[k] for k in ("id", "label", "status")}
         if offer:
@@ -1879,6 +1966,12 @@ class Orchestrator:
             elif tc:
                 body += "Bubs checked the files: " + tc["detail"]
             secs.append(context.Section("Technology", body, "task", required=True, compressible=False))
+        bt = self._browser_report.get(run_id)
+        if bt is not None:
+            body = (browsertest.summary(bt) + "\nThese results come from what the browser did, not from the team's "
+                    "reports. Give them as they are near the top; where a team member claimed something works and "
+                    "the browser test failed it, say so. Screenshots are shown to the person next to your answer.")
+            secs.append(context.Section("Browser test", body, "task", required=True, compressible=False))
         prof = self.profile_section()
         if prof:
             secs.append(prof)

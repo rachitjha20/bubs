@@ -26,6 +26,8 @@ big job. Please tell us what breaks.
   the web, Postgres, system design, browser testing and the Material, Apple and Astryx looks.
 - **Bubs Desktop 0.14.0 and app 2.0.0b35:** the technology card also asks the look (its own, Material, Apple
   style or Astryx), kept with the project; a request that names a look is the answer.
+- **Bubs Desktop 0.15.0 and app 2.0.0b36:** with Run code on, Bubs opens each build in a browser already on
+  the computer and tries it itself, with screenshots; **Finish this** sends the team back for only the gaps.
 
 ## Which download
 

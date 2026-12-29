@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.15.0 and app 2.0.0b36, Bubs tries its builds in a browser, then finishes them
+
+Aditya chose "Browser test and Finish button": Bubs checks its builds in a real browser with screenshots, and
+one tap sends the team back to finish the gaps. The b31 cafe run's own answer said layout and contrast were
+never measured in a browser; now Bubs measures them itself.
+
+- **Browser test.** With Run code on, after a build Bubs starts the app and opens it in a browser already on
+  the computer (Chrome, Chromium, Edge, Brave or Firefox; nothing to download). It opens every page it can
+  reach from the start page on a phone-sized and a desktop-sized screen and checks each one: did it load,
+  JavaScript errors, files that failed to load, broken pictures, a page wider than the phone, and text below
+  the WCAG AA contrast ratio. Then it tries a few things a customer would do (written by the AI from the
+  pages Bubs found, in one small call inside the cost limit) step by step, and keeps a screenshot of each.
+- **Results come from the browser, not from the team.** A journey passes only if every step did, ending
+  with the page showing what proves it worked. A failed journey or a broken page makes the run partial, and
+  the final answer has to give the results as they are.
+- **Kept away from your keys.** The browser runs hidden with a new, empty profile (none of your cookies or
+  sign-ins), its sandbox on, and every address but the app's own goes nowhere. The app and its scripts no
+  longer get any provider key, token or password from the environment.
+- **Finish this.** When a build ends with gaps (unfinished or skipped tasks, a critic's FIX that wasn't
+  settled, a code check problem, the wrong technology, failed browser checks), a button under the answer
+  lists them and sends the team back for only those: a follow-up in the same folder, project, permissions,
+  technology and look, inside the cost limit, ending with a new browser test. The list comes from Bubs' own
+  records of the run.
+- In Desktop's chat and the web app's run page, with screenshots that open larger.
+
 ## Unreleased: Bubs Desktop 0.14.0 and app 2.0.0b35, you pick the look
 
 Aditya: "it doesn't have to be one, the user can decide the flavor and theme they want."
