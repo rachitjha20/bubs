@@ -292,6 +292,8 @@ class Orchestrator:
                     s = techs.BY_ID[techs.recommend(goal)[0]]
                     chosen = {"id": s["id"], "label": s["label"], "parts": list(s["parts"])}
                 chosen["source"] = "captain"
+                if tech.get("style"):
+                    chosen["style"] = tech["style"]      # "You choose" is about the stack; the look stays the person's
             plan["tech"] = chosen
             if learn and "researcher" in self.catalog.roles():
                 techs.add_learning(plan, chosen)
@@ -617,8 +619,8 @@ class Orchestrator:
             # A topic pack (developer-laravel, developer-web) only when the goal, the task or the chosen
             # technology names its topic or one of the pack's own "Load words".
             tech = plan.get("tech")
-            tech_words = (tech.get("label") or "") + " " + " ".join(tech.get("parts") or []) if isinstance(tech, dict) \
-                else str(tech or "")
+            tech_words = " ".join([tech.get("label") or "", *(tech.get("parts") or []), tech.get("style") or ""]) \
+                if isinstance(tech, dict) else str(tech or "")
             said = " ".join((plan.get("goal", ""), task["task"], tech_words))
             words = set(re.findall(r"[a-z0-9]+", said.lower()))
             extras = self.cache.get_or_build(f"expertise-extras:{rid}", [f"role:{rid}"],

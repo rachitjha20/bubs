@@ -1,7 +1,7 @@
 // The technology question (app 2.0.0b33): what the card draws and what each answer sends.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { techCard, answerFor, firstPick, learnOffered } from "../src/techask.js";
+import { techCard, answerFor, firstPick, learnOffered, firstStyle, STYLES } from "../src/techask.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const Q = {
@@ -50,4 +50,28 @@ test("a technology the request named asks only about reading the docs", () => {
   assert.match(techCard(L, {}, esc), /Read the docs first/);
   assert.deepEqual(answerFor(L, "learn"), { choice: "other", text: "SvelteKit", learn: true });
   assert.deepEqual(answerFor(L, "skip"), { choice: "other", text: "SvelteKit", learn: false });
+});
+
+// The look (app 2.0.0b35): on the same card, its own look recommended unless the request named one.
+const QS = { ...Q, style_question: "And which look?", styles: [
+  { id: "custom", label: "Its own look", why: "For this subject.", recommended: true },
+  { id: "material", label: "Material (Google)", why: "Google's system.", recommended: false },
+  { id: "apple", label: "Apple style", why: "HIG.", recommended: false },
+  { id: "astryx", label: "Astryx (Meta)", why: "Meta's system.", recommended: false },
+] };
+
+test("the card asks the look too, with the recommended one picked", () => {
+  assert.equal(firstStyle(QS), "custom");
+  const html = techCard(QS, { pick: "node-sqlite" }, esc);
+  assert.match(html, /And which look\?/);
+  assert.match(html, /data-tech-style="material"/);
+  assert.match(html, /data-tech-style="custom" aria-pressed="true"/);
+  assert.doesNotMatch(techCard(Q, { pick: "node-sqlite" }, esc), /data-tech-style/);   // an older app: no looks
+});
+
+test("the answer carries the look picked, or the recommended one", () => {
+  assert.equal(answerFor(QS, "django", {}).style, "custom");
+  assert.equal(answerFor(QS, "django", { style: "apple" }).style, "apple");
+  assert.equal(answerFor(Q, "django", {}).style, undefined);
+  assert.deepEqual(STYLES.map((s) => s.id), ["custom", "material", "apple", "astryx"]);
 });

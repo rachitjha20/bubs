@@ -4,7 +4,24 @@
 // for the choice, a switch offers to read the official docs on the web first; what it learns waits for
 // a "Keep" before later requests use it.
 //
+// The same card asks the look (app 2.0.0b35): its own look (recommended), Material, Apple style or Astryx.
+// A request that already names a look comes with that one preselected.
+//
 // Pure functions: the page keeps the state (window.js, app.js) and calls these to draw and to answer.
+
+/** The looks, for a project's settings (the card gets them from the app). */
+export const STYLES = [
+  { id: "custom", label: "Its own look" },
+  { id: "material", label: "Material (Google)" },
+  { id: "apple", label: "Apple style" },
+  { id: "astryx", label: "Astryx (Meta)" },
+];
+
+/** The look shown picked at first: the recommended one. */
+export function firstStyle(q) {
+  const r = (q.styles || []).find((s) => s.recommended) || (q.styles || [])[0];
+  return r ? r.id : null;
+}
 
 /** The answer to send for a picked option. */
 export function answerFor(q, pick, state = {}) {
@@ -16,6 +33,8 @@ export function answerFor(q, pick, state = {}) {
   // Learning is on by default when Bubs has no skill for the pick and can read the web; the switch turns it off.
   const offered = pick === "other" ? q.can_learn : !!(opt && opt.learn);
   out.learn = offered && state.learn !== false;
+  const style = state.style || firstStyle(q);
+  if (style) out.style = style;
   if (state.project) out.remember = state.remember !== false;
   return out;
 }
@@ -49,11 +68,15 @@ export function techCard(q, state, esc) {
     ? `<label class="tq-switch"><input type="checkbox" data-tech-learn="1" ${state.learn !== false ? "checked" : ""} ${busy}> Read its official docs on the web first and keep them as a skill <small>${esc(q.learn_note)}</small></label>`
     : (!q.can_learn && state.pick && state.pick !== "auto" ? `<p class="tq-note">${esc(q.learn_note)}</p>` : "");
   const remember = state.project ? `<label class="tq-switch"><input type="checkbox" data-tech-remember="1" ${state.remember !== false ? "checked" : ""} ${busy}> ${esc(q.remember || "Use this for every build in this project")} <small>You can change it in the project's settings.</small></label>` : "";
+  const curStyle = state.style || firstStyle(q);
+  const looks = (q.styles || []).length ? `<div class="tq-head tq-sub"><b>${esc(q.style_question || "And which look?")}</b></div>
+    <div class="tq-opts tq-looks">${q.styles.map((s) => `<button type="button" class="tq-opt${s.recommended ? " rec" : ""}${curStyle === s.id ? " on" : ""}" data-tech-style="${esc(s.id)}" aria-pressed="${curStyle === s.id}" ${busy}>
+      <b>${esc(s.label)}</b>${s.recommended ? `<span class="tq-tag">Recommended</span>` : ""}<small>${esc(s.why)}</small></button>`).join("")}</div>` : "";
   const ready = state.pick && (state.pick !== "other" || (state.text || "").trim());
   return `<div class="tq" data-tq="1"><div class="tq-head"><b>${esc(q.question)}</b><span>Nothing has started yet, and asking costs nothing.</span></div>
     <div class="tq-opts">${opts}${more}${auto}${other}</div>
     ${!state.more && (q.more || []).length ? `<button type="button" class="linkish" data-tech-more="1">More choices</button>` : ""}
-    ${typed}${learn}${remember}
+    ${typed}${looks}${learn}${remember}
     <div class="acts"><button type="button" class="btn primary" data-tech="go" ${ready && !state.busy ? "" : "disabled"}>Start with this</button>
     <button type="button" class="btn quiet" data-tech="cancel" ${busy}>Cancel</button></div></div>`;
 }

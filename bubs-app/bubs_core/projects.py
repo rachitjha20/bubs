@@ -57,10 +57,10 @@ def _row(r):
 
 
 def _tech(raw):
-    """A project's technology answer, stored as JSON {"id", "label", "parts"}, or None."""
+    """A project's technology answer, stored as JSON {"id", "label", "parts"} plus "style" (2.0.0b35) when a look was chosen, or None."""
     from .tech import check_saved
     t = check_saved(raw)
-    return json.dumps({k: t[k] for k in ("id", "label", "parts")}) if t else None
+    return json.dumps({k: t[k] for k in ("id", "label", "parts", "style") if k in t}) if t else None
 
 
 class Projects:

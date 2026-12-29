@@ -24,6 +24,8 @@ big job. Please tell us what breaks.
 - **Plugin 1.6.6 and app 2.0.0b34:** all 31 roles' packs take ideas from the best published skills
   (Anthropic, Google Chrome, Google Labs, Meta's Astryx, Supabase and others, credited), with new packs for
   the web, Postgres, system design, browser testing and the Material, Apple and Astryx looks.
+- **Bubs Desktop 0.14.0 and app 2.0.0b35:** the technology card also asks the look (its own, Material, Apple
+  style or Astryx), kept with the project; a request that names a look is the answer.
 
 ## Which download
 

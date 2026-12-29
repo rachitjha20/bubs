@@ -1,4 +1,4 @@
-"""Which technology a build uses (2.0.0b33).
+"""Which technology a build uses (2.0.0b33), and its look (2.0.0b35).
 
 The b31 cafe run (29 Dec 2026): nobody asked the person which technology to use. The architect designed
 Next.js, PostgreSQL and Prisma; the developers built plain Node with a JSON file; and only the final answer
@@ -155,6 +155,33 @@ class Resolve(unittest.TestCase):
         self.assertTrue(tech.check(typed, self.tmp)["ok"])
 
 
+
+    # ---------------------------------------------------------------- the look (2.0.0b35)
+    def test_the_card_also_asks_the_look_with_its_own_look_recommended(self):
+        q = tech.question(CAFE, lambda t: False, False)
+        self.assertEqual([s["id"] for s in q["styles"]], ["custom", "material", "apple", "astryx"])
+        self.assertEqual([s["id"] for s in q["styles"] if s["recommended"]], ["custom"])
+        q = tech.question(CAFE + " in Material design", lambda t: False, False)
+        self.assertEqual([s["id"] for s in q["styles"] if s["recommended"]], ["material"])
+
+    def test_the_answer_carries_the_look_and_a_bad_one_is_refused(self):
+        kind, t, _ = tech.resolve(CAFE, answer={"choice": "django", "style": "apple"})
+        self.assertEqual((kind, t["id"], t["style"]), ("use", "django", "apple"))
+        with self.assertRaises(Exception):
+            tech.resolve(CAFE, answer={"choice": "django", "style": "neon"})
+        self.assertNotIn("style", tech.resolve(CAFE, answer={"choice": "django"})[1])
+
+    def test_a_request_that_names_a_look_is_the_answer(self):
+        for words, sid in (("in Laravel, Material design", "material"), ("in Laravel, like an iPhone app", "apple"),
+                           ("in Laravel with Astryx", "astryx"), ("in Laravel in our brand colours", "custom")):
+            kind, t, _ = tech.resolve("Build a cafe app " + words)
+            self.assertEqual((kind, t.get("style")), ("use", sid), words)
+        saved = {"id": "django", "label": "Python + Django + SQLite", "parts": ["Python"], "style": "astryx"}
+        self.assertEqual(tech.resolve(CAFE, project=saved)[1]["style"], "astryx")
+        self.assertEqual(tech.resolve(CAFE + " in Material design", project=saved)[1]["style"], "material")
+        self.assertEqual(tech.resolve("Build a cafe app in Laravel", project=saved)[1]["style"], "astryx")
+
+
 class TeamSticksToIt(RunBase):
     NEXT = {"id": "nextjs-postgres", "label": "Next.js + PostgreSQL + Prisma",
             "parts": ["Next.js", "TypeScript", "PostgreSQL", "Prisma"], "source": "you"}
@@ -219,6 +246,29 @@ class TeamSticksToIt(RunBase):
         self.assertFalse(r["tech_check"]["ok"])
         self.assertEqual(r["status"], "partial")      # built, but not with what the person asked for
         self.assertEqual(r["tech"]["id"], "nextjs-postgres")
+
+
+    def test_every_role_is_told_the_look_and_the_designer_gets_its_pack(self):
+        seen = {}
+
+        def answer(req):
+            role, tid = role_of(req)
+            if not role:
+                seen["captain"] = req.system
+                return json.dumps({"goal": "cafe", "tasks": [
+                    {"id": "t1", "role": "designer", "task": "screens", "deps": []},
+                    {"id": "t2", "role": "developer", "task": "core", "deps": ["t1"]}]})
+            seen[tid] = req.cache_prefix + req.system + json.dumps(req.messages, ensure_ascii=False)
+            return "done"
+        o = self.orch(mock(answer, plans=True))
+        plan = o.plan(CAFE, tech={"id": "auto", "label": "Bubs chooses", "parts": [], "source": "you",
+                                  "style": "material"})
+        self.assertEqual(plan["tech"]["style"], "material")          # "You choose" keeps the person's look
+        o.run(plan)
+        for tid in ("t1", "t2"):
+            self.assertIn("LOOK (the person chose): Material (Google)", seen[tid])
+        self.assertIn("Expertise: expertise/designer-material.md", seen["t1"])
+        self.assertNotIn("Expertise: expertise/designer-apple.md", seen["t1"])
 
 
 class Learning(RunBase):
@@ -341,6 +391,18 @@ class TechApi(unittest.TestCase):
         self.assertIn("ask", self.call("post", "/api/runs", json={"goal": CAFE, "project": p["id"]}))
         self.call("post", "/api/runs", 400, json={"goal": CAFE, "tech": {"choice": "cobol"}})
         self.call("post", "/api/runs", 400, json={"goal": CAFE, "tech": "django"})
+
+    def test_the_look_is_kept_on_the_project_and_changeable(self):
+        p = self.call("post", "/api/projects", json={"name": "Cafe", "folder": os.path.join(self.tmp, "c2")})
+        q = self.call("post", "/api/runs", json={"goal": CAFE, "project": p["id"]})
+        self.assertIn("styles", q["ask"])
+        self.call("post", "/api/runs", json={"goal": CAFE, "project": p["id"],
+                                             "tech": {"choice": "django", "style": "apple", "remember": True}})
+        self.wait()
+        self.assertEqual(self.call("get", f"/api/projects/{p['id']}")["tech"]["style"], "apple")
+        self.call("patch", f"/api/projects/{p['id']}", json={"tech": {"choice": "django", "style": "astryx"}})
+        self.assertEqual(self.call("get", f"/api/projects/{p['id']}")["tech"]["style"], "astryx")
+        self.call("patch", f"/api/projects/{p['id']}", 400, json={"tech": {"choice": "django", "style": "neon"}})
 
     def test_not_asked_for_other_work_and_the_tech_list(self):
         r = self.call("post", "/api/runs", json={"goal": "Write a short launch email for my cafe"})

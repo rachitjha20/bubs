@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.14.0 and app 2.0.0b35, you pick the look
+
+Aditya: "it doesn't have to be one, the user can decide the flavor and theme they want."
+
+- **Pip asks the look on the same card as the technology:** its own look for the subject (recommended),
+  Material (Google), Apple style or Astryx (Meta). One card, one answer, nothing extra to wait for.
+- **A request that names a look is the answer** ("in Material", "like an iPhone app", "with Astryx", "in our
+  brand colours"), and it wins over the project's saved look for that build.
+- **Every role is told the look**, the designer gets that style's pack, and the design critic fails a page
+  built in another style. "You choose" leaves the stack to the Captain but keeps your look.
+- Kept with the project's technology; change it under **Look for builds** in the project's settings, in
+  Desktop and in the web app.
+
 ## Unreleased: plugin 1.6.6 and app 2.0.0b34, every role learns from the best published skills
 
 Bubs' 31 role packs now carry ideas from the strongest published agent skills, each read first, used only
