@@ -18,7 +18,7 @@ website: https://github.com/rachitjha20/bubs
 source-code: https://github.com/rachitjha20/bubs
 issues: https://github.com/rachitjha20/bubs/issues
 contact: https://github.com/rachitjha20/bubs/issues
-icon: snap/gui/bubs-desktop.png
+icon: src-tauri/icons/icon.png   # Pip, the same icon the app ships
 grade: stable
 confinement: strict
 platforms:
