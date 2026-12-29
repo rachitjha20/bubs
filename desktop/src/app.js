@@ -353,7 +353,27 @@ function maybeNote() {
   drawNote();
   invoke("set_mode", { mode: "peek" });
   clearTimeout(noteTimer);
+  if (n.approval) {
+    // A teammate is waiting for a yes: the note stays until it is answered (in the b30 cafe run a request
+    // nobody saw waited ten minutes and the admin panel was never built), and the computer says so too.
+    invoke("need_attention", { title: `Bubs: ${n.who || "a teammate"} needs your OK`, body: plainNote(n) }).catch(() => {});
+    return;
+  }
   noteTimer = setTimeout(() => { if (ui.mode === "peek" && !$("#note").matches(":hover")) closeNote(); }, 60000);
+}
+// The note's words without markup, for the system notification.
+function plainNote(n) {
+  const t = document.createElement("div");
+  t.innerHTML = noteText(n);
+  return (t.textContent || "").trim().slice(0, 200);
+}
+// "Not now" on a request that is still waiting: Pip asks again in two minutes.
+const ASK_AGAIN_MS = 120000;
+function askAgainLater(n) {
+  if (!n || !n.approval) return;
+  setTimeout(() => {
+    if ((ui.approvals || []).some((a) => a.id === n.approval.id)) { ui.noted.delete(n.key); maybeNote(); }
+  }, ASK_AGAIN_MS);
 }
 // The toast's words: for a tool, what it does in words, with the file and folder (never just "write_file").
 function noteText(n) {
@@ -381,7 +401,7 @@ function closeNote() { ui.note = null; clearTimeout(noteTimer); if (ui.mode === 
 $("#note").addEventListener("click", (e) => {
   const b = e.target.closest("[data-note]");
   if (!b) return;
-  if (b.dataset.note === "later") return closeNote();
+  if (b.dataset.note === "later") { askAgainLater(ui.note); return closeNote(); }
   const n = ui.note;
   ui.note = null;
   setMode("expanded");

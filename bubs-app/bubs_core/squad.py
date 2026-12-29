@@ -11,7 +11,7 @@ Efficiency is the plugin's formula, finished tasks per 10,000 tokens, so both vi
 import json
 
 ACTIVE = {"running": "working", "queued": "thinking", "revising": "working"}
-FINISHED = {"done": "done", "verified": "done", "revised": "done", "failed": "error",
+FINISHED = {"done": "done", "verified": "done", "revised": "done", "unfinished": "done", "failed": "error",
             "cancelled": "idle", "skipped": "idle"}
 RANK = {"working": 0, "thinking": 1, "error": 2, "done": 3, "idle": 4}
 DONE_STATUSES = ("done", "verified", "revised")

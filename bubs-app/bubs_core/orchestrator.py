@@ -85,12 +85,16 @@ TEST_REPORT = ("Report failures as FIX with the command or page and the output; 
 RUN_OFFER = ("Nothing in this run can execute code, because running code is off. Judge by reading, mark run-time "
              "behaviour as not run, and end your review with one line: \"To let Bubs install, start and test this "
              "build itself, turn on Run code in Settings (or in the project's setup).\"")
+RUN_FOOTER = ("**Nobody ran this build.** Running code is off for this project, so Bubs checked the code by "
+              "reading it only. To let the team install it, start it and test its pages itself, turn on **Run "
+              "code** in the project's settings, then ask again.")
 # A file already written lives in the workspace, so its text needn't be sent again with every later step.
 WROTE = "[{n:,} characters written to {path}; read_file to see them]"
 KEEP_TEXT = 400
 CODE_CHECK = ("CODE CHECK: Bubs read the workspace's code as one program (nothing was run) and found {n} "
-              "problem(s) that would stop it from starting:\n{problems}\nFix them now with write_file: export "
-              "the missing names from the file that should own them, or change the import to what exists. Use "
+              "problem(s) that would stop it from starting or break a page:\n{problems}\nFix them now with write_file: "
+              "export the missing names from the file that should own them, or change the import to what exists; "
+              "write a page or folder the server serves but nobody wrote, or serve one that exists. Use "
               "the existing modules; never add a second entry file or data layer. Then reply with what you "
               "changed.")
 SMALLER_PIECES = ("Your last reply was cut off at the reply limit ({n:,} output tokens), so nothing in it ran and "
@@ -151,6 +155,7 @@ class Orchestrator:
         self.cancelled = threading.Event()
         self.abandoned = set()        # (run_id, task_id) the run stopped waiting for: they may start nothing new
         self.abandon_lock = threading.Lock()
+        self.unfinished = {}          # (run_id, task_id) -> why its last round ended with the work not finished
         self.written = {}             # (run_id, task_id) -> paths its write_file calls saved, so a failed task's files are known
         self.code_problems = {}       # (run_id, task_id) -> what the code check found after the task's last reply
         self._code_report = {}        # run_id -> the whole run's code check, while its final answer is written
@@ -310,7 +315,8 @@ class Orchestrator:
         if team:
             plan["team"] = team
             plan["trimmed"] = [r for r in preset if r != "critic" and r not in {t["role"] for t in plan["tasks"]}]
-        workers = [t for t in plan["tasks"] if t["role"] != "critic"]
+        # Roles, not tasks: a squad of 4 roles may well have 7 tasks (the b30 warning counted tasks as roles).
+        workers = {t["role"] for t in plan["tasks"] if t["role"] != "critic"}
         if len(workers) > cap:
             plan["warning"] = f"the Captain used {len(workers)} roles where {size} allows {cap}"
         return plan
@@ -414,7 +420,7 @@ class Orchestrator:
                                       "allowed, even after one ask, so Bubs used its staged build plan.")
                     return staged
                 if planning.is_build(goal):
-                    chained = planning.chain_code(plan)
+                    chained = planning.chain_code(plan) + planning.critic_checks_code(plan)
                     if chained:
                         tidied = (tidied or []) + chained
                 plan.setdefault("goal", goal)
@@ -467,6 +473,15 @@ class Orchestrator:
         if task.get("revision"):
             do = ("REVISE your earlier output for this task. The critic's feedback and your earlier output are "
                   f"below. Fix what the feedback names and return the full corrected result.\nORIGINAL TASK: {do}")
+            if rid in CODE_ROLES and self.can_write():
+                # The b30 cafe critic's FIX revised only a report: the code has to change in the files.
+                do += ("\nFIX THE FILES: the work is the code in the folder, not your earlier reply. Open the "
+                       "files the feedback names with read_file, save the fixed versions with write_file, and write "
+                       "any file it says is missing. Don't paste code into your reply; end with the files you "
+                       "changed and anything still left.")
+            if results.get(task["id"], {}).get("status") == "unfinished":
+                do += ("\nYour earlier round did not finish (" + str(results[task["id"]].get("reason") or "") +
+                       "): finish the remaining work too.")
         if rid == "critic" and len(task["deps"]) > 1:
             do += ("\nYou are checking tasks " + ", ".join(task["deps"]) + ". Give one line per task first: "
                    "`PASS <id>: <evidence>` or `FIX <id>: <what to change>`, then the VERDICT block.")
@@ -492,6 +507,12 @@ class Orchestrator:
                        + (" It is the last one." if task.get("last_review", True) else ""))
         if rid != "critic":
             do += "\n" + DECIDE
+            nobody = self.unwritten_inputs(task, plan)
+            if nobody:
+                # The b30 designer was sent to read product.md, which no planned role writes: a wasted step.
+                do += ("\nNo task in this run writes " + ", ".join(nobody) + ", and the folder doesn't have "
+                       + ("it" if len(nobody) == 1 else "them") + ": don't look for "
+                       + ("it" if len(nobody) == 1 else "them") + "; work from the request and the outputs below.")
             if not self.can_run():
                 do += " " + NO_RUN
         if self.run_ask_now is not None and (rid in CODE_ROLES or rid in REVIEW_ROLES):
@@ -582,6 +603,44 @@ class Orchestrator:
                 secs.append(context.Section(f"Output of {d} ({results[d]['role']})",
                                             security.untrusted(f"OUTPUT {d}", out), "dependencies"))
         return secs
+
+    # File names a role card or a task tells a role to read, that some other role writes (role contracts).
+    HANDOFF_FILES = ("idea-verdict.md", "product.md", "design.md", "architecture.md", "research.md", "plan.md", "spec.md",
+                     "brief.md", "tests.md", "security.md")
+
+    def unwritten_inputs(self, task, plan):
+        """Hand-off files this task's role card or brief names that no task before it is set to write and the
+        folder doesn't have. A role card says "from product.md (or your brief)": with no product manager in
+        the plan, there is no product.md."""
+        try:
+            card = self.catalog.role(task["role"])["text"]
+        except Exception:
+            card = ""
+        text = (card + "\n" + str(task.get("task") or "")).lower()
+        writes_re = lambda f: re.compile(r"\b(?:write|writes|create|creates|produce|produces)\W+" + re.escape(f))  # noqa: E731
+        named = [f for f in self.HANDOFF_FILES if f in text and not writes_re(f).search(card.lower())]
+        if not named:
+            return []
+        by_id = {t["id"]: t for t in plan.get("tasks") or []}
+        before = [by_id[d] for d in self.upstream(task, plan) if d in by_id]
+        ws = self.workspace() if self.can_write() else None
+        out = []
+        for f in named:
+            if ws and os.path.isfile(os.path.join(ws, f)):
+                continue
+            # A task before it that names the file in its brief, or whose role card says it writes it.
+            writes = False
+            for t in before:
+                try:
+                    other = self.catalog.role(t["role"])["text"].lower()
+                except Exception:
+                    other = ""
+                if f in str(t.get("task") or "").lower() or writes_re(f).search(other):
+                    writes = True
+                    break
+            if not writes:
+                out.append(f)
+        return out
 
     @staticmethod
     def request_section(plan):
@@ -712,7 +771,12 @@ class Orchestrator:
         # The role card is worth caching only if this role is asked again in the run (a second task, a
         # revision round): a cache write costs more than plain input and is wasted if never read.
         again = sum(1 for t in plan.get("tasks", []) if t.get("role") == task["role"]) > 1 or bool(task.get("revision"))
-        return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=w["max_tokens"],
+        room = w["max_tokens"]
+        if task["role"] in CODE_ROLES and self.can_write():
+            # Code roles start with more reply room (output is paid only when used): the b30 cafe run had 11
+            # cut-off replies at 8,192, each one thrown away and paid for.
+            room = max(room, min(self.CODE_REPLY, self.reply_ceiling()))
+        return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=room,
                        tools=tools, timeout=self.task_timeout, context_window=w["window"],
                        web_search=self.web_search_on(task["role"]), model=model,
                        cache_shared=context.shared_len(kept), cache_rest=again)
@@ -770,6 +834,10 @@ class Orchestrator:
         pieces = 0                 # times this task was asked to go on in smaller pieces after a cut-off
         checked = False            # the one fix turn after a failed code check was used
         should_stop = lambda: self.stop_reason(run_id, task["id"]) is not None  # noqa: E731
+        budget = self.steps_for(task)
+        wrote, refused = 0, 0      # files this round saved, and saves that were refused or never answered
+        key = (run_id, task["id"])
+        self.unfinished.pop(key, None)
         while True:
             self._guard(run_id, task, "before provider call")
             if len(req.messages) > 1:     # a tool loop: earlier steps are sent again, so make them cheap
@@ -791,10 +859,10 @@ class Orchestrator:
                 # written, so nothing in it runs. A role that can write files is first asked to go on one
                 # file at a time (more room alone doesn't help a role writing a whole app in one reply);
                 # otherwise, or if that is cut off too, the same step is asked again with more room.
-                if task["role"] != "critic" and self.can_write() and pieces < self.MAX_PIECES \
-                        and steps < self.max_tool_steps:
+                # A split doesn't use a tool step: nothing ran (the b30 cafe developer lost 11 of its 20 steps
+                # to cut-off replies).
+                if task["role"] != "critic" and self.can_write() and pieces < self.MAX_PIECES:
                     pieces += 1
-                    steps += 1
                     req.messages.append({"role": "assistant",
                                          "content": (res.text or "").strip()[-1500:] or "(my reply was cut off)"})
                     req.messages.append({"role": "user", "content": SMALLER_PIECES.format(n=req.max_tokens)})
@@ -824,8 +892,8 @@ class Orchestrator:
                 # The provider paused a long server-side turn (Anthropic pause_turn during web search): send
                 # the turn back as it was so the model carries on. Counts as a step, so it can't loop forever.
                 steps += 1
-                if steps > self.max_tool_steps:
-                    raise BubsError(f"stopped after {self.max_tool_steps} tool steps")
+                if steps > budget:
+                    raise BubsError(f"stopped after {budget} tool steps")
                 req.messages.append({"role": "assistant", "content": res.text, "provider_data": res.provider_data})
                 carried += res.text
                 continue
@@ -836,7 +904,7 @@ class Orchestrator:
                 if bad:      # retried like a server error, so a broken answer never shows as a finished task
                     raise ProviderError(f"{self.provider.name}: {bad}", "server")
                 found = self._code_check(run_id, task)
-                if found and not checked and steps < self.max_tool_steps and self.can_write():
+                if found and not checked and steps < budget and self.can_write():
                     # The code doesn't fit together (an import of a missing file or name): this task's own
                     # author fixes it now, once, with its conversation intact, before anyone builds on it.
                     checked = True
@@ -848,10 +916,14 @@ class Orchestrator:
                         self.trace(run_id, "code_check", {"task": task["id"], "problems": found[:25]})
                     self.events.publish(run_id, "text_reset", task=task["id"], role=task["role"])
                     continue
+                why = self._unfinished_why(task, res, wrote, refused)
+                if why:
+                    self.unfinished[key] = why
                 return res
             steps += 1
-            if steps > self.max_tool_steps:
-                return self._wrap_up(run_id, task, req, res)
+            if steps > budget:
+                self.unfinished[key] = f"it used all {budget} tool steps before it finished"
+                return self._wrap_up(run_id, task, req, res, budget)
             turn = {"role": "assistant", "content": res.text, "tool_calls": res.tool_calls}
             if res.provider_data:     # opaque replay data (signatures, reasoning): in memory only, never traced
                 turn["provider_data"] = res.provider_data
@@ -864,7 +936,10 @@ class Orchestrator:
                                       should_stop=should_stop, waiting=lambda on: self.wait_for_person(run_id, task["id"], on),
                                       ask_mode=self.run_ask_now)
                 self.touch(run_id, task["id"])
+                if c["name"] == "write_file" and isinstance(out, dict) and "error" in out:
+                    refused += 1
                 if c["name"] == "write_file" and isinstance(out, dict) and "result" in out:
+                    wrote += 1
                     path = str((c["arguments"] or {}).get("path") or "")
                     got = self.written.setdefault((run_id, task["id"]), [])
                     if path and path not in got:
@@ -873,6 +948,32 @@ class Orchestrator:
                                      "content": security.untrusted(f"TOOL {c['name']}", json.dumps(out, ensure_ascii=False)[:8000])})
 
     MAX_PIECES = 3          # times one task is asked to go on in smaller pieces after cut-off replies
+    CODE_REPLY = 16384      # reply room a code role starts with (never above reply_ceiling)
+    CODE_STEPS = 2          # code roles get this many times max_tool_steps: one developer writes a whole core
+
+    def steps_for(self, task):
+        """Tool steps one round of a task may use. A code role writes many files (the b30 cafe core used all 20
+        steps on 16 files and stopped before its server file), so it gets CODE_STEPS times the base."""
+        role = task.get("role") if isinstance(task, dict) else None
+        n = int(self.max_tool_steps or 20)
+        return n * self.CODE_STEPS if role in CODE_ROLES and role != "qa-tester" else n
+
+    def max_steps(self):
+        """The most tool steps any task may use (the dispatcher's hard time limit is built on it)."""
+        return int(self.max_tool_steps or 20) * self.CODE_STEPS
+
+    def _unfinished_why(self, task, res, wrote, refused):
+        """Why a task that ended with a reply still didn't do its work, or None. A task that wrote nothing
+        was marked done in the b30 cafe run although its own output said it couldn't save a file."""
+        if "[Bubs: this reply was cut off at the reply limit" in (res.text or ""):
+            return "its last reply was cut off at the reply limit"
+        if refused and not wrote:
+            return (f"{refused} file save{'s were' if refused > 1 else ' was'} not allowed or not answered, "
+                    "and it saved no file")
+        if task.get("role") in CODE_ROLES and not task.get("revision") and self.can_write() and not wrote \
+                and not task.get("second_review"):
+            return "it is a code task but it saved no file"
+        return None
 
     def can_browse(self):
         """True if a role could reach the web: provider web search is on, or a tool fetches or browses pages."""
@@ -1031,11 +1132,12 @@ class Orchestrator:
             return False
         return any(t.get("name") == "write_file" for t in self.visible_specs())
 
-    def _wrap_up(self, run_id, task, req, res):
+    def _wrap_up(self, run_id, task, req, res, n=None):
         """The task used all its tool steps. Its files stay written, so instead of failing it, ask once for a
         summary of what is done and what is left (tool calls in that reply don't run). Fails only if the
-        model gives no text even then."""
-        why = f"stopped after {self.max_tool_steps} tool steps"
+        model gives no text even then. The task ends "unfinished", not "done"."""
+        n = n or self.max_tool_steps
+        why = f"stopped after {n} tool steps"
         turn = {"role": "assistant", "content": res.text or "(more tool calls)", "tool_calls": res.tool_calls}
         if res.provider_data:
             turn["provider_data"] = res.provider_data
@@ -1043,9 +1145,9 @@ class Orchestrator:
         for c in res.tool_calls:    # every call needs an answer before the next turn
             req.messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
                                  "content": json.dumps({"error": f"not run: {why}"})})
-        req.messages.append({"role": "user", "content": WRAP_UP.format(n=self.max_tool_steps)})
+        req.messages.append({"role": "user", "content": WRAP_UP.format(n=n)})
         if run_id:
-            self.trace(run_id, "tool_steps_used", {"task": task["id"], "steps": self.max_tool_steps})
+            self.trace(run_id, "tool_steps_used", {"task": task["id"], "steps": n})
         self._guard(run_id, task, "before wrap-up")
         try:
             last = self._generate(run_id, task, req)
@@ -1297,6 +1399,9 @@ class Orchestrator:
         try:
             res = self._run_task(run_id, task, plan, results)
             change = {"status": "done", "output": res.text, "usage": res.usage.as_dict()}
+            why = self.unfinished.pop((run_id, i), None)
+            if why:      # it answered, but the work isn't finished: never shown as done
+                change.update(status="unfinished", reason=why)
             left = self.code_problems.pop((run_id, i), None)
             if left:
                 change["code_problems"] = left[:30]
@@ -1305,12 +1410,14 @@ class Orchestrator:
         except Exception as e:     # a bug must not leave a task "running" forever
             change = {"status": "failed", "reason": f"{type(e).__name__}: {e}"}
         files = self.written.get((run_id, i)) or []
-        if files and change["status"] != "done":
+        if files and change["status"] not in ("done", "unfinished"):
             # What it saved stays in the workspace: say so, or the final answer reports that nothing was written.
             change["files"] = list(files)
             change["reason"] += (f" (before it stopped it wrote {len(files)} file{'s' if len(files) > 1 else ''}, "
                                  "unfinished and unchecked: " + ", ".join(files[:12])
                                  + (", ..." if len(files) > 12 else "") + ")")
+        elif files and change["status"] == "unfinished":
+            change["files"] = list(files)
         with self.save_lock:
             with self.abandon_lock:
                 abandoned = (run_id, i) in self.abandoned
@@ -1462,6 +1569,12 @@ class Orchestrator:
             final = self._synthesis(run_id, tasks, plan, results) if self.synthesize else None
         finally:
             self._code_report.pop(run_id, None)
+        # A build nobody could run: say so in Bubs' own words, with how to change it, so the offer doesn't
+        # depend on a role remembering to mention it (2.0.0b31; the b30 run's answer had it, buried).
+        offer = (self.run_ask_now is None and code is not None and not self.cancelled.is_set()
+                 and planning.is_build(plan.get("goal", "") + " " + str(plan.get("request") or "")))
+        if offer and final is not None and final.get("status") == "done" and final.get("output"):
+            final["output"] = final["output"].rstrip() + "\n\n" + RUN_FOOTER
         with self.db.tx():
             for i, r in results.items():
                 self._save(run_id, i, r)
@@ -1478,6 +1591,8 @@ class Orchestrator:
                "plan_note": plan.get("note")}
         if code is not None:
             out["code_check"] = code
+        if offer:
+            out["run_offer"] = RUN_FOOTER
         if self.store is not None:
             self.store.summarize_run(out, self.scope)
         return out
@@ -1515,7 +1630,7 @@ class Orchestrator:
         m = VERDICT.search(output or "")
         if not m or m.group(1) != "FIX":
             return []
-        deps = [d for d in critic_task["deps"] if results[d]["status"] == "done"]
+        deps = [d for d in critic_task["deps"] if results[d]["status"] in ("done", "unfinished")]
         per = {tid: v for v, tid in TASK_VERDICT.findall(output) if tid in critic_task["deps"]}
         if per:
             return [d for d in deps if per.get(d) in ("FIX", "FAIL")]
@@ -1649,7 +1764,8 @@ class Orchestrator:
 
 def card(run, ledger=None):
     """The Bubs Card for a run: statuses as they happened, usage only as the ledger labels it."""
-    icon = {"verified": "✓ verified", "done": "✓ done (not independently checked)", "failed": "✗ failed",
+    icon = {"verified": "✓ verified", "done": "✓ done (not independently checked)", "unfinished": "◐ not finished",
+            "failed": "✗ failed",
             "skipped": "⊘ skipped", "needs-approval": "⏸ needs approval", "cancelled": "■ cancelled"}
     lines = [f"Bubs run {run['id']}: {run['goal']}", f"Status: {run['status']}"]
     if run.get("size"):

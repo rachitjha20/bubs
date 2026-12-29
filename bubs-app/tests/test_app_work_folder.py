@@ -155,7 +155,7 @@ class RunFolderTest(unittest.TestCase):
         st["running"] = None
 
 
-    def test_a_picked_folder_saves_new_files_without_asking_but_asks_to_replace(self):
+    def test_a_picked_folder_saves_and_replaces_files_without_asking_but_deletes_ask(self):
         folder = os.path.join(self.tmp, "shop")
         os.makedirs(folder)
         with open(os.path.join(folder, "old.txt"), "w") as f:
@@ -170,9 +170,19 @@ class RunFolderTest(unittest.TestCase):
             th.join(5)
             self.assertTrue(out["ok"])
             self.assertEqual(a, [])
+            # Replacing a file goes ahead too (2.0.0b31: one yes covers the build's file saves), and the file
+            # that was there is kept in Bubs' own folder first.
             th, out, a = self.ask_in_bg("write_file", {"path": "old.txt", "content": "replaced"})
-            self.assertEqual(len(a), 1)                  # replacing a file that's there still asks
-            self.assertTrue(a[0]["run_scope"])
+            th.join(5)
+            self.assertTrue(out["ok"])
+            self.assertEqual(a, [])
+            self.assertIsInstance(out["ok"], T.Granted)
+            kept = os.path.join(os.environ["BUBS_HOME"], "replaced", rid, "old.txt")
+            with open(kept, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "mine")
+            # Outside the folder is never covered (the tool refuses it anyway).
+            th, out, a = self.ask_in_bg("write_file", {"path": "../escape.txt", "content": "x"})
+            self.assertEqual(len(a), 1)
             self.c.post(f"/api/approvals/{a[0]['id']}", headers=self.h, json={"allow": False})
             th.join(5)
             self.assertFalse(out["ok"])

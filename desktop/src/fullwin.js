@@ -34,7 +34,7 @@ export function chatLine(chat, runs, approvals = []) {
   return { dot: "ok", text: msgs };
 }
 
-const FACE = { active: "working", done: "done", failed: "error", waiting: "thinking", queued: "idle", stopped: "idle" };
+const FACE = { active: "working", done: "done", unfinished: "thinking", failed: "error", waiting: "thinking", queued: "idle", stopped: "idle" };
 
 /** Who is on this request: Pip first, then each task's owner in plan order, with a line on what they do. */
 export function teamRows(sq) {

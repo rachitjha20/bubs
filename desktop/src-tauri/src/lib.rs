@@ -431,12 +431,19 @@ async fn answer_approval(app: AppHandle, id: String, allow: bool, for_run: Optio
     backend::answer_approval(&st.backend, &s, &id, allow, for_run.unwrap_or(false)).await
 }
 
-/// A teammate is waiting for a yes: make the window hard to miss (the taskbar flashes or marks it).
+/// A teammate is waiting for a yes: make it hard to miss. The taskbar marks the window, and when the window
+/// isn't in front, the computer shows a notification with what is asked. In the b30 cafe run Bubs Desktop
+/// was collapsed, nobody saw the request, and it waited the full ten minutes.
 #[tauri::command]
-fn need_attention(window: tauri::WebviewWindow) {
-    if !window.is_focused().unwrap_or(false) {
-        let _ = window.request_user_attention(Some(tauri::UserAttentionType::Informational));
+fn need_attention(app: AppHandle, window: tauri::WebviewWindow, title: Option<String>, body: Option<String>) {
+    use tauri_plugin_notification::NotificationExt;
+    if window.is_focused().unwrap_or(false) && window.is_visible().unwrap_or(false) {
+        return;
     }
+    let _ = window.request_user_attention(Some(tauri::UserAttentionType::Critical));
+    let title: String = title.unwrap_or_else(|| "Bubs is waiting for your OK".into()).chars().take(80).collect();
+    let body: String = body.unwrap_or_default().chars().take(200).collect();
+    let _ = app.notification().builder().title(title).body(body).show();
 }
 
 /// Open the Bubs app's page in the browser. The address is built here from the saved backend
@@ -596,6 +603,7 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| handle_args(app, &args)))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()

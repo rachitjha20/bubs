@@ -83,6 +83,20 @@ test("failures, approvals and the plugin's busy agents all show", () => {
   assert.ok(app.messages.some((m) => m.id === "approvals" && /2 steps/.test(m.text)));
 });
 
+test("an unfinished task says so, with why, and is never shown as done", () => {
+  const raw = load("app-squad");
+  raw.tasks[0].status = "unfinished";
+  raw.tasks[0].reason = "it used all 40 tool steps before it finished";
+  raw.detail = { outputs: { t1: "Wrote the core. Left: admin panel." } };
+  const c = buildChat(normalize("app", raw));
+  const m = c.messages.find((x) => x.id === "done-t1");
+  assert.equal(m.unfinished, "it used all 40 tool steps before it finished");
+  assert.equal(m.text, "Wrote the core. Left: admin panel.");
+  const plan = c.messages.find((x) => x.kind === "plan");
+  assert.equal(plan.items.find((i) => i.id === raw.tasks[0].id).phase, "unfinished");
+  assert.equal(taskPhase("unfinished"), "unfinished");
+});
+
 test("phases and elapsed time", () => {
   assert.equal(taskPhase("SUCCEEDED"), "done");
   assert.equal(taskPhase("verified"), "done");

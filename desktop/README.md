@@ -246,6 +246,14 @@ The token file is the app's own password, which the app makes. If it holds what 
 Desktop won't send it and says where the key belongs instead, and the app (2.0.0b17) refuses to start with
 the same advice, without changing or deleting the file.
 
+### Whole builds (0.12.0, needs app 2.0.0b31)
+
+When a teammate waits for your OK and the window isn't in front, Bubs Desktop shows a **system
+notification** saying what is asked, and the taskbar marks the window. Pip's note for it stays until you
+answer; *Not now* brings it back two minutes later if it is still waiting. A project that saves files
+without asking now replaces them without asking too (the app keeps a copy of each replaced file). A task
+that didn't finish its work says **Not finished** and why, instead of Done.
+
 ### Projects, replies and voice (0.11.0, needs app 2.0.0b30)
 
 **Projects** sit in the left rail above the chats. *New project* asks once for a name, a colour, the

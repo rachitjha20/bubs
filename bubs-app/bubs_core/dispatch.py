@@ -23,6 +23,9 @@ from . import BubsError, board as B, scheduler as S, security
 from .memory import now
 
 FINISHED = ("done", "verified")
+# Ended with an answer but not finished (2.0.0b31): later tasks build on what it wrote, a critic can send it
+# back, and the run is partial.
+ENDED = FINISHED + ("unfinished",)
 REVIEW_ROLES = B.REVIEW_ROLES             # reviews still run on the part of the work that exists (see _ready)
 BLOCKING = ("failed", "skipped", "needs-approval", "cancelled")
 
@@ -146,7 +149,7 @@ class Dispatcher:
             r = self.results[i]
             if r["status"] == "queued" and i not in self.approvals:
                 deps = self.tasks[i]["deps"]
-                if all(self.results[d]["status"] in FINISHED or self.results[d]["status"] in BLOCKING for d in deps):
+                if all(self.results[d]["status"] in ENDED or self.results[d]["status"] in BLOCKING for d in deps):
                     return True      # ready (or about to be skipped) on the next pass
                 if any(self.results[d]["status"] in ("queued", "running") for d in deps):
                     return True
@@ -158,7 +161,7 @@ class Dispatcher:
         """True if a task this review waits on (directly or not) finished, or left files when it failed."""
         for d in self.o.upstream(t, self.plan):
             r = self.results.get(d) or {}
-            if r.get("status") in FINISHED or r.get("files"):
+            if r.get("status") in ENDED or r.get("files"):
                 return True
         return False
 
@@ -179,7 +182,7 @@ class Dispatcher:
                 o._end(rid, i, r)
                 self._board_block(i, r["reason"])
                 continue
-            if not all(self.results[d]["status"] in FINISHED + BLOCKING for d in t["deps"]):
+            if not all(self.results[d]["status"] in ENDED + BLOCKING for d in t["deps"]):
                 continue
             if self.board.move(rid, i, "pending", expect=("backlog", "blocked")):
                 self.board.emit(rid, "task.available", i, role=t["role"], state="pending")
@@ -269,7 +272,8 @@ class Dispatcher:
     def _hard_limit(self):
         """The most one task may take however steadily it works: every tool step at the full call limit."""
         o = self.o
-        return o.task_timeout * (int(getattr(o, "max_tool_steps", 20) or 20) + 3) + min(5, o.task_timeout)
+        steps = o.max_steps() if hasattr(o, "max_steps") else int(getattr(o, "max_tool_steps", 20) or 20)
+        return o.task_timeout * (steps + 3) + min(5, o.task_timeout)
 
     def _due(self, job):
         """When the job times out. The limit counts from its latest progress (a call, streamed text, a tool),
@@ -461,7 +465,7 @@ class Dispatcher:
     def _after_plan_task(self, job):
         rid, i = self.run_id, job.id
         r = self.results[i]
-        ok = r["status"] == "done"
+        ok = r["status"] in ("done", "unfinished")
         if not job.abandoned:
             self._account(job, ok)
         secs = time.monotonic() - job.started
@@ -493,7 +497,7 @@ class Dispatcher:
         targets = []
         for d in ct["deps"]:
             rd = self.results[d]
-            if rd["status"] not in ("done", "verified"):
+            if rd["status"] not in ENDED:
                 continue
             passed = per.get(d) == "PASS" or (cr["verdict"] == "PASS" and per.get(d) in (None, "PASS"))
             if passed and rd["status"] == "done":
@@ -620,6 +624,12 @@ class Dispatcher:
             if ok:
                 rev.update(status="revised", revised_output=value.text)
                 r.update(output=value.text, revised=True)
+                left = o.unfinished.pop((rid, d), None) if hasattr(o, "unfinished") else None
+                if left:
+                    r.update(status="unfinished", reason=left)
+                elif r["status"] == "unfinished":      # the correction finished the work
+                    r["status"] = "done"
+                    r.pop("reason", None)
                 self.board.finish(rid, job.id, job.worker, "review", secs, submitted_at=self.board.clock())
                 self.board.emit(rid, "task.submitted_for_review", job.id, role=r["role"], state="review")
                 self.current[d] = job.id
@@ -745,7 +755,7 @@ class Dispatcher:
             c = critics.get(row["plan_task"])
             if c is None:
                 why = "no critic in this plan checks it"
-            elif self.results[c]["status"] not in FINISHED:
+            elif self.results[c]["status"] not in ENDED:
                 why = f"its critic {c} did not finish"
             else:
                 why = "the critic gave no decision for it"
@@ -758,7 +768,7 @@ def mirror_state(r):
     st = r.get("status")
     if st == "verified":
         return "done", "approved"
-    if st == "done":
+    if st in ("done", "unfinished"):
         return "review", None
     if st in ("failed", "cancelled", "interrupted"):
         return "failed", None

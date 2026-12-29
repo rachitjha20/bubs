@@ -55,11 +55,95 @@ def extract_json(text):
     text = text or ""
     try:
         return _extract(text)
-    except BubsError:
+    except BubsError as first:
         fixed = _TRAILING_COMMA.sub(r"\1", text)
-        if fixed == text:
-            raise
-        return _extract(fixed)
+        if fixed != text:
+            try:
+                return _extract(fixed)
+            except BubsError:
+                pass
+        # 2.0.0b31: the Captain's first plan was unreadable in every cafe run. The slips models make in a
+        # long plan are mechanical, so Bubs mends them itself before spending a repair call: a raw line break
+        # or an unescaped quote inside a string, comments, smart quotes, Python's True/False/None, and a
+        # plan that stops before its closing brackets.
+        loose = _loosen(text)
+        if loose == text:
+            raise first
+        try:
+            return _extract(_TRAILING_COMMA.sub(r"\1", loose))
+        except BubsError:
+            raise first from None
+
+
+_SMART = {"\u201c": '"', "\u201d": '"', "\u2018": "'", "\u2019": "'"}
+_PY_WORDS = {"True": "true", "False": "false", "None": "null"}
+
+
+def _loosen(text):
+    """Mend the mechanical JSON slips in text (see extract_json). Works from the first "{" to the end."""
+    start = text.find("{")
+    if start < 0:
+        return text
+    head, body = text[:start], text[start:]
+    if '"' not in body:                       # only smart quotes: turn them into plain ones first
+        body = "".join(_SMART.get(c, c) for c in body)
+    out, i, n, in_str, stack = [], 0, len(body), False, []
+    while i < n:
+        c = body[i]
+        if in_str:
+            if c == "\\" and i + 1 < n:
+                out.append(body[i:i + 2])
+                i += 2
+                continue
+            if c == '"':
+                j = i + 1
+                while j < n and body[j] in " \t\r\n":
+                    j += 1
+                if j >= n or body[j] in ",:}]":
+                    in_str = False
+                    out.append(c)
+                else:                       # a quote inside the text, not the string's end
+                    out.append('\\"')
+                i += 1
+                continue
+            out.append({"\n": "\\n", "\r": "\\r", "\t": "\\t"}.get(c, c))
+            i += 1
+            continue
+        if c == '"':
+            in_str = True
+        elif c == "/" and body.startswith("//", i):
+            j = body.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        elif c == "/" and body.startswith("/*", i):
+            j = body.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            continue
+        elif c in "{[":
+            stack.append("}" if c == "{" else "]")
+        elif c in "}]":
+            if stack:
+                stack.pop()
+            out.append(c)
+            i += 1
+            if not stack:
+                break                       # the object ended: leave any prose after it alone
+            continue
+        elif c.isalpha():
+            m = re.match(r"[A-Za-z]+", body[i:])
+            w = m.group(0)
+            out.append(_PY_WORDS.get(w, w))
+            i += len(w)
+            continue
+        out.append(c)
+        i += 1
+    rest = body[i:]
+    if in_str:
+        out.append('"')
+    if stack:                                # the plan stopped before its closing brackets
+        joined = re.sub(r",\s*$", "", "".join(out).rstrip())
+        return head + joined + "".join(reversed(stack)) + rest
+    return head + "".join(out) + rest
 
 
 def _extract(text):
@@ -113,6 +197,30 @@ def chain_code(plan):
         if not before(t, prev["id"]) and not before(prev, t["id"]):
             t["deps"] = list(t.get("deps") or []) + [prev["id"]]
             added.append(f"{t['id']} now waits for {prev['id']} (one code task at a time)")
+    return added
+
+
+def critic_checks_code(plan):
+    """In a software build, a critic checks the code itself, not only the reviews written about it. In the b30
+    cafe run the critic depended on the security review alone, so its FIX revised the security report and no
+    developer ever got the fixes. Every code task the critic waits on (directly or not) becomes one it checks
+    directly, so a FIX can send the code back. Returns what was changed."""
+    ids = {t["id"]: t for t in plan.get("tasks") or []}
+    added = []
+    for c in plan.get("tasks") or []:
+        if c.get("role") != "critic":
+            continue
+        seen, todo = [], list(c.get("deps") or [])
+        while todo:
+            d = todo.pop(0)
+            if d in seen or d not in ids:
+                continue
+            seen.append(d)
+            todo += ids[d].get("deps") or []
+        code = [d for d in seen if ids[d].get("role") in BUILDERS and d not in (c.get("deps") or [])]
+        if code:
+            c["deps"] = list(c.get("deps") or []) + sorted(code, key=list(ids).index)
+            added.append(f"{c['id']} now checks the code tasks {', '.join(code)} directly")
     return added
 
 

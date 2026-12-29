@@ -10,7 +10,11 @@ installs or runs anything) and reports what a start would trip on first:
   file that exists;
 - every name taken from such a file (`const { a } = require('./x')`, `import { a } from './x'`, `from .x
   import a`) is one the file exports or defines, when that file's exports can be read;
-- every package a JavaScript file requires is listed in package.json (Node's own modules aside).
+- every package a JavaScript file requires is listed in package.json (Node's own modules aside);
+- every page or folder the server serves by a fixed name (`res.sendFile(path.join(__dirname, 'public',
+  'order.html'))`, `express.static('public')`, `res.render('menu')`, Flask's `render_template('x.html')`,
+  `StaticFiles(directory=...)`) exists. The b30 cafe run's "Pay now" led to a page whose file was never
+  written, and the check had passed it (2.0.0b31).
 
 It also gives a code map (each code file and the names it exports), so a later code task builds on the
 core instead of improvising a second one. Text only, standard library only, quick on a few hundred files.
@@ -178,6 +182,104 @@ def py_defines(text):
     return names
 
 
+_SERVE_JS = re.compile(r"\b(sendFile|static|render)\s*\(")
+_SERVE_PY = re.compile(r"\b(render_template|send_file|FileResponse|StaticFiles)\s*\(")
+_LIT = re.compile(r"""(?<![\w$])(['"])([^'"\n]*)\1""")
+_EXT = re.compile(r"\.[A-Za-z0-9]{2,5}$")
+VIEW_EXTS = (".ejs", ".pug", ".hbs", ".handlebars", ".html", ".htm", ".njk", ".mustache", ".jinja", ".j2")
+
+
+def _call_args(code, start):
+    """The text between the parenthesis at code[start - 1] and the one that closes it (or "")."""
+    depth, i = 1, start
+    while i < len(code) and depth and i - start < 600:
+        depth += code[i] == "("
+        depth -= code[i] == ")"
+        i += 1
+    return code[start:i - 1] if depth == 0 else ""
+
+
+def _all_files(root, limit=3000):
+    out = []
+    for d, dirs, names in os.walk(root):
+        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not x.startswith("."))
+        for n in names:
+            out.append(os.path.relpath(os.path.join(d, n), root).replace(os.sep, "/"))
+            if len(out) >= limit:
+                return out
+    return out
+
+
+def _exists(root, base, parts, want_dir=False):
+    """Does the path made of parts exist next to the file base, or from the project's top folder?"""
+    rel = "/".join(p.strip("/") for p in parts if p.strip("/") and p.strip() != ".")
+    test = os.path.isdir if want_dir else os.path.isfile
+    top_root = os.path.normpath(root)
+    for top in (os.path.dirname(base), ""):
+        full = os.path.normpath(os.path.join(root, top, rel))
+        if (full == top_root or full.startswith(top_root + os.sep)) and test(full):
+            return True
+    return False
+
+
+def served_problems(root, rel, code, everything=None):
+    """Pages, templates and static folders that code in rel serves by a fixed name and that don't exist.
+    Only names written out in full are judged: a path built from a variable is left alone."""
+    out = []
+    pattern = _SERVE_JS if rel.endswith(JS) else _SERVE_PY
+    files = everything if everything is not None else None
+    for m in pattern.finditer(code):
+        kind, args = m.group(1), _call_args(code, m.end())
+        if not args or "${" in args or "+" in args or "`" in args:
+            continue
+        lits = [v for _, v in _LIT.findall(args)]
+        if not lits:
+            continue
+        before = code[max(0, m.start() - 14):m.start()]
+        if kind == "render":
+            if not re.match(r"\s*['\"]", args) or not re.search(r"\b(res|response|reply)\.$", before):
+                continue
+            name = lits[0].strip("/")
+            if not name:
+                continue
+            files = files if files is not None else _all_files(root)
+            stem = os.path.splitext(name)[0] if name.endswith(VIEW_EXTS) else name
+            if not any(f == name or f.endswith("/" + name) or
+                       (f.endswith(VIEW_EXTS) and (os.path.splitext(f)[0] == stem or
+                                                   os.path.splitext(f)[0].endswith("/" + stem))) for f in files):
+                out.append(f"{rel} renders the view {name}, which does not exist")
+        elif kind == "render_template":
+            name = lits[0]
+            files = files if files is not None else _all_files(root)
+            if not any(f.endswith("templates/" + name) for f in files):
+                out.append(f"{rel} renders templates/{name}, which does not exist")
+        elif kind in ("static", "StaticFiles"):
+            if kind == "static" and not re.search(r"\b(express|serveStatic)\.?$", before):
+                continue
+            if kind == "StaticFiles":
+                d = re.search(r"directory\s*=\s*['\"]([^'\"]+)['\"]", args)
+                if not d:
+                    continue
+                parts = [d.group(1)]
+            else:
+                parts = lits if ("__dirname" in args or "join" in args or "resolve" in args) else lits[:1]
+            if not _exists(root, rel, parts, want_dir=True):
+                out.append(f"{rel} serves the folder {'/'.join(p.strip('/') for p in parts)}, which does not exist")
+        else:                                   # sendFile, send_file, FileResponse
+            if kind == "sendFile":
+                r = re.search(r"root\s*:\s*['\"]([^'\"]+)['\"]", args)
+                parts = [r.group(1)] + [x for x in lits if x != r.group(1)] if r else lits
+                if "root" in args and not r:    # root: path.join(__dirname, 'public'): file first, then the root
+                    parts = lits[1:] + lits[:1]
+            else:
+                parts = lits[:1]
+            if not _EXT.search(parts[-1]):
+                continue
+            if not _exists(root, rel, parts):
+                out.append(f"{rel} serves {'/'.join(p.strip('/') for p in parts)}, which does not exist")
+    return out
+
+
 def check(root):
     """Problems a start would trip on, as plain sentences, plus what was looked at."""
     problems, files = [], _files(root)
@@ -209,6 +311,7 @@ def check(root):
         return exports_cache[rel]
 
     missing_pkgs = {}
+    everything = _all_files(root)
     for rel in files:
         text = _read(root, rel)
         if rel.endswith(JS):
@@ -228,6 +331,7 @@ def check(root):
                 m = re.search(r"\{([^}]*)\}", what)
                 if m and not what.strip().startswith("*"):
                     taken.append((m.group(1), s))
+            problems.extend(served_problems(root, rel, code, everything))
             for names, spec in taken:
                 if not spec.startswith("."):
                     continue
@@ -239,6 +343,7 @@ def check(root):
                     if n not in have and n != "default":
                         problems.append(f"{rel} takes {n} from {spec}, but {target} does not export it")
         elif rel.endswith(PY):
+            problems.extend(served_problems(root, rel, text, everything))
             for mod, names in _PY_FROM.findall(text):
                 target = _py_module(root, rel, mod)
                 if target is False:

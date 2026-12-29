@@ -1,5 +1,35 @@
 # Changelog (Bubs app)
 
+## 2.0.0b31 (2026-12-29): whole builds get further
+
+From the b30 cafe run (Haiku 5.5), which built the core but no pages or admin panel:
+
+- A run started with `save_files` (a project's choice) now replaces files in its folder without asking too.
+  The first time a file is replaced in a run, the old one is copied to `BUBS_HOME/replaced/<run>/`.
+  Write-level tools other than `write_file` still ask. Deletes, external and financial tools always ask.
+- `tools.Granted`: an approver's automatic yes from a standing grant. The audit log records it as actor
+  `bubs`, decision `auto-allow`, with the grant's reason, never as `user` / `allow`.
+- New task status `unfinished`: the task answered but its work isn't done (it saved nothing as a code role,
+  its saves were refused or unanswered and it saved nothing, it used all its tool steps, or its last reply
+  was cut off). `reason` says which; `files` lists what it wrote. Dependents still run, a critic can send it
+  back, a correction that finishes the work makes it `done`, and the run is `partial`.
+- Code roles (developer, builder, db-engineer, devops) get twice `max_tool_steps` and start with up to
+  16,384 output tokens (never above the reply ceiling). A cut-off reply that is split no longer counts as
+  a tool step. The dispatcher's hard time limit follows the larger step budget.
+- In a build, `planning.critic_checks_code` makes every critic depend directly on the code tasks before it,
+  so a FIX sends the developer back. A code role's revision brief says to fix the files with write_file.
+- `planning.extract_json` mends unescaped quotes and raw line breaks in strings, comments, smart quotes,
+  Python's True/False/None and missing closing brackets before asking the Captain to repair a plan.
+- The "over the cap" plan warning counts distinct roles, not tasks.
+- A task whose role card or brief names a hand-off file (product.md, design.md, ...) that no earlier task
+  writes and the folder doesn't have is told not to look for it.
+- `codecheck.check` reports pages, views, templates and static folders that the code serves by a fixed name
+  and that don't exist (`res.sendFile`, `express.static`, `res.render`, `render_template`, `send_file`,
+  `FileResponse`, `StaticFiles`).
+- A build that ended with running code off gets `run_offer` in its result, and its final answer ends with a
+  fixed line saying nobody ran it and how to turn on Run code.
+- Test: `tests/test_app_whole_builds.py`.
+
 ## 2.0.0b30 (2026-12-29): projects, replies and voice
 
 - Projects (migration 007): `GET/POST /api/projects`, `GET/PUT/DELETE /api/projects/{id}`, and

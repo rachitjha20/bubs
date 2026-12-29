@@ -18,7 +18,7 @@ export const RUN_ASK = [
 /** The project's permissions, in a few words, for the rail and the title bar. */
 export function permsSummary(p) {
   const x = (p && p.permissions) || {};
-  const parts = [x.save_files ? "saves new files without asking" : "asks before saving"];
+  const parts = [x.save_files ? "saves files without asking" : "asks before saving"];
   if (x.run_check) parts.push(x.run_check_ask === "never" ? "runs code without asking" : x.run_check_ask === "each" ? "asks before each command" : "asks once to run code");
   return parts.join(", ");
 }
