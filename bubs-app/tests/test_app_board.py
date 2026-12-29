@@ -557,7 +557,10 @@ class ResourceTest(Base):
         return plan(*({"id": f"t{k}", "role": role, "task": f"job {k}"} for k in range(6)))
 
     def test_max_concurrent_is_enforced(self):
-        tr = Tracker(delays={f"t{k}": 0.15 for k in range(6)})
+        # gate=2: each call waits (at most 3 s) until two are in at once. Without it a slow Windows runner
+        # started each task after the one before had ended (peak 1, in PR 150's release zip run, 29 Dec).
+        # A third would still raise the peak past 2, so the limit is still what this checks.
+        tr = Tracker(delays={f"t{k}": 0.15 for k in range(6)}, gate=2)
         self.orch(tr, sched={"max_concurrent": 2}).run(self.six())
         self.assertEqual(tr.peak, 2)
 
