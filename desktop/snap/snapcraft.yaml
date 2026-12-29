@@ -1,0 +1,86 @@
+name: bubs-desktop
+title: Bubs Desktop
+base: core26
+version: '0.12.1'
+summary: The Bubs agent squad as a floating desktop companion
+description: |
+  Bubs Desktop shows your Bubs agent squad in a small always-on-top window:
+  a mascot that expands into the squad dashboard. It carries its own Bubs
+  engine, so you can give it a goal and watch the squad plan and build it,
+  with your own AI provider key.
+
+  Bubs is in beta. Source and release notes: https://github.com/rachitjha20/bubs
+license: Apache-2.0
+website: https://github.com/rachitjha20/bubs
+source-code: https://github.com/rachitjha20/bubs
+issues: https://github.com/rachitjha20/bubs/issues
+contact: https://github.com/rachitjha20/bubs/issues
+icon: snap/gui/bubs-desktop.png
+grade: stable
+confinement: strict
+platforms:
+  amd64:
+
+apps:
+  bubs-desktop:
+    command: usr/bin/bubs-desktop
+    desktop: usr/share/applications/bubs-desktop.desktop
+    common-id: dev.bubs.desktop
+    # Tauri's autostart plugin writes Bubs.desktop to $SNAP_USER_DATA/.config/autostart; snapd starts the app from it.
+    autostart: Bubs.desktop
+    extensions: [gnome]
+    plugs:
+      - home
+      - network
+      - network-bind
+      - removable-media
+      # Voice input records through ALSA (cpal), routed to PulseAudio/PipeWire by the alsa part below.
+      - audio-playback
+      - audio-record
+    slots:
+      - single-instance
+    environment:
+      # The bundled engine is a relocatable Python; keep the snap's GTK and GIO modules out of it.
+      PYTHONNOUSERSITE: '1'
+      ALSA_CONFIG_PATH: /usr/share/alsa/snap.conf
+
+layout:
+  # ALSA looks for its config and plugins at fixed paths; point them at the copies in this snap.
+  /usr/lib/x86_64-linux-gnu/alsa-lib:
+    bind: $SNAP/usr/lib/x86_64-linux-gnu/alsa-lib
+  /usr/share/alsa:
+    bind: $SNAP/usr/share/alsa
+
+slots:
+  # tauri-plugin-single-instance owns this name on the session bus, so a second launch reaches the first.
+  single-instance:
+    interface: dbus
+    bus: session
+    name: dev.bubs.desktop.SingleInstance
+
+parts:
+  bubs-desktop:
+    # Repackages the release .deb that CI builds (desktop.yml), so the snap and the .deb are the same build.
+    plugin: dump
+    source: https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.deb
+    source-type: deb
+    source-checksum: sha256/f324b4f7d013a783ca3612173b355e0fdf49cced94b035e3733e782e9c3634b9
+    override-build: |
+      craftctl default
+      cd "$CRAFT_PART_INSTALL/usr/share/applications"
+      mv Bubs.desktop bubs-desktop.desktop
+      sed -i 's|^Icon=.*|Icon=${SNAP}/usr/share/icons/hicolor/512x512/apps/bubs-desktop.png|' bubs-desktop.desktop
+
+  alsa:
+    # Sends ALSA's default device to the sound server through the audio-playback and audio-record plugs.
+    plugin: nil
+    stage-packages:
+      - libasound2-plugins
+      - libasound2-data
+    override-build: |
+      craftctl default
+      cat > "$CRAFT_PART_INSTALL/usr/share/alsa/snap.conf" <<'CONF'
+      </usr/share/alsa/alsa.conf>
+      pcm.!default { type pulse fallback "sysdefault" }
+      ctl.!default { type pulse fallback "sysdefault" }
+      CONF

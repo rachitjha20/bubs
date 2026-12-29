@@ -107,6 +107,30 @@ It needs WebKitGTK 4.1 and GTK 3 (Ubuntu 22.04 or later, Debian 12 or later, Fed
 `.deb` pulls them in. The tray icon uses AppIndicator: on GNOME, install the *AppIndicator and KStatusNotifierItem
 Support* extension, or use the shortcut and the commands below instead.
 
+### Snap
+
+`snap/snapcraft.yaml` packages the release `.deb` as the **bubs-desktop** snap (strict confinement,
+core26, GNOME extension). It isn't in the Snap Store yet; once it is, `sudo snap install bubs-desktop`
+installs it. To build and try it on Ubuntu 26.04:
+
+```bash
+cd desktop
+sudo snapcraft pack --destructive-mode     # add --pro esm-apps,esm-infra if Ubuntu Pro is attached
+sudo snap install --dangerous ./bubs-desktop_*_amd64.snap
+sudo snap connect bubs-desktop:audio-record   # voice input; this plug isn't connected automatically
+```
+
+To package a new version, change `version`, `source` and `source-checksum` to that release's `.deb`.
+
+What confinement changes, checked on a test install:
+
+- Bubs keeps its settings, keys and chats in `~/snap/bubs-desktop/current/.bubs`, not `~/.bubs`, so the
+  snap doesn't share them with the Bubs plugin or a Bubs app installed outside it.
+- The bundled engine runs inside the snap. Projects anywhere in your home folder work, and so do
+  removable drives once `removable-media` is connected; hidden folders right in your home folder don't.
+- There's no Node.js inside, so MCP servers started with `npx` don't run.
+- The microphone goes through ALSA to PulseAudio or PipeWire, via the `audio-record` plug.
+
 ## Using it
 
 - **Click** the mascot to open the squad. **Drag** the mascot or the panel's top bar to move it. Drop it
