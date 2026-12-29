@@ -130,7 +130,7 @@
           "name": "What is Bubs?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b24 (plugin 1.6.5)."
+            "text": "Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b32 (plugin 1.6.5)."
           }
         },
         {
@@ -439,7 +439,7 @@
           <tr><th scope="row">What it is</th><td>A multi-agent team for AI assistants: a Captain and 31 specialist roles in six groups, plus 11 skills for common jobs</td></tr>
           <tr><th scope="row">Cost and license</th><td>Free, open source under Apache 2.0. You pay only for the AI service you use</td></tr>
           <tr><th scope="row">Works in</th><td><a href="claude-code/">Claude Code</a> (tested end to end); <a href="gemini/">Google Antigravity</a> (used in <a href="evals/round-8/">evaluation round eight</a>); <a href="chatgpt/">ChatGPT</a>, <a href="gemini/">Gemini CLI and the Gemini app</a>, <a href="cursor/">Cursor</a>, <a href="copilot/">GitHub Copilot</a>, <a href="codex/">Codex</a>, <a href="windsurf/">Windsurf</a> and <a href="cline/">Cline</a> (not yet tested live); <a href="local-ai/">the Bubs app</a> for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server</td></tr>
-          <tr><th scope="row">Latest versions</th><td>Public beta v2.0.0b24: plugin 1.6.5, app 2.0.0b24, <a href="desktop/">Bubs Desktop</a> 0.8.2 for Linux</td></tr>
+          <tr><th scope="row">Latest versions</th><td>Public beta v2.0.0b32: plugin 1.6.5, app 2.0.0b32, <a href="desktop/">Bubs Desktop</a> 0.12.1 for Linux</td></tr>
           <tr><th scope="row">How work is checked</th><td>No task closes without a check. It counts as verified only when a different role checks it with evidence; self-checks exist and are marked</td></tr>
           <tr><th scope="row">Measured result</th><td>No measurable gain on fresh one-agent tasks, for about 11% more tokens. <a href="evals/">Eight rounds of evaluation</a></td></tr>
           <tr><th scope="row">Your data</th><td>No Bubs server, account or telemetry. Prompts go only to the AI service you choose</td></tr>
@@ -623,7 +623,7 @@
     <header class="sec-head install-head reveal">
       <h2 id="install-title">Install</h2>
       <p class="sec-lede">Free under Apache 2.0. Pick where you work. The full table is in the <a href="https://github.com/rachitjha20/bubs#-install">README</a>.</p>
-      <p class="beta-note">Public beta 7: <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b24">Plugin 1.6.5, app 2.0.0b24 and Bubs Desktop 0.8.2</a>: release notes, downloads and what has and hasn't been tested.</p>
+      <p class="beta-note">Public beta 8: <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32">Plugin 1.6.5, app 2.0.0b32 and Bubs Desktop 0.12.1</a>: release notes, downloads and what has and hasn't been tested.</p>
       <p class="guide-links">Step-by-step guides: <a href="claude-code/">Claude Code</a> <a href="chatgpt/">ChatGPT</a> <a href="gemini/">Gemini</a> <a href="cursor/">Cursor</a> <a href="copilot/">GitHub Copilot</a> <a href="codex/">Codex</a> <a href="windsurf/">Windsurf</a> <a href="cline/">Cline</a> <a href="local-ai/">Any model or a local one</a> <a href="desktop/">Bubs Desktop</a></p>
       <nav class="inst-index" aria-label="Platforms">
         <ul>
@@ -676,27 +676,30 @@
   <div class="wrap desk-grid">
     <header class="sec-head desk-head reveal">
       <h2 id="desktop-title">Bubs Desktop</h2>
-      <p class="sec-lede">A Linux beta, and an app of its own: the Bubs engine is inside, so there's nothing else to start. A full window holds your chats, the conversation and the team. Close it and Pip, the Captain, keeps watch in a small window above your other apps, and opens into the team chat when you click. No browser tab, no extension.</p>
+      <p class="sec-lede">A Linux beta, and an app of its own: the Bubs engine is inside, so there's nothing else to start. A full window holds your projects and chats, the team at work, and a small editor and preview for what it built. Close it and Pip, the Captain, keeps watch in a small window above your other apps, and opens into the team chat when you click. No browser tab, no extension.</p>
     </header>
 
     <figure class="desk-shot reveal">
-      <img src="img/desktop-team-chat.png" width="370" height="580" loading="lazy" decoding="async" alt="Pip's panel in Bubs Desktop 0.8.2 during a run on the offline demo model: 2 of 3 tasks done, Buzz has finished the launch offer and Judge is checking every result against the goal.">
+      <img src="img/desktop-team-chat.png" width="370" height="580" loading="lazy" decoding="async" alt="Pip's panel in Bubs Desktop during a run on the offline demo model: 2 of 3 tasks done, the marketer has finished the launch offer and Judge is checking every result against the goal.">
       <figcaption>Pip's panel during a run, on the offline demo model</figcaption>
     </figure>
 
     <div class="desk-body reveal">
       <ul class="desk-points">
-        <li><b>Set up inside the app.</b> Pick the AI provider and model, paste a key, set a spending limit per run, and if you want, a different AI for each kind of task. The key is saved where only you can read it.</li>
-        <li><b>Stays on your computer.</b> It only talks to <code>localhost</code>. The app's token is read and sent by the native side, never by the page.</li>
+        <li><b>Set up inside the app.</b> Pick the AI provider and model, paste a key, set a spending limit per request (checked before every model call), and if you want, a different AI for each kind of task. The key is saved where only you can read it.</li>
+        <li><b>Projects, replies and voice.</b> Chats in a project share a folder, its permissions and what the team should know. Reply to one teammate's part and only that part is redone. Press <kbd>Ctrl</kbd>+<kbd>Space</kbd> and speak.</li>
+        <li><b>Files, Preview and Run code.</b> See and edit what the team wrote, look at the page it built, and if you turn <em>Run code</em> on, let the team install, test and start it.</li>
+        <li><b>No Bubs server.</b> Your requests go only to the AI you pick, with your key. The engine listens only on <code>localhost</code>, and its token is read and sent by the native side, never by the page.</li>
         <li><b>Out of the way.</b> Drag it anywhere and it snaps to the edges and remembers its spot. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> opens and collapses it from any app. A badge counts what needs you.</li>
+        <li><b>Asks in words.</b> Approvals name the file and the folder. One yes can cover a build's file saves, and a copy of each replaced file is kept. A notification tells you when something waits.</li>
         <li><b>Shares with the web app.</b> Settings, keys and chat history live in <code>~/.bubs</code>, so the Bubs app's web dashboard sees the same work. It also shows Claude Code jobs from the plugin.</li>
       </ul>
 
       <h3 class="desk-sub">Install on Linux</h3>
-      <p class="desk-note">Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b24">v2.0.0b24 release</a>.</p>
+      <p class="desk-note">Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32">v2.0.0b32 release</a>.</p>
       <div class="desk-dl">
-        <a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b24/Bubs_0.8.2_amd64.AppImage">AppImage <span class="mono">97 MB</span></a>
-        <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b24/Bubs_0.8.2_amd64.deb">.deb package <span class="mono">24 MB</span></a>
+        <a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.AppImage">AppImage <span class="mono">121 MB</span></a>
+        <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b32/Bubs_0.12.1_amd64.deb">.deb package <span class="mono">46 MB</span></a>
       </div>
       <p class="hint">Tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on <a href="desktop/">the Bubs Desktop page</a>.</p>
     </div>
@@ -711,7 +714,7 @@
     <div class="faq reveal">
       <div class="qa">
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a1" id="q1">What is Bubs?</button></h3>
-        <div class="a" id="a1" role="region" aria-labelledby="q1"><p>Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b24 (plugin 1.6.5).</p></div>
+        <div class="a" id="a1" role="region" aria-labelledby="q1"><p>Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b32 (plugin 1.6.5).</p></div>
       </div>
       <div class="qa">
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a2" id="q2">Which AI assistants does it work with?</button></h3>
