@@ -23,7 +23,8 @@ DEFAULTS = {
     "max_tokens_ceiling": 16384,  # a reply cut off at the limit is asked again with twice the room, up to this
     "num_ctx": None,              # Ollama only: your explicit context window; empty = read it from the model
     "web_search": False,          # let the provider search the web itself (Gemini, OpenAI, Anthropic); costs money
-    "run_check": False,           # after a build, install and briefly start the app it wrote (npm), asking you each time
+    "run_check": False,           # let Bubs run the code it builds: its roles run install, tests and start, and open its pages
+    "run_check_ask": "never",     # with run_check on, ask before running: "never", "run" (once per run) or "each" (every command)
     "parallel": 4,
     "synthesize": True,           # the Captain writes one final answer from the team's outputs
     "revise": True,               # a critic's FIX sends each flagged task back once, then one more review
@@ -44,6 +45,8 @@ DEFAULTS = {
     "port": 8765,
 }
 
+
+RUN_ASK = ("never", "run", "each")   # how often running the build asks first (run_check_ask)
 
 def path():
     return os.path.join(home(), "config.json")
@@ -228,6 +231,11 @@ def validate(changes):
         elif k == "run_check":
             if not isinstance(v, bool):
                 errors.append("run_check must be true or false")
+            else:
+                out[k] = v
+        elif k == "run_check_ask":
+            if v not in RUN_ASK:
+                errors.append("run_check_ask must be one of: " + ", ".join(RUN_ASK))
             else:
                 out[k] = v
         elif k == "host":

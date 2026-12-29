@@ -105,6 +105,8 @@ def create_app(bubs=None, token=None):
     # A client may also start a run with "save_files": the person picked its folder for this work, so new
     # files there go ahead from the start; replacing a file that's already there still asks.
     grant = {"run": None, "folder": None, "new_only": False}
+    # Running the build (2.0.0b29), with run_check_ask "run": one yes for the team's run tools in this run.
+    run_tools = {"run": None}
 
     def tool_approver(tool, args, should_stop):
         folder = getattr(b.tools, "workspace", None)
@@ -119,10 +121,16 @@ def create_app(bubs=None, token=None):
                 fresh = False         # outside the folder or unreadable: ask (and the tool refuses it anyway)
             if fresh:
                 return True
+        runs_code = getattr(tool, "run_tool", False) and b.orch.run_ask_now == "run"
+        if runs_code and run_tools["run"] and run_tools["run"] == state["running"]:
+            return True
         ok, scope = approvals.ask("tool", f"{tool.name} ({tool.level})", args, should_stop=should_stop,
-                                  folder=folder, run_scope=writes and bool(state["running"]), scoped=True)
+                                  folder=folder, run_scope=(writes or runs_code) and bool(state["running"]),
+                                  scoped=True)
         if ok and scope == "run" and writes:
             grant.update(run=state["running"], folder=folder, new_only=False)
+        if ok and runs_code:          # "once per run": the first yes covers the rest of the run
+            run_tools["run"] = state["running"]
         return ok        # True, False, or None when nobody answered (the registry logs that as "no-answer")
     b.tools.approver = tool_approver
     run_lock = threading.Lock()

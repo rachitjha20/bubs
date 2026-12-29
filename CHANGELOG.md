@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: app 2.0.0b29, the team runs and tests what it builds
+
+- Turn on *Run code* and Bubs' developer, tester and critic can install the build, run its tests, start it
+  and open its pages, then fix or report what fails. They name the command or page as evidence.
+- *How often to ask* sits next to it: never (the default), once per run, or before every command. A project
+  can choose its own when it is set up.
+
 ## Unreleased: app 2.0.0b28, waiting for you no longer times a task out
 
 - A task no longer fails as "timed out" while it waits for your yes: its time limit pauses meanwhile, and

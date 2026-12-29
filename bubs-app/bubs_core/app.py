@@ -57,6 +57,8 @@ class Bubs:
         # MCP servers from config.json: their tools join the registry, under the same permission rules.
         from . import mcp, runcheck
         runcheck.register(self.tools, self.cfg["workspace"])   # used only with the run_check setting, and asks first
+        # The team's run tools: offered to a run only when running code is on for it (setting or project).
+        runcheck.register_team(self.tools, lambda: getattr(self.tools, "workspace", None) or self.cfg["workspace"])
         self.mcp_clients, self.mcp_status = mcp.connect_all(self.cfg.get("mcp_servers") or {}, self.tools)
         # Per-tool rules are kept in the database; unknown tools or values in it are ignored, not trusted.
         for name, rule in self.store.settings_with_prefix(RULE_PREFIX).items():
@@ -73,6 +75,7 @@ class Bubs:
                                  streaming=bool(self.cfg.get("streaming", True)),
                                  web_search=self.cfg.get("web_search") is True,
                                  run_check=self.cfg.get("run_check") is True,
+                                 run_check_ask=self.cfg.get("run_check_ask") or "never",
                                  captain_plans_teams=bool(self.cfg.get("captain_plans_teams", True)),
                                  model_tiers=cfgmod.tiers_for(self.cfg, self.provider),
                                  team_providers=team_providers(self.cfg, self.provider),
@@ -122,6 +125,7 @@ class Bubs:
                         ("max_tokens_ceiling", "max_tokens_ceiling"), ("parallel", "parallel"),
                         ("task_timeout", "task_timeout"), ("synthesize", "synthesize"), ("revise", "revise"),
                         ("streaming", "streaming"), ("web_search", "web_search"), ("run_check", "run_check"),
+                        ("run_check_ask", "run_check_ask"),
                         ("captain_plans_teams", "captain_plans_teams")):
             if k in clean:
                 setattr(self.orch, attr, clean[k])
