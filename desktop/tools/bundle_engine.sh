@@ -50,7 +50,7 @@ if [ "$TARGET" = windows-x64 ]; then PYEXE="$P/python.exe"; STD="$P/Lib"; else P
 ZIP=$(ls ../dist/bubs-app-*.zip | head -1)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-unzip -q "$ZIP" -d "$TMP"
+"$PYEXE" -m zipfile -e "$(native "$ZIP")" "$(native "$TMP")"   # unzip with the private Python: Git Bash on Windows has no unzip
 "$PYEXE" -m pip install --disable-pip-version-check --no-warn-script-location -q \
   --target "$(native "$OUT/lib")" "$(native "$TMP/bubs-app")[web,voice]"
 # Byte-code, tests and pip itself aren't needed at run time.
