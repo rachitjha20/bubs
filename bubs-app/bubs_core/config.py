@@ -23,6 +23,8 @@ DEFAULTS = {
     "max_tokens_ceiling": 16384,  # a reply cut off at the limit is asked again with twice the room, up to this
     "num_ctx": None,              # Ollama only: your explicit context window; empty = read it from the model
     "web_search": False,          # let the provider search the web itself (Gemini, OpenAI, Anthropic); costs money
+    "voice": "local",             # voice input: "local" (speech model on this computer, free) or "provider" (your AI key)
+    "voice_provider": "openai",   # with voice "provider": openai or gemini
     "run_check": False,           # let Bubs run the code it builds: its roles run install, tests and start, and open its pages
     "run_check_ask": "never",     # with run_check on, ask before running: "never", "run" (once per run) or "each" (every command)
     "parallel": 4,
@@ -226,6 +228,16 @@ def validate(changes):
         elif k == "web_search":
             if not isinstance(v, bool):
                 errors.append("web_search must be true or false")
+            else:
+                out[k] = v
+        elif k == "voice":
+            if v not in ("local", "provider"):
+                errors.append('voice must be "local" or "provider"')
+            else:
+                out[k] = v
+        elif k == "voice_provider":
+            if v not in ("openai", "gemini"):
+                errors.append('voice_provider must be "openai" or "gemini"')
             else:
                 out[k] = v
         elif k == "run_check":

@@ -298,10 +298,37 @@ pub fn explain_start(code: u16, v: &Option<Value>) -> Result<String, String> {
 ///
 /// `after` continues a chat: the earlier run whose request and answer every task of this one sees
 /// (the app's follow-up, POST /api/runs "after"). None starts a new chat.
+/// Where a new request belongs (2.0.0b30): its project, and the one teammate's message it replies to.
+#[derive(Default, Clone, serde::Deserialize)]
+pub struct RunPlace {
+    pub project: Option<String>,
+    pub reply_run: Option<String>,
+    pub reply_task: Option<String>,
+}
+
+pub fn check_task_id(raw: &str) -> Result<String, String> {
+    if !raw.is_empty() && raw.len() <= 40 && raw.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        Ok(raw.to_string())
+    } else {
+        Err("That message isn't one Bubs can reply to.".into())
+    }
+}
+
 pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str, after: Option<&str>, folder: Option<&str>) -> Result<String, String> {
+    start_run_in(sh, s, goal, after, folder, &RunPlace::default()).await
+}
+
+pub async fn start_run_in(sh: &Shared, s: &crate::settings::Settings, goal: &str, after: Option<&str>, folder: Option<&str>,
+                          place: &RunPlace) -> Result<String, String> {
     let goal = check_goal(goal)?;
     let after = after.filter(|a| !a.is_empty()).map(check_run_id).transpose()?;
     let folder = folder.filter(|f| !f.is_empty()).map(check_folder).transpose()?;
+    let project = place.project.as_deref().filter(|p| !p.is_empty()).map(crate::appprojects::check_project_id).transpose()?;
+    let reply = match (place.reply_run.as_deref().filter(|r| !r.is_empty()), place.reply_task.as_deref()) {
+        (Some(r), Some(t)) => Some((check_run_id(r)?, check_task_id(t)?)),
+        (Some(_), None) => return Err("That message isn't one Bubs can reply to.".into()),
+        _ => None,
+    };
     if let Some(why) = blocked(sh, s) {
         return Err(why);
     }
@@ -315,7 +342,16 @@ pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str, a
         body["workspace"] = json!(f);
         // The folder was picked for this work: new files there go ahead (app 2.0.0b27). Replacing or
         // deleting a file still asks, and so does anything outside the folder.
-        body["save_files"] = json!(!s.ask_before_saving);
+        if project.is_none() {
+            body["save_files"] = json!(!s.ask_before_saving);
+        }
+    }
+    if let Some(p) = &project {
+        // The project's own folder, permissions and knowledge apply unless the chat picked another folder.
+        body["project"] = json!(p);
+    }
+    if let Some((r, t)) = &reply {
+        body["reply_to"] = json!({"run": r, "task": t});
     }
     let (code, v) = post_json(&base, "/api/runs", &token, body, Duration::from_secs(300)).await?;
     let id = explain_start(code, &v)?;
@@ -459,6 +495,10 @@ pub fn slim_runs(v: &Value) -> Value {
             "ended_at": time_ms(r.get("ended_at")),
             "after": after,
             "folder": r.get("workspace").and_then(Value::as_str).map(|f| clip(f, 400)),
+            "project": r.get("project").and_then(Value::as_str).and_then(|p| crate::appprojects::check_project_id(p).ok()),
+            "reply_run": r.get("reply_run").and_then(Value::as_str).and_then(|a| check_run_id(a).ok()),
+            "reply_task": r.get("reply_task").and_then(Value::as_str).and_then(|t| check_task_id(t).ok()),
+            "reply_role": r.get("reply_role").and_then(Value::as_str).filter(|x| x.len() <= 60 && x.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')),
         }))
     }).take(100).collect())
 }

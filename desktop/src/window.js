@@ -12,6 +12,7 @@ import { chatGroups, chatLine, teamRows, aiLabel, progressOf } from "./fullwin.j
 import { folderName } from "./approvals.js";
 import { START_PROVIDERS, moreProviders, needsSetup, chatModels, pickModel, modelNote } from "./firstrun.js";
 import { workspace } from "./workspace.js";
+import { PROJECT_COLORS, RUN_ASK, defaultPermissions, permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, roleWords } from "./clubs.js";
 
 const T = window.__TAURI__;
 const invoke = (cmd, args) => T.core.invoke(cmd, args);
@@ -27,6 +28,8 @@ const ui = {
   search: "", view: "chat", about: {},
   folderNew: "", folderFor: {}, picking: false,
   setup: { step: 1, provider: "", models: null, model: "", busy: false },
+  appProjects: [], newIn: null, openProj: new Set(), pj: null, kn: null, replyTo: null, replySending: false,
+  voice: null, rec: false, voiceBusy: false, voiceNote: "", kept: new Set(),
 };
 const R = makeRender(ui);
 const { loadAppConfig, drawAppSetup } = aiSetup({ ui, $, invoke, redraw: () => drawAll() });
@@ -74,13 +77,30 @@ async function refreshRuns() {
   try {
     const runs = await invoke("list_runs");
     if (Array.isArray(runs)) {
-      const sig = JSON.stringify(runs.map((r) => [r.id, r.status, r.after]));
+      const sig = JSON.stringify(runs.map((r) => [r.id, r.status, r.after, r.project, r.reply_run]));
       if (sig !== ui.runsSig) { ui.runsSig = sig; ui.runs = runs; ui.chats = groupChats(runs); ui.chatKey = ""; drawAll(); ws.refresh(); }
     }
   } catch { /* the engine went away for a moment; the list stays */ }
   runsBusy = false;
 }
 setInterval(refreshRuns, 3000);
+
+// ------------------------------------------------------------------ projects
+async function refreshProjects() {
+  if (!ui.appOnline) return;
+  try {
+    const list = await invoke("app_projects");
+    if (Array.isArray(list) && JSON.stringify(list) !== JSON.stringify(ui.appProjects)) { ui.appProjects = list; drawAll(); }
+  } catch { /* an older engine has no projects; the rail shows chats only */ }
+}
+setInterval(refreshProjects, 10000);
+const projectById = (id) => ui.appProjects.find((p) => p.id === id) || null;
+/** The project the chat on screen belongs to, or the one a new chat is being started in. */
+function currentProject() {
+  if (ui.chatId === "new") return projectById(ui.newIn);
+  const c = currentChat();
+  return c && c.project ? projectById(c.project) : null;
+}
 async function loadTurns(chat, liveId) {
   const ended = new Set(ui.runs.filter((r) => !["running", "starting"].includes(r.status)).map((r) => r.id));
   const want = chat.runs.filter((id) => id !== liveId && !ui.turns[id] && !ui.loadingTurns.has(id) && ended.has(id));
@@ -121,13 +141,31 @@ setInterval(pollApprovals, 2000);
 // ------------------------------------------------------------------ drawing: side
 function drawSide() {
   $("#brand-pip").innerHTML = pip(appSquad() && appSquad().working ? "working" : "awake", { size: 30 });
-  const cur = currentChat();
-  const groups = chatGroups(ui.chats, ui.runs, ui.search, Date.now());
-  const html = groups.map((g) => `<div class="group">${esc(g.label)}</div>` + g.chats.map((c) => {
+  const cur = currentChat(), curProj = currentProject();
+  const { by, loose } = splitChats(ui.chats, ui.appProjects);
+  const chatBtn = (c, inner) => {
     const l = chatLine(c, ui.runs, ui.approvals);
-    return `<button type="button" class="c${cur && cur.id === c.id && ui.chatId !== "new" ? " on" : ""}" data-chat="${esc(c.id)}" title="${esc(c.title)}">
+    return `<button type="button" class="c${inner ? " in" : ""}${cur && cur.id === c.id && ui.chatId !== "new" ? " on" : ""}" data-chat="${esc(c.id)}" title="${esc(c.title)}">
       <b>${esc(c.title)}</b><time>${esc(when(c.updated))}</time><small><i class="dot ${l.dot}"></i>${esc(l.text)}</small></button>`;
-  }).join("")).join("") || `<p class="none">${ui.search ? "No chat matches that." : ui.appOnline ? "Your chats show up here. Each one keeps what was said, so a follow-up builds on the answer before it." : "Your chats show up here once Bubs is ready."}</p>`;
+  };
+  const words = ui.search.toLowerCase().trim();
+  const projHTML = ui.appProjects.map((p) => {
+    const chats = chatGroups(by.get(p.id) || [], ui.runs, ui.search, Date.now()).flatMap((g) => g.chats);
+    if (words && !p.name.toLowerCase().includes(words) && !chats.length) return "";
+    const open = ui.openProj.has(p.id) || (curProj && curProj.id === p.id) || (words && chats.length);
+    const n = (by.get(p.id) || []).length;
+    return `<div class="proj${open ? " open" : ""}${curProj && curProj.id === p.id ? " here" : ""}">
+      <button type="button" class="p-head" data-proj="${esc(p.id)}" aria-expanded="${open ? "true" : "false"}"><i style="background:${esc(p.color)}"></i><b>${esc(p.name)}</b><small>${n} chat${n === 1 ? "" : "s"}</small></button>
+      ${open ? `<button type="button" class="p-sub" data-know="${esc(p.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3.5" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 7.5h6M7 10.5h6M7 13.5h3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Shared knowledge: ${p.items} item${p.items === 1 ? "" : "s"}</button>
+        <button type="button" class="p-sub" data-newin="${esc(p.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5 10h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>New chat in ${esc(p.name)}</button>
+        ${chats.map((c) => chatBtn(c, true)).join("")}
+        <button type="button" class="p-sub quiet" data-editproj="${esc(p.id)}">Project settings</button>` : ""}
+    </div>`;
+  }).join("");
+  const groups = chatGroups(loose, ui.runs, ui.search, Date.now());
+  const chatsHTML = groups.map((g) => `<div class="group">${esc(g.label)}</div>` + g.chats.map((c) => chatBtn(c, false)).join("")).join("");
+  const html = (ui.appOnline ? `<div class="group">Projects</div>${projHTML}<button type="button" class="newproj" id="btn-newproj"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5 10h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>New project</button>` : "")
+    + (chatsHTML ? `<div class="group big">Chats</div>${chatsHTML}` : `<p class="none">${ui.search ? "No chat matches that." : ui.appOnline ? "Your chats show up here. Each one keeps what was said, so a follow-up builds on the answer before it. A project groups chats that share a folder and what the team should know." : "Your chats show up here once Bubs is ready."}</p>`);
   const box = $("#chats");
   if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
   const ai = aiLabel(ui.appSetup, ui.appCfg, ui.appOnline, ui.engine);
@@ -155,7 +193,12 @@ function drawBar(chat) {
   } else if (chat && chat.runs.length) {
     meta = `${chat.runs.length} message${chat.runs.length === 1 ? "" : "s"}, last ${when(chat.updated)}`;
   }
-  const html = `${esc(title)}${meta ? `<small>${meta}</small>` : ""}`;
+  const proj = currentProject();
+  if (proj) {
+    const f = chatFolder();
+    meta = [f ? `Saves in ${esc(folderName(f))}` : "", proj.items ? `uses the project's ${proj.items} knowledge item${proj.items === 1 ? "" : "s"}` : "", meta].filter(Boolean).join(" · ");
+  }
+  const html = `${proj ? `<span class="crumb"><i style="background:${esc(proj.color)}"></i>${esc(proj.name)}</span>` : ""}${esc(title)}${meta ? `<small>${meta}</small>` : ""}`;
   const h = $("#title");
   if (h.dataset.html !== html) { h.innerHTML = html; h.dataset.html = html; }
   const faces = live && sq ? teamRows(sq).slice(0, 6).map((r) => `<span title="${esc(r.name)}">${r.id === "manager" ? pip(r.face, { size: 26 }) : bot(r.color, r.face, { size: 24 })}</span>`).join("") : "";
@@ -192,7 +235,7 @@ function drawChat() {
     ui.chatKey = "";
     return;
   }
-  const key = JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
+  const key = JSON.stringify([ui.replyTo && ui.replyTo.mid, ui.replySending, [...ui.kept]]) + JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
   if (key === ui.chatKey) return;
   ui.chatKey = key;
   list.dataset.html = "";
@@ -201,6 +244,13 @@ function drawChat() {
   const fresh = shown.filter((m) => !ui.seen.has(m.id));
   list.innerHTML = shown.map((m, i) => R.msgHTML(m, shown[i - 1])).join("");
   for (const m of shown) if (m.history) list.querySelector(`[data-id="${CSS.escape(m.id)}"]`)?.classList.add("history");
+  // A reply stays with the message it's about: drawn indented, saying whose part it changes.
+  const reps = repliesIn(chat, ui.runs);
+  for (const [rid, to] of reps) {
+    for (const part of ["goal", "final"]) list.querySelector(`[data-id="h-${CSS.escape(rid)}-${part}"]`)?.classList.add("nested");
+    const g = list.querySelector(`[data-id="h-${CSS.escape(rid)}-goal"]`) || (rid === liveId ? list.querySelector(`[data-id="goal"]`) : null);
+    if (g && !g.querySelector(".re")) g.insertAdjacentHTML("afterbegin", `<span class="re">Reply about ${esc(replyWho(to))}</span>`);
+  }
   if (ui.seen.size) for (const m of fresh) list.querySelector(`[data-id="${CSS.escape(m.id)}"]`)?.classList.add("enter");
   for (const m of shown) ui.seen.add(m.id);
   if (atBottom || !ui.chatScrolled) { view.scrollTop = view.scrollHeight; $("#jump").hidden = true; }
@@ -212,8 +262,9 @@ function drawChat() {
 // click the folder chip); follow-ups keep the chat's folder. The page only ever holds the path.
 function chatFolder() {
   const chat = ui.chatId === "new" ? null : currentChat();
-  if (!chat) return ui.folderNew || "";
-  return ui.folderFor[chat.id] || chat.folder || "";
+  const proj = currentProject();
+  if (!chat) return ui.folderNew || (proj && proj.folder) || "";
+  return ui.folderFor[chat.id] || chat.folder || (proj && proj.folder) || "";
 }
 async function pickFolder() {
   if (ui.picking) return "";
@@ -239,6 +290,291 @@ function drawFolder() {
   chip.title = f ? `The team saves this chat's files in ${f}. Click to pick another folder.` : "Pick the folder where the team saves this chat's files.";
 }
 
+// ------------------------------------------------------------------ replies and keeping a message
+function replyWho(to) {
+  const t = ui.turns[to.run];
+  const sq = appSquad();
+  const task = sq && sq.run && sq.run.id === to.run ? sq.tasks.find((x) => x.id === to.task) : null;
+  const a = task && sq.agents.find((x) => x.id === task.agent);
+  return a ? `${a.name}'s part` : t || to.role ? roleWords(to.role) : "an earlier part";
+}
+function liveRunId() {
+  const sq = appSquad();
+  return sq && sq.run ? sq.run.id : null;
+}
+ui.msgTools = (m) => {
+  if (ui.view !== "chat") return "";
+  const sq = appSquad(), run = liveRunId();
+  const running = !!(sq && sq.run && ["running", "starting"].includes(sq.run.status));
+  let out = "";
+  if (canReply(m, run, running)) {
+    const n = replyCounts(repliesIn(currentChat(), ui.runs)).get(`${run}/${m.task}`) || 0;
+    out += `<button type="button" class="copy" data-reply="${esc(m.task)}" data-run="${esc(run)}" data-mid="${esc(m.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5 3.5 9.5 8 14M4 9.5h7.5a5 5 0 0 1 5 5v1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reply${n ? ` (${n})` : ""}</span></button>`;
+  }
+  const proj = currentProject();
+  const text = ui.copies && ui.copies.get(m.id);
+  if (proj && text && ["done", "final"].includes(m.kind) && !m.typing) {
+    const kept = ui.kept.has(`${proj.id}/${m.id}`);
+    out += `<button type="button" class="copy keep${kept ? " done" : ""}" data-keep="${esc(m.id)}" ${kept ? "disabled" : ""}><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3.5" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 7.5h6M7 10.5h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>${kept ? "In project knowledge" : "Add to project knowledge"}</span></button>`;
+  }
+  return out;
+};
+ui.msgAfter = (m) => {
+  if (!ui.replyTo || ui.replyTo.mid !== m.id) return "";
+  const who = agentNameOf(m.from);
+  return `<form class="reply-box" data-replyform="1"><textarea id="reply-text" rows="1" placeholder="Reply to ${esc(who)} about this…" aria-label="Your reply">${esc(ui.replyTo.draft || "")}</textarea>
+    <button type="button" class="btn quiet" data-replycancel="1">Cancel</button><button type="submit" class="send small" ${ui.replySending ? "disabled" : ""} aria-label="Send the reply"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <p class="hint">Only this part is redone. The rest stays as it is.</p></form>`;
+};
+function agentNameOf(id) {
+  const sq = appSquad();
+  const a = sq && sq.agents.find((x) => x.id === id);
+  return a ? a.name : "the teammate";
+}
+async function sendReply() {
+  const box = $("#reply-text"), r = ui.replyTo;
+  if (!box || !r || ui.replySending) return;
+  const goal = box.value.trim();
+  if (!goal) { box.focus(); return; }
+  const chat = currentChat(), proj = currentProject();
+  ui.replySending = true; ui.chatKey = ""; drawChat();
+  try {
+    const folder = chatFolder();
+    const own = proj && proj.folder && folder === proj.folder;
+    const id = await invoke("start_run", { goal, after: null, folder: own ? null : folder || null,
+      place: { project: proj ? proj.id : null, reply_run: r.run, reply_task: r.task } });
+    ui.replyTo = null;
+    ui.pending = { goal, at: Date.now(), id, chatId: chat ? chat.id : "new" };
+    refreshRuns();
+  } catch (e) { ui.askError = plain(String(e)); r.draft = goal; }
+  ui.replySending = false; ui.chatKey = "";
+  drawAll();
+}
+async function keepMessage(mid) {
+  const proj = currentProject(), text = ui.copies && ui.copies.get(mid);
+  if (!proj || !text) return;
+  const chat = currentChat();
+  const m = mid.match(/^(?:done|fail)-(.+)$/);
+  const sq = appSquad();
+  const task = m && sq ? sq.tasks.find((t) => t.id === m[1]) : null;
+  const who = task ? agentNameOf(task.agent) : mid.endsWith("-final") || mid.startsWith("final") ? "Pip" : "A teammate";
+  try {
+    await invoke("add_knowledge", { id: proj.id, item: { kind: "message", title: keepTitle(text, who), body: text,
+      source: `${who}'s message in "${chat ? chat.title : "a chat"}"` } });
+    ui.kept.add(`${proj.id}/${mid}`);
+    refreshProjects();
+  } catch (e) { ui.askError = plain(String(e)); }
+  ui.chatKey = ""; drawAll();
+}
+
+// ------------------------------------------------------------------ setting a project up
+// One form asks everything once: name, folder, and what the team may do without asking.
+function openProject(id) {
+  const p = id ? projectById(id) : null;
+  ui.pj = p ? { id: p.id, name: p.name, color: p.color, folder: p.folder || "", permissions: { ...p.permissions } }
+    : { id: null, name: "", color: PROJECT_COLORS[ui.appProjects.length % PROJECT_COLORS.length], folder: "", permissions: defaultPermissions() };
+  $("#pj-name").value = ui.pj.name;
+  $("#pj-error").hidden = true;
+  showView("project");
+  setTimeout(() => $("#pj-name").focus(), 30);
+}
+function drawProjectForm() {
+  const f = ui.pj;
+  if (!f) return;
+  $("#project-title").textContent = f.id ? "Project settings" : "New project";
+  $("#pj-colors").innerHTML = PROJECT_COLORS.map((c) => `<button type="button" class="sw${c === f.color ? " on" : ""}" data-color="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join("");
+  $("#pj-folder-text").innerHTML = f.folder ? `Saves in <b>${esc(folderName(f.folder))}</b>` : "Choose a folder";
+  $("#pj-folder").title = f.folder || "Pick the folder where this project's files go.";
+  $("#pj-save").checked = !!f.permissions.save_files;
+  $("#pj-run").checked = !!f.permissions.run_check;
+  const sel = $("#pj-run-ask");
+  if (!sel.options.length) sel.innerHTML = RUN_ASK.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("");
+  sel.value = f.permissions.run_check_ask || "run";
+  $("#pj-run-ask-row").hidden = !f.permissions.run_check;
+  $("#pj-delete").hidden = !f.id;
+  $("#pj-delete-note").hidden = !f.id;
+  $("#pj-save-btn").textContent = f.id ? "Save" : "Create project";
+}
+async function saveProject() {
+  const f = ui.pj;
+  f.name = $("#pj-name").value.trim();
+  const err = $("#pj-error");
+  if (!f.name) { err.textContent = "Give the project a name."; err.hidden = false; return; }
+  try {
+    const saved = await invoke("save_project", { id: f.id, project: { name: f.name, color: f.color, folder: f.folder || "", permissions: f.permissions } });
+    await refreshProjects();
+    if (!ui.appProjects.find((p) => p.id === saved.id)) ui.appProjects = [...ui.appProjects, saved];
+    ui.openProj.add(saved.id);
+    if (!f.id) { ui.newIn = saved.id; ui.folderNew = ""; ui.pj = null; openChat("new"); return; }
+    ui.pj = null; showView("chat");
+  } catch (e) { err.textContent = plain(String(e)); err.hidden = false; }
+}
+let delArmed = 0;
+async function deleteProject() {
+  const f = ui.pj;
+  if (!f || !f.id) return;
+  if (Date.now() > delArmed) { delArmed = Date.now() + 4000; $("#pj-delete").textContent = "Delete it? Click again"; setTimeout(() => { $("#pj-delete").textContent = "Delete project"; }, 4100); return; }
+  try {
+    await invoke("delete_project", { id: f.id });
+    ui.appProjects = ui.appProjects.filter((p) => p.id !== f.id);
+    if (ui.newIn === f.id) ui.newIn = null;
+    ui.pj = null; showView("chat");
+  } catch (e) { $("#pj-error").textContent = plain(String(e)); $("#pj-error").hidden = false; }
+}
+$("#pj-colors").addEventListener("click", (e) => { const b = e.target.closest("[data-color]"); if (b && ui.pj) { ui.pj.color = b.dataset.color; drawProjectForm(); } });
+$("#pj-folder").onclick = async () => {
+  if (!ui.pj) return;
+  try {
+    const got = await invoke("pick_folder", { start: ui.pj.folder || ui.settings.last_folder || null });
+    if (got) { ui.pj.folder = got; drawProjectForm(); }
+  } catch (e) { $("#pj-error").textContent = String(e); $("#pj-error").hidden = false; }
+};
+$("#pj-save").onchange = (e) => { ui.pj.permissions.save_files = e.target.checked; };
+$("#pj-run").onchange = (e) => { ui.pj.permissions.run_check = e.target.checked; drawProjectForm(); };
+$("#pj-run-ask").onchange = (e) => { ui.pj.permissions.run_check_ask = e.target.value; };
+$("#pj-save-btn").onclick = saveProject;
+$("#pj-cancel").onclick = () => { ui.pj = null; showView("chat"); };
+$("#pj-delete").onclick = deleteProject;
+$("#project-form").addEventListener("submit", (e) => { e.preventDefault(); saveProject(); });
+
+// ------------------------------------------------------------------ a project's shared knowledge
+async function openKnowledge(id) {
+  ui.kn = { id, data: null };
+  $("#kn-error").hidden = true;
+  showView("knowledge");
+  await loadKnowledge();
+}
+async function loadKnowledge() {
+  if (!ui.kn) return;
+  try { ui.kn.data = await invoke("app_project", { id: ui.kn.id }); }
+  catch (e) { $("#kn-error").textContent = plain(String(e)); $("#kn-error").hidden = false; }
+  drawKnowledge();
+}
+const KIND_LABEL = { note: "Note", message: "From a chat", file: "File" };
+function drawKnowledge() {
+  const d = ui.kn && ui.kn.data;
+  $("#kn-title").textContent = d ? `${d.name}: shared knowledge` : "Shared knowledge";
+  $("#kn-lede").textContent = "Every chat in this project starts with what's here. Add a note below, or use \"Add to project knowledge\" under any message.";
+  const items = (d && d.knowledge) || [];
+  $("#kn-list").innerHTML = items.map((k) => `<li class="kn kn-${esc(k.kind)}"><span class="kind">${esc(KIND_LABEL[k.kind] || k.kind)}</span>
+    <b>${esc(k.title)}</b>${k.preview.trim() === k.title.trim() ? "" : `<p>${esc(k.preview)}${k.chars > k.preview.length ? "…" : ""}</p>`}${k.source ? `<small>${esc(k.source)}</small>` : `<small>Added by you</small>`}
+    <button type="button" class="kn-del" data-kdel="${esc(k.id)}" aria-label="Remove ${esc(k.title)}">Remove</button></li>`).join("")
+    || `<li class="kn empty">Nothing here yet. What you add is given to the team at the start of every chat in this project.</li>`;
+}
+$("#kn-add").onclick = async () => {
+  const t = $("#kn-text"), text = t.value.trim();
+  if (!text || !ui.kn) return;
+  try { await invoke("add_knowledge", { id: ui.kn.id, item: { kind: "note", body: text } }); t.value = ""; $("#kn-error").hidden = true; refreshProjects(); await loadKnowledge(); }
+  catch (e) { $("#kn-error").textContent = plain(String(e)); $("#kn-error").hidden = false; }
+};
+$("#kn-list").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-kdel]");
+  if (!b || !ui.kn) return;
+  try { await invoke("remove_knowledge", { id: ui.kn.id, kid: b.dataset.kdel }); refreshProjects(); await loadKnowledge(); }
+  catch (err) { $("#kn-error").textContent = plain(String(err)); $("#kn-error").hidden = false; }
+});
+$("#kn-close").onclick = () => { ui.kn = null; showView("chat"); };
+
+// ------------------------------------------------------------------ voice
+// The mic records on this computer (Rust), only while it's on. The words come back from Desktop's own
+// engine: on this computer by default, or through the AI provider if Settings says so.
+async function voiceStatus() {
+  try { ui.voice = await invoke("voice_status"); } catch { ui.voice = null; }
+  return ui.voice;
+}
+function voiceNoteFor(v) {
+  if (!v) return "Voice needs a newer Bubs engine.";
+  if (v.mode === "provider") return v.provider.key ? `Speech goes to ${v.provider.name === "gemini" ? "Gemini" : "OpenAI"} with your key, and costs a little per minute.` : `Voice through ${v.provider.name === "gemini" ? "Gemini" : "OpenAI"} needs its key in Settings, or switch voice to "On this computer".`;
+  if (!v.local.available) return "Speech on this computer isn't part of this engine. Pick your AI provider for voice in Settings.";
+  if (v.local.downloading) return `Getting the speech model, once (${v.local.model_mb} MB)… ${Math.round((v.local.progress || 0) * 100)}%`;
+  if (v.local.error) return v.local.error.charAt(0).toUpperCase() + v.local.error.slice(1);
+  if (!v.local.model_ready) return `Voice on this computer is free and nothing leaves it. It downloads a speech model once (${v.local.model_mb} MB).`;
+  return "Listening on this computer. Nothing leaves it.";
+}
+let voiceTimer = 0;
+async function toggleMic() {
+  if (ui.voiceBusy) return;
+  if (ui.rec) {
+    ui.voiceBusy = true; ui.rec = false; ui.voiceNote = "Turning that into words…"; drawVoice();
+    try {
+      const text = await invoke("voice_stop");
+      if (text) { const a = $("#ask"); a.value = (a.value.trim() ? a.value.trimEnd() + " " : "") + text; growAsk(); a.focus(); }
+      ui.voiceNote = text ? "" : "Bubs didn't hear any words. Try again, a little closer to the mic.";
+    } catch (e) { ui.voiceNote = plain(String(e)); }
+    ui.voiceBusy = false; drawVoice(); drawComposer();
+    return;
+  }
+  const v = await voiceStatus();
+  if (v && v.mode === "local" && v.local.available && !v.local.model_ready) {
+    if (!v.local.downloading) { try { ui.voice = await invoke("voice_model"); } catch (e) { ui.voiceNote = String(e); } }
+    ui.voiceNote = voiceNoteFor(ui.voice); drawVoice();
+    clearInterval(voiceTimer);
+    voiceTimer = setInterval(async () => {
+      const s = await voiceStatus();
+      ui.voiceNote = voiceNoteFor(s);
+      if (!s || !s.local.downloading) { clearInterval(voiceTimer); if (s && s.local.model_ready) ui.voiceNote = "The speech model is ready. Press the mic and talk."; }
+      drawVoice();
+    }, 1000);
+    return;
+  }
+  if (!v || (v.mode === "local" && !v.local.available) || (v.mode === "provider" && !v.provider.key)) { ui.voiceNote = voiceNoteFor(v); drawVoice(); return; }
+  try {
+    ui.voiceBusy = true; drawVoice();
+    await invoke("voice_start");
+    ui.rec = true; ui.voiceNote = voiceNoteFor(v).startsWith("Listening") ? "Listening on this computer. Nothing leaves it. Press the mic again when you're done." : "Listening. " + voiceNoteFor(v);
+  } catch (e) { ui.voiceNote = plain(String(e)); }
+  ui.voiceBusy = false; drawVoice();
+}
+function drawVoice() {
+  const mic = $("#mic");
+  mic.classList.toggle("on", ui.rec);
+  mic.setAttribute("aria-pressed", ui.rec ? "true" : "false");
+  mic.disabled = ui.voiceBusy;
+  mic.title = ui.rec ? "Stop and turn it into words" : "Talk instead of typing (Ctrl+Space)";
+  const w = $("#wave");
+  w.hidden = !ui.rec;
+  if (ui.rec && !w.children.length) w.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="animation-delay:${(i * 73) % 900}ms"></i>`).join("");
+  $(".box").classList.toggle("listening", ui.rec);
+  drawComposer();
+}
+$("#mic").onclick = toggleMic;
+
+// ------------------------------------------------------------------ voice settings
+async function drawVoiceSettings() {
+  const v = await voiceStatus();
+  $("#voice-set").hidden = !v;
+  if (!v) return;
+  $("#voice-mode").value = v.mode;
+  $("#voice-prov").value = v.provider.name;
+  $("#voice-prov-row").hidden = v.mode !== "provider";
+  $("#voice-note").textContent = v.mode === "local" ? (v.local.model_ready ? "Ready. Your voice is turned into words on this computer, and nothing leaves it." : voiceNoteFor(v)) : voiceNoteFor(v);
+  $("#voice-get").hidden = !(v.mode === "local" && v.local.available && !v.local.model_ready && !v.local.downloading);
+}
+async function saveVoice(patch) {
+  try { await invoke("set_app_config", { patch }); } catch (e) { $("#voice-note").textContent = plain(String(e)); return; }
+  drawVoiceSettings();
+}
+$("#voice-mode").onchange = (e) => saveVoice({ voice: e.target.value });
+$("#voice-prov").onchange = (e) => saveVoice({ voice_provider: e.target.value });
+$("#voice-get").onclick = async () => { try { await invoke("voice_model"); } catch { /* shown below */ } drawVoiceSettings(); setTimeout(drawVoiceSettings, 1500); };
+
+// ------------------------------------------------------------------ running code
+async function drawRunSettings() {
+  let c = null;
+  try { c = await invoke("app_config"); } catch { /* app not running: hidden */ }
+  $("#run-set").hidden = !(c && c.run_check_supported);
+  if (!c || !c.run_check_supported) return;
+  $("#run-on").checked = !!c.run_check;
+  $("#run-ask").value = c.run_check_ask;
+  $("#run-ask-row").hidden = !c.run_check;
+}
+async function saveRun(patch) {
+  try { await invoke("set_app_config", { patch }); } catch (e) { $("#run-note").textContent = plain(String(e)); return; }
+  drawRunSettings();
+}
+$("#run-on").onchange = (e) => saveRun({ run_check: e.target.checked });
+$("#run-ask").onchange = (e) => saveRun({ run_check_ask: e.target.value });
+
 // ------------------------------------------------------------------ the message box
 function ctx() {
   const app = appProject(), sq = appSquad(), chat = currentChat();
@@ -256,7 +592,7 @@ function drawComposer() {
   ask.placeholder = plain(c.placeholder);
   $("#send").disabled = !c.enabled || !ask.value.trim();
   const note = $("#ask-note");
-  note.textContent = ui.askError || plain(c.mode === "ready" && !c.action ? "Enter sends it to the Captain. Shift+Enter starts a new line." : c.note);
+  note.textContent = ui.askError || ui.voiceNote || plain(c.mode === "ready" && !c.action ? "Enter sends it to the Captain. Shift+Enter starts a new line." : c.note);
   note.classList.toggle("err", !!ui.askError);
   const stop = $("#stop");
   stop.hidden = !c.canStop;
@@ -295,7 +631,10 @@ async function sendAsk() {
   drawAll();
   followApp();
   try {
-    const id = await invoke("start_run", { goal, after, folder });
+    const proj = currentProject();
+    // In a project, its own folder and permissions apply; a folder is sent only if the chat picked another.
+    const own = proj && proj.folder && folder === proj.folder;
+    const id = await invoke("start_run", { goal, after, folder: own ? null : folder, place: proj ? { project: proj.id } : null });
     if (ui.pending) {
       ui.pending.id = id;
       if (chatId === "new") { ui.pending.chatId = id; ui.chatId = id; ui.folderFor[id] = folder; ui.folderNew = ""; } else ui.chatId = chatId;
@@ -487,8 +826,13 @@ function showView(v) {
   ui.view = v;
   document.body.classList.toggle("settings", v === "settings");
   $("#settings-view").hidden = v !== "settings";
+  document.body.classList.toggle("project", v === "project");
+  $("#project-view").hidden = v !== "project";
+  document.body.classList.toggle("knowledge", v === "knowledge");
+  $("#knowledge-view").hidden = v !== "knowledge";
   drawSetup();
-  if (v === "settings") { fillSettings(); loadAppConfig(); }
+  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); }
+  if (v === "project") drawProjectForm();
   drawAll();
 }
 
@@ -512,8 +856,20 @@ function takeSquad(p) {
   ui.squad = normalize(p.kind, p.data);
 }
 
-$("#btn-new").onclick = () => openChat("new");
-$("#chats").addEventListener("click", (e) => { const b = e.target.closest("[data-chat]"); if (b) openChat(b.dataset.chat); });
+$("#btn-new").onclick = () => { ui.newIn = null; ui.folderNew = ""; openChat("new"); };
+$("#chats").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-chat]");
+  if (b) { openChat(b.dataset.chat); return; }
+  const ph = e.target.closest("[data-proj]");
+  if (ph) { const id = ph.dataset.proj; ui.openProj.has(id) ? ui.openProj.delete(id) : ui.openProj.add(id); drawSide(); return; }
+  const k = e.target.closest("[data-know]");
+  if (k) { openKnowledge(k.dataset.know); return; }
+  const ni = e.target.closest("[data-newin]");
+  if (ni) { ui.newIn = ni.dataset.newin; ui.folderNew = ""; openChat("new"); return; }
+  const ep = e.target.closest("[data-editproj]");
+  if (ep) { openProject(ep.dataset.editproj); return; }
+  if (e.target.closest("#btn-newproj")) openProject(null);
+});
 $("#search").addEventListener("input", (e) => { ui.search = e.target.value; drawSide(); });
 $("#btn-settings").onclick = () => showView(ui.view === "settings" ? "chat" : "settings");
 $("#btn-close-settings").onclick = () => showView("chat");
@@ -545,15 +901,24 @@ document.addEventListener("click", (e) => {
   if (more) { const id = more.dataset.more; ui.open.has(id) ? ui.open.delete(id) : ui.open.add(id); ui.chatScrolled = true; ui.chatKey = ""; drawChat(); return; }
   const cp = e.target.closest("[data-copy]");
   if (cp) { copyMessage(ui, cp); return; }
+  const rp = e.target.closest("[data-reply]");
+  if (rp) { ui.replyTo = { run: rp.dataset.run, task: rp.dataset.reply, mid: rp.dataset.mid, draft: "" }; ui.chatScrolled = true; ui.chatKey = ""; drawChat(); setTimeout(() => $("#reply-text")?.focus(), 20); return; }
+  if (e.target.closest("[data-replycancel]")) { ui.replyTo = null; ui.chatKey = ""; drawChat(); return; }
+  const kp = e.target.closest("[data-keep]");
+  if (kp) { keepMessage(kp.dataset.keep); return; }
   const ans = e.target.closest("[data-answer]");
   if (ans) { answer(ans.dataset.id, ans.dataset.answer !== "skip", ans.dataset.answer === "run"); return; }
   const idea = e.target.closest("[data-idea]");
   if (idea) { const a = $("#ask"); a.value = idea.dataset.idea; growAsk(); drawComposer(); a.focus(); }
 });
+document.addEventListener("submit", (e) => { if (e.target.closest("[data-replyform]")) { e.preventDefault(); sendReply(); } });
+document.addEventListener("input", (e) => { if (e.target.id === "reply-text" && ui.replyTo) ui.replyTo.draft = e.target.value; });
 document.addEventListener("keydown", (e) => {
+  if (e.target.id === "reply-text" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendReply(); return; }
+  if (e.ctrlKey && e.code === "Space" && ui.view === "chat") { e.preventDefault(); toggleMic(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") { e.preventDefault(); openChat("new"); }
   if ((e.ctrlKey || e.metaKey) && e.key === ",") { e.preventDefault(); showView("settings"); }
-  if (e.key === "Escape" && ui.view === "settings") showView("chat");
+  if (e.key === "Escape" && ["settings", "project", "knowledge"].includes(ui.view)) showView("chat");
 });
 setInterval(() => {
   const now = Date.now();
@@ -583,11 +948,11 @@ async function start() {
     ui.appSetup = v || null;
     const was = ui.appOnline;
     ui.appOnline = !!v;
-    if (ui.appOnline && !was) { refreshRuns(); loadAppConfig(); pollApprovals(); followApp(); }
+    if (ui.appOnline && !was) { refreshRuns(); refreshProjects(); loadAppConfig(); pollApprovals(); followApp(); }
     ui.chatKey = "";
     drawAll();
   });
-  if (ui.appOnline) { refreshRuns(); loadAppConfig(); pollApprovals(); followApp(); }
+  if (ui.appOnline) { refreshRuns(); refreshProjects(); loadAppConfig(); pollApprovals(); followApp(); }
   setTimeout(() => $("#ask").focus(), 100);
 }
 start().catch((e) => {

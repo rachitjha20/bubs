@@ -1,5 +1,22 @@
 # Changelog (Bubs app)
 
+## 2.0.0b30 (2026-12-29): projects, replies and voice
+
+- Projects (migration 007): `GET/POST /api/projects`, `GET/PUT/DELETE /api/projects/{id}`, and
+  `GET/POST /api/projects/{id}/knowledge`, `DELETE /api/projects/{id}/knowledge/{item}`. A project has a
+  name, colour, folder and permissions (`save_files`, `run_check`, `run_check_ask`). `POST /api/runs`
+  takes `"project"`: the run uses its folder and permissions and gets its knowledge as a document.
+- Replies: `POST /api/runs` takes `"reply_to": {"run", "task"}`. The run follows that one, with that
+  task's output as a document, and is refused (409) while that run is still going. `GET /api/runs` shows
+  `project`, `reply_run`, `reply_task` and `reply_role`.
+- Voice: `GET /api/voice`, `POST /api/voice/model` (downloads whisper.cpp's ggml-base-q8_0.bin from
+  Hugging Face once, SHA-256 checked) and `POST /api/transcribe` (16 kHz 16-bit mono WAV, base64, up to
+  5 minutes, never kept). Settings `voice` (`local`, the default, or `provider`) and `voice_provider`
+  (`openai` or `gemini`). On-computer speech needs the optional `voice` extra (pywhispercpp).
+- The web app: projects page, project picker and knowledge, Reply and *Add to project knowledge* on each
+  result, a Talk button, approvals that show the file, folder and content with *Allow all saves in this
+  folder*, and the provider's model list in Settings.
+
 ## 2.0.0b29 (2026-12-28): the team runs and tests what it builds
 
 - With running code on (the `run_check` setting, or `"permissions": {"run_check": true}` in a run's plan,

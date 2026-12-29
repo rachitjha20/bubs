@@ -27,7 +27,10 @@ export function groupChats(runs) {
     const last = byId.get(c.runs[c.runs.length - 1]);
     // The folder the chat works in: the newest run that had one (app 2.0.0b27 keeps it with the run).
     const withFolder = [...c.runs].reverse().map((id) => byId.get(id)).find((r) => r && r.folder);
-    return { ...c, last: last.id, status: last.status || "", updated: last.ended_at || last.started_at || 0, folder: withFolder ? withFolder.folder : null };
+    // The project a chat belongs to (app 2.0.0b30): the one its first run was sent in.
+    const first = byId.get(c.runs[0]);
+    return { ...c, last: last.id, status: last.status || "", updated: last.ended_at || last.started_at || 0, folder: withFolder ? withFolder.folder : null,
+      project: (first && first.project) || null };
   }).sort((a, b) => b.updated - a.updated);
 }
 
