@@ -22,9 +22,23 @@ import urllib.request
 START_WAIT = 180  # a first start on a fresh CI machine is slow (virus scan, Gatekeeper, cold disk)
 
 
+OUT = os.path.join(tempfile.gettempdir(), "bubs-smoke-desktop-output.txt")
+
+
 def fail(msg, home=None):
-    print(f"FAIL: {msg}")
+    print(f"FAIL: {msg}", flush=True)
+    if os.path.exists(OUT):
+        print("--- Bubs Desktop's own output ---")
+        print(open(OUT, encoding="utf-8", errors="replace").read()[-4000:])
     if home:
+        print("--- files in BUBS_HOME ---", os.listdir(home))
+        try:
+            ps = subprocess.run(["tasklist"] if os.name == "nt" else ["ps", "-axo", "pid,ppid,command"],
+                                capture_output=True, text=True, timeout=20).stdout
+            print("--- processes mentioning bubs or python ---")
+            print("\n".join(l for l in ps.splitlines() if "bubs" in l.lower() or "python" in l.lower()))
+        except Exception as e:
+            print("no process list:", e)
         log = os.path.join(home, "desktop-engine.log")
         if os.path.exists(log):
             print("--- desktop-engine.log ---")
@@ -46,8 +60,9 @@ def main():
         fail(f"{exe} isn't there")
     home = tempfile.mkdtemp(prefix="bubs-smoke-")
     env = dict(os.environ, BUBS_HOME=home)
-    app = subprocess.Popen([exe], env=env, stdin=subprocess.DEVNULL)
-    print(f"started {exe} (pid {app.pid}), BUBS_HOME={home}")
+    out = open(OUT, "w")
+    app = subprocess.Popen([exe], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT)
+    print(f"started {exe} (pid {app.pid}), BUBS_HOME={home}", flush=True)
     log = os.path.join(home, "desktop-engine.log")
     port, t = None, time.time()
     while time.time() - t < START_WAIT:
