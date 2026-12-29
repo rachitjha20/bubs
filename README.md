@@ -178,7 +178,7 @@ In Claude Code, run them as `/bubs:bubs-idea-check` and so on, or just describe 
 The [Bubs app](bubs-app/) runs the same 31 roles on your own computer, with the AI service you choose. It
 works with 9 cloud services (Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter and
 Together), with Ollama or LM Studio, with any OpenAI-compatible server, or with an offline demo model. It is
-in public beta (2.0.0b24). The core is plain Python 3.10 or newer with no dependencies; the optional web app
+in public beta (2.0.0b31). The core is plain Python 3.10 or newer with no dependencies; the optional web app
 adds FastAPI.
 
 Install it with one command, which checks the download before running it:
@@ -237,16 +237,18 @@ More: [app README](bubs-app/README.md), [providers](bubs-app/docs/PROVIDER_SETUP
 ## Bubs Desktop
 
 Bubs Desktop is an app of its own, with the Bubs engine inside, so you don't need to start anything else. A
-full window holds your chats, the conversation and the team. Close it and Pip, the Captain, keeps watch in a
-small window above your other apps, and opens into the team chat when you click. Set up the AI provider, keys
-and spending limit in its Settings. It is a preview for Linux only, built with Tauri.
+full window holds your projects and chats, the team at work, and Files and Preview tabs with a small code
+editor for what the team wrote. Close it and Pip, the Captain, keeps watch in a small window above your other
+apps. Pick the AI, paste its key and pick a model on first start. Voice input (Ctrl+Space) runs on your
+computer or through your OpenAI or Gemini key; it hasn't been tried with a real microphone yet. It is a
+preview for Linux only, built with Tauri.
 
-<img src="site/img/desktop-window.png" width="720" alt="Bubs Desktop 0.8.2 during a run on the offline demo model: chats on the left, the team's work in the middle, and on the right 2 of 3 parts done with Judge checking every result">
+<img src="site/img/desktop-window.png" width="720" alt="Bubs Desktop 0.12.0 during a run on the offline demo model: the Haveli Chai Co. project with its chat on the left, four teammates working at once in the middle, and the team list with Files and Preview tabs on the right">
 
 
 Download the AppImage or the `.deb` from the
-[v2.0.0b24 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b24) and check it against
-`bubs-desktop-0.8.2-SHA256SUMS`, or build it from [`desktop/`](desktop/). It needs WebKitGTK 4.1 and GTK 3
+[v2.0.0b31 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b31) and check it against
+`bubs-desktop-0.12.0-SHA256SUMS`, or build it from [`desktop/`](desktop/). It needs WebKitGTK 4.1 and GTK 3
 (Ubuntu 22.04, Debian 12, Fedora 37 or later). Setup and options are in
 [`desktop/README.md`](desktop/README.md).
 

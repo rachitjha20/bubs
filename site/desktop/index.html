@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bubs Desktop: a floating window for your AI agent team (Linux beta)</title>
-<meta name="description" content="Bubs Desktop 0.8.2 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.">
+<meta name="description" content="Bubs Desktop 0.12.0 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.">
 <link rel="canonical" href="https://bubs.getarq.in/desktop/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#F5F0E6">
@@ -21,14 +21,14 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Bubs">
 <meta property="og:title" content="Bubs Desktop: a floating window for your AI agent team (Linux beta)">
-<meta property="og:description" content="Bubs Desktop 0.8.2 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.">
+<meta property="og:description" content="Bubs Desktop 0.12.0 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.">
 <meta property="og:url" content="https://bubs.getarq.in/desktop/">
 <meta property="og:image" content="https://bubs.getarq.in/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Bubs Desktop: a floating window for your AI agent team (Linux beta)">
-<meta name="twitter:description" content="Bubs Desktop 0.8.2 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.">
+<meta name="twitter:description" content="Bubs Desktop 0.12.0 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.">
 <meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
 <script type="application/ld+json">
 {
@@ -39,7 +39,7 @@
    "@id": "https://bubs.getarq.in/desktop/#page",
    "url": "https://bubs.getarq.in/desktop/",
    "name": "Bubs Desktop: a floating window for your AI agent team (Linux beta)",
-   "description": "Bubs Desktop 0.8.2 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.",
+   "description": "Bubs Desktop 0.12.0 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.",
    "inLanguage": "en",
    "dateModified": "2026-12-26",
    "isPartOf": {
@@ -82,7 +82,7 @@
      "name": "Is there a Windows or macOS version of Bubs Desktop?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "No. Bubs Desktop 0.8.2 is a Linux beta. Windows and macOS builds don't exist yet."
+      "text": "No. Bubs Desktop 0.12.0 is a Linux beta. Windows and macOS builds don't exist yet."
      }
     },
     {
@@ -90,7 +90,7 @@
      "name": "Does Bubs Desktop send my data anywhere?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "No. It reads your projects' Bubs files and talks only to the Bubs app on localhost. Bubs has no server, account or telemetry."
+      "text": "Only to the AI service you pick: your requests and the team's work go to that provider with your own key. Voice input runs on your computer, unless you choose to send it through your OpenAI or Gemini key, and its speech model is downloaded once from Hugging Face. The engine also checks GitHub for a newer release. Bubs has no server, account or telemetry."
      }
     },
     {
@@ -98,7 +98,7 @@
      "name": "Do I need the plugin or the app?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Yes. Bubs Desktop shows the work of the Claude Code plugin (1.5.7 or later) or the Bubs app (2.0.0b4 or later). On its own it has nothing to show."
+      "text": "No. Bubs Desktop has the Bubs engine inside, so it works on its own. If you use the Claude Code plugin (1.5.7 or later), it shows those jobs too."
      }
     }
    ]
@@ -125,39 +125,43 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Bubs</a> <span aria-hidden="true">/</span> <span aria-current="page">Bubs Desktop</span></nav>
     <header class="sec-head">
       <h1>Bubs Desktop, for Linux</h1>
-      <p class="sec-lede">Bubs Desktop is a free, open-source app (built with Tauri 2) with the Bubs engine inside. A full window holds your chats, the conversation and the team. Close it and Pip, the Captain, a coral bird in a navy cap, keeps watch in a small window above your other apps and opens into the team chat when you click.</p>
+      <p class="sec-lede">Bubs Desktop is a free, open-source app (built with Tauri 2) with the Bubs engine inside. A full window holds your projects and chats, the team at work, and the files it wrote. Close it and Pip, the Captain, a coral bird in a navy cap, keeps watch in a small window above your other apps and opens into the team chat when you click.</p>
     </header>
-    <p class="honest guide-status">Public beta, version 0.8.2, Linux only. Built and checked with its engine inside (app 2.0.0b24), and run in a virtual X display for the pictures on this page. Version 0.8.2 hasn't been installed on a real Linux desktop yet. GNOME and KDE, native Wayland, the tray and several monitors haven't been checked, and there are no Windows or macOS builds.</p>
+    <p class="honest guide-status">Public beta, version 0.12.0, Linux only. Built and checked with its engine inside (app 2.0.0b31), and run in a virtual X display for the pictures on this page. The .deb installs and starts on Ubuntu 22.04 and 24.04. Voice input hasn't been tried with a real microphone. GNOME and KDE, native Wayland, the tray and several monitors haven't been checked, and there are no Windows or macOS builds.</p>
     <figure class="guide-fig">
-      <picture><source srcset="../img/desktop-window.webp" type="image/webp"><img src="../img/desktop-window.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop 0.8.2 during a run on the offline demo model: chats on the left, the team's work in the middle, and on the right 2 of 3 parts done with Judge checking every result."></picture>
+      <img src="../img/desktop-window.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop 0.12.0 during a run on the offline demo model: the Haveli Chai Co. project with its chat on the left, four teammates working at once in the middle, and the team list with Files and Preview tabs on the right.">
       <figcaption>The full window during a run, on the offline demo model</figcaption>
     </figure>
+    <figure class="guide-fig">
+      <img src="../img/desktop-first-start.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop 0.12.0 on first start: pick the AI (Claude, ChatGPT's models, Google Gemini, OpenRouter, Ollama or LM Studio), then its key, then a model.">
+      <figcaption>First start: the AI, its key, then a model from the list that key can use</figcaption>
+    </figure>
     <figure class="guide-fig guide-fig-narrow">
-      <img src="../img/desktop-team-chat.png" width="370" height="580" loading="lazy" decoding="async" alt="Pip's panel in Bubs Desktop 0.8.2 during a run on the offline demo model: 2 of 3 tasks done, Buzz has finished the launch offer and Judge is checking every result against the goal.">
+      <img src="../img/desktop-team-chat.png" width="370" height="580" loading="lazy" decoding="async" alt="Pip's panel in Bubs Desktop 0.12.0 during a run on the offline demo model: 2 of 3 tasks done, the marketer has finished the launch offer and Judge is checking every result against the goal.">
       <figcaption>Pip's panel, the small window, during a run</figcaption>
     </figure>
     <section class="guide-part" aria-labelledby="what">
-      <h2 id="what">What it shows</h2>
-      <ul class="guide-list"><li>Every Bubs job on this computer. With plugin 1.5.7 or later, each job you start in Claude Code lists itself, in any folder, with nothing to start.</li><li>A run from the Bubs app (2.0.0b4 or later) as a team chat: the Captain's plan, each role's progress and the final answer, from real run events only.</li><li>What needs you first. A badge counts approvals and questions across every project, and the panel follows whichever project is working.</li><li>Two or three projects at once, each with its own tasks and tokens.</li></ul>
+      <h2 id="what">What it does</h2>
+      <ul class="guide-list"><li>Runs a Bubs team on the AI you pick (Claude, OpenAI, Gemini, OpenRouter, Ollama, LM Studio and more), with a spending limit per run, and if you want, a different AI for each kind of task.</li><li>Shows the work as a chat: the Captain&#x27;s plan, each teammate&#x27;s progress, the critic&#x27;s check and the final answer, from real run events only. Unfinished work is marked as not finished, never as done.</li><li>Projects: chats that share a folder, permissions chosen once, and project knowledge.</li><li>Asks before it acts, in words: which file it will save or replace, in which folder. One yes can cover a build&#x27;s file saves, and a copy of each replaced file is kept. A system notification tells you when something waits.</li><li>With <em>Run code</em> on (off by default), the team can install, test and start what it builds on your computer.</li><li>Also lists the Claude Code plugin&#x27;s jobs, if you use it.</li></ul>
     </section>
     <section class="guide-part" aria-labelledby="install">
       <h2 id="install">Install</h2>
-      <p>Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b24">v2.0.0b24 release</a>:</p>
-      <div class="desk-dl"><a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b24/Bubs_0.8.2_amd64.AppImage">AppImage <span class="mono">97 MB</span></a> <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b24/Bubs_0.8.2_amd64.deb">.deb package <span class="mono">24 MB</span></a></div>
-      <ol class="inst-steps"><li><p>Check the download against the published checksums:</p><div class="cmd"><pre><code>sha256sum -c bubs-desktop-0.8.2-SHA256SUMS --ignore-missing</code></pre><button class="copy" type="button" data-copy="sha256sum -c bubs-desktop-0.8.2-SHA256SUMS --ignore-missing" aria-label="Copy the checksum command">Copy</button></div><p class="hint">Get <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b24/bubs-desktop-0.8.2-SHA256SUMS"><code>bubs-desktop-0.8.2-SHA256SUMS</code></a> from the same release.</p></li><li><p>Run the AppImage, with no install:</p><div class="cmd"><pre><code>chmod +x Bubs_0.8.2_amd64.AppImage
-./Bubs_0.8.2_amd64.AppImage</code></pre><button class="copy" type="button" data-copy="chmod +x Bubs_0.8.2_amd64.AppImage
-./Bubs_0.8.2_amd64.AppImage" aria-label="Copy the AppImage commands">Copy</button></div></li><li><p>Or install the Debian and Ubuntu package:</p><div class="cmd"><pre><code>sudo apt install ./Bubs_0.8.2_amd64.deb
-bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo apt install ./Bubs_0.8.2_amd64.deb
+      <p>Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b31">v2.0.0b31 release</a>:</p>
+      <div class="desk-dl"><a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b31/Bubs_0.12.0_amd64.AppImage">AppImage <span class="mono">121 MB</span></a> <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b31/Bubs_0.12.0_amd64.deb">.deb package <span class="mono">46 MB</span></a></div>
+      <ol class="inst-steps"><li><p>Check the download against the published checksums:</p><div class="cmd"><pre><code>sha256sum -c bubs-desktop-0.12.0-SHA256SUMS --ignore-missing</code></pre><button class="copy" type="button" data-copy="sha256sum -c bubs-desktop-0.12.0-SHA256SUMS --ignore-missing" aria-label="Copy the checksum command">Copy</button></div><p class="hint">Get <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b31/bubs-desktop-0.12.0-SHA256SUMS"><code>bubs-desktop-0.12.0-SHA256SUMS</code></a> from the same release.</p></li><li><p>Run the AppImage, with no install:</p><div class="cmd"><pre><code>chmod +x Bubs_0.12.0_amd64.AppImage
+./Bubs_0.12.0_amd64.AppImage</code></pre><button class="copy" type="button" data-copy="chmod +x Bubs_0.12.0_amd64.AppImage
+./Bubs_0.12.0_amd64.AppImage" aria-label="Copy the AppImage commands">Copy</button></div></li><li><p>Or install the Debian and Ubuntu package:</p><div class="cmd"><pre><code>sudo apt install ./Bubs_0.12.0_amd64.deb
+bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo apt install ./Bubs_0.12.0_amd64.deb
 bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div></li></ol>
-      <p class="hint">It needs something to show: the <a href="../claude-code/">Claude Code plugin</a> or the <a href="../local-ai/">Bubs app</a>.</p>
+      <p class="hint">The Bubs engine is inside, so there is nothing else to install. On first start, pick the AI, paste its key and pick a model.</p>
     </section>
     <section class="guide-part" aria-labelledby="use">
       <h2 id="use">Using it</h2>
-      <ul class="guide-list"><li>Drag Pip anywhere. It snaps to the screen edges and remembers its spot.</li><li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> opens and collapses it from any app. <kbd>Esc</kbd> goes back, then collapses.</li><li>Give the team work from the message box when the Bubs app is connected.</li><li>Settings are saved in <code>~/.config/dev.bubs.desktop/settings.json</code>.</li></ul>
+      <ul class="guide-list"><li>Drag Pip anywhere. It snaps to the screen edges and remembers its spot.</li><li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> opens and collapses it from any app. <kbd>Esc</kbd> goes back, then collapses.</li><li>Give the team work from the message box, or press <kbd>Ctrl</kbd>+<kbd>Space</kbd> and speak. Group chats in a project to share one folder, its permissions and what the team should know.</li><li>Reply to one message of a finished chat, and only that part is redone.</li><li>Open <em>Files</em> to see and edit what the team wrote, and <em>Preview</em> to look at the page or app it built.</li><li>Settings are saved in <code>~/.config/dev.bubs.desktop/settings.json</code>.</li></ul>
     </section>
     <section class="guide-part" aria-labelledby="privacy">
       <h2 id="privacy">What it sends</h2>
-      <p>Nothing leaves your computer. Bubs Desktop reads the plugin's files in your projects, or talks to the Bubs app on <code>localhost</code>. The app's token is read and sent by the native side, never by the page.</p>
+      <p>Only to the AI service you pick: your requests and the team's work go to that provider with your own key. Voice input runs on your computer, unless you choose to send it through your OpenAI or Gemini key, and its speech model is downloaded once from Hugging Face. The engine also checks GitHub for a newer release. Bubs has no server, account or telemetry. The engine listens only on <code>localhost</code>, and its token is read and sent by the native side, never by the page. Files, Preview and the code editor can't reach Bubs, your keys or files outside the chat's folder.</p>
     </section>
     <section class="guide-part" aria-labelledby="x11">
       <h2 id="x11">X11 and Wayland</h2>
@@ -181,7 +185,7 @@ bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div></li></ol>
     </section>
     <section class="guide-part faq" aria-labelledby="faq">
       <h2 id="faq">Questions</h2>
-      <div class="qa"><h3 class="q-static">Is there a Windows or macOS version of Bubs Desktop?</h3><div class="a"><p>No. Bubs Desktop 0.8.2 is a Linux beta. Windows and macOS builds don&#x27;t exist yet.</p></div></div><div class="qa"><h3 class="q-static">Does Bubs Desktop send my data anywhere?</h3><div class="a"><p>No. It reads your projects&#x27; Bubs files and talks only to the Bubs app on localhost. Bubs has no server, account or telemetry.</p></div></div><div class="qa"><h3 class="q-static">Do I need the plugin or the app?</h3><div class="a"><p>Yes. Bubs Desktop shows the work of the Claude Code plugin (1.5.7 or later) or the Bubs app (2.0.0b4 or later). On its own it has nothing to show.</p></div></div>
+      <div class="qa"><h3 class="q-static">Is there a Windows or macOS version of Bubs Desktop?</h3><div class="a"><p>No. Bubs Desktop 0.12.0 is a Linux beta. Windows and macOS builds don&#x27;t exist yet.</p></div></div><div class="qa"><h3 class="q-static">Does Bubs Desktop send my data anywhere?</h3><div class="a"><p>Only to the AI service you pick: your requests and the team&#x27;s work go to that provider with your own key. Voice input runs on your computer, unless you choose to send it through your OpenAI or Gemini key, and its speech model is downloaded once from Hugging Face. The engine also checks GitHub for a newer release. Bubs has no server, account or telemetry.</p></div></div><div class="qa"><h3 class="q-static">Do I need the plugin or the app?</h3><div class="a"><p>No. Bubs Desktop has the Bubs engine inside, so it works on its own. If you use the Claude Code plugin (1.5.7 or later), it shows those jobs too.</p></div></div>
     </section>
     <p class="guide-more">Guides: <a href="../claude-code/">Claude Code</a>, <a href="../chatgpt/">ChatGPT</a>, <a href="../gemini/">Gemini</a>, <a href="../cursor/">Cursor</a>, <a href="../copilot/">GitHub Copilot</a>, <a href="../codex/">Codex</a>, <a href="../windsurf/">Windsurf</a>, <a href="../cline/">Cline</a>, <a href="../local-ai/">Local AI app</a>, <a href="../desktop/">Bubs Desktop</a>. Comparisons: <a href="../compare/bubs-vs-claude-code-subagents/">Bubs vs Claude Code subagents</a>, <a href="../compare/bubs-vs-crewai-langgraph/">Bubs vs CrewAI and LangGraph</a>. All results, including the bad ones, are in <a href="../evals/">the evaluation</a>.</p>
   </div>
