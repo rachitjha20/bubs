@@ -126,7 +126,12 @@ pub const KEY_IN_TOKEN_FILE: &str = "The Bubs app's token file holds what looks 
 pub(crate) fn read_token(setting: &str) -> Result<String, String> {
     let p = token_path(setting);
     let t = std::fs::read_to_string(&p).map_err(|_| {
-        format!("Couldn't read the Bubs app's API token at {}. Start the app once with `bubs-app serve`, or set the token file in Settings.", p.display())
+        if crate::engine::info().state == "off" {
+            format!("Couldn't read the Bubs app's API token at {}. Start the app once with `bubs-app serve`, or set the token file in Settings.", p.display())
+        } else {
+            // Desktop's own engine writes this file when it starts; nobody should need a terminal for it.
+            format!("Bubs' engine hasn't written its token at {} yet. Wait a few seconds; if this stays, quit Bubs from the tray and open it again.", p.display())
+        }
     })?;
     let t = t.trim().to_string();
     if looks_like_provider_key(&t) {
@@ -231,7 +236,7 @@ pub fn check_folder(raw: &str) -> Result<String, String> {
     if f.is_empty() || f.len() > 1024 || f.chars().any(|c| c.is_control()) || !full {
         return Err("Pick the folder again: that doesn't look like a folder on this computer.".into());
     }
-    Ok(f.to_string())
+    Ok(crate::snaphome::current_revision(f))
 }
 
 /// A run id as the app makes them: short, letters and digits only.

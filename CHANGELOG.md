@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.15.1, the snap keeps your work in your own home folder
+
+- **Folders in the snap.** In the Snap Store version, the folder window and `~/` now start in your own home
+  folder. Before, they started in the snap's private folder (`~/snap/bubs-desktop/<revision>`), where a new
+  project folder was easy to miss and removing the snap deleted it. A folder already saved in an older
+  revision's private folder is found in the current one, since snapd copies that folder at each update and
+  later deletes the old copies. Outside the snap nothing changes.
+- **No terminal hint for Desktop's own engine.** While Desktop's built-in engine hasn't written its token yet,
+  the message says to wait or reopen Bubs, instead of telling you to run `bubs-app serve`.
+
 ## Unreleased: Bubs Desktop 0.15.0 and app 2.0.0b36, Bubs tries its builds in a browser, then finishes them
 
 Aditya chose "Browser test and Finish button": Bubs checks its builds in a real browser with screenshots, and
