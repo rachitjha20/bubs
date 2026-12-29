@@ -245,7 +245,7 @@ fn start_resize(window: tauri::WebviewWindow, corner: String) {
 /// Give the team a request (the Bubs app only). The page sends only the words; Rust does the rest.
 #[tauri::command]
 async fn start_run(app: AppHandle, goal: String, after: Option<String>, folder: Option<String>,
-                   place: Option<backend::RunPlace>) -> Result<String, String> {
+                   place: Option<backend::RunPlace>) -> Result<Value, String> {
     let st = app.state::<AppState>();
     let s = st.settings.lock().unwrap().clone();
     backend::start_run_in(&st.backend, &s, &goal, after.as_deref(), folder.as_deref(), &place.unwrap_or_default()).await
@@ -279,6 +279,28 @@ async fn delete_project(app: AppHandle, id: String) -> Result<(), String> {
 #[tauri::command]
 async fn add_knowledge(app: AppHandle, id: String, item: Value) -> Result<Value, String> {
     appprojects::add_knowledge(&cfg(&app), &id, &item).await
+}
+
+/// The technologies the question offers, for a project's settings (app 2.0.0b33).
+#[tauri::command]
+async fn tech_list(app: AppHandle) -> Result<Value, String> {
+    appprojects::tech_list(&cfg(&app)).await
+}
+
+/// Skills Bubs learned from web pages: listed, read, kept or removed by the person.
+#[tauri::command]
+async fn learned_skills(app: AppHandle) -> Result<Value, String> {
+    appprojects::learned_skills(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn learned_skill(app: AppHandle, id: String) -> Result<Value, String> {
+    appprojects::learned_skill(&cfg(&app), &id).await
+}
+
+#[tauri::command]
+async fn keep_skill(app: AppHandle, id: String, keep: bool) -> Result<(), String> {
+    appprojects::keep_skill(&cfg(&app), &id, keep).await
 }
 
 #[tauri::command]
@@ -635,7 +657,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_open_folder, preview_open,
-            app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge,
+            app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel
         ])
         .setup(move |app| {

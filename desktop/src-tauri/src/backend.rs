@@ -280,6 +280,17 @@ pub(crate) async fn post_json(base: &str, path: &str, token: &str, body: Value, 
     Ok((code, r.json::<Value>().await.ok()))
 }
 
+/// What starting a run gave back (app 2.0.0b33): the run's id, or the question the app asks first
+/// (which technology a build uses), as {"id"} or {"ask"}.
+pub fn explain_start_or_ask(code: u16, v: &Option<Value>) -> Result<Value, String> {
+    if code == 200 {
+        if let Some(q) = v.as_ref().and_then(|v| v.get("ask")).filter(|q| q.is_object()) {
+            return Ok(json!({"ask": crate::appprojects::slim_ask(q)}));
+        }
+    }
+    explain_start(code, v).map(|id| json!({"id": id}))
+}
+
 pub fn explain_start(code: u16, v: &Option<Value>) -> Result<String, String> {
     match code {
         200 => v.as_ref().and_then(|v| v.get("id")).and_then(Value::as_str).map(str::to_string)
@@ -302,6 +313,8 @@ pub fn explain_start(code: u16, v: &Option<Value>) -> Result<String, String> {
 #[derive(Default, Clone, serde::Deserialize)]
 pub struct RunPlace {
     pub project: Option<String>,
+    /// The answer to the technology question (app 2.0.0b33), sent again with the same request.
+    pub tech: Option<Value>,
     pub reply_run: Option<String>,
     pub reply_task: Option<String>,
 }
@@ -314,12 +327,12 @@ pub fn check_task_id(raw: &str) -> Result<String, String> {
     }
 }
 
-pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str, after: Option<&str>, folder: Option<&str>) -> Result<String, String> {
+pub async fn start_run(sh: &Shared, s: &crate::settings::Settings, goal: &str, after: Option<&str>, folder: Option<&str>) -> Result<Value, String> {
     start_run_in(sh, s, goal, after, folder, &RunPlace::default()).await
 }
 
 pub async fn start_run_in(sh: &Shared, s: &crate::settings::Settings, goal: &str, after: Option<&str>, folder: Option<&str>,
-                          place: &RunPlace) -> Result<String, String> {
+                          place: &RunPlace) -> Result<Value, String> {
     let goal = check_goal(goal)?;
     let after = after.filter(|a| !a.is_empty()).map(check_run_id).transpose()?;
     let folder = folder.filter(|f| !f.is_empty()).map(check_folder).transpose()?;
@@ -353,10 +366,15 @@ pub async fn start_run_in(sh: &Shared, s: &crate::settings::Settings, goal: &str
     if let Some((r, t)) = &reply {
         body["reply_to"] = json!({"run": r, "task": t});
     }
+    if let Some(t) = place.tech.as_ref().filter(|t| !t.is_null()) {
+        body["tech"] = crate::appprojects::check_tech(t)?;
+    }
     let (code, v) = post_json(&base, "/api/runs", &token, body, Duration::from_secs(300)).await?;
-    let id = explain_start(code, &v)?;
-    sh.kick.notify_one();
-    Ok(id)
+    let out = explain_start_or_ask(code, &v)?;
+    if out.get("id").is_some() {
+        sh.kick.notify_one();
+    }
+    Ok(out)
 }
 
 pub async fn stop_run(sh: &Shared, s: &crate::settings::Settings, run_id: &str) -> Result<String, String> {
@@ -1135,6 +1153,14 @@ mod tests {
         assert_eq!(explain_start(422, &Some(json!({"detail": [{"loc": ["body"]}]}))).unwrap_err(),
                    "The Bubs app couldn't plan that request.");
         assert!(explain_start(500, &None).unwrap_err().contains("500"));
+        assert_eq!(explain_start_or_ask(200, &Some(json!({"id": "abc"}))).unwrap()["id"], "abc");
+        let q = explain_start_or_ask(200, &Some(json!({"ask": {"kind": "tech", "question": "Which?", "options": [
+            {"id": "node-sqlite", "label": "Node.js + Express + SQLite", "recommended": true, "runs": true, "extra": "x"}],
+            "auto": {"id": "auto"}}}))).unwrap();
+        assert_eq!(q["ask"]["options"][0]["id"], "node-sqlite");
+        assert_eq!(q["ask"]["options"][0]["recommended"], true);
+        assert!(q["ask"]["options"][0].get("extra").is_none());
+        assert!(explain_start_or_ask(409, &Some(json!({"ask": {}}))).is_err());
     }
 
     #[test]

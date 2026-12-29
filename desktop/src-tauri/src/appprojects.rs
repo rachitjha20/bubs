@@ -53,7 +53,108 @@ pub fn check_project(body: &Value) -> Result<Value, String> {
         }
         out.insert("permissions".into(), Value::Object(perms));
     }
+    if let Some(t) = o.get("tech") {
+        // The answer to "which technology?" (app 2.0.0b33): null forgets it, so the next build asks again.
+        let v = if t.is_null() { Value::Null } else { check_tech(t)? };
+        out.insert("tech".into(), v);
+    }
     Ok(Value::Object(out))
+}
+
+/// Ids the technology question offers (app 2.0.0b33), plus "auto" (You choose) and "other" (typed).
+pub const TECH_IDS: &[&str] = &["node-sqlite", "nextjs-postgres", "django", "fastapi", "laravel", "react-vite", "static", "auto", "other"];
+
+/// An answer to the technology question: {"choice", "text"?, "learn"?, "remember"?}. The app checks it again.
+pub fn check_tech(t: &Value) -> Result<Value, String> {
+    let choice = t["choice"].as_str().or_else(|| t["id"].as_str()).unwrap_or("");
+    if !TECH_IDS.contains(&choice) {
+        return Err("Pick one of the technologies Bubs offers, or type another.".into());
+    }
+    let mut out = json!({"choice": choice});
+    if choice == "other" {
+        let text = t["text"].as_str().or_else(|| t["label"].as_str()).unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ");
+        if text.is_empty() || text.chars().count() > 120 {
+            return Err("Type the technology to use (up to 120 letters), for example SvelteKit + SQLite.".into());
+        }
+        out["text"] = json!(text);
+    }
+    for k in ["learn", "remember"] {
+        if let Some(b) = t[k].as_bool() {
+            out[k] = json!(b);
+        }
+    }
+    Ok(out)
+}
+
+/// The question the app asks before a build, trimmed to what the page draws.
+pub fn slim_ask(q: &Value) -> Value {
+    let opt = |o: &Value| json!({
+        "id": clip(o["id"].as_str().unwrap_or(""), 40),
+        "label": clip(o["label"].as_str().unwrap_or(""), 120),
+        "why": clip(o["why"].as_str().unwrap_or(""), 300),
+        "runs": o["runs"].as_bool().unwrap_or(false),
+        "recommended": o["recommended"].as_bool().unwrap_or(false),
+        "learn": o["learn"].as_bool().unwrap_or(false),
+    });
+    let list = |k: &str| Value::Array(q[k].as_array().map(|l| l.iter().take(10).map(opt).collect()).unwrap_or_default());
+    json!({
+        "kind": if q["kind"].as_str() == Some("learn") { "learn" } else { "tech" },
+        "question": clip(q["question"].as_str().unwrap_or("Which technology should the team build this with?"), 300),
+        "options": list("options"),
+        "more": list("more"),
+        "can_learn": q["can_learn"].as_bool().unwrap_or(false),
+        "learn_note": clip(q["learn_note"].as_str().unwrap_or(""), 400),
+        "tech": opt(&q["tech"]),
+        "answer": check_tech(&q["answer"]).unwrap_or(Value::Null),
+    })
+}
+
+pub async fn tech_list(s: &Settings) -> Result<Value, String> {
+    let v = call(s, "GET", "/api/tech", None, 10).await?;
+    Ok(Value::Array(v.as_array().map(|l| l.iter().take(20).map(|o| json!({
+        "id": clip(o["id"].as_str().unwrap_or(""), 40),
+        "label": clip(o["label"].as_str().unwrap_or(""), 120),
+        "why": clip(o["why"].as_str().unwrap_or(""), 300),
+    })).collect()).unwrap_or_default()))
+}
+
+pub fn check_skill_id(raw: &str) -> Result<String, String> {
+    check_project_id(raw).map_err(|_| "That isn't a skill Bubs learned.".into())
+}
+
+fn slim_skill(k: &Value) -> Value {
+    json!({
+        "id": k["id"].as_str().unwrap_or(""),
+        "label": clip(k["label"].as_str().unwrap_or(""), 120),
+        "status": if k["status"].as_str() == Some("kept") { "kept" } else { "pending" },
+        "sources": Value::Array(k["sources"].as_array().map(|l| l.iter().take(20)
+            .filter_map(|u| u.as_str().filter(|u| u.starts_with("https://") || u.starts_with("http://")).map(|u| json!(clip(u, 300)))).collect()).unwrap_or_default()),
+        "created_at": k["created_at"].as_str().unwrap_or(""),
+        "run_id": k["run_id"].as_str().filter(|r| r.len() <= 64 && r.chars().all(|c| c.is_ascii_alphanumeric())),
+        "chars": k["chars"].as_u64().or_else(|| k["body"].as_str().map(|b| b.chars().count() as u64)).unwrap_or(0),
+        "body": k["body"].as_str().map(|b| clip(b, 20_000)),
+    })
+}
+
+/// Skills Bubs learned from the web (app 2.0.0b33). Pending ones are used again only once kept.
+pub async fn learned_skills(s: &Settings) -> Result<Value, String> {
+    let v = call(s, "GET", "/api/skills/learned", None, 10).await?;
+    Ok(Value::Array(v.as_array().map(|l| l.iter().take(100).map(slim_skill).collect()).unwrap_or_default()))
+}
+
+pub async fn learned_skill(s: &Settings, id: &str) -> Result<Value, String> {
+    let id = check_skill_id(id)?;
+    Ok(slim_skill(&call(s, "GET", &format!("/api/skills/learned/{id}"), None, 10).await?))
+}
+
+pub async fn keep_skill(s: &Settings, id: &str, keep: bool) -> Result<(), String> {
+    let id = check_skill_id(id)?;
+    if keep {
+        call(s, "POST", &format!("/api/skills/learned/{id}/keep"), Some(json!({})), 10).await?;
+    } else {
+        call(s, "DELETE", &format!("/api/skills/learned/{id}"), None, 10).await?;
+    }
+    Ok(())
 }
 
 pub fn check_knowledge(body: &Value) -> Result<Value, String> {
@@ -125,6 +226,8 @@ pub fn slim_project(p: &Value) -> Value {
             "run_check": perms["run_check"].as_bool().unwrap_or(false),
             "run_check_ask": perms["run_check_ask"].as_str().unwrap_or("run"),
         },
+        "tech": if p["tech"].is_object() { json!({"id": clip(p["tech"]["id"].as_str().unwrap_or(""), 40),
+                                                   "label": clip(p["tech"]["label"].as_str().unwrap_or(""), 120)}) } else { Value::Null },
         "items": p["items"].as_u64().unwrap_or(0),
         "updated_at": p["updated_at"].as_str().unwrap_or(""),
     })
@@ -226,6 +329,26 @@ mod tests {
                     json!({"permissions": {"delete_files": true}}), json!({"permissions": {"run_check_ask": "always"}}), json!([])] {
             assert!(check_project(&bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn tech_answers_are_checked() {
+        assert_eq!(check_tech(&json!({"choice": "django", "remember": true, "extra": 1})).unwrap(),
+                   json!({"choice": "django", "remember": true}));
+        assert_eq!(check_tech(&json!({"choice": "other", "text": "  SvelteKit   + SQLite "})).unwrap()["text"], "SvelteKit + SQLite");
+        for bad in [json!({"choice": "cobol"}), json!({"choice": "other", "text": " "}), json!("django"),
+                    json!({"choice": "other", "text": "x".repeat(121)})] {
+            assert!(check_tech(&bad).is_err(), "{bad}");
+        }
+        let p = check_project(&json!({"tech": {"id": "auto"}})).unwrap();
+        assert_eq!(p["tech"]["choice"], "auto");
+        assert!(check_project(&json!({"tech": null})).unwrap()["tech"].is_null());
+        let p = slim_project(&json!({"id": "0123456789ab", "name": "Cafe", "permissions": {}, "tech": {"id": "django", "label": "Python + Django + SQLite"}}));
+        assert_eq!(p["tech"]["id"], "django");
+        let q = slim_ask(&json!({"kind": "learn", "tech": {"id": "other", "label": "SvelteKit"}, "answer": {"choice": "other", "text": "SvelteKit"}}));
+        assert_eq!((q["kind"].as_str(), q["answer"]["text"].as_str()), (Some("learn"), Some("SvelteKit")));
+        let k = slim_skill(&json!({"id": "0123456789ab", "label": "Hono", "status": "kept", "sources": ["https://hono.dev", "javascript:x"], "body": "# Hono"}));
+        assert_eq!(k["sources"], json!(["https://hono.dev"]));
     }
 
     #[test]

@@ -41,6 +41,10 @@ curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/status
 | `GET /api/runs/{id}/report.md` | the run as Markdown |
 | `GET /api/squad` | the squad of the run going now (else the latest): each role's state, task and tokens, the totals, efficiency and recent trace, in the plugin widget's `status.json` shape (2.0.0b4) |
 | `POST /api/runs/{id}/cancel` | stop new steps of that run |
+| `POST /api/runs` answering `{"ask": {...}}` (2.0.0b33) | a build with no technology: no run started. Show `ask.question` with `ask.options` (one has `recommended`), `ask.more`, "You choose" (`auto`) and "Something else" (`other`), then send the same request again with `"tech": {"choice": "<id>"\|"auto"\|"other", "text"?: "SvelteKit + SQLite", "learn"?: true, "remember"?: true}`. `ask.kind` `"learn"`: the request named a technology Bubs has no skill for; resend `ask.answer` with `"learn"` true or false |
+| `GET /api/tech` | the technologies the question offers |
+| `GET /api/skills/learned`, `GET /api/skills/learned/{id}` | skills Bubs learned from web pages (`pending` until kept) |
+| `POST /api/skills/learned/{id}/keep`, `DELETE /api/skills/learned/{id}` | keep one, so later runs with that technology use it (as untrusted data), or remove it |
 | `GET /api/approvals`, `POST /api/approvals/{id}` `{"allow": true, "scope"?: "run"}` | side effects waiting for a yes. Each has `folder` and `run_scope`; where `run_scope` is true, `"scope": "run"` also allows later file saves in the same run and folder (2.0.0b27) |
 | `GET /api/memory?q=...`, `POST /api/memory` `{"content", "category"}` | search and add memories |
 | `GET /api/profile`, `PUT /api/profile` `{"name", "language", "tone", ...}` | your profile |

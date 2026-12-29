@@ -597,3 +597,27 @@ legend { padding: 0 6px 0 0; font-size: 12px; font-weight: 600; color: var(--ink
 .m-tools { display: flex; gap: 4px; margin-top: 3px; }
 .msg.you .m-meta { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 @media (hover: none) { .copy { opacity: 1; } }
+
+/* Which technology (app 2.0.0b33): Pip's question before a build, and the "keep this skill?" card. */
+.tq { max-width: 560px; padding: 12px 13px; border-radius: 12px; border: 1px solid color-mix(in oklab, var(--coral) 45%, var(--line)); background: var(--coral-wash); }
+.tq-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 8px; }
+.tq-head b { font-size: 14px; }
+.tq-head span { font-size: 11.5px; color: var(--ink-2); }
+.tq-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.tq-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 9px;
+  border: 1px solid var(--line); background: var(--ground); color: var(--ink); cursor: pointer; font: inherit; }
+.tq-opt b { font-size: 13px; }
+.tq-opt small { font-size: 11.5px; color: var(--ink-2); line-height: 1.35; }
+.tq-opt:hover { border-color: color-mix(in oklab, var(--coral) 60%, var(--line)); }
+.tq-opt.on { border-color: var(--coral); box-shadow: 0 0 0 2px color-mix(in oklab, var(--coral) 35%, transparent); }
+.tq-tag { font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: var(--coral); text-transform: uppercase; }
+.tq-text { width: 100%; margin-top: 8px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--ground); color: var(--ink); font: inherit; }
+.tq-switch { display: block; margin-top: 8px; font-size: 12.5px; }
+.tq-switch small { display: block; margin-left: 22px; color: var(--ink-2); font-size: 11.5px; }
+.tq-note { margin: 8px 0 0; font-size: 12px; color: var(--ink-2); }
+.tq .acts { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+.tq .linkish { margin-top: 6px; background: none; border: 0; padding: 0; color: var(--coral); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; }
+.skills-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.skills-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.skills-list li small { color: var(--ink-2); }
+.skills-list .acts { margin-left: auto; display: flex; gap: 6px; }
