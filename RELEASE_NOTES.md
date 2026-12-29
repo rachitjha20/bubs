@@ -16,6 +16,12 @@ design, engineering, QA and security). It comes in four parts:
 "Beta" means it works and is tested, but it isn't finished. Read **Known limits** below before you give it a
 big job. Please tell us what breaks.
 
+## On main since this release (not released yet)
+
+- **Bubs Desktop 0.13.0 and app 2.0.0b33:** before a build, Pip asks which technology to use (once per
+  project, with a recommendation and "You choose"), every role sticks to it and Bubs checks the files, and
+  for a technology Bubs doesn't know it can read the official docs first and keep them as a skill.
+
 ## Which download
 
 | You use | Get | Steps |

@@ -2,7 +2,7 @@
 
     python3 desktop/tests/preview/serve.py        # then open http://127.0.0.1:8790/?scene=live
 
-Scenes: live (a run in progress), done (the fixture's finished run), approval, offline, plugin, empty.
+/window.html is the full window. Scenes: live (a run in progress), done (the fixture's finished run), approval, offline, plugin, empty, tech (a build gets the technology question).
 Add &theme=dark for the dark look and &projects=3 to show the project switcher with three projects.
 Only for looking at the page: nothing here talks to a real Bubs backend.
 """
@@ -33,11 +33,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         p = self.path.split("?", 1)[0]
-        if p in ("/", "/index.html"):
-            with open(os.path.join(SRC, "index.html"), encoding="utf-8") as f:
+        if p in ("/", "/index.html", "/window.html"):
+            page = "window" if p == "/window.html" else "index"
+            with open(os.path.join(SRC, page + ".html"), encoding="utf-8") as f:
                 html = f.read()
-            html = html.replace('<script type="module" src="app.js">',
-                                '<script src="/__preview/mock-tauri.js"></script>\n<script type="module" src="app.js">')
+            js = "window.js" if page == "window" else "app.js"
+            html = html.replace(f'<script type="module" src="{js}">',
+                                f'<script src="/__preview/mock-tauri.js"></script>\n<script type="module" src="{js}">')
             body = html.encode()
             self.send_response(200)
             self.send_header("content-type", "text/html; charset=utf-8")

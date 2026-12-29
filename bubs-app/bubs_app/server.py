@@ -323,6 +323,29 @@ def create_app(bubs=None, token=None):
                            workflow=body.get("workflow") or None,
                            after=body.get("after") or None)
 
+    def _tech_for(body, goal, proj, after, ws):
+        """tech.resolve() for a new run: ("use", tech, learn) or ("ask", question)."""
+        from bubs_core import planning as planning_mod, tech as tech_mod
+        answer = body.get("tech")
+        if answer is not None and not isinstance(answer, dict):
+            raise HTTPException(400, 'tech must be an object like {"choice": "node-sqlite"}')
+        earlier = None
+        if after:
+            rows = b.db.q("SELECT plan_json FROM runs WHERE id = ?", (after,))
+            if rows:
+                try:
+                    earlier = (json.loads(rows[0]["plan_json"] or "{}") or {}).get("tech")
+                except ValueError:
+                    earlier = None
+        # A follow-up or a reply keeps the earlier run's choice; only a new build in words is asked.
+        build = planning_mod.is_build(goal) and not body.get("workflow")
+        try:
+            return tech_mod.resolve(goal, answer=answer, project=proj and proj.get("tech"),
+                                    earlier=earlier if isinstance(earlier, dict) else None, folder=ws,
+                                    knows=b.orch.learned.knows, can_learn=b.orch.can_learn(), build=build)
+        except BubsError as e:
+            raise HTTPException(400, str(e))
+
     @app.post("/api/runs")
     def start(body: dict = Body(...)):
         # Reserve the run slot atomically BEFORE the slow part (planning may call the model). Two requests
@@ -351,10 +374,22 @@ def create_app(bubs=None, token=None):
             # The folder the team works in for this run: the one the client picked, else the project's, else
             # the configured one.
             ws = b.use_workspace(body.get("workspace") or (proj and proj["folder"]) or None)
+            # Which technology a build uses (2.0.0b33): asked once, before the team starts, unless the
+            # request, the project, an earlier run or the folder already says. Asking starts no run.
+            tech, learn = None, False
+            if not body.get("plan"):
+                after = body.get("after") or (reply and reply["run"]) or None
+                kind, val, *more = _tech_for(body, goal, proj, after, ws)
+                if kind == "ask":
+                    return {"ask": val}
+                tech, learn = val, more[0]
+                if tech and proj and isinstance(body.get("tech"), dict) and body["tech"].get("remember") is True:
+                    b.projects.set_tech(proj["id"], tech)
             p = body.get("plan") or b.orch.plan(goal, team=body.get("team") or None,
                                                 size=body.get("size") or "auto", docs=docs or None,
                                                 workflow=body.get("workflow") or None,
-                                                after=body.get("after") or (reply and reply["run"]) or None)
+                                                after=body.get("after") or (reply and reply["run"]) or None,
+                                                tech=tech, learn=learn)
             if isinstance(p, dict) and p.get("documents"):
                 from bubs_core import documents
                 p["documents"] = documents.check(p["documents"])
@@ -573,6 +608,36 @@ def create_app(bubs=None, token=None):
                 raise HTTPException(409, "that run is not going")
             b.orch.cancel(rid)
         return {"cancelling": rid, "note": "Nothing new will start. A step already under way may still finish."}
+
+    # ---------------------------------------------------------------- technologies (2.0.0b33)
+    @app.get("/api/tech")
+    def tech_list():
+        """The technologies the question offers, for a project's settings."""
+        from bubs_core import tech as tech_mod
+        return [{k: s[k] for k in ("id", "label", "why", "runs")} for s in tech_mod.STACKS]
+
+    @app.get("/api/skills/learned")
+    def learned_list():
+        for s in (rows := b.orch.learned.list()):
+            s["sources"] = json.loads(s.get("sources") or "[]")
+        return rows
+
+    @app.get("/api/skills/learned/{sid}")
+    def learned_get(sid: str):
+        s = b.orch.learned.get(sid)
+        s["sources"] = json.loads(s.get("sources") or "[]")
+        return s
+
+    @app.post("/api/skills/learned/{sid}/keep")
+    def learned_keep(sid: str):
+        """The person read it and keeps it: later runs with this technology get it (still as outside content)."""
+        s = b.orch.learned.keep(sid)
+        return {k: s[k] for k in ("id", "label", "status", "kept_at")}
+
+    @app.delete("/api/skills/learned/{sid}")
+    def learned_remove(sid: str):
+        b.orch.learned.remove(sid)
+        return {"removed": sid}
 
     # ---------------------------------------------------------------- projects (2.0.0b30)
     @app.get("/api/projects")

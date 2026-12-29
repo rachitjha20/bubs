@@ -246,6 +246,17 @@ The token file is the app's own password, which the app makes. If it holds what 
 Desktop won't send it and says where the key belongs instead, and the app (2.0.0b17) refuses to start with
 the same advice, without changing or deleting the file.
 
+### Which technology (0.13.0, needs app 2.0.0b33)
+
+Before a build, Pip asks in the chat which technology the team should use: three choices with one
+recommended, **You choose**, or **Something else**. In a project the answer is kept ("Use this for every
+build in this project") and can be changed under the project's settings, **Technology for builds**. Pip
+doesn't ask when the request names a technology, when the folder already has code, or for a follow-up.
+
+When Bubs has no skill for the choice, the question also offers to read its official docs on the web first.
+What it learns shows as a card under the answer and in **Settings, Skills Bubs learned**: later requests
+use it only after you keep it.
+
 ### Cost limit (0.12.1, bundles app 2.0.0b32)
 
 The cost limit set in Settings now holds inside a task and for the final summary, and keeps 20% for the

@@ -1,0 +1,65 @@
+// Which technology a build uses (app 2.0.0b33). Before the team starts a build, the app may ask once:
+// three choices with one recommended, "You choose", or "Something else" (typed). The answer goes back with
+// the same request, and in a project it is kept, so the question doesn't come back. When Bubs has no skill
+// for the choice, a switch offers to read the official docs on the web first; what it learns waits for
+// a "Keep" before later requests use it.
+//
+// Pure functions: the page keeps the state (window.js, app.js) and calls these to draw and to answer.
+
+/** The answer to send for a picked option. */
+export function answerFor(q, pick, state = {}) {
+  if (q.kind === "learn") {
+    return { ...(q.answer || { choice: "other", text: (q.tech && q.tech.label) || "" }), learn: pick === "learn" };
+  }
+  const opt = [...(q.options || []), ...(q.more || [])].find((o) => o.id === pick);
+  const out = pick === "other" ? { choice: "other", text: (state.text || "").trim() } : { choice: pick };
+  // Learning is on by default when Bubs has no skill for the pick and can read the web; the switch turns it off.
+  const offered = pick === "other" ? q.can_learn : !!(opt && opt.learn);
+  out.learn = offered && state.learn !== false;
+  if (state.project) out.remember = state.remember !== false;
+  return out;
+}
+
+/** Whether the "read the docs first" switch shows for the current pick. */
+export function learnOffered(q, pick) {
+  if (!q.can_learn) return false;
+  if (pick === "other") return true;
+  const opt = [...(q.options || []), ...(q.more || [])].find((o) => o.id === pick);
+  return !!(opt && opt.learn);
+}
+
+/** The card, as HTML. state: {pick, text, learn, remember, more, busy, project}. */
+export function techCard(q, state, esc) {
+  const busy = state.busy ? "disabled" : "";
+  if (q.kind === "learn") {
+    return `<div class="tq" data-tq="1"><div class="tq-head"><b>${esc(q.question)}</b></div>
+      <p class="tq-note">${esc(q.learn_note)}</p>
+      <div class="acts"><button type="button" class="btn primary" data-tech="learn" ${busy}>Read the docs first</button>
+      <button type="button" class="btn" data-tech="skip" ${busy}>Go without</button></div></div>`;
+  }
+  const row = (o) => `<button type="button" class="tq-opt${o.recommended ? " rec" : ""}${state.pick === o.id ? " on" : ""}" data-tech-pick="${esc(o.id)}" ${busy}>
+      <b>${esc(o.label)}</b>${o.recommended ? `<span class="tq-tag">Recommended</span>` : ""}
+      <small>${esc(o.why)}</small></button>`;
+  const opts = (q.options || []).map(row).join("");
+  const more = state.more ? (q.more || []).map(row).join("") : "";
+  const auto = `<button type="button" class="tq-opt${state.pick === "auto" ? " on" : ""}" data-tech-pick="auto" ${busy}><b>You choose</b><small>The architect picks one, and every role sticks to it.</small></button>`;
+  const other = `<button type="button" class="tq-opt${state.pick === "other" ? " on" : ""}" data-tech-pick="other" ${busy}><b>Something else</b><small>Type it.</small></button>`;
+  const typed = state.pick === "other" ? `<input class="tq-text" id="tq-text" maxlength="120" placeholder="For example SvelteKit + SQLite" value="${esc(state.text || "")}" aria-label="The technology to use">` : "";
+  const learn = learnOffered(q, state.pick)
+    ? `<label class="tq-switch"><input type="checkbox" data-tech-learn="1" ${state.learn !== false ? "checked" : ""} ${busy}> Read its official docs on the web first and keep them as a skill <small>${esc(q.learn_note)}</small></label>`
+    : (!q.can_learn && state.pick && state.pick !== "auto" ? `<p class="tq-note">${esc(q.learn_note)}</p>` : "");
+  const remember = state.project ? `<label class="tq-switch"><input type="checkbox" data-tech-remember="1" ${state.remember !== false ? "checked" : ""} ${busy}> ${esc(q.remember || "Use this for every build in this project")} <small>You can change it in the project's settings.</small></label>` : "";
+  const ready = state.pick && (state.pick !== "other" || (state.text || "").trim());
+  return `<div class="tq" data-tq="1"><div class="tq-head"><b>${esc(q.question)}</b><span>Nothing has started yet, and asking costs nothing.</span></div>
+    <div class="tq-opts">${opts}${more}${auto}${other}</div>
+    ${!state.more && (q.more || []).length ? `<button type="button" class="linkish" data-tech-more="1">More choices</button>` : ""}
+    ${typed}${learn}${remember}
+    <div class="acts"><button type="button" class="btn primary" data-tech="go" ${ready && !state.busy ? "" : "disabled"}>Start with this</button>
+    <button type="button" class="btn quiet" data-tech="cancel" ${busy}>Cancel</button></div></div>`;
+}
+
+/** The first pick shown: the recommended option. */
+export function firstPick(q) {
+  const r = (q.options || []).find((o) => o.recommended) || (q.options || [])[0];
+  return r ? r.id : "auto";
+}

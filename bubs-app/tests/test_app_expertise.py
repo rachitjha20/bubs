@@ -95,7 +95,7 @@ class ExpertiseTest(unittest.TestCase):
         o.run({"goal": "Build a cafe website", "tasks": [{"id": "a", "role": "developer", "task": "the menu"}]})
         self.assertIn("Expertise: expertise/developer-web.md", prompts[-1])
         self.assertNotIn("Expertise: expertise/developer-laravel.md", prompts[-1])
-        o.run({"goal": "Price list", "tech": "Supabase", "tasks": [
+        o.run({"goal": "Price list", "tech": {"id": "other", "label": "Next.js and Supabase", "parts": ["Supabase"]}, "tasks": [
             {"id": "a", "role": "db-engineer", "task": "the tables"}]})
         self.assertIn("Expertise: expertise/db-engineer-postgres.md", prompts[-1])
         o.run({"goal": "Fix the CSV export", "tasks": [{"id": "a", "role": "developer", "task": "dates"}]})

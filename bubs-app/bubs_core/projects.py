@@ -49,7 +49,18 @@ def _name(raw, what="name", limit=80):
 def _row(r):
     d = dict(r)
     d["permissions"] = json.loads(d.get("permissions") or "{}")
+    try:
+        d["tech"] = json.loads(d["tech"]) if d.get("tech") else None   # 2.0.0b33: the answer to "which technology?"
+    except ValueError:
+        d["tech"] = None
     return d
+
+
+def _tech(raw):
+    """A project's technology answer, stored as JSON {"id", "label", "parts"}, or None."""
+    from .tech import check_saved
+    t = check_saved(raw)
+    return json.dumps({k: t[k] for k in ("id", "label", "parts")}) if t else None
 
 
 class Projects:
@@ -80,9 +91,11 @@ class Projects:
             raise BubsError("color must look like #3E8E7E")
         folder = check_workspace(body["folder"]) if body.get("folder") else None
         perms = check_permissions(body.get("permissions"))
+        tech = _tech(body.get("tech"))
         pid, at = uuid.uuid4().hex[:12], now()
-        self.db.x("INSERT INTO projects(id, name, color, folder, permissions, created_at, updated_at) VALUES (?,?,?,?,?,?,?)",
-                  (pid, name, color, folder, json.dumps(perms), at, at))
+        self.db.x("INSERT INTO projects(id, name, color, folder, permissions, tech, created_at, updated_at)"
+                  " VALUES (?,?,?,?,?,?,?,?)",
+                  (pid, name, color, folder, json.dumps(perms), tech, at, at))
         return self.get(pid)
 
     def update(self, pid, body):
@@ -96,8 +109,10 @@ class Projects:
         if "folder" in body:
             folder = check_workspace(body["folder"]) if body["folder"] else None
         perms = {**cur["permissions"], **check_permissions(body.get("permissions"))} if "permissions" in body else cur["permissions"]
-        self.db.x("UPDATE projects SET name = ?, color = ?, folder = ?, permissions = ?, updated_at = ? WHERE id = ?",
-                  (name, color, folder, json.dumps(perms), now(), pid))
+        # "tech": null forgets the answer, so the next build asks again.
+        tech = _tech(body.get("tech")) if "tech" in body else (json.dumps(cur["tech"]) if cur.get("tech") else None)
+        self.db.x("UPDATE projects SET name = ?, color = ?, folder = ?, permissions = ?, tech = ?, updated_at = ? WHERE id = ?",
+                  (name, color, folder, json.dumps(perms), tech, now(), pid))
         return self.get(pid)
 
     def delete(self, pid):
@@ -105,6 +120,11 @@ class Projects:
         self.get(pid)
         self.db.x("DELETE FROM project_knowledge WHERE project_id = ?", (pid,))
         self.db.x("DELETE FROM projects WHERE id = ?", (pid,))
+
+    def set_tech(self, pid, tech):
+        """Remember a run's technology answer for the project (the question's "use this for every build")."""
+        self.get(pid)
+        self.db.x("UPDATE projects SET tech = ?, updated_at = ? WHERE id = ?", (_tech(tech), now(), pid))
 
     def touch(self, pid):
         self.db.x("UPDATE projects SET updated_at = ? WHERE id = ?", (now(), pid))
