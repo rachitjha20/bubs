@@ -217,7 +217,7 @@ class Dispatcher:
             if kind == "plan":
                 r, t = self.results[i], self.tasks[i]
                 if not r.get("approved"):
-                    limit = o.over_limit(rid)
+                    limit = o.over_limit(rid, t["role"])
                     if limit:
                         if not self.limit_traced:
                             o.trace(rid, "token_limit", {"task": i, "why": limit})
@@ -548,7 +548,7 @@ class Dispatcher:
             for d in go:
                 self.board.record_review(rid, self.current[d], cid, "rejected", "FIX", reasons, round_no - 1)
             return
-        limit = o.over_limit(rid)
+        limit = o.over_limit(rid, self.tasks[go[0]]["role"])
         if limit:
             if not self.revision_limit_traced:
                 o.trace(rid, "token_limit", {"task": "revision", "why": limit})

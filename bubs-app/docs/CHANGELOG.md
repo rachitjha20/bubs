@@ -1,5 +1,23 @@
 # Changelog (Bubs app)
 
+## 2.0.0b32 (2026-12-29): the cost limit is a limit
+
+From the b31 cafe run: a $0.25 `run_cost_limit` ended at $0.3006.
+
+- `run_cost_limit` and `run_token_limit` are checked before every model call inside a task (with the
+  previous call's cost as the estimate for the next), before the wrap-up after the last tool step, and
+  before the Captain's final answer (with the run's average call as the estimate). A task stopped by them
+  ends `unfinished` ("stopped at the run's cost limit"), its output says which files it wrote, and the
+  trace has `token_limit` with `"at": "inside the task, after N steps"`. With no room for the final answer,
+  Bubs writes a plain summary of each task's status instead (no model call).
+- `Orchestrator.REVIEW_RESERVE` (0.2): while a security or critic task in the run hasn't started, other
+  roles' tasks, corrections and calls may use only 80% of each limit. Reviews may use all of it.
+- The Captain's first plan, when it holds no JSON at all, is kept as `plan["rejected_excerpt"]` (the
+  reply's first 300 characters) so the cause can be found.
+- Code roles that can run the build get a TEST_DATA brief: test against separate data (DATA_FILE,
+  DATABASE_URL) or reset the data file, and say which.
+- Test: `tests/test_app_cost_limit_holds.py`.
+
 ## 2.0.0b31 (2026-12-29): whole builds get further
 
 From the b30 cafe run (Haiku 5.5), which built the core but no pages or admin panel:

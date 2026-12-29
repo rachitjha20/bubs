@@ -80,6 +80,12 @@ TEST_BUILD = ("You can run this build. Use the tools, don't guess: run_project_s
               "the command or page and what came back (exit code, HTTP status, the line that shows it). "
               "{who}")
 TEST_FIX = "If something fails, fix the file, then run the same command or open the same page again to show it passes."
+# The b31 cafe app was handed over with the developer's test order and three test staff accounts in its data
+# file: the owner would have started with them.
+TEST_DATA = ("TEST DATA: what you add while testing (orders, accounts, uploads) must not stay in the app's own data. "
+             "Point the tests and the test server at a separate test data file or database (an environment "
+             "variable such as DATA_FILE or DATABASE_URL), or put the data file back to its seed state when you "
+             "are done, and say which you did.")
 TEST_REPORT = ("Report failures as FIX with the command or page and the output; don't fix them yourself. A check "
                "you couldn't run is \"not run\", not a pass.")
 RUN_OFFER = ("Nothing in this run can execute code, because running code is off. Judge by reading, mark run-time "
@@ -148,6 +154,7 @@ class Orchestrator:
         # Most dollars (tokens x price, see prices.py) one run, or one retry, may spend. 0 = no limit. Needs a
         # price for every model the run can use: without one, Bubs refuses to start rather than guess.
         self.run_cost_limit = float(run_cost_limit or 0)
+        self._live = {}               # run_id -> {"tasks", "results"} while it runs (for the review reserve)
         self._spent_base = {}         # run_id -> tokens the run had spent when this round started
         self._cost_base = {}          # run_id -> dollars the run had spent when this round started
         self._planning = threading.local()   # usage rows of the planning calls in progress, per thread
@@ -436,7 +443,9 @@ class Orchestrator:
                 if not attempt:   # kept with the plan, so the next unreadable plan can be traced to its cause
                     at = re.search(r"\(char (\d+)\)", str(e))
                     text = res.text or ""
-                    first_bad = text[max(0, int(at.group(1)) - 150):int(at.group(1)) + 150] if at else ""
+                    # No position (no JSON object at all, as in the b31 cafe run): keep how the reply began.
+                    first_bad = text[max(0, int(at.group(1)) - 150):int(at.group(1)) + 150] if at else \
+                        (text[:300] or "(an empty reply)")
                 msgs += [{"role": "assistant", "content": (res.text or "")[:4000]},
                          {"role": "user", "content": f"That plan was rejected: {e}. Return ONLY the corrected JSON object."}]
         raise last
@@ -517,6 +526,7 @@ class Orchestrator:
                 do += " " + NO_RUN
         if self.run_ask_now is not None and (rid in CODE_ROLES or rid in REVIEW_ROLES):
             do += "\n" + TEST_BUILD.format(who=TEST_FIX if rid in CODE_ROLES and rid != "qa-tester" else TEST_REPORT)
+            do += "\n" + TEST_DATA
         elif rid in REVIEW_ROLES and planning.is_build(plan.get("goal", "")):
             do += "\n" + RUN_OFFER
         if rid != "critic" and self.can_write():
@@ -720,18 +730,65 @@ class Orchestrator:
                             "so Bubs can't keep to it. Add the price (prices setting or the Usage page), or set "
                             "run_cost_limit to 0")
 
-    def over_limit(self, run_id):
-        """None, or why no new task may start in this round."""
+    # Share of a run's limits kept back for its reviews (security, critic) while they haven't run: in the b31
+    # cafe run the limit was reached during the last developer task, and the reviews were what got dropped.
+    REVIEW_RESERVE = 0.2
+
+    def _reserve_for(self, run_id, role):
+        """True when work by role must leave REVIEW_RESERVE of the limits for a review that hasn't run yet."""
+        if not role or role in REVIEW_ROLES:
+            return False
+        live = self._live.get(run_id) or {}
+        tasks, results = live.get("tasks") or {}, live.get("results") or {}
+        return any(t["role"] in REVIEW_ROLES and (results.get(i) or {}).get("status") == "queued"
+                   for i, t in tasks.items())
+
+    def over_limit(self, run_id, role=None, ahead=(0, 0.0)):
+        """None, or why no more work may start: no new task, and inside a task no next model call (2.0.0b31
+        checked only before a task, so a $0.25 limit ended at $0.30). ahead = (tokens, dollars) the next call
+        is expected to cost, so the limit holds before the call, not after it. Work by a role that isn't a
+        review keeps REVIEW_RESERVE of each limit back while a review in the run hasn't started."""
+        keep = 1 - self.REVIEW_RESERVE if self._reserve_for(run_id, role) else 1
+        note = " (the rest is kept for the reviews)" if keep < 1 else ""
         if self.run_token_limit:
             used = self.spent(run_id) - self._spent_base.get(run_id, 0)
-            if used >= self.run_token_limit:
-                return f"run token limit reached ({used:,} of {self.run_token_limit:,} tokens)"
+            cap = int(self.run_token_limit * keep)
+            if used + (ahead[0] or 0) >= cap:
+                return f"run token limit reached ({used:,} of {cap:,} tokens{note})"
         if self.run_cost_limit:
             from .prices import money
             usd = self.spent_usd(run_id) - self._cost_base.get(run_id, 0)
-            if usd >= self.run_cost_limit:
-                return f"run cost limit reached ({money(usd)} of {money(self.run_cost_limit)})"
+            cap = self.run_cost_limit * keep
+            if usd + (ahead[1] or 0) >= cap:
+                return f"run cost limit reached ({money(usd)} of {money(cap)}{note})"
         return None
+
+    def _limited(self):
+        return bool(self.run_token_limit or self.run_cost_limit)
+
+    def _spend_now(self, run_id):
+        """(tokens, dollars) the run has spent, or (0, 0) when it has no limit (no database reads then)."""
+        if not run_id or not self._limited():
+            return (0, 0.0)
+        return (self.spent(run_id) if self.run_token_limit else 0,
+                self.spent_usd(run_id) if self.run_cost_limit else 0.0)
+
+    def _limit_stop(self, run_id, task, last, steps):
+        """Inside a task, before its next model call: None, or a Result that ends the task here because the
+        next call would cross the run's limit. last = what the latest call cost (the next one's estimate)."""
+        if not run_id or not self._limited() or task.get("role") == "captain":
+            return None
+        why = self.over_limit(run_id, task.get("role"), ahead=last)
+        if not why:
+            return None
+        files = self.written.get((run_id, task["id"])) or []
+        short = why.split(" (")[0].replace("run ", "run's ", 1)
+        self.unfinished[(run_id, task["id"])] = f"stopped at the {short}"
+        self.trace(run_id, "token_limit", {"task": task["id"], "why": why, "at": f"inside the task, after {steps} steps"})
+        text = (f"[Bubs: this task was stopped before its next step because the {why}. "
+                + (f"It had written {len(files)} file(s): " + ", ".join(files[:20]) + ". " if files else "")
+                + "Raise the limit and retry the run to finish it.]")
+        return Result(text, Usage(), "", "limit")
 
     def visible_specs(self):
         """The tools a model may be offered now: the team's run tools only while running code is on."""
@@ -838,8 +895,18 @@ class Orchestrator:
         wrote, refused = 0, 0      # files this round saved, and saves that were refused or never answered
         key = (run_id, task["id"])
         self.unfinished.pop(key, None)
+        last = (0, 0.0)            # what this task's latest call cost: the next one is expected to cost the same
+        first = True
         while True:
             self._guard(run_id, task, "before provider call")
+            if not first:
+                stop = self._limit_stop(run_id, task, last, steps)
+                if stop is not None:
+                    if carried:
+                        stop.text = carried + "\n\n" + stop.text
+                    return stop
+            first = False
+            before = self._spend_now(run_id)
             if len(req.messages) > 1:     # a tool loop: earlier steps are sent again, so make them cheap
                 self.compact_history(req.messages)
                 req.cache_history = True
@@ -853,6 +920,9 @@ class Orchestrator:
                 self.ledger.record(res, run_id, task["id"])   # the tokens were spent either way
             self._count_fallback_spend(res, run_id, task["id"])
             self._fell_back(run_id, task, res)
+            if self._limited():
+                now_ = self._spend_now(run_id)
+                last = (now_[0] - before[0], now_[1] - before[1])
             self._guard(run_id, task, "after provider response")
             if res.cut_off:
                 # Stopped at the reply limit: the text is unfinished and a tool call in it may be half
@@ -923,6 +993,10 @@ class Orchestrator:
             steps += 1
             if steps > budget:
                 self.unfinished[key] = f"it used all {budget} tool steps before it finished"
+                stop = self._limit_stop(run_id, task, last, steps)
+                if stop is not None:         # no wrap-up call past the limit: Bubs says what was written
+                    self.unfinished[key] = f"it used all {budget} tool steps; " + self.unfinished[key]
+                    return stop
                 return self._wrap_up(run_id, task, req, res, budget)
             turn = {"role": "assistant", "content": res.text, "tool_calls": res.tool_calls}
             if res.provider_data:     # opaque replay data (signatures, reasoning): in memory only, never traced
@@ -1505,6 +1579,7 @@ class Orchestrator:
         # A new run's limits count from zero, so its planning calls count; a retry gets a fresh allowance.
         self._spent_base[run_id] = 0 if fresh else self.spent(run_id)
         self._cost_base[run_id] = 0.0 if fresh else self.spent_usd(run_id)
+        self._live[run_id] = {"tasks": tasks, "results": results}
         with self.abandon_lock:
             # Call counts matter only while a run (or a call it abandoned) can still finish. Drop the other
             # runs' counts, so a web app that stays up for weeks doesn't keep one entry per task forever.
@@ -1533,6 +1608,7 @@ class Orchestrator:
                     pass
             self.run_ask_now = None
             self._cost_base.pop(run_id, None)
+            self._live.pop(run_id, None)
 
     def _execute_inner(self, plan, run_id, tasks, results, todo):
         from .dispatch import Dispatcher
@@ -1707,6 +1783,13 @@ class Orchestrator:
             i = workers[0]
             return {"status": "done", "output": results[i]["output"], "roles": roles,
                     "reason": "single task: its output is the answer (no synthesis call)"}
+        why = self._limited() and self.over_limit(run_id, ahead=self._average_call(run_id))
+        if why:
+            # The final answer is a model call too, so it keeps to the limit (b31 cafe: $0.2977 -> $0.3006).
+            # Bubs writes a plain summary of where each task ended instead.
+            self.trace(run_id, "token_limit", {"task": SYNTHESIS_ID, "why": why})
+            return {"status": "done", "output": self._plain_summary(tasks, results, why), "roles": roles,
+                    "reason": f"no summary call: the {why}"}
         secs = self._synthesis_sections(tasks, plan, results, run_id)
         kept, report = context.fit(secs, self.budget)
         prefix, suffix, _ = context.split_for_cache(kept)
@@ -1745,6 +1828,32 @@ class Orchestrator:
         self.events.publish(run_id, "task_end", task=SYNTHESIS_ID, role="captain", phase="synthesis",
                             status=final["status"], reason=final.get("reason"), output=final.get("output"))
         return final
+
+    def _average_call(self, run_id):
+        """(tokens, dollars) of this run's average model call so far: the estimate for one more call."""
+        if not self.ledger or not run_id:
+            return (0, 0.0)
+        sm = self.ledger.summary(run_id)
+        calls = sum((sm["totals"].get(k) or {}).get("calls") or 0 for k in ("actual", "estimated"))
+        if not calls:
+            return (0, 0.0)
+        tokens, usd = self._spend_now(run_id)
+        return (tokens // calls, usd / calls)
+
+    @staticmethod
+    def _plain_summary(tasks, results, why):
+        """The final answer Bubs writes itself when the limit leaves no room for the Captain's."""
+        lines = [f"**Bubs stopped at the {why}.** There was no room left for the Captain's summary, so this is "
+                 "where each part ended. Raise the limit and retry the run to finish the rest.", ""]
+        for i, t in tasks.items():
+            r = results[i]
+            line = f"- {i} ({t['role']}): {r['status']}"
+            if r.get("reason"):
+                line += f", {r['reason']}"
+            if r.get("files"):
+                line += "; files: " + ", ".join(r["files"][:12])
+            lines.append(line)
+        return "\n".join(lines)
 
     @staticmethod
     def _verify(tasks, results, skip=()):

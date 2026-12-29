@@ -44,6 +44,8 @@ big job. Please tell us what breaks.
   replacing files (Bubs keeps a copy of what it replaces), waiting requests show a system notification,
   unfinished work is never shown as done, the critic's fixes go back to the code, developers get more
   steps and reply room, and the code check finds pages the server serves that nobody wrote.
+- **Bubs Desktop 0.12.1 and app 2.0.0b32:** the cost limit holds inside a task and for the final
+  summary, 20% of it is kept for the security review and critic, and test data stays out of the app.
 
 ## Which download
 

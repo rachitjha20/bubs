@@ -246,6 +246,11 @@ The token file is the app's own password, which the app makes. If it holds what 
 Desktop won't send it and says where the key belongs instead, and the app (2.0.0b17) refuses to start with
 the same advice, without changing or deleting the file.
 
+### Cost limit (0.12.1, bundles app 2.0.0b32)
+
+The cost limit set in Settings now holds inside a task and for the final summary, and keeps 20% for the
+security review and critic. No other change in Desktop itself.
+
 ### Whole builds (0.12.0, needs app 2.0.0b31)
 
 When a teammate waits for your OK and the window isn't in front, Bubs Desktop shows a **system
