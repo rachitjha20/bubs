@@ -127,6 +127,8 @@
     can_undo: 4, changed_since: 1, redo: false, counts: { added: 3, changed: 1, deleted: 1 } };
   const DIFF = { text: true, cut: false, note: "", diff: "--- before/index.html\n+++ after/index.html\n@@ -1,8 +1,10 @@\n <!doctype html>\n <html>\n-<head><title>Cafe</title></head>\n+<head><title>Cafe</title><link rel=\"stylesheet\" href=\"css/site.css\"></head>\n <body>\n <h1>Our menu</h1>\n <p>Coffee 3</p>\n+<p>Tea 2</p>\n+<a href=\"order.html\">Order online</a>\n </body>\n </html>" };
   const answers = {
+    photo_keys: () => ({ keys: { pexels: true, unsplash: false }, file: "~/.bubs/service.env" }),
+    save_key: () => "Saved. Only you can read it. The next build that needs photos uses it.",
     snapshot: () => ({ settings, display: { session: "x11", desktop: "GNOME", backend: "x11", xwayland: false, composited: true, features: [] },
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
       connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects,

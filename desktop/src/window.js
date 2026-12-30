@@ -793,6 +793,8 @@ async function sendAsk() {
     const own = proj && proj.folder && folder === proj.folder;
     const place = proj ? { project: proj.id } : {};
     if (pics.length) place.pictures = pics.map((p) => ({ data: String(p.url).split(",")[1] || "", name: p.name, ...(p.pointed ? { pointed: p.pointed } : {}) }));
+    if (ui.aiPics) place.ai_pictures = true;     // this request only: the switch turns off after sending
+    ui.aiPics = false; drawAiPics();
     const args = { goal, after, folder: own ? null : folder, place };
     const id = await launch(args, { kind: "ask", chatId, folder, project: proj });
     if (id) started(id, chatId, folder);
@@ -1166,7 +1168,7 @@ function showView(v) {
   $("#knowledge-view").hidden = v !== "knowledge";
   if (v === "settings") refreshSkills();
   drawSetup();
-  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); }
+  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); drawPhotoKeys(); }
   if (v === "project") drawProjectForm();
   drawAll();
 }
@@ -1307,3 +1309,40 @@ async function start() {
 start().catch((e) => {
   document.body.innerHTML = `<pre style="padding:16px;font:12px monospace">Bubs couldn't start: ${esc(e)}</pre>`;
 });
+
+
+// ------------------------------------------------------------------ pictures in what Bubs builds (app 2.0.0b51)
+// Stock photo keys are saved by Rust in the app's keys file, like AI keys; the page only learns set or not.
+// AI pictures need a yes per request: the composer switch, shown only when Settings offers it.
+const AIPICS_KEY = "bubs.aiPicsOffer";
+function drawAiPics() {
+  const b = $("#chip-aipics");
+  if (!b) return;
+  b.hidden = localStorage.getItem(AIPICS_KEY) !== "1";
+  if (b.hidden) ui.aiPics = false;
+  b.setAttribute("aria-pressed", ui.aiPics ? "true" : "false");
+  b.textContent = ui.aiPics ? "AI pictures: on" : "AI pictures: off";
+  b.classList.toggle("on", !!ui.aiPics);
+}
+async function drawPhotoKeys() {
+  const st = $("#photo-state");
+  if (!st) return;
+  try {
+    const r = await invoke("photo_keys");
+    const set = Object.entries(r.keys || {}).filter(([, v]) => v).map(([k]) => k === "pexels" ? "Pexels" : "Unsplash");
+    st.textContent = set.length ? `Key set for ${set.join(" and ")}. Kept in the app's keys file, which only you can read.` : "No stock photo key yet: builds use your photos or drawings.";
+  } catch (e) { st.textContent = plain(String(e)); }
+  $("#ai-pics-offer").checked = localStorage.getItem(AIPICS_KEY) === "1";
+}
+$("#chip-aipics").addEventListener("click", () => { ui.aiPics = !ui.aiPics; drawAiPics(); });
+$("#ai-pics-offer").addEventListener("change", (e) => { localStorage.setItem(AIPICS_KEY, e.target.checked ? "1" : "0"); drawAiPics(); });
+$("#btn-photo-key").addEventListener("click", async () => {
+  const el = $("#photo-key"), key = el.value.trim(), note = $("#photo-note");
+  note.classList.remove("err");
+  if (!key) { note.textContent = "Paste the key first."; note.classList.add("err"); return; }
+  el.value = "";
+  try { note.textContent = await invoke("save_key", { provider: $("#photo-key-for").value, key }); }
+  catch (e) { note.textContent = plain(String(e)); note.classList.add("err"); }
+  drawPhotoKeys();
+});
+drawAiPics();

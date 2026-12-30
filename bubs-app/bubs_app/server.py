@@ -418,6 +418,9 @@ def create_app(bubs=None, token=None):
                 b.projects.touch(proj["id"])
             if perms:
                 p["permissions"] = perms
+            p.pop("ai_pictures", None)               # AI pictures only on the person's yes sent with this request
+            if body.get("ai_pictures") is True:
+                p["ai_pictures"] = True
             if reply:
                 p["reply_to"] = {"run": reply["run"], "task": reply["task"], "role": reply["role"]}
             picked = body.get("workspace") or (proj and proj["folder"])
@@ -680,6 +683,15 @@ def create_app(bubs=None, token=None):
             sees = pics_mod.can_see(name, model)
         return {"provider": name, "model": model, "sees": sees, "max_pictures": pics_mod.MAX_PICTURES,
                 "max_bytes": pics_mod.MAX_BYTES, "long_edge": pics_mod.LONG_EDGE}
+
+    @app.get("/api/look/pictures")
+    def look_pictures():
+        """Where the pictures of the apps Bubs builds can come from (app 2.0.0b51): which stock photo keys are
+        set (true/false, never a key) and whether AI pictures can be made (an OpenAI key is set)."""
+        from bubs_core import photos as photos_mod
+        return {"photo_keys": {n: bool(photos_mod.photo_key(n)) for n in photos_mod.PHOTO_KEYS},
+                "ai_pictures": {"possible": bool(keys.get("openai")), "max": photos_mod.MAX_AI,
+                                "model": b.orch.ai_picture_model}}
 
     @app.post("/api/pictures/estimate")
     def picture_estimate(body: dict = Body(...)):

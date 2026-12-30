@@ -6,6 +6,7 @@ The shared task board (board.py) adds the Kanban view of the same run: owners, l
 """
 import concurrent.futures
 import hashlib
+import base64
 import json
 import os
 import re
@@ -14,7 +15,7 @@ import time
 import unicodedata
 import uuid
 
-from . import BubsError, board as _board, browsertest, codecheck, context, documents, lookkit, lookreview, pictures as pics, planning, runcheck, scheduler, security, tech as techs
+from . import BubsError, board as _board, browsertest, codecheck, context, documents, lookkit, lookreview, photos, pictures as pics, planning, runcheck, scheduler, security, tech as techs
 from .catalog import load_words
 from .events import EventBus
 from .memory import now
@@ -198,6 +199,9 @@ class Orchestrator:
         self._look_review = {}        # run_id -> the look review of the screenshots (lookreview.py)
         self.look_review = True       # review the screenshots after the browser test, when the AI can see
         self.look_fix = True          # ... and give its fixes to one developer task when the limit allows
+        self._look_photos = {}        # run_id -> the pictures Bubs put in look/photos (photos.py)
+        self.ai_pictures_ok = True    # a run may ask for AI pictures ("ai_pictures": the person's yes)
+        self.ai_picture_model = photos.AI_MODEL
         self._tech_report = {}        # run_id -> the technology check (tech.check), while its final answer is written
         self._learn_sources = {}      # run_id -> pages the learning task's web search used
         self._in_flight = {}          # (run_id, task_id) -> [provider, model, input estimate, output estimate] of its latest call
@@ -773,7 +777,16 @@ class Orchestrator:
                 guide = f.read()
         except OSError:
             guide = lookkit.guide(sheet)
-        return context.Section("Look kit (look/LOOK.md, included here)", lookkit.brief(sheet) + "\n\n" + guide,
+        extra = ""
+        try:
+            with open(os.path.join(ws, lookkit.FOLDER, "photos.json"), encoding="utf-8") as f:
+                got = json.load(f)
+            if isinstance(got, list) and got:
+                src = next((e.get("source") for e in got if isinstance(e, dict)), "")
+                extra = "\n" + photos.brief({"pictures": got, "source": src})
+        except (OSError, ValueError):
+            pass
+        return context.Section("Look kit (look/LOOK.md, included here)", lookkit.brief(sheet) + extra + "\n\n" + guide,
                                "task", required=True)
 
     def _look_kit(self, run_id, task, plan, text):
@@ -799,8 +812,40 @@ class Orchestrator:
             self.trace(run_id, "look_kit_error", {"error": f"{type(e).__name__}: {e}"})
             return
         self._look_report[run_id] = {k: out[k] for k in ("from", "notes")} | {"files": len(out["files"])}
+        self._look_pictures(run_id, task, plan, ws, out["sheet"])
         self.trace(run_id, "look_kit", self._look_report[run_id])
         self.events.publish(run_id, "tool", task=task["id"], role="designer", tool="look_kit")
+
+    def _look_pictures(self, run_id, task, plan, ws, sheet):
+        """Fill the look sheet's picture slots (photos.py): the person's photos, their stock photo key, AI
+        pictures only when they said yes for this run, else the kit's drawings."""
+        ai = plan.get("ai_pictures") is True and self.ai_pictures_ok
+        own = []
+        if plan.get("pictures") and plan.get("pictures_run"):
+            try:
+                for i, im in enumerate(pics.load(plan["pictures_run"], plan["pictures"]) or []):
+                    own.append((base64.b64decode(im["data"]), f"picture-{i + 1}"))
+            except Exception:
+                own = []
+        if ai and self._limited():
+            why = self.over_limit(run_id, ahead=self._average_call(run_id))
+            if why:
+                ai = False
+                self.trace(run_id, "look_pictures_ai_skipped", {"why": why})
+        try:
+            got = photos.gather(ws, sheet, request=plan.get("request") or plan.get("goal"), request_pictures=own,
+                                ai=ai, recorder=getattr(self.tools, "changes", None) if self.tools else None,
+                                ai_model=self.ai_picture_model)
+        except Exception as e:
+            self.trace(run_id, "look_pictures_error", {"error": f"{type(e).__name__}: {security.redact(str(e))[:200]}"})
+            return
+        if got.get("ai_calls") and self.ledger:
+            for _ in range(got["ai_calls"]):
+                self.ledger.record_unknown("openai", self.ai_picture_model, run_id, task["id"])
+        rep = {k: got[k] for k in ("source", "notes", "ai_calls")} | {"pictures": len(got["pictures"])}
+        self._look_report.setdefault(run_id, {})["pictures"] = rep
+        self._look_photos[run_id] = got
+        self.trace(run_id, "look_pictures", rep)
 
     LOOK_FIX_ID = "look-fix"
 
@@ -2238,6 +2283,7 @@ class Orchestrator:
         look = self._look_report.pop(run_id, None)
         if look:
             out["look_kit"] = look
+        self._look_photos.pop(run_id, None)
         lv = self._look_review.pop(run_id, None)
         if lv:
             out["look_review"] = lv
@@ -2356,6 +2402,10 @@ class Orchestrator:
         lv = self._look_review.get(run_id)
         if lv:
             secs.append(context.Section("Look review", lookreview.summary(lv) + "\nSay this briefly, as it is.",
+                                        "task", required=True, compressible=False))
+        lp = self._look_photos.get(run_id)
+        if lp:
+            secs.append(context.Section("Pictures", photos.summary(lp) + "\nSay this in one or two lines.",
                                         "task", required=True, compressible=False))
         lk = self._look_report.get(run_id)
         if lk:

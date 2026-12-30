@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased: app and Desktop (versions to come), the look fix, parts 2 and 3: a look review and pictures
+
+Follows the look kit (part 1), which goes in first as its own version.
+
+- **An AI looks at the screenshots.** After the browser test of a build, the design critic (or the critic)
+  gets Bubs' screenshots of the start page and the next page, on a phone and a desktop screen, with the
+  request and the chosen look, and answers good or up to five concrete fixes. When the cost limit allows,
+  one developer task makes them (markup and CSS only, routes, labels and behaviour unchanged) and the
+  browser test runs again; a fix that breaks something makes the request partial. Once only, no loop. An
+  AI that can't look at pictures, or whose service refuses them, means no review, said in the answer.
+  Fixes not made go to Finish this. About one review call and, when needed, one fix task per build.
+- **Pictures in what Bubs builds.** The look sheet names up to four picture slots (hero, cards, sections).
+  Bubs fills them with the person's own photos first (the project's `photos/` folder, or pictures sent
+  with "use these photos"), then AI pictures only when switched on for that one request (up to 3 on
+  their OpenAI key, counted as calls of unknown price), then free stock photos on their own Pexels or
+  Unsplash key, otherwise the kit's drawings. Pexels photos are downloaded and credited with a link to
+  Pexels; Unsplash photos stay at Unsplash's address, its download address is called and the
+  photographer and Unsplash are credited, as its API rules ask. Each download is checked to be a real
+  picture from the service's own hosts. `look/photos.json`, `look/CREDITS.md` and LOOK.md tell the
+  builders where each picture goes.
+- **Desktop:** Settings has "Pictures in what Bubs builds" (save a Pexels or Unsplash key, kept with the
+  AI keys; a switch that shows "AI pictures" next to the message box, which turns off after each message).
+  **Web app:** an "AI pictures for this request" switch under Where and how, and `GET /api/look/pictures`
+  (which photo keys are set, true or false only).
+
 ## Unreleased: app (version to come), the apps Bubs builds look finished: the look kit, part 1
 
 Aditya (30 Dec 2026): "the product created by bubs looks average". On the 0.15.1 yoga build the designer
