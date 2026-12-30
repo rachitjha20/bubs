@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: app 2.0.0b39, the local test server starts at once on a Mac
+
+- The server Bubs starts to try a plain site (an `index.html` with no start script) no longer looks up the
+  computer's network name when it starts. On the macOS test machines that lookup took so long that Firefox
+  gave up on the page ("didn't answer browsingContext.navigate within 15 s"). The same could happen on any
+  computer whose name lookup is slow. The b38 tests' own small booking app had the same lookup and now skips it.
+
 ## Unreleased: app 2.0.0b38, Bubs' own checks are trustworthy
 
 Aditya chose "Fix the checks, then beta 9" after the b36 yoga booking run. The site worked, but Bubs' own

@@ -18,6 +18,11 @@ design, engineering, QA and security). It comes in four parts:
 "Beta" means it works and is tested, but it isn't finished. Read **Known limits** below before you give it a
 big job. Please tell us what breaks.
 
+## On main since this release (not released yet)
+
+- **App 2.0.0b39:** Bubs' own local test server for a plain site starts at once on a Mac whose network name
+  lookup is slow.
+
 ## Which download
 
 | You use | Get | Steps |
