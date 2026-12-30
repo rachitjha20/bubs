@@ -607,6 +607,19 @@ def create_app(bubs=None, token=None):
             raise HTTPException(404, "this run has no browser test")
         return rep
 
+    @app.get("/api/runs/{rid}/security")
+    def security_report(rid: str):
+        """The run's security check (2.0.0b43): what Bubs found in the files, what the fix round fixed, and what
+        the running app showed a visitor who never signed in. A check, not a guarantee."""
+        from bubs_core import seccheck
+        try:
+            rep = seccheck.load(rid)
+        except ValueError:
+            raise HTTPException(404, "no such run")
+        if rep is None:
+            raise HTTPException(404, "this run has no security check")
+        return rep | {"caveat": seccheck.CAVEAT}
+
     @app.get("/api/runs/{rid}/browser/{name}")
     def browser_shot(rid: str, name: str):
         from fastapi.responses import FileResponse

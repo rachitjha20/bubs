@@ -106,11 +106,19 @@
         { path: "/checkout.html", title: "Checkout", phone_shot: "07-checkout-html-phone.png", problems: [] }],
       problems: ["/about.html: error in the page: Uncaught ReferenceError: nope is not defined", "/about.html: a file it needs failed to load: 404 /missing.png", "/about.html: on a phone the page is 908 px wide for a 390 px screen, so it scrolls sideways", "journey “Owner signs in and sees today's orders” failed"],
       notes: ["/: hard to read: “Light grey words” has contrast 1.61:1 (needs 4.5:1)"] },
-    finish: { gaps: [{ kind: "browser", what: "browser test", detail: "journey “Owner signs in and sees today's orders” failed at “Tap “Sign in””: nothing to click that says \"Sign in\"" },
+    finish: { gaps: [{ kind: "security", what: "security check (running app)", detail: "GET /api/orders gave 2 people's contact details to a visitor who hadn't signed in (HTTP 200, 2 record(s), fields: email, id, name, phone). Fix: Answer this list only to a signed-in owner or admin; customers see only their own." },
+      { kind: "browser", what: "browser test", detail: "journey “Owner signs in and sees today's orders” failed at “Tap “Sign in””: nothing to click that says \"Sign in\"" },
       { kind: "browser", what: "browser test", detail: "/about.html: error in the page: Uncaught ReferenceError: nope is not defined" },
       { kind: "browser", what: "browser test", detail: "/about.html: a file it needs failed to load: 404 /missing.png" },
       { kind: "browser", what: "browser test", detail: "/about.html: on a phone the page is 908 px wide for a 390 px screen" },
-      { kind: "look", what: "browser test (how it looks)", detail: "/: hard to read: “Light grey words” has contrast 1.61:1 (needs 4.5:1)" }] } };
+      { kind: "look", what: "browser test (how it looks)", detail: "/: hard to read: “Light grey words” has contrast 1.61:1 (needs 4.5:1)" }] },
+    // the security check (app 2.0.0b43)
+    security: { files: 14, probes: 3, caveat: "This is a check for common mistakes, not a guarantee: it reads the build's files (and, with running code on, asks the running app a few questions without signing in). It does not prove the app is secure.",
+      fix_round: { ran: true, found: 3, skipped: "" },
+      findings: [{ level: "note", kind: "open-database", title: "The policy \"menu\" on menu lets anyone read every row", file: "supabase/migrations/001.sql", line: 9, evidence: "create policy \"menu\" on menu for select using (true)", ours: true }],
+      fixed: [{ level: "fix", title: "An OpenAI key is in a file the browser loads, so anyone who opens the app can read it", file: "public/app.js", line: 3, evidence: "sk-p… (46 characters)" },
+        { level: "fix", title: "GET /admin is an admin route with no sign-in check", file: "server.js", line: 18, evidence: "app.get('/admin', (req, res) =>" }],
+      open: [{ level: "fix", kind: "open-data", path: "/api/orders", title: "GET /api/orders gave 2 people's contact details to a visitor who hadn't signed in", evidence: "HTTP 200, 2 record(s), fields: email, id, name, phone" }] } };
   const answers = {
     snapshot: () => ({ settings, display: { session: "x11", desktop: "GNOME", backend: "x11", xwayland: false, composited: true, features: [] },
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",

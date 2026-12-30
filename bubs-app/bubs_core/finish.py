@@ -2,7 +2,7 @@
 
 Aditya chose this on 29 Dec 2026 with the browser test. A build that ends with gaps (tasks that didn't
 finish or were skipped, a critic's FIX that wasn't settled, a code check problem, the wrong technology, a
-failed browser check) gets a list of those gaps, taken from Bubs' own records of the run, never from a
+failed browser check, a security finding (2.0.0b43)) gets a list of those gaps, taken from Bubs' own records of the run, never from a
 model's summary. "Finish this" starts a follow-up run in the same folder, with the same project,
 permissions, technology and look, whose request is that list and nothing more. It is a new run, so it keeps
 to the cost limit like any other, and with running code on it ends with a new browser test of its own.
@@ -10,7 +10,7 @@ to the cost limit like any other, and with running code on it ends with a new br
 import json
 import re
 
-from . import BubsError, browsertest, security
+from . import BubsError, browsertest, seccheck, security
 
 OPEN = ("unfinished", "failed", "skipped", "cancelled", "interrupted", "needs-approval", "queued", "running")
 FIX_LINE = re.compile(r"^\W*(?:FIX|FAIL)\s+([A-Za-z0-9_.-]+)\s*:\s*(.+)$", re.M)
@@ -67,6 +67,19 @@ def gaps(db, run_id):
     tech = _trace(db, run_id, "tech_check") or {}
     if tech and tech.get("ok") is False:
         out.append({"kind": "tech", "what": "technology", "detail": str(tech.get("detail"))[:400]})
+    try:
+        sec = seccheck.load(run_id)
+    except ValueError:
+        sec = None
+    if sec:
+        for f in seccheck.fixes(sec):
+            if f.get("ours", True):
+                out.append({"kind": "security", "what": "security check",
+                            "detail": f"{f['file']}:{f['line']}: {f['title']}. Fix: {f['fix']}"[:400]})
+        for o in sec.get("open") or []:
+            if o.get("level") == seccheck.FIX:
+                out.append({"kind": "security", "what": "security check (running app)",
+                            "detail": f"{o['title']} ({o['evidence']}). Fix: {o['fix']}"[:400]})
     bt = browsertest.load(run_id)
     if bt and bt.get("ran"):
         for p in bt.get("problems") or []:

@@ -76,14 +76,58 @@ pub fn slim_gaps(pre: &Value) -> Value {
     })
 }
 
-/// The run's browser test and what Finish this would do, in one call. Missing parts are null.
+fn slim_finding(f: &Value) -> Value {
+    json!({
+        "level": if f["level"] == "fix" { "fix" } else { "note" },
+        "kind": clip(f["kind"].as_str().unwrap_or(""), 30),
+        "title": clip(f["title"].as_str().unwrap_or(""), 240),
+        "file": clip(f["file"].as_str().unwrap_or(""), 160),
+        "line": f["line"].as_u64().unwrap_or(0),
+        "path": clip(f["path"].as_str().unwrap_or(""), 160),
+        "evidence": clip(f["evidence"].as_str().unwrap_or(""), 240),
+        "fix": clip(f["fix"].as_str().unwrap_or(""), 300),
+        "ours": f["ours"].as_bool().unwrap_or(true),
+    })
+}
+
+fn findings(v: &Value, n: usize) -> Value {
+    Value::Array(v.as_array().map(|l| l.iter().take(n).map(slim_finding).collect()).unwrap_or_default())
+}
+
+/// The security check (Bubs app 2.0.0b43), cut to what the chat shows. A check, not a guarantee.
+pub fn slim_security(rep: &Value) -> Value {
+    let fr = &rep["fix_round"];
+    let round = if fr.is_object() {
+        json!({
+            "ran": fr["ran"].as_bool().unwrap_or(false),
+            "found": fr["found"].as_u64().unwrap_or(0),
+            "skipped": clip(fr["skipped"].as_str().unwrap_or(""), 200),
+        })
+    } else {
+        Value::Null
+    };
+    json!({
+        "files": rep["files"].as_u64().unwrap_or(0),
+        "findings": findings(&rep["findings"], 30),
+        "fixed": findings(&rep["fixed"], 30),
+        "open": findings(&rep["open"], 12),
+        "probes": rep["probes"].as_array().map(|l| l.len()).unwrap_or(0),
+        "fix_round": round,
+        "caveat": clip(rep["caveat"].as_str().unwrap_or(""), 300),
+    })
+}
+
+/// The run's browser test, its security check and what Finish this would do, in one call. Missing parts
+/// are null.
 pub async fn report(s: &Settings, run: &str) -> Result<Value, String> {
     let run = check_run_id(run)?;
     let rep = call(s, "GET", &format!("/api/runs/{run}/browser"), None, 10).await.ok();
     let fin = call(s, "GET", &format!("/api/runs/{run}/finish"), None, 10).await.ok();
+    let sec = call(s, "GET", &format!("/api/runs/{run}/security"), None, 10).await.ok();
     Ok(json!({
         "browser": rep.as_ref().map(slim),
         "finish": fin.as_ref().map(slim_gaps),
+        "security": sec.as_ref().map(slim_security),
     }))
 }
 
@@ -133,6 +177,28 @@ pub fn b64(data: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_security_check_keeps_its_shape_and_lengths() {
+        let long = "x".repeat(2000);
+        let rep = json!({"files": 12, "findings": [
+            {"level": "fix", "kind": "secret-in-page", "title": long, "file": "public/app.js", "line": 2,
+             "evidence": "sk-p… (46 characters)", "fix": "Move it", "ours": true},
+            {"level": "weird", "kind": "debug-on", "title": "t", "file": "app.py", "line": 9, "ours": false}],
+            "fixed": [], "open": [{"level": "fix", "kind": "open-data", "path": "/api/orders", "title": "GET"}],
+            "probes": [{"path": "/admin"}, {"path": "/api/orders"}], "fix_round": {"ran": true, "found": 3},
+            "caveat": "This is a check for common mistakes, not a guarantee."});
+        let s = slim_security(&rep);
+        assert_eq!(s["files"], 12);
+        assert_eq!(s["findings"][0]["title"].as_str().unwrap().chars().count() <= 241, true);
+        assert_eq!(s["findings"][1]["level"], "note");
+        assert_eq!(s["findings"][1]["ours"], false);
+        assert_eq!(s["open"][0]["path"], "/api/orders");
+        assert_eq!(s["probes"], 2);
+        assert_eq!(s["fix_round"]["ran"], true);
+        assert!(s["caveat"].as_str().unwrap().contains("not a guarantee"));
+        assert!(slim_security(&json!({}))["fix_round"].is_null());
+    }
 
     #[test]
     fn only_the_apps_own_run_ids_and_shot_names_get_through() {

@@ -825,7 +825,7 @@ class Tester:
         return res
 
 
-def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadline=TOTAL_SECONDS):
+def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadline=TOTAL_SECONDS, probes=None):
     """The whole browser test against the app on port. plan_journeys(page_maps) -> (journeys, note) is the
     model's part; without it only Bubs' own page checks run. Writes report.json in out_dir and returns it."""
     found = found or find_browser()
@@ -833,6 +833,7 @@ def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadlin
               "notes": [], "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     if not found:
         report["detail"] = NO_BROWSER
+        _probe(report, port, probes)
         return _write(out_dir, report)
     try:
         with Browser(found) as b:
@@ -858,6 +859,7 @@ def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadlin
                 report["journeys"].append(res)
     except BrowserError as e:
         report["detail"] = security.redact(str(e))
+    _probe(report, port, probes)
     for p in report["pages"]:
         report["problems"] += [f"{p['path']}: {x}" for x in p["problems"]]
         report["notes"] += [f"{p['path']}: {x}" for x in p["notes"]]
@@ -872,6 +874,18 @@ def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadlin
                              "ordering) was not tried in the browser")
     report["ok"] = report["ran"] and not report["problems"]
     return _write(out_dir, report)
+
+
+def _probe(report, port, probes):
+    """The security check's part (2.0.0b43): after the journeys (so there is data, such as a booking), ask the
+    app for its admin pages and lists as a visitor who never signed in. Needs no browser."""
+    if not probes:
+        return
+    try:
+        from . import seccheck
+        report["security"] = seccheck.probe(port, probes)
+    except Exception as e:          # never lose the browser test over it
+        report["security"] = {"asked": [], "open": [], "error": f"{type(e).__name__}: {e}"[:200]}
 
 
 def _write(out_dir, report):
@@ -1004,7 +1018,7 @@ def can_test(workspace):
     return bool(scripts and scripts.get("start")) or os.path.isfile(os.path.join(workspace, "index.html"))
 
 
-def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=None, found=None):
+def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=None, found=None, probes=None):
     """Start the build in workspace (npm start, or a static server for a plain site), run the browser test,
     stop it again. The report is kept in folder(run_id)."""
     out_dir = folder(run_id)
@@ -1035,7 +1049,7 @@ def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=
             return _write(out_dir, {"ran": False, "detail": "there is no start script or index.html, so Bubs doesn't "
                                     "know how to open this build", "pages": [], "journeys": [], "problems": [],
                                     "notes": []})
-        return run(port, out_dir, plan_journeys=plan_journeys, should_stop=should_stop, found=found)
+        return run(port, out_dir, plan_journeys=plan_journeys, should_stop=should_stop, found=found, probes=probes)
     finally:
         if runner is not None:
             runner.stop()
@@ -1063,7 +1077,7 @@ def register(registry, workspace):
         job = jobs.pop(run, None) or {}
         ws = workspace() if callable(workspace) else workspace
         report = test_workspace(ws, run, plan_journeys=job.get("plan"), should_stop=job.get("stop"),
-                                npm=job.get("npm"), found=job.get("browser"))
+                                npm=job.get("npm"), found=job.get("browser"), probes=job.get("probes"))
         return {k: report.get(k) for k in ("ran", "ok", "browser", "passed", "detail")} | {
             "journeys": len(report.get("journeys") or []), "problems": len(report.get("problems") or [])}
     tool = Tool("browser_test", "Open the app this run built in a browser on this computer (headless, a new empty "
