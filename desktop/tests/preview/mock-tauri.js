@@ -62,6 +62,8 @@
     offline: () => null,
     build: () => { const d = doneSquad(); d.run.status = "partial"; d.goal = "Build a cafe ordering site: menu, cart and checkout for tables, plus an admin side.";
       d.detail.final_output = "**The cafe site is built, but not finished.**\n\n- Customers can open the menu, add drinks and check out for a table.\n- The owner's sign-in page doesn't open yet, so the admin side couldn't be tried.\n- The About page has a script error and a missing picture."; return { kind: "app", data: d }; },
+    changes: () => { const d = doneSquad(); d.goal = "Add online ordering to the cafe site";
+      d.detail.final_output = "**Online ordering is in.** Customers pick drinks on the new Order page and pay at pickup. The menu links to it."; return { kind: "app", data: d }; },
     tech: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
     // scene=memory: a finished request with "Remember for next time?" under it (app 2.0.0b43)
     memory: () => { const d = doneSquad(); d.goal = "Plan the opening week for Crumb & Co. I run a small bakery in Koregaon Park, Pune. From now on always write prices in rupees with no decimals."; return { kind: "app", data: d }; },
@@ -113,6 +115,16 @@
       { kind: "browser", what: "browser test", detail: "/about.html: a file it needs failed to load: 404 /missing.png" },
       { kind: "browser", what: "browser test", detail: "/about.html: on a phone the page is 908 px wide for a 390 px screen" },
       { kind: "look", what: "browser test (how it looks)", detail: "/: hard to read: “Light grey words” has contrast 1.61:1 (needs 4.5:1)" }] } };
+  // scene=changes (and build): what the request changed, and undo (app 2.0.0b40)
+  const CHF = [
+    { path: "css/site.css", change: "added", now: "changed-since", undone: false, text: true, added_lines: 2, removed_lines: 0, by: "designer", can_undo: false },
+    { path: "index.html", change: "changed", now: "as-left", undone: false, text: true, added_lines: 3, removed_lines: 1, by: "developer", can_undo: true },
+    { path: "js/order.js", change: "added", now: "as-left", undone: false, text: true, added_lines: 4, removed_lines: 0, by: "developer", can_undo: true },
+    { path: "notes.txt", change: "deleted", now: "as-left", undone: false, text: true, added_lines: 0, removed_lines: 1, by: "developer", can_undo: true },
+    { path: "order.html", change: "added", now: "as-left", undone: false, text: true, added_lines: 6, removed_lines: 0, by: "developer", can_undo: true }];
+  let CH = { state: "changes", running: false, files: CHF, more_files: 0, other: [{ path: "package-lock.json", change: "added" }],
+    can_undo: 4, changed_since: 1, redo: false, counts: { added: 3, changed: 1, deleted: 1 } };
+  const DIFF = { text: true, cut: false, note: "", diff: "--- before/index.html\n+++ after/index.html\n@@ -1,8 +1,10 @@\n <!doctype html>\n <html>\n-<head><title>Cafe</title></head>\n+<head><title>Cafe</title><link rel=\"stylesheet\" href=\"css/site.css\"></head>\n <body>\n <h1>Our menu</h1>\n <p>Coffee 3</p>\n+<p>Tea 2</p>\n+<a href=\"order.html\">Order online</a>\n </body>\n </html>" };
   const answers = {
     snapshot: () => ({ settings, display: { session: "x11", desktop: "GNOME", backend: "x11", xwayland: false, composited: true, features: [] },
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
@@ -133,6 +145,11 @@
     browser_report: () => (scene === "build" ? BT : { browser: null, finish: null }),
     browser_shot: async (a) => { const r = await fetch(`/__preview/shots/${a.name}`); if (!r.ok) throw new Error("no shot");
       const b = await r.blob(); return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); },
+    run_changes: () => (["build", "changes"].includes(scene) ? CH : null),
+    change_diff: () => DIFF,
+    undo_run: () => { CH = { ...CH, state: "partly-undone", can_undo: 0, redo: true, files: CHF.map((f, i) => ({ ...f, undone: i > 0, can_undo: false })) };
+      return { files: 4, skipped: [{ path: "css/site.css", why: "it changed after this request (by you or a later request)" }], changes: CH }; },
+    redo_run: () => { CH = { ...CH, state: "changes", can_undo: 4, redo: false, files: CHF }; return { files: 4, skipped: [], changes: CH }; },
     finish_run: () => ({ id: "b52e1d33f0c2", gaps: BT.finish.gaps.length }),
     list_runs: () => (scene === "memory" ? [{ id: "a41f0c22e9b1", goal: squad.data.goal, status: "ok", started_at: iso(250), ended_at: iso(10), project: "0123456789ab" }] : null),
     app_projects: () => (scene === "memory" ? [{ id: "0123456789ab", name: "Crumb & Co", color: "#FF7043", folder: null, items: 0, permissions: {} }] : null),

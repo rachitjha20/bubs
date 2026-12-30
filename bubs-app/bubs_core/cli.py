@@ -221,6 +221,15 @@ def main(argv=None, ask=input, say=print):
     rt.add_argument("run_id")
     rt.add_argument("--preview", action="store_true", help="only show what would be rerun")
     rt.add_argument("--yes", action="store_true", help="skip the typed confirmation")
+    cg = sub.add_parser("changes", help="what a run changed in its folder (add a file path for its lines)")
+    cg.add_argument("run_id")
+    cg.add_argument("path", nargs="?")
+    ud = sub.add_parser("undo", help="put the files a run changed back as they were (leaves files you changed since)")
+    ud.add_argument("run_id")
+    ud.add_argument("paths", nargs="*", help="only these files (default: all)")
+    ud.add_argument("--anyway", action="store_true", help="also the named files you changed since (redo brings yours back)")
+    rd = sub.add_parser("redo", help="take back the latest undo of a run")
+    rd.add_argument("run_id")
     sub.add_parser("runs", help="recent runs and their status (interrupted ones can be retried)")
     fb = sub.add_parser("feedback", help="tell Bubs what worked or didn't in a run (kept as memory you can review)")
     fb.add_argument("run_id")
@@ -426,6 +435,42 @@ def main(argv=None, ask=input, say=print):
                 if a.out:
                     from . import report
                     say(f"Saved to {report.write_new(a.out, report.run_markdown(b.db, result['id']))}")
+            elif a.cmd == "changes":
+                from . import changes
+                if a.path:
+                    d = changes.diff(b.db, a.run_id, a.path)
+                    say(d["diff"] if d["text"] else d["note"])
+                    if d["now"] == "changed-since":
+                        say("(It changed again after this run.)")
+                    return 0
+                c = b.changes(a.run_id)
+                if c is None:
+                    say("Bubs kept no record of what that run changed (runs before 2.0.0b40 have none).")
+                    return 1
+                say(f"Run {a.run_id} in {c['workspace']}: {c['state']}")
+                for f in c["files"]:
+                    lines = f" +{f.get('added_lines', 0)} -{f.get('removed_lines', 0)}" if f.get("text") else ""
+                    note = " (put back)" if f["undone"] else " (changed since)" if f["now"] == "changed-since" else ""
+                    say(f"  {f['change']:8} {f['path']}{lines}{note}")
+                for f in c["other"].get("files") or []:
+                    say(f"  {f['change']:8} {f['path']}  (not by Bubs' own saves: undo leaves it)")
+                if c["can_undo"]:
+                    say(f"\nUndo with: undo {a.run_id}")
+                if c["redo"]:
+                    say(f"Redo with: redo {a.run_id}")
+            elif a.cmd in ("undo", "redo"):
+                if a.cmd == "redo":
+                    out = b.undo(a.run_id, redo=True)
+                else:
+                    out = b.undo(a.run_id, a.paths or None, a.paths if a.anyway else ())
+                for p in out["restored"]:
+                    say(f"  put back  {p}")
+                for p in out["removed"]:
+                    say(f"  removed   {p}")
+                for x in out["skipped"]:
+                    say(f"  left      {x['path']}: {x['why']}")
+                if not (out["restored"] or out["removed"] or out["skipped"]):
+                    say("Nothing to do: the files are already as they were.")
             elif a.cmd == "runs":
                 for r in b.db.q("SELECT id, status, retries, started_at, goal FROM runs ORDER BY started_at DESC LIMIT 30"):
                     extra = f" (retried {r['retries']}x)" if r["retries"] else ""
@@ -556,9 +601,26 @@ def _open(a, say, opener=None, wait=10.0):
             say(f"Started the web app, but it isn't answering on {url} yet. Run `serve` to see why.")
             return 1
         say(f"Started the web app at {url} (it keeps running in the background; `service install` starts it at login).")
-    (opener or webbrowser.open)(url)
+    (opener or webbrowser.open)(url + _web_code_fragment(port))
     say(f"Opened {url}")
     return 0
+
+
+def _web_code_fragment(port):
+    """'#code=...': a one-time code that signs the browser in to the web page (2.0.0b41). It goes after #, so
+    it never reaches a server log, and works once. Empty when the app is older or doesn't answer: then the
+    page asks for the API token."""
+    import urllib.request
+    from . import service as svc
+    try:
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/web/code", data=b"{}", method="POST",
+                                     headers={"x-bubs-token": svc.api_token(), "content-type": "application/json"})
+        direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # loopback: never via a proxy
+        with direct.open(req, timeout=3) as r:
+            code = json.loads(r.read() or b"{}").get("code")
+        return f"#code={code}" if isinstance(code, str) and code.replace("-", "").replace("_", "").isalnum() else ""
+    except Exception:
+        return ""
 
 
 def _profile(a, say):

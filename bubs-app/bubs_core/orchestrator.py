@@ -1634,6 +1634,15 @@ class Orchestrator:
         raise last
 
     # ------------------------------------------------------------ whole run
+    def _changes(self, run_id):
+        """Start keeping what this run changes in its folder (changes.py), so the person can see it and undo
+        it. Returns the recorder, or None when the run has no file tools."""
+        rec = getattr(self.tools, "changes", None) if self.tools else None
+        if rec is not None and self.workspace():
+            rec.begin(run_id, self.workspace())
+            return rec
+        return None
+
     def _claim(self, run_id):
         with self.state_lock:
             self.active_run = run_id
@@ -1670,7 +1679,12 @@ class Orchestrator:
             self.check_extras(plan)
             run_id = run_id or uuid.uuid4().hex[:12]
             self._claim(run_id)
-            return self._run(plan, run_id, roles)
+            rec = self._changes(run_id)
+            try:
+                return self._run(plan, run_id, roles)
+            finally:
+                if rec:
+                    rec.end(run_id)
         finally:
             with self.state_lock:
                 self.active_run = None
@@ -1716,7 +1730,12 @@ class Orchestrator:
                                         "started_at": r["started_at"], "ended_at": r["ended_at"], "reused": True}
             self._claim(run_id)
             self.trace(run_id, "retry_start", {"round": round_no, "retry": sorted(todo)})
-            return self._execute(plan, run_id, results, todo)
+            rec = self._changes(run_id)
+            try:
+                return self._execute(plan, run_id, results, todo)
+            finally:
+                if rec:
+                    rec.end(run_id)
         finally:
             with self.state_lock:
                 self.active_run = None
@@ -1944,6 +1963,10 @@ class Orchestrator:
         if final is not None:
             self.db.x("UPDATE runs SET final_output = ?, final_status = ?, final_reason = ? WHERE id = ?",
                       (security.redact(final.get("output")), final["status"], final.get("reason"), run_id))
+        rec = getattr(self.tools, "changes", None) if self.tools else None
+        if rec is not None:
+            rec.end(run_id)       # the folder's end listing, before the end is announced: a client that starts
+                                  # the next run on hearing it must not find this run still holding the slot
         self.db.x("UPDATE runs SET status = ?, ended_at = ?, heartbeat_at = ? WHERE id = ?", (status, now(), now(), run_id))
         # Memory that asks first (2.0.0b43): a few things from the person's own words, offered once, kept
         # only if they say yes. Made before run_end so a client that refreshes on it sees the offer.

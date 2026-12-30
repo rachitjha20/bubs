@@ -14,6 +14,7 @@ import { START_PROVIDERS, moreProviders, needsSetup, chatModels, pickModel, mode
 import { workspace } from "./workspace.js";
 import { techCard, answerFor, firstPick, STYLES } from "./techask.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
+import { changesCard, undoNote } from "./changescard.js";
 import { PROJECT_COLORS, RUN_ASK, defaultPermissions, permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, roleWords } from "./clubs.js";
 
 const T = window.__TAURI__;
@@ -29,6 +30,7 @@ const ui = {
   pending: null, sending: false, askError: "", stopArmed: 0, approvals: [], answering: new Set(),
   search: "", view: "chat", about: {},
   bt: {}, btShots: {}, btState: {}, btLoading: new Set(), btVer: 0,
+  ch: {}, chDiff: {}, chOpen: {}, chState: {}, chLoading: new Set(),
   folderNew: "", folderFor: {}, picking: false,
   setup: { step: 1, provider: "", models: null, model: "", busy: false },
   appProjects: [], newIn: null, openProj: new Set(), pj: null, kn: null, replyTo: null, replySending: false,
@@ -337,7 +339,9 @@ ui.msgAfter = (m) => {
     if (ui.bt[brid] === undefined) loadBrowserTest(brid);
     const chat = currentChat();
     const last = chat && (chat.last || chat.runs[chat.runs.length - 1]);
-    return browserCard(brid, ui.bt[brid], ui.btShots[brid], { ...(ui.btState[brid] || {}), canFinish: !chat || last === brid }, esc);
+    if (ui.ch[brid] === undefined) loadChanges(brid);
+    return browserCard(brid, ui.bt[brid], ui.btShots[brid], { ...(ui.btState[brid] || {}), canFinish: !chat || last === brid }, esc)
+      + changesCard(brid, ui.ch[brid], ui.chDiff[brid], ui.chOpen[brid], ui.chState[brid], esc);
   }
   if (!ui.replyTo || ui.replyTo.mid !== m.id) return "";
   const who = agentNameOf(m.from);
@@ -649,6 +653,7 @@ function drawComposer() {
   const lim = ui.appCfg && Number(ui.appCfg.run_cost_limit);
   $("#chip-limit").hidden = !lim;
   $("#chip-limit").textContent = lim ? `Up to $${lim.toFixed(2)} a request` : "";
+  $("#chip-limit").title = $("#chip-limit").textContent;
   drawFolder();
 }
 function growAsk() {
@@ -733,6 +738,45 @@ async function finishRun(rid) {
     refreshRuns();
   } catch (e) { st.error = plain(String(e)); }
   finally { st.finishing = false; ui.btVer++; ui.chatKey = ""; drawAll(); }
+}
+
+// ------------------------------------------------------------------ what a request changed, and undo (app 2.0.0b40)
+// Under a run's final answer: the files its own saves changed, each line on a tap, and one button that puts
+// them back. The app leaves alone any file changed since (by you or a later request) unless you pick it.
+function redrawChanges() { ui.btVer++; ui.chatKey = ""; drawChat(); }
+async function loadChanges(rid) {
+  if (ui.chLoading.has(rid)) return;
+  ui.chLoading.add(rid);
+  try { ui.ch[rid] = await invoke("run_changes", { runId: rid }); } catch { ui.ch[rid] = null; }
+  ui.chLoading.delete(rid);
+  redrawChanges();
+}
+async function toggleChangedFile(rid, path) {
+  const open = ui.chOpen[rid] = ui.chOpen[rid] || new Set();
+  ui.chatScrolled = true;
+  if (open.has(path)) { open.delete(path); redrawChanges(); return; }
+  open.add(path);
+  const d = ui.chDiff[rid] = ui.chDiff[rid] || {};
+  if (!d[path] || d[path].error) {
+    d[path] = { loading: true };
+    redrawChanges();
+    try { d[path] = await invoke("change_diff", { runId: rid, path }); } catch (e) { d[path] = { error: plain(String(e)) }; }
+  }
+  redrawChanges();
+}
+async function undoChanges(rid, paths, redo) {
+  const st = ui.chState[rid] = { busy: redo ? "redo" : "undo" };
+  ui.chatScrolled = true;
+  redrawChanges();
+  try {
+    const r = redo ? await invoke("redo_run", { runId: rid })
+      : await invoke("undo_run", { runId: rid, paths: paths || null, anyway: !!paths });
+    ui.ch[rid] = r.changes;
+    st.note = undoNote(r, redo);
+    ui.chDiff[rid] = {};          // the files are different now: a diff opened again is read again
+    ui.chOpen[rid] = new Set();
+  } catch (e) { st.error = plain(String(e)); }
+  finally { st.busy = false; redrawChanges(); }
 }
 
 // ------------------------------------------------------------------ which technology (app 2.0.0b33)
@@ -1199,6 +1243,14 @@ document.addEventListener("click", (e) => {
   const rp = e.target.closest("[data-reply]");
   if (rp) { ui.replyTo = { run: rp.dataset.run, task: rp.dataset.reply, mid: rp.dataset.mid, draft: "" }; ui.chatScrolled = true; ui.chatKey = ""; drawChat(); setTimeout(() => $("#reply-text")?.focus(), 20); return; }
   if (e.target.closest("[data-replycancel]")) { ui.replyTo = null; ui.chatKey = ""; drawChat(); return; }
+  const chf = e.target.closest("[data-chfile]");
+  if (chf) { toggleChangedFile(chf.dataset.chrun, chf.dataset.chfile); return; }
+  const und = e.target.closest("[data-undo]");
+  if (und) { undoChanges(und.dataset.undo); return; }
+  const unf = e.target.closest("[data-undofile]");
+  if (unf) { undoChanges(unf.dataset.chrun, [unf.dataset.undofile]); return; }
+  const red = e.target.closest("[data-redo]");
+  if (red) { undoChanges(red.dataset.redo, null, true); return; }
   const fin = e.target.closest("[data-finish]");
   if (fin) { finishRun(fin.dataset.finish); return; }
   const shot = e.target.closest("[data-btshot]");

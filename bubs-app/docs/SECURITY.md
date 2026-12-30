@@ -50,6 +50,10 @@
     untrusted-data wrapping, so treat cited pages as you would any web source.
 - **Encryption**: the database is not encrypted by Bubs. Its file is created with owner-only permissions
   (0600, folder 0700). Use OS disk encryption. Bubs never claims otherwise.
+- **Undo copies (2.0.0b40)**: so a request can be undone, the database keeps how each file a run's own saves
+  touched was before and after (up to 5 MB a file), in `change_blobs`. That is the text of your project
+  files, kept the same way as everything else in the database (not encrypted). Undo writes only inside the
+  run's folder, and only over a file that is still exactly as the run left it, unless you pick "Undo anyway".
 - **Deletion** has two levels, and Bubs says which one happened:
   - *Delete* removes the row and its search-index entry, zeroes the freed pages (SQLite secure-delete) and
     checkpoints and truncates the write-ahead log, so the text is gone from `bubs.db` and `bubs.db-wal`.
@@ -63,6 +67,9 @@
 - **API token**: `serve` keeps its token in `BUBS_HOME/api-token` (mode 600) so scripts work across restarts.
   Anyone who can read your files can read it, as they could your database. `token --rotate` replaces it.
   `GET /health` is the only call without a token, and returns only whether it's up and its version.
+- **Web page sign-in (2.0.0b41)**: the page holds no token. It signs in with a one-time code from `bubs-app open`
+  and keeps an HttpOnly, SameSite=Strict cookie signed with the token; page calls also need an `X-Bubs-Web`
+  header. Rotating the token signs every browser out.
 - **MCP server** (`bubs-app mcp-server`, see [MCP_SERVER.md](MCP_SERVER.md)): local only, over stdio, for AI
   apps on your computer. It reads the token itself, so the AI app never sees it. It has no tool that answers
   an approval or changes a setting, and it refuses to start a run that could bill you unless a cost limit is
