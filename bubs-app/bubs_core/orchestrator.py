@@ -1962,6 +1962,10 @@ class Orchestrator:
         if final is not None:
             self.db.x("UPDATE runs SET final_output = ?, final_status = ?, final_reason = ? WHERE id = ?",
                       (security.redact(final.get("output")), final["status"], final.get("reason"), run_id))
+        rec = getattr(self.tools, "changes", None) if self.tools else None
+        if rec is not None:
+            rec.end(run_id)       # the folder's end listing, before the end is announced: a client that starts
+                                  # the next run on hearing it must not find this run still holding the slot
         self.db.x("UPDATE runs SET status = ?, ended_at = ?, heartbeat_at = ? WHERE id = ?", (status, now(), now(), run_id))
         self.trace(run_id, "run_end", {"status": status})
         self.events.publish(run_id, "run_end", status=status,
