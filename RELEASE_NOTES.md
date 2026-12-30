@@ -22,6 +22,9 @@ big job. Please tell us what breaks.
 
 - **App 2.0.0b39:** Bubs' own local test server for a plain site starts at once on a Mac whose network name
   lookup is slow.
+- **App 2.0.0b40 and Bubs Desktop 0.17.0:** under every finished request, see which files it added, changed
+  and deleted, line by line, and undo it in one tap. A file you changed since is left alone unless you pick it,
+  and Redo brings back what an undo replaced.
 
 ## Which download
 

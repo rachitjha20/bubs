@@ -3,7 +3,7 @@
     python3 desktop/tests/preview/serve.py        # then open http://127.0.0.1:8790/?scene=live
 
 /window.html is the full window. Scenes: live (a run in progress), done (the fixture's finished run), approval, offline, plugin, empty, tech (a build gets the technology question),
-build (a finished build with its browser test and Finish this; set BUBS_PREVIEW_SHOTS to a folder of
+changes (a finished request with what it changed and Undo), build (a finished build with its browser test and Finish this; set BUBS_PREVIEW_SHOTS to a folder of
 screenshots from a browser test, such as ~/.bubs/browser-tests/<run>).
 Add &theme=dark for the dark look and &projects=3 to show the project switcher with three projects.
 Only for looking at the page: nothing here talks to a real Bubs backend.

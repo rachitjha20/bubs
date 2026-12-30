@@ -8,6 +8,7 @@ pub mod appprojects;
 pub mod appsetup;
 pub mod backend;
 pub mod browsertest;
+pub mod changes;
 pub mod display;
 pub mod engine;
 pub mod files;
@@ -303,6 +304,27 @@ async fn browser_shot(app: AppHandle, run_id: String, name: String) -> Result<St
 #[tauri::command]
 async fn finish_run(app: AppHandle, run_id: String) -> Result<Value, String> {
     browsertest::finish(&cfg(&app), &run_id).await
+}
+
+/// What a run changed in its folder, one file's diff, and undo / redo (Bubs app 2.0.0b40).
+#[tauri::command]
+async fn run_changes(app: AppHandle, run_id: String) -> Result<Value, String> {
+    changes::view(&cfg(&app), &run_id).await
+}
+
+#[tauri::command]
+async fn change_diff(app: AppHandle, run_id: String, path: String) -> Result<Value, String> {
+    changes::diff(&cfg(&app), &run_id, &path).await
+}
+
+#[tauri::command]
+async fn undo_run(app: AppHandle, run_id: String, paths: Option<Vec<String>>, anyway: Option<bool>) -> Result<Value, String> {
+    changes::undo(&cfg(&app), &run_id, paths, anyway.unwrap_or(false)).await
+}
+
+#[tauri::command]
+async fn redo_run(app: AppHandle, run_id: String) -> Result<Value, String> {
+    changes::redo(&cfg(&app), &run_id).await
 }
 
 /// Skills Bubs learned from web pages: listed, read, kept or removed by the person.
@@ -677,7 +699,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_open_folder, preview_open,
             app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill,
-            browser_report, browser_shot, finish_run,
+            browser_report, browser_shot, finish_run, run_changes, change_diff, undo_run, redo_run,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel
         ])
         .setup(move |app| {
