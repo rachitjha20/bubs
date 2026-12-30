@@ -115,6 +115,17 @@ STARTS = _starts()
 
 class Base(unittest.TestCase):
     mode = "ok"
+    browser = None
+
+    @classmethod
+    def setUpClass(cls):
+        if STARTS:              # one browser for the class: starting one per test cost CI a minute per suite
+            cls.browser = B.Browser(_FOUND).__enter__()
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls.browser:
+            cls.browser.close()
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="bubs-fa-")
@@ -128,10 +139,16 @@ class Base(unittest.TestCase):
         self.addCleanup(self.srv.shutdown)
         self.port = self.srv.server_address[1]
         self.asks = []
+        # Journeys don't need Bubs' own look at every page (ThePagesOwnWords checks that once), and the waits
+        # for a slow page can be short against this local site: CI runs this file four times.
+        for name, value in (("MAX_PAGES", 1), ("SEE_SECONDS", 0.8), ("SEND_SECONDS", 1.5)):
+            p = mock.patch.object(B, name, value)
+            p.start()
+            self.addCleanup(p.stop)
 
     def try_site(self, journeys, repair=None):
         return B.run(self.port, os.path.join(self.tmp, "out"), plan_journeys=lambda maps: (B.clean_journeys(journeys), ""),
-                     repair=repair, found=_FOUND)
+                     repair=repair, found=_FOUND, browser=self.browser)
 
     def fake_model(self, answers):
         """A stand-in for the small model call: answers by the kind of ask, and keeps what it was asked."""
@@ -163,7 +180,8 @@ class ThePagesOwnWords(Base):
         self.assertNotIn("untried", rep)
 
     def test_without_the_models_help_a_guessed_confirmation_is_couldnt_test_not_broken(self):
-        rep = self.try_site([GUESSED])
+        with mock.patch.object(B, "MAX_PAGES", 6):          # the booking form must be on the map
+            rep = self.try_site([GUESSED])
         j = rep["journeys"][0]
         self.assertEqual(j["result"], "unsure", j)
         self.assertFalse(j["ok"])
@@ -209,15 +227,17 @@ class ThePagesOwnWords(Base):
         self.assertIn("may have guessed it", rep["journeys"][0]["steps"][0]["detail"])
 
     def test_one_template_is_looked_at_once(self):
-        rep = self.try_site([])
+        with mock.patch.object(B, "MAX_PAGES", 6):
+            rep = self.try_site([])
         paths = [p["path"] for p in rep["pages"]]
         self.assertEqual(len([p for p in paths if p.startswith("/class/")]), 1, paths)
         self.assertEqual(len([p for p in paths if p.startswith("/?day=")]), 1, paths)
 
     def test_the_planner_sees_each_forms_send_button(self):
         maps = []
-        B.run(self.port, os.path.join(self.tmp, "o2"), plan_journeys=lambda m: (maps.extend(m), ([], ""))[1],
-              found=_FOUND)
+        with mock.patch.object(B, "MAX_PAGES", 6):
+            B.run(self.port, os.path.join(self.tmp, "o2"), plan_journeys=lambda m: (maps.extend(m), ([], ""))[1],
+                  found=_FOUND, browser=self.browser)
         forms = [f for m in maps for f in m.get("forms") or []]
         self.assertIn("confirm my spot", [f["send"] for f in forms])
         self.assertIn("mobile number", forms[0]["fields"])

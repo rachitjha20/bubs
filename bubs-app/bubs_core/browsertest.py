@@ -27,6 +27,7 @@ AI, so the browser runs headless with a new, empty profile (none of the person's
 its own sandbox on, and every address other than the app on 127.0.0.1 goes to a dead proxy. The app and
 the browser get an environment without Bubs' keys or tokens (runcheck.safe_env)."""
 import base64
+import contextlib
 import json
 import os
 import re
@@ -48,6 +49,8 @@ MAX_JOURNEYS = 5
 MAX_STEPS = 16
 MAX_REPAIRS = 6              # small model calls per test, each picking a step's words from what the page shows
 STEP_SECONDS = 10            # longest wait for a page to settle after a step
+SEE_SECONDS = 3              # how long a "see" waits for a page that updates by script
+SEND_SECONDS = 4             # how long a form's send button gets to change something before "nothing happened"
 TOTAL_SECONDS = 240          # the whole browser test, after the browser starts
 LAUNCH_SECONDS = 20
 RISKY = re.compile(r"log ?out|sign ?out|delete|remove|reset|destroy|cancel|unsubscribe|\.(zip|pdf|csv|png|jpe?g)$", re.I)
@@ -883,7 +886,7 @@ class Tester:
 
     def _see(self, kind, want, journey_name, step):
         r = None
-        end = time.monotonic() + 3          # a page that updates by script gets a moment
+        end = time.monotonic() + SEE_SECONDS     # a page that updates by script gets a moment
         while True:
             r = self.call(f"window.__bubs.see({json.dumps(want)})") or {}
             if bool(r.get("ok")) == (kind == "see") or time.monotonic() > end:
@@ -970,7 +973,7 @@ class Tester:
                     if kind == "click" and r.get("ok"):
                         self.settle()
                         if r.get("sends"):
-                            changed, end = False, time.monotonic() + 4
+                            changed, end = False, time.monotonic() + SEND_SECONDS
                             while time.monotonic() < end:
                                 try:
                                     changed = bool(self.call("window.__bubs.changed()"))
@@ -1035,10 +1038,12 @@ def _words(s):
     return " ".join(re.sub(r"[^\w]+|_", " ", str(s or "").lower()).split())
 
 
-def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadline=TOTAL_SECONDS, repair=None):
+def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadline=TOTAL_SECONDS, repair=None,
+        browser=None):
     """The whole browser test against the app on port. plan_journeys(page_maps) -> (journeys, note) is the
     model's part; without it only Bubs' own page checks run. repair(ask) -> dict is the model's help with a
-    step whose words aren't on the page (see Tester._ask). Writes report.json in out_dir and returns it."""
+    step whose words aren't on the page (see Tester._ask). browser: one already started, which is left running
+    (tests share one). Writes report.json in out_dir and returns it."""
     found = found or find_browser()
     report = {"ran": False, "browser": found and found["name"], "pages": [], "journeys": [], "problems": [],
               "notes": [], "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
@@ -1046,7 +1051,7 @@ def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadlin
         report["detail"] = NO_BROWSER
         return _write(out_dir, report)
     try:
-        with Browser(found) as b:
+        with (contextlib.nullcontext(browser) if browser else Browser(found)) as b:
             t = Tester(port, out_dir, b, deadline=deadline, should_stop=should_stop, repair=repair)
             report["ran"] = True
             pages, maps = t.survey()
