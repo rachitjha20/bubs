@@ -199,6 +199,30 @@ def _call_args(code, start):
     return code[start:i - 1] if depth == 0 else ""
 
 
+def _first_arg(args):
+    """The first argument of a call's argument text: up to the first comma outside brackets and quotes.
+    express.static(path.join(__dirname, 'public'), { maxAge: '1h' }) gives path.join(__dirname, 'public'),
+    so an option's value such as '1h' is never read as part of the path (the b36 booking run)."""
+    depth, quote, i = 0, None, 0
+    while i < len(args):
+        ch = args[i]
+        if quote:
+            if ch == "\\":
+                i += 1
+            elif ch == quote:
+                quote = None
+        elif ch in "'\"`":
+            quote = ch
+        elif ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            return args[:i]
+        i += 1
+    return args
+
+
 def _all_files(root, limit=3000):
     out = []
     for d, dirs, names in os.walk(root):
@@ -262,17 +286,25 @@ def served_problems(root, rel, code, everything=None):
                     continue
                 parts = [d.group(1)]
             else:
-                parts = lits if ("__dirname" in args or "join" in args or "resolve" in args) else lits[:1]
+                first = _first_arg(args)
+                lits = [v for _, v in _LIT.findall(first)]
+                if not lits or "${" in first or "+" in first:
+                    continue
+                parts = lits if ("__dirname" in first or "join" in first or "resolve" in first) else lits[:1]
             if not _exists(root, rel, parts, want_dir=True):
                 out.append(f"{rel} serves the folder {'/'.join(p.strip('/') for p in parts)}, which does not exist")
         else:                                   # sendFile, send_file, FileResponse
+            first = _first_arg(args)
+            flits = [v for _, v in _LIT.findall(first)]
+            if not flits:
+                continue
             if kind == "sendFile":
-                r = re.search(r"root\s*:\s*['\"]([^'\"]+)['\"]", args)
-                parts = [r.group(1)] + [x for x in lits if x != r.group(1)] if r else lits
-                if "root" in args and not r:    # root: path.join(__dirname, 'public'): file first, then the root
-                    parts = lits[1:] + lits[:1]
+                rest = args[len(first):]        # the options: only root: is part of the path, never maxAge etc.
+                r = re.search(r"\broot\s*:", rest)
+                root_lits = [v for _, v in _LIT.findall(_first_arg(rest[r.end():]))] if r else []
+                parts = root_lits + flits
             else:
-                parts = lits[:1]
+                parts = flits[:1]
             if not _EXT.search(parts[-1]):
                 continue
             if not _exists(root, rel, parts):

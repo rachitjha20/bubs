@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased: app 2.0.0b38, Bubs' own checks are trustworthy
+
+Aditya chose "Fix the checks, then beta 9" after the b36 yoga booking run. The site worked, but Bubs' own
+checks were the weak part.
+
+- **No false alarm for an option.** The code check read the `'1h'` of `express.static(folder, { maxAge: '1h' })`
+  as a missing folder named 1h, and a developer task went to proving it wrong. Only a call's first argument
+  is a path now (and `root:` for `sendFile`). Folders and pages that really are missing are still found.
+- **Long files are read in parts.** A read was cut at 8,000 characters without a word, so the critic called a
+  working route "possibly missing". `read_file` now gives a long file in parts that say which lines they show
+  and how to read on, and any tool answer that is cut says so.
+- **The browser test does the main job.** The first journey must fill in the main form and send it (book a
+  class, place an order). If no journey does, Bubs asks once more, and the report says when the main job was
+  not tried.
+- **Test data stays out of the build.** Tests, the test app, the start check and the browser test run in a
+  scratch copy of the folder, so test bookings are thrown away and data that was already there is never
+  written to. A database file that still appears without a role saving it is moved out to Bubs' own folder
+  (never deleted), and the answer says so.
+- **QA tries the app.** QA and the critic get `try_in_browser`, and a bug counts only when they saw it happen.
+
 ## Unreleased: app 2.0.0b37, the Captain's first plan is readable the first time
 
 Aditya chose "Make the first plan reliable". In every cafe run the Captain's first plan was unreadable and
