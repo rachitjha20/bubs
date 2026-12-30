@@ -328,6 +328,7 @@ body.project .comp, body.project .conv, body.knowledge .comp, body.knowledge .co
 .bt-list li .bt-m { display: inline; font-weight: 700; margin-right: 3px; }
 .bt-list li.bt-y .bt-m { color: var(--ok); }
 .bt-list li.bt-n .bt-m { color: var(--bad); }
+.bt-list li.bt-u .bt-m { color: var(--ink-2); }
 .bt-err { color: var(--bad); margin: 4px 0 0; }
 .bt-more summary { cursor: pointer; color: var(--ink-2); font-size: 12.5px; margin: 4px 0; }
 .bt-more .bt-list { padding-left: 14px; list-style: disc; font-size: 12.5px; color: var(--ink-2); }

@@ -13,6 +13,13 @@ what the browser did, never from what a model says it did:
   worked) from the map of pages Bubs found. Bubs runs them step by step; a journey passes only if every
   step did, including the last "see". That is one small model call, inside the run's cost limit; with no
   room left (or no model that can write them) only Bubs' own page checks run.
+- The journeys' words are guesses (the 30 Dec run of Desktop 0.15.1 looked for "Book" where the button said
+  "Confirm my spot", and Finish then renamed a working button). So matching ignores case, punctuation and
+  text split across tags, a form's only send button is pressed when the journey named it wrongly, and a few
+  small model calls (MAX_REPAIRS) may pick a step's words from what the page really has; Bubs checks every
+  pick against the page. A journey ends "passed", "failed" (only on what the app did: a page or server error,
+  a send button that does nothing, a covered control, an error message the page shows) or "unsure" (Bubs'
+  test lost its way). Only failed journeys are problems and Finish gaps.
 
 Which browser: one already on the computer, no download. Chrome, Chromium, Edge or Brave are driven with
 the DevTools protocol, Firefox with WebDriver BiDi, both over a local WebSocket. The page was written by an
@@ -39,6 +46,7 @@ DESKTOP = {"name": "desktop", "width": 1280, "height": 800, "mobile": False}
 MAX_PAGES = 6                # pages Bubs opens by itself, from the start page's links
 MAX_JOURNEYS = 5
 MAX_STEPS = 16
+MAX_REPAIRS = 6              # small model calls per test, each picking a step's words from what the page shows
 STEP_SECONDS = 10            # longest wait for a page to settle after a step
 TOTAL_SECONDS = 240          # the whole browser test, after the browser starts
 LAUNCH_SECONDS = 20
@@ -457,22 +465,53 @@ const fieldText = (el) => {
   if (lb) bits.push(...lb.split(/\s+/).map((i) => (document.getElementById(i) || {}).innerText));
   return bits.filter(Boolean).map(norm);
 };
+// Words as a person reads them: case, punctuation and spacing don't matter ("You're booked!" = "you re
+// booked"), and text split across tags counts as one ("<span>Thu</span><strong>31</strong>" is "thu 31").
+const words = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const squash = (s) => words(s).replace(/ /g, '');
+const spaced = (el) => {
+  const bits = [];
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode()) && bits.length < 40) if (n.textContent.trim()) bits.push(n.textContent.trim());
+  return bits.join(' ');
+};
+const clickNames = (el) => [textOf(el), spaced(el), el.getAttribute('aria-label'), el.title, el.value,
+  ...[...el.querySelectorAll('img[alt]')].map((i) => i.alt)].filter(Boolean);
 const pick = (list, want, names) => {
-  want = norm(want);
-  if (!want) return null;
+  const ww = words(want), ws = squash(want);
+  if (!ww) return null;
+  const re = new RegExp('(^| )' + ww.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( |$)');
   const scored = [];
   for (const el of list) {
-    for (const n of names(el)) {
+    let best = null;
+    for (const raw of names(el)) {
+      const n = words(raw), ns = squash(raw);
       if (!n) continue;
-      if (n === want) scored.push([0, n.length, el]);
-      else if (n.includes(want)) scored.push([1, n.length, el]);
-      else if (want.includes(n) && n.length > 2) scored.push([2, -n.length, el]);
+      let s = null;
+      if (n === ww) s = [0, n.length];
+      else if (ns === ws) s = [1, n.length];
+      else if (re.test(n)) s = [2, n.length];
+      else if (ns.includes(ws) && ws.length > 2) s = [3, n.length];
+      else if (ws.includes(ns) && ns.length > 2) s = [4, -n.length];
+      if (s && (!best || s[0] < best[0] || (s[0] === best[0] && s[1] < best[1]))) best = s;
     }
+    if (best) scored.push([best[0], best[1], el]);
   }
   scored.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return scored.length ? scored[0][2] : null;
 };
-const say = (el) => el.tagName.toLowerCase() + ' "' + (textOf(el) || fieldText(el)[0] || '').slice(0, 60) + '"';
+// The button that sends a form: its submit button, when it has exactly one a person can see.
+const sender = (form) => {
+  if (!form) return null;
+  const b = [...form.querySelectorAll('button,input[type=submit],input[type=image]')]
+    .filter((e) => shown(e) && !/^(button|reset)$/i.test(e.getAttribute('type') || (e.tagName === 'BUTTON' ? 'submit' : e.type)));
+  return b.length === 1 ? b[0] : null;
+};
+const sig = () => location.href + '|' + (document.body ? document.body.innerText.length + ':' +
+  document.body.innerText.slice(0, 2000) : '') + '|' + performance.getEntriesByType('resource').length;
+const say = (el) => el.tagName.toLowerCase() + ' "' + ((/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ? '' : spaced(el)) ||
+  textOf(el) || fieldText(el)[0] || '').replace(/\s+/g, ' ').slice(0, 60) + '"';
 const covered = (el) => {
   const r = el.getBoundingClientRect();
   const x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -501,28 +540,46 @@ const bgOf = (el) => {
 };
 window.__bubs = {
   click(want) {
-    let el = pick(clickables(), want, (e) => [textOf(e)]);
-    if (!el) {
-      const f = pick(fields().filter((e) => /checkbox|radio/.test(e.type)), want, fieldText);
-      el = f;
+    let el = pick(clickables(), want, clickNames), how = '';
+    if (!el) el = pick(fields().filter((e) => /checkbox|radio/.test(e.type)), want, fieldText);
+    const last = window.__bubsLastField;
+    if (!el && last && last.isConnected && sender(last.form)) {
+      // The journey filled in a form and then named its button with a word it guessed ("Book" for
+      // "Confirm my spot"): the form has one button that sends it, so that is the one a person presses.
+      el = sender(last.form);
+      how = ' (the button that sends the form; the journey called it "' + want + '")';
     }
-    if (!el) return { ok: false, detail: 'nothing to click that says "' + want + '"', options: [...new Set(clickables().map(textOf).filter(Boolean))].slice(0, 25) };
+    if (!el) return { ok: false, cause: 'test', detail: 'nothing to click that says "' + want + '"', options: [...new Set(clickables().map(textOf).filter(Boolean))].slice(0, 25) };
     el.scrollIntoView({ block: 'center', inline: 'center' });
     const over = covered(el);
-    if (over) return { ok: false, detail: say(el) + ' is covered by ' + say(over) + ', so a person can\'t tap it' };
-    if (el.disabled) return { ok: false, detail: say(el) + ' is disabled' };
+    if (over) return { ok: false, cause: 'app', detail: say(el) + ' is covered by ' + say(over) + ', so a person can\'t tap it' };
+    if (el.disabled) return { ok: false, cause: 'test', detail: say(el) + ' is disabled (it may need fields filled in first)' };
+    const form = el.form || (el.closest && el.closest('form'));
+    const sends = !!form && sender(form) === el;
+    if (sends && !form.checkValidity()) {
+      const bad = [...form.elements].find((e) => e.willValidate && !e.checkValidity());
+      return { ok: false, cause: 'test', detail: 'the form wasn\'t sent: the browser says ' + (bad ? say(bad) + ': ' + bad.validationMessage : 'a field is not filled in right') +
+               '. The journey\'s made-up details may not fit what the field asks for' };
+    }
+    window.__bubsBefore = sends ? sig() : null;
+    window.__bubsSent = say(el);
     el.click();
-    return { ok: true, detail: 'clicked ' + say(el) };
+    return { ok: true, sends, detail: 'clicked ' + say(el) + how };
+  },
+  changed() {
+    // After pressing a form's send button on the same page: did anything happen at all?
+    return window.__bubsBefore == null || sig() !== window.__bubsBefore;
   },
   fill(want, value) {
     const el = pick(fields(), want, fieldText);
-    if (!el) return { ok: false, detail: 'no field called "' + want + '"', options: fields().map((e) => fieldText(e)[0]).filter(Boolean).slice(0, 25) };
+    if (!el) return { ok: false, cause: 'test', detail: 'no field called "' + want + '"', options: fields().map((e) => fieldText(e)[0]).filter(Boolean).slice(0, 25) };
     el.scrollIntoView({ block: 'center' });
     el.focus();
+    window.__bubsLastField = el;
     if (el.tagName === 'SELECT') {
       const o = [...el.options].find((o) => norm(o.text) === norm(value) || norm(o.value) === norm(value)) ||
         [...el.options].find((o) => norm(o.text).includes(norm(value)));
-      if (!o) return { ok: false, detail: say(el) + ' has no option "' + value + '"', options: [...el.options].map((o) => o.text).slice(0, 25) };
+      if (!o) return { ok: false, cause: 'test', detail: say(el) + ' has no option "' + value + '"', options: [...el.options].map((o) => o.text).slice(0, 25) };
       el.value = o.value;
     } else if (/checkbox|radio/.test(el.type)) {
       el.checked = !/^(no|false|off|0|)$/i.test(String(value));
@@ -535,10 +592,29 @@ window.__bubs = {
     return { ok: true, detail: 'filled ' + say(el) };
   },
   see(want) {
-    const body = norm(document.body ? document.body.innerText : '');
-    const ok = body.includes(norm(want));
+    const text = document.body ? document.body.innerText : '';
+    const ok = words(text).includes(words(want)) || (squash(want).length > 3 && squash(text).includes(squash(want)));
     return { ok, detail: ok ? 'the page shows "' + want + '"' : 'the page does not show "' + want + '"',
-             excerpt: ok ? '' : body.slice(0, 400) };
+             excerpt: ok ? '' : norm(text).slice(0, 400) };
+  },
+  shows(quote) {
+    return !!words(quote) && words(document.body ? document.body.innerText : '').includes(words(quote));
+  },
+  text() {
+    return norm(document.body ? document.body.innerText : '').slice(0, 3000);
+  },
+  signals() {
+    // What only the app can cause: script errors, and requests to this app that failed on the server.
+    const bad = [];
+    try {
+      for (const r of performance.getEntriesByType('resource')) {
+        const u = new URL(r.name);
+        if (r.responseStatus >= 500 && u.host === location.host) bad.push(r.responseStatus + ' ' + u.pathname);
+      }
+      const n = performance.getEntriesByType('navigation')[0];
+      if (n && n.responseStatus >= 500) bad.push(n.responseStatus + ' ' + location.pathname);
+    } catch (e) {}
+    return { errors: (window.__bubsErrors || []).slice(0, 10), server: bad.slice(0, 10) };
   },
   checks() {
     const out = { errors: (window.__bubsErrors || []).slice(0, 10), status: null, broken_images: [], failed: [],
@@ -588,6 +664,8 @@ window.__bubs = {
              headings: [...new Set(heads)].slice(0, 12),
              clickables: [...new Set(clickables().map(textOf).filter(Boolean))].slice(0, 40).map((s) => s.slice(0, 60)),
              fields: fields().slice(0, 25).map((e) => ({ name: (fieldText(e)[0] || '').slice(0, 50), type: e.type || e.tagName.toLowerCase() })),
+             forms: [...document.forms].filter(shown).slice(0, 5).map((f) => ({ fields: fields().filter((e) => e.form === f).map((e) => (fieldText(e)[0] || '').slice(0, 50)).slice(0, 12),
+                                                                            send: sender(f) ? textOf(sender(f)).slice(0, 60) : '' })),
              links: [...new Set(links)].slice(0, 40) };
   },
 };
@@ -652,9 +730,12 @@ def describe_step(s):
 class Tester:
     """Runs the browser test against an app on 127.0.0.1:port and writes the report to out_dir."""
 
-    def __init__(self, port, out_dir, browser=None, deadline=TOTAL_SECONDS, should_stop=None):
+    def __init__(self, port, out_dir, browser=None, deadline=TOTAL_SECONDS, should_stop=None, repair=None):
         self.base = f"http://127.0.0.1:{int(port)}"
         self.out_dir, self.browser = out_dir, browser
+        self.repair, self.repairs = repair, 0
+        self.known = {"/"}                 # paths Bubs found links to, or reached by clicking
+        self.surveyed = set()              # pages Bubs' own checks opened
         self.deadline = time.monotonic() + deadline
         self.should_stop = should_stop or (lambda: False)
         self.shots = 0
@@ -717,14 +798,16 @@ class Tester:
     # -- Bubs' own look at every page it can reach
     def survey(self):
         """Open the start page and the pages its links reach (up to MAX_PAGES), on a phone and a desktop screen."""
-        pages, todo, seen, maps = [], ["/"], set(), []
+        pages, todo, seen, maps, shapes = [], ["/"], set(), [], set()
         while todo and len(pages) < MAX_PAGES:
             self._left()
             path = todo.pop(0)
             key = path.split("#")[0]
-            if key in seen or RISKY.search(key):
-                continue
+            if key in seen or RISKY.search(key) or _shape(key) in shapes:
+                continue                # /class/1 and /class/2 are one page to look at: see another instead
             seen.add(key)
+            shapes.add(_shape(key))
+            self.surveyed.add(key)
             page = {"path": path, "problems": [], "notes": []}
             for vp in (PHONE, DESKTOP):
                 self.d.viewport(vp)
@@ -740,6 +823,8 @@ class Tester:
                     maps.append(m)
                     page["title"] = m.get("title") or ""
                     for link in m.get("links") or []:
+                        self.known.add(link.split("#")[0])
+                        self.known.add(link.split("#")[0].split("?")[0])
                         if link.split("#")[0] not in seen and link not in todo:
                             todo.append(link)
                     if c.get("status") and c["status"] >= 400:
@@ -760,10 +845,93 @@ class Tester:
         return pages, maps
 
     # -- the journeys
+    def _ask(self, ask):
+        """The model's help with a step the journey's words didn't fit (the planner guessed them): it picks from
+        what is really on the page, and Bubs checks its pick is there. None when there is no help left."""
+        if not self.repair or self.repairs >= MAX_REPAIRS:
+            return None
+        self.repairs += 1
+        try:
+            got = self.repair(ask)
+        except Exception:                   # no help is never a reason to lose the test
+            return None
+        return got if isinstance(got, dict) else None
+
+    def _do(self, kind, s, journey_name):
+        """One click, fill or choose; when its words aren't on the page, once more with the words that are."""
+        js = (f"window.__bubs.click({json.dumps(s['click'])})" if kind == "click" else
+              f"window.__bubs.fill({json.dumps(s[kind])}, {json.dumps(s['with'])})")
+        r = self.call(js) or {}
+        if r.get("ok") or r.get("cause") != "test" or not r.get("options"):
+            return r
+        want = s[kind] if kind == "click" else (s["with"] if "has no option" in r.get("detail", "") else s[kind])
+        got = self._ask({"kind": "option" if "has no option" in r.get("detail", "") else kind, "want": want,
+                         "options": r["options"], "journey": journey_name, "step": describe_step(s)})
+        pick = str((got or {}).get("pick") or "").strip()
+        if not pick or not any(_words(pick) == _words(o) for o in r["options"]):
+            return r                        # nothing fits, or the model named something that isn't there
+        if kind == "click":
+            r2 = self.call(f"window.__bubs.click({json.dumps(pick)})") or {}
+        elif "has no option" in r.get("detail", ""):
+            r2 = self.call(f"window.__bubs.fill({json.dumps(s[kind])}, {json.dumps(pick)})") or {}
+        else:
+            r2 = self.call(f"window.__bubs.fill({json.dumps(pick)}, {json.dumps(s['with'])})") or {}
+        if r2.get("ok"):
+            r2["detail"] = (r2.get("detail", "") + f" (the journey said \u201c{want}\u201d; this is the page's own "
+                            "word for it)")
+        return r2
+
+    def _see(self, kind, want, journey_name, step):
+        r = None
+        end = time.monotonic() + 3          # a page that updates by script gets a moment
+        while True:
+            r = self.call(f"window.__bubs.see({json.dumps(want)})") or {}
+            if bool(r.get("ok")) == (kind == "see") or time.monotonic() > end:
+                break
+            time.sleep(0.4)
+        ok = bool(r.get("ok")) if kind == "see" else not r.get("ok")
+        row = {"ok": ok, "detail": r.get("detail", "") if kind == "see" or not ok else
+               f"the page doesn't show \u201c{want}\u201d", "cause": "" if ok else "app" if kind == "not_see" else "test"}
+        if not ok and r.get("excerpt"):
+            row["page_text"] = r["excerpt"]
+        if ok or kind != "see":
+            return row
+        # The words to see were a guess too ("You're booked" where the page says "Your spot is confirmed").
+        # The model reads the page and must quote it; Bubs only takes a quote the page really shows.
+        got = self._ask({"kind": "see", "want": want, "page_text": self.call("window.__bubs.text()") or "",
+                         "journey": journey_name, "step": step}) or {}
+        verdict, quote = str(got.get("verdict") or "").lower(), str(got.get("quote") or "").strip()[:200]
+        if verdict in ("worked", "failed") and quote and self.call(f"window.__bubs.shows({json.dumps(quote)})"):
+            if verdict == "worked":
+                return {"ok": True, "cause": "", "detail": f"the page shows \u201c{quote}\u201d (the journey expected "
+                        f"\u201c{want}\u201d)"}
+            row.update(cause="app", detail=f"the page shows \u201c{quote}\u201d, so it didn't work (the journey "
+                       f"expected \u201c{want}\u201d)")
+        return row
+
     def journey(self, j):
-        res = {"name": j["name"], "screen": j["screen"], "ok": True, "steps": [], "shot": None}
+        """Run one journey. Its result is "passed", "failed" (the app did something wrong: a page error, a
+        server error, a button that does nothing, a covered control, an error message) or "unsure" (Bubs'
+        test couldn't find its way, such as a guessed button name, so it says nothing about the app)."""
+        res = {"name": j["name"], "screen": j["screen"], "ok": True, "result": "passed", "steps": [], "shot": None}
         self.d.viewport(DESKTOP if j["screen"] == "desktop" else PHONE)
         steps = j["steps"] if next(iter(j["steps"][0])) == "go" else [{"go": "/"}] + j["steps"]
+        seen_errors, seen_server = set(), set()
+        signals = []
+
+        def watch():
+            try:
+                sg = self.call("window.__bubs.signals()") or {}
+            except BrowserError:
+                return
+            for e in sg.get("errors") or []:
+                if e not in seen_errors:
+                    seen_errors.add(e)
+                    signals.append(f"error in the page: {e}")
+            for e in sg.get("server") or []:
+                if e not in seen_server:
+                    seen_server.add(e)
+                    signals.append(f"the app answered {e.split(' ', 1)[0]} (a server error) for {e.split(' ', 1)[-1]}")
         try:
             for s in steps:
                 self._left()
@@ -772,62 +940,105 @@ class Tester:
                 if kind == "go":
                     self.open(s["go"])
                     c = self.call("window.__bubs.checks()") or {}
+                    path = "/" + str(s["go"]).lstrip("/")
                     if c.get("status") and c["status"] >= 400:
-                        row.update(ok=False, detail=f"the page answered HTTP {c['status']}")
+                        known = path.split("#")[0] in self.known or c["status"] >= 500
+                        row.update(ok=False, cause="app" if known else "test",
+                                   detail=f"the page answered HTTP {c['status']}" + ("" if known else
+                                          ": no page Bubs found links to this address, so the journey may have "
+                                          "guessed it"))
                     else:
                         row["detail"] = "opened"
+                    before = len(signals)
+                    watch()
+                    if path.split("#")[0] in self.surveyed:
+                        del signals[before:]     # Bubs' page checks already report this page's own errors
                 elif kind == "screen":
                     self.d.viewport(DESKTOP if s["screen"] == "desktop" else PHONE)
-                elif kind == "click":
-                    r = self.call(f"window.__bubs.click({json.dumps(s['click'])})") or {}
+                elif kind in ("click", "fill", "choose"):
+                    try:
+                        was = self.d.eval("location.pathname + location.search")
+                    except BrowserError:
+                        was = None
+                    r = self._do(kind, s, j["name"])
                     row.update(ok=bool(r.get("ok")), detail=r.get("detail", ""))
-                    if r.get("options"):
+                    if not row["ok"]:
+                        row["cause"] = r.get("cause") or "test"
+                    if r.get("options") and not row["ok"]:
                         row["options"] = r["options"]
-                    if r.get("ok"):
+                    before, at = len(signals), None
+                    if kind == "click" and r.get("ok"):
                         self.settle()
-                elif kind in ("fill", "choose"):
-                    r = self.call(f"window.__bubs.fill({json.dumps(s[kind])}, {json.dumps(s['with'])})") or {}
-                    row.update(ok=bool(r.get("ok")), detail=r.get("detail", ""))
-                    if r.get("options"):
-                        row["options"] = r["options"]
+                        if r.get("sends"):
+                            changed, end = False, time.monotonic() + 4
+                            while time.monotonic() < end:
+                                try:
+                                    changed = bool(self.call("window.__bubs.changed()"))
+                                except BrowserError:
+                                    changed = True       # the page went away under us: it did something
+                                if changed:
+                                    break
+                                time.sleep(0.4)
+                            if not changed:
+                                row.update(ok=False, cause="app", detail=r.get("detail", "") + ", and nothing "
+                                           "happened: the page didn't change and nothing was sent to the app")
+                        try:
+                            at = self.d.eval("location.pathname + location.search")
+                            self.known.add(at.split("?")[0])
+                        except BrowserError:
+                            pass
+                    watch()
+                    if at and at != was and (at in self.surveyed or at.split("?")[0] in self.surveyed):
+                        del signals[before:]     # a new page's own errors: Bubs' page checks report those
                 else:
-                    want = s[kind]
-                    r = None
-                    end = time.monotonic() + 3          # a page that updates by script gets a moment
-                    while True:
-                        r = self.call(f"window.__bubs.see({json.dumps(want)})") or {}
-                        if bool(r.get("ok")) == (kind == "see") or time.monotonic() > end:
-                            break
-                        time.sleep(0.4)
-                    ok = bool(r.get("ok")) if kind == "see" else not r.get("ok")
-                    row.update(ok=ok, detail=r.get("detail", "") if kind == "see" or not ok else
-                               f"the page doesn't show \u201c{want}\u201d")
-                    if not ok and r.get("excerpt"):
-                        row["page_text"] = r["excerpt"]
+                    row.update(self._see(kind, s[kind], j["name"], describe_step(s)))
+                if not row.get("cause"):
+                    row.pop("cause", None)
                 res["steps"].append(row)
                 if not row["ok"]:
-                    res["ok"] = False
                     break
+            watch()
         except BrowserError as e:
-            res["ok"] = False
-            res["steps"].append({"step": "(the browser)", "ok": False, "detail": str(e)})
-        if res["ok"] and not any(next(iter(s)) == "see" for s in steps):
-            res["ok"] = False
-            res["steps"].append({"step": "(Bubs)", "ok": False, "detail": "this journey never checked what the page "
-                                 "showed at the end, so it can't count as passed"})
-        try:
-            errs = self.call("window.__bubs.checks()") or {}
-            if errs.get("errors"):
-                res["errors"] = errs["errors"][:5]
-        except BrowserError:
-            pass
+            res["steps"].append({"step": "(the browser)", "ok": False, "cause": "test", "detail": str(e)})
+        if all(x["ok"] for x in res["steps"]) and not any(next(iter(s)) == "see" for s in steps):
+            res["steps"].append({"step": "(Bubs)", "ok": False, "cause": "test", "detail": "this journey never "
+                                 "checked what the page showed at the end, so it can't count as passed"})
+        bad = next((x for x in res["steps"] if not x["ok"]), None)
+        if bad is None:
+            res["result"] = "passed"
+        elif bad.get("cause") == "app":
+            res["result"] = "failed"
+        elif signals:
+            # Bubs' test lost its way, but the app also broke on the way: that part is a real fault.
+            res["result"] = "failed"
+            bad["detail"] += "; on the way the app broke: " + "; ".join(signals[:3])
+            bad["cause"] = "app"
+        else:
+            res["result"] = "unsure"
+        res["ok"] = res["result"] == "passed"
+        if signals:
+            res["errors"] = signals[:5]
         res["shot"] = self.shot(j["name"])
         return res
 
 
-def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadline=TOTAL_SECONDS):
+def _shape(path):
+    """A page's address with its ids taken out: /class/12?day=3 and /class/7?day=4 have the same shape."""
+    p = path.split("?")[0]
+    p = re.sub(r"/(\d+|(?=[^/]*\d)[\w-]{6,})(?=/|$)", "/:id", p)
+    q = sorted(set(re.findall(r"[?&]([^=&]+)=", path)))
+    return p + ("?" + "&".join(q) if q else "")
+
+
+def _words(s):
+    """Python's twin of the page helper's words(): lower case, punctuation as spaces."""
+    return " ".join(re.sub(r"[^\w]+|_", " ", str(s or "").lower()).split())
+
+
+def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadline=TOTAL_SECONDS, repair=None):
     """The whole browser test against the app on port. plan_journeys(page_maps) -> (journeys, note) is the
-    model's part; without it only Bubs' own page checks run. Writes report.json in out_dir and returns it."""
+    model's part; without it only Bubs' own page checks run. repair(ask) -> dict is the model's help with a
+    step whose words aren't on the page (see Tester._ask). Writes report.json in out_dir and returns it."""
     found = found or find_browser()
     report = {"ran": False, "browser": found and found["name"], "pages": [], "journeys": [], "problems": [],
               "notes": [], "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
@@ -836,7 +1047,7 @@ def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadlin
         return _write(out_dir, report)
     try:
         with Browser(found) as b:
-            t = Tester(port, out_dir, b, deadline=deadline, should_stop=should_stop)
+            t = Tester(port, out_dir, b, deadline=deadline, should_stop=should_stop, repair=repair)
             report["ran"] = True
             pages, maps = t.survey()
             report["pages"] = pages
@@ -861,17 +1072,32 @@ def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadlin
     for p in report["pages"]:
         report["problems"] += [f"{p['path']}: {x}" for x in p["problems"]]
         report["notes"] += [f"{p['path']}: {x}" for x in p["notes"]]
+    report["unsure"] = []
     for j in report["journeys"]:
-        if not j["ok"]:
-            bad = next((s for s in j["steps"] if not s["ok"]), {})
+        bad = next((s for s in j["steps"] if not s["ok"]), {})
+        if result_of(j) == "failed":
             report["problems"].append(f"journey \u201c{j['name']}\u201d failed at \u201c{bad.get('step')}\u201d: "
                                       f"{bad.get('detail')}")
-    report["passed"] = sum(1 for j in report["journeys"] if j["ok"])
+        elif result_of(j) == "unsure":
+            # Not a fault found in the app: Bubs' own test couldn't find its way (a guessed button name, a
+            # guessed address). It is never a gap to fix, so Finish doesn't change a working app to suit it.
+            report["unsure"].append(f"journey \u201c{j['name']}\u201d couldn't be tested past \u201c{bad.get('step')}"
+                                    f"\u201d: {bad.get('detail')}")
+    report["passed"] = sum(1 for j in report["journeys"] if result_of(j) == "passed")
+    report["failed"] = sum(1 for j in report["journeys"] if result_of(j) == "failed")
     if report["journeys"] and tried_main_job(report) is False:
-        report["untried"] = ("no journey filled in a form and sent it, so the app's main job (such as booking or "
+        lost = any(j.get("sends_form") and result_of(j) == "unsure" for j in report["journeys"])
+        report["untried"] = ("the journey that fills in the main form and sends it couldn't find its way, so the "
+                             "app's main job (such as booking or ordering) is not confirmed in the browser" if lost else
+                             "no journey filled in a form and sent it, so the app's main job (such as booking or "
                              "ordering) was not tried in the browser")
     report["ok"] = report["ran"] and not report["problems"]
     return _write(out_dir, report)
+
+
+def result_of(j):
+    """passed, failed or unsure; reports from before the 30 Dec 2026 fix had only ok, and every miss counted as failed."""
+    return j.get("result") or ("passed" if j.get("ok") else "failed")
 
 
 def _write(out_dir, report):
@@ -889,11 +1115,16 @@ def summary(report):
         return "Browser test: not run (" + (report.get("detail") or "no reason given") + ")."
     lines = [f"Browser test in {report.get('browser')} (Bubs clicked through the app itself; screenshots kept): "
              f"{len(report['pages'])} page(s) opened on a phone and a desktop screen, "
-             f"{report.get('passed', 0)} of {len(report['journeys'])} journey(s) passed."]
+             f"{report.get('passed', 0)} of {len(report['journeys'])} journey(s) passed"
+             + (f", {len(report['unsure'])} couldn't be tested" if report.get("unsure") else "") + "."]
     for j in report["journeys"]:
-        mark = "PASSED" if j["ok"] else "FAILED"
+        r = result_of(j)
+        mark = {"passed": "PASSED", "failed": "FAILED"}.get(r, "COULDN'T TEST")
         bad = next((s for s in j["steps"] if not s["ok"]), None)
         lines.append(f"- {mark}: {j['name']}" + (f" (at \u201c{bad['step']}\u201d: {bad['detail']})" if bad else ""))
+    if report.get("unsure"):
+        lines.append("- COULDN'T TEST means Bubs' test lost its way (for example it guessed a button's words); it is "
+                     "not a fault found in the app. Don't change working buttons, links or text to match it.")
     if report.get("untried"):
         lines.append(f"- NOT TRIED: {report['untried']}. Don't call the main job tested.")
     if report.get("journeys_note"):
@@ -941,7 +1172,55 @@ Reply with JSON only, no other text:
 
 Step kinds: go (a path on this app), click (the words on a button or link), fill (a field's label, placeholder
 or name, with "with"), choose (a drop-down, with "with"), see / not_see (words the page must or must not show).
-screen is "phone" or "desktop". End every journey with a "see" step that proves it worked."""
+screen is "phone" or "desktop". End every journey with a "see" step that proves it worked.
+
+Copy the words of buttons, links and fields exactly as the map shows them (a form's "send" is the words on
+its button); don't invent shorter or nicer names. For a page the map doesn't show, write the words you expect
+and Bubs will match them to the real page. Keep "see" words short and certain, the two or three words that
+must be there (such as the class name, or "confirmed"), not a whole sentence you imagine. Made-up details must
+fit the field: a phone number with the right number of digits, an email address with an @, a date in the
+future. Don't "go" to an address the map doesn't show: get there by clicking, like a person."""
+
+# A step whose words aren't on the page: the model picks from what the page really shows (30 Dec 2026). Bubs checks
+# every pick and quote against the page itself, so the model can't make a step pass on its own say-so.
+REPAIR_PROMPT = {
+    "click": ("A browser test is following a customer journey ({journey}). The step \u201c{step}\u201d wants to tap "
+              "\u201c{want}\u201d, but nothing on the page says that. These are the buttons and links the page really "
+              "has:\n{options}\nWhich one is the step about? Reply with JSON only: {{\"pick\": \"<its words, copied "
+              "exactly>\"}}, or {{\"pick\": \"\"}} when none of them is."),
+    "fill": ("A browser test is following a customer journey ({journey}). The step \u201c{step}\u201d wants the field "
+             "\u201c{want}\u201d, but no field is called that. These are the fields the page really has:\n{options}\n"
+             "Which one is it? Reply with JSON only: {{\"pick\": \"<its name, copied exactly>\"}}, or "
+             "{{\"pick\": \"\"}} when none of them is."),
+    "option": ("A browser test is following a customer journey ({journey}). The step \u201c{step}\u201d wants to choose "
+               "\u201c{want}\u201d, but the drop-down has no such option. Its real options are:\n{options}\nWhich one "
+               "is meant (any that fits the journey, if the exact one was only an example)? Reply with JSON only: "
+               "{{\"pick\": \"<the option, copied exactly>\"}}, or {{\"pick\": \"\"}} when none fits."),
+    "see": ("A browser test is following a customer journey ({journey}). After the steps so far it expected the page to "
+            "show \u201c{want}\u201d, which it doesn't. This is all the page shows now:\n{page_text}\n\nDoes the page "
+            "show that the journey worked (in other words), that it failed (an error, a refusal), or can't you tell? "
+            "Reply with JSON only: {{\"verdict\": \"worked\" | \"failed\" | \"unsure\", \"quote\": \"<the exact words on "
+            "the page that show it, copied, at most 15 words>\"}}. Only quote words that are really on the page."),
+}
+
+
+def repair_prompt(ask):
+    tmpl = REPAIR_PROMPT.get(ask.get("kind"))
+    if not tmpl:
+        return None
+    opts = security.untrusted("PAGE", "\n".join(f"- {str(o)[:80]}" for o in (ask.get("options") or [])[:25]))
+    return tmpl.format(journey=str(ask.get("journey", ""))[:80], step=str(ask.get("step", ""))[:200],
+                       want=str(ask.get("want", ""))[:200], options=opts,
+                       page_text=security.untrusted("PAGE", str(ask.get("page_text") or "")[:3000]))
+
+
+def parse_repair(text):
+    m = re.search(r"\{.*\}", str(text or ""), re.S)
+    try:
+        got = json.loads(m.group(0)) if m else None
+    except ValueError:
+        return None
+    return got if isinstance(got, dict) else None
 
 # Said to the model once more when its journeys never send a form though the app has fields (the b36 booking
 # site's journeys stopped at the booking form, so booking a class, the site's whole point, went untested).
@@ -1004,7 +1283,7 @@ def can_test(workspace):
     return bool(scripts and scripts.get("start")) or os.path.isfile(os.path.join(workspace, "index.html"))
 
 
-def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=None, found=None):
+def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=None, found=None, repair=None):
     """Start the build in workspace (npm start, or a static server for a plain site), run the browser test,
     stop it again. The report is kept in folder(run_id)."""
     out_dir = folder(run_id)
@@ -1035,7 +1314,7 @@ def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=
             return _write(out_dir, {"ran": False, "detail": "there is no start script or index.html, so Bubs doesn't "
                                     "know how to open this build", "pages": [], "journeys": [], "problems": [],
                                     "notes": []})
-        return run(port, out_dir, plan_journeys=plan_journeys, should_stop=should_stop, found=found)
+        return run(port, out_dir, plan_journeys=plan_journeys, should_stop=should_stop, found=found, repair=repair)
     finally:
         if runner is not None:
             runner.stop()
@@ -1063,9 +1342,10 @@ def register(registry, workspace):
         job = jobs.pop(run, None) or {}
         ws = workspace() if callable(workspace) else workspace
         report = test_workspace(ws, run, plan_journeys=job.get("plan"), should_stop=job.get("stop"),
-                                npm=job.get("npm"), found=job.get("browser"))
+                                npm=job.get("npm"), found=job.get("browser"), repair=job.get("repair"))
         return {k: report.get(k) for k in ("ran", "ok", "browser", "passed", "detail")} | {
-            "journeys": len(report.get("journeys") or []), "problems": len(report.get("problems") or [])}
+            "journeys": len(report.get("journeys") or []), "problems": len(report.get("problems") or []),
+            "unsure": len(report.get("unsure") or [])}
     tool = Tool("browser_test", "Open the app this run built in a browser on this computer (headless, a new empty "
                 "profile, local pages only), try what a customer would do, and keep screenshots. It starts the "
                 "app first", {"type": "object", "properties": {"run": {"type": "string"}}}, "external", fn)
