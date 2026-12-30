@@ -13,6 +13,10 @@ AI changed and going back in one step were near the top, and Bubs had neither.
   "Undo anyway" puts that one back too, and nothing is lost, because **Redo** brings back exactly what the
   undo replaced.
 - Also from the command line: `changes`, `undo` and `redo`.
+- **Desktop: the message box stays inside its box.** With a long folder or model name, the row under the
+  message box was wider than the box, so the microphone and send button stuck out past its edge. The folder
+  and model now shorten with "…" (the full name is on hover), the cost limit keeps its words unless the box is
+  very narrow, and the buttons always stay in. Checked in the chat screen from 640 to 1,600 px wide.
 
 ## Unreleased: app 2.0.0b39, the local test server starts at once on a Mac
 

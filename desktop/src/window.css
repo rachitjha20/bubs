@@ -83,7 +83,16 @@ body.full { font-size: 14px; user-select: none; }
 .box textarea { width: 100%; border: 0; outline: none; resize: none; background: transparent; color: var(--ink); font: 400 14px/1.5 var(--sans);
   padding: 0; margin: 0 0 10px; max-height: 220px; min-height: 22px; box-sizing: border-box; user-select: text; }
 .box textarea:disabled { color: var(--ink-3); }
-.box .row { display: flex; align-items: center; gap: 8px; }
+.box .row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* The chips give way before the buttons do: a long folder, model or limit is cut with "…", never pushes the
+   microphone or the send button out of the box (seen in 0.15.1 with a long folder name). */
+.box .row > .chip { flex: 0 1 auto; min-width: 34px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.box .row > .chip.folder { min-width: 96px; }
+.box .row > #chip-model { max-width: 190px; min-width: 70px; flex-shrink: 3; }
+.box .row > #chip-limit { flex: none; }      /* a cost limit isn't cut short, unless the box is very narrow */
+.box { container-type: inline-size; }
+@container (max-width: 470px) { .box .row > #chip-limit { flex: 0 1 auto; min-width: 56px; } .box .row > .chip.folder { min-width: 60px; } }
+.box .row > .mic, .box .row > .send, .box .row > .btn { flex: none; }
 .chip { text-transform: none; height: 28px; border-radius: 8px; border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 6px; padding: 0 9px;
   font: 400 12px var(--sans); color: var(--ink-2); background: var(--ground-2); cursor: pointer; max-width: 260px; }
 .chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

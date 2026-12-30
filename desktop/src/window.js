@@ -653,6 +653,7 @@ function drawComposer() {
   const lim = ui.appCfg && Number(ui.appCfg.run_cost_limit);
   $("#chip-limit").hidden = !lim;
   $("#chip-limit").textContent = lim ? `Up to $${lim.toFixed(2)} a request` : "";
+  $("#chip-limit").title = $("#chip-limit").textContent;
   drawFolder();
 }
 function growAsk() {
