@@ -881,6 +881,65 @@ def create_app(bubs=None, token=None):
     def knowledge_add(pid: str, body: dict = Body(...)):
         return b.projects.add(pid, body)
 
+    # ---------------------------------------------------------------- put it online (2.0.0b52 planned)
+    # Only these endpoints publish, and only the person's own press in the web app or Bubs Desktop calls them:
+    # there is no tool, plan step or MCP call for it. Tokens come in once and never go back out.
+    from bubs_core import publish
+
+    @app.get("/api/hosting")
+    def hosting_list():
+        return {"hosts": publish.hosting(), "prices_as_of": publish.PRICES_AS_OF}
+
+    @app.post("/api/hosting/{host}/token")
+    def hosting_token(host: str, body: dict = Body(...)):
+        """Save a hosting token (sent once, when the person presses Save) and check it. Never echoed."""
+        tok = body.get("token")
+        if tok is not None and not isinstance(tok, str):
+            raise BubsError("the token must be text")
+        return publish.connect(host, tok, body.get("account_id") or None)
+
+    @app.delete("/api/hosting/{host}/token")
+    def hosting_forget(host: str):
+        publish.forget_token(host)
+        return {"host": host, "token": publish.where(host)}
+
+    @app.post("/api/hosting/fly/tool")
+    def hosting_fly_tool(body: dict = Body(default={})):
+        if body.get("confirm") is not True:
+            raise BubsError("getting flyctl needs the person's own press")
+        return publish.fetch_fly_tool()
+
+    def _project(pid):
+        p = b.projects.get(pid)
+        if state.get("running"):
+            raise BubsError("a run is still working: put it online when it's finished")
+        return p
+
+    @app.get("/api/projects/{pid}/publish")
+    def publish_state(pid: str):
+        b.projects.get(pid)
+        st = publish.state(pid)
+        if st.get("online"):
+            st = {**st, "online": {k: v for k, v in st["online"].items() if k != "files"}}
+        return st
+
+    @app.post("/api/projects/{pid}/publish/review")
+    def publish_review(pid: str, body: dict = Body(default={})):
+        return publish.public(publish.review(_project(pid), name=body.get("name"), host=body.get("host"),
+                                             copy_data=bool(body.get("copy_data"))))
+
+    @app.post("/api/projects/{pid}/publish")
+    def publish_go(pid: str, body: dict = Body(...)):
+        return publish.start(_project(pid), body)
+
+    @app.post("/api/projects/{pid}/publish/offline")
+    def publish_offline(pid: str, body: dict = Body(...)):
+        return publish.take_offline(b.projects.get(pid), body)
+
+    @app.post("/api/projects/{pid}/publish/delete")
+    def publish_delete(pid: str, body: dict = Body(...)):
+        return publish.delete_online(b.projects.get(pid), body)
+
     @app.get("/api/voice")
     def voice_status():
         return voice_mod.status(b.cfg)

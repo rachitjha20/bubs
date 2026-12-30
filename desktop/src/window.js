@@ -15,6 +15,7 @@ import { workspace } from "./workspace.js";
 import { techCard, answerFor, firstPick, STYLES } from "./techask.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
 import { changesCard, undoNote } from "./changescard.js";
+import { publishCard, hostingPart, pressBody, fixGoal, isBusy } from "./publishcard.js";
 import { PROJECT_COLORS, RUN_ASK, defaultPermissions, permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, roleWords } from "./clubs.js";
 
 const T = window.__TAURI__;
@@ -31,6 +32,7 @@ const ui = {
   search: "", view: "chat", about: {},
   bt: {}, btShots: {}, btState: {}, btLoading: new Set(), btVer: 0,
   ch: {}, chDiff: {}, chOpen: {}, chState: {}, chLoading: new Set(),
+  pub: {}, pubRv: {}, pubForm: {}, pubLoading: new Set(), hosting: null, hostState: {},
   folderNew: "", folderFor: {}, picking: false,
   setup: { step: 1, provider: "", models: null, model: "", busy: false },
   appProjects: [], newIn: null, openProj: new Set(), pj: null, kn: null, replyTo: null, replySending: false,
@@ -341,7 +343,8 @@ ui.msgAfter = (m) => {
     const last = chat && (chat.last || chat.runs[chat.runs.length - 1]);
     if (ui.ch[brid] === undefined) loadChanges(brid);
     return browserCard(brid, ui.bt[brid], ui.btShots[brid], { ...(ui.btState[brid] || {}), canFinish: !chat || last === brid }, esc)
-      + changesCard(brid, ui.ch[brid], ui.chDiff[brid], ui.chOpen[brid], ui.chState[brid], esc);
+      + changesCard(brid, ui.ch[brid], ui.chDiff[brid], ui.chOpen[brid], ui.chState[brid], esc)
+      + pubPart(brid, chat, last);
   }
   if (!ui.replyTo || ui.replyTo.mid !== m.id) return "";
   const who = agentNameOf(m.from);
@@ -779,6 +782,126 @@ async function undoChanges(rid, paths, redo) {
   finally { st.busy = false; redrawChanges(); }
 }
 
+// ------------------------------------------------------------------ put it online (app 2.0.0b52 planned)
+// Under the last answer of a project chat: one review, then the person's own press of Publish. The app does
+// the review, the security check and the deploy, on the person's own Cloudflare or Fly.io account.
+function pubPart(rid, chat, last) {
+  const proj = currentProject();
+  if (!proj || (chat && last !== rid)) return "";
+  if (ui.pub[proj.id] === undefined) loadPublish(proj.id);
+  return publishCard(rid, proj.id, ui.pub[proj.id], ui.pubRv[rid] || null, ui.pubForm[rid], esc);
+}
+function redrawPub() { ui.btVer++; ui.chatKey = ""; drawChat(); }
+async function loadPublish(pid) {
+  if (ui.pubLoading.has(pid)) return;
+  ui.pubLoading.add(pid);
+  try { ui.pub[pid] = await invoke("publish_state", { project: pid }); } catch { ui.pub[pid] = null; }
+  ui.pubLoading.delete(pid);
+  redrawPub();
+  if (isBusy(ui.pub[pid])) setTimeout(() => { delete ui.pub[pid]; loadPublish(pid); }, 2000);
+}
+async function pubOpen(rid, pid, opts) {
+  const form = ui.pubForm[rid] = { ...(ui.pubForm[rid] || {}), error: "", anyway: false };
+  const o = { ...((ui.pubRv[rid] && ui.pubRv[rid]._opts) || {}), ...(opts || {}) };
+  ui.chatScrolled = true;
+  try { ui.pubRv[rid] = { ...(await invoke("publish_review", { project: pid, opts: o })), _opts: o }; }
+  catch (e) { form.error = plain(String(e)); ui.pubRv[rid] = null; ui.pubForm[rid].note = form.error; }
+  redrawPub();
+}
+async function pubGo(rid, pid, anyway) {
+  const rv = ui.pubRv[rid], form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  if (!rv) return;
+  if (anyway && !form.anyway) { form.anyway = true; redrawPub(); return; }
+  form.busy = true; form.error = ""; redrawPub();
+  try {
+    await invoke("publish_go", { project: pid, press: pressBody(rv, form, anyway) });
+    ui.pubRv[rid] = null; ui.pubForm[rid] = {};
+    delete ui.pub[pid];
+    loadPublish(pid);
+  } catch (e) { form.error = plain(String(e)); }
+  finally { form.busy = false; form.secrets = {}; redrawPub(); }
+}
+async function pubOffline(rid, pid) {
+  const form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  if (!form.armOffline) { form.armOffline = true; form.note = "Click Take offline again: the address stops working now. Data on its disk is kept."; redrawPub(); return; }
+  try { const r = await invoke("publish_offline", { project: pid }); form.note = r.kept || ""; }
+  catch (e) { form.note = plain(String(e)); }
+  form.armOffline = false; delete ui.pub[pid]; loadPublish(pid);
+}
+async function pubDelete(rid, pid, name) {
+  const form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  if (!form.armDelete) { form.armDelete = true; redrawPub(); setTimeout(() => { form.armDelete = false; redrawPub(); }, 5000); return; }
+  try { await invoke("publish_delete", { project: pid, confirmName: name }); } catch (e) { form.note = plain(String(e)); }
+  form.armDelete = false; delete ui.pub[pid]; loadPublish(pid);
+}
+async function pubFix(rid) {
+  const rv = ui.pubRv[rid];
+  if (!rv) return;
+  const a = $("#ask"); a.value = fixGoal(rv); growAsk(); drawComposer(); a.focus();
+}
+async function loadHosting() {
+  try { ui.hosting = await invoke("hosting_list"); } catch { ui.hosting = null; }
+  drawHosting();
+}
+function drawHosting() { const el = $("#hosting-part"); if (el) el.innerHTML = hostingPart(ui.hosting, ui.hostState, esc); }
+async function saveHostToken(host) {
+  const box = document.querySelector(`[data-hosttoken="${host}"]`), acc = document.querySelector(`[data-hostacc="${host}"]`);
+  const token = box ? box.value.trim() : "";
+  if (box) box.value = "";
+  if (!token) { ui.hostState = { error: "Paste a token first." }; drawHosting(); return; }
+  ui.hostState = { busy: host }; drawHosting();
+  try {
+    const r = await invoke("hosting_save", { host, token, accountId: acc && acc.value.trim() ? acc.value.trim() : null });
+    ui.hostState = { note: `Connected as "${r.account || "your account"}". Saved in your ${r.token}.` };
+  } catch (e) { ui.hostState = { error: plain(String(e)) }; }
+  loadHosting();
+}
+async function forgetHost(host) {
+  try { await invoke("hosting_forget", { host }); ui.hostState = { note: "Disconnected. Apps already online stay online." }; }
+  catch (e) { ui.hostState = { error: plain(String(e)) }; }
+  loadHosting();
+}
+async function getFlyctl() {
+  ui.hostState = { busy: "flyctl" }; drawHosting();
+  try { const r = await invoke("hosting_get_flyctl"); ui.hostState = { note: `flyctl ${r.version || ""} is ready (checksum checked).` }; }
+  catch (e) { ui.hostState = { error: plain(String(e)) }; }
+  loadHosting();
+}
+document.addEventListener("click", (e) => {
+  const hs = e.target.closest("[data-hostsave]");
+  if (hs) { saveHostToken(hs.dataset.hostsave); return; }
+  const hf = e.target.closest("[data-hostforget]");
+  if (hf) { forgetHost(hf.dataset.hostforget); return; }
+  if (e.target.closest("[data-getflyctl]")) { getFlyctl(); return; }
+  const card = e.target.closest("[data-pubrun]");
+  if (!card) return;
+  const rid = card.dataset.pubrun, pid = card.dataset.pubpid;
+  if (e.target.closest("[data-pubopen]")) { pubOpen(rid, pid); return; }
+  if (e.target.closest("[data-pubgo]")) { pubGo(rid, pid, false); return; }
+  if (e.target.closest("[data-pubanyway]")) { pubGo(rid, pid, true); return; }
+  if (e.target.closest("[data-pubcancel]")) { ui.pubRv[rid] = null; ui.pubForm[rid] = {}; redrawPub(); return; }
+  if (e.target.closest("[data-pubfix]")) { pubFix(rid); return; }
+  if (e.target.closest("[data-puboffline]")) { pubOffline(rid, pid); return; }
+  const del = e.target.closest("[data-pubdelete]");
+  if (del) { pubDelete(rid, pid, del.dataset.pubdelete); return; }
+  const link = e.target.closest("[data-publink]");
+  if (link) { invoke("preview_open", { url: link.dataset.publink }).catch(() => {}); }
+});
+document.addEventListener("change", (e) => {
+  const card = e.target.closest("[data-pubrun]");
+  if (!card) return;
+  const rid = card.dataset.pubrun, pid = card.dataset.pubpid, form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  if (e.target.matches("[data-pubcost]")) { form.cost = e.target.checked; redrawPub(); return; }
+  if (e.target.matches("[data-pubdata]")) { pubOpen(rid, pid, { copy_data: e.target.checked }); return; }
+  if (e.target.matches("[data-pubname]")) { pubOpen(rid, pid, { name: e.target.value.trim() }); return; }
+});
+document.addEventListener("input", (e) => {
+  const sec = e.target.closest("[data-pubsecret]");
+  if (!sec) return;
+  const rid = e.target.closest("[data-pubrun]").dataset.pubrun, form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  (form.secrets = form.secrets || {})[sec.dataset.pubsecret] = sec.value;
+});
+
 // ------------------------------------------------------------------ which technology (app 2.0.0b33)
 // Starting a build may come back with a question instead of a run: Pip asks it in the chat, under your
 // message, and the same request goes again with the answer. Nothing has started or cost anything yet.
@@ -1055,7 +1178,7 @@ function showView(v) {
   $("#knowledge-view").hidden = v !== "knowledge";
   if (v === "settings") refreshSkills();
   drawSetup();
-  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); }
+  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); loadHosting(); }
   if (v === "project") drawProjectForm();
   drawAll();
 }

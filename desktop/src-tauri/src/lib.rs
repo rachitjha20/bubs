@@ -13,6 +13,7 @@ pub mod display;
 pub mod engine;
 pub mod files;
 pub mod projects;
+pub mod publish;
 pub mod settings;
 pub mod snaphome;
 pub mod tray;
@@ -325,6 +326,53 @@ async fn undo_run(app: AppHandle, run_id: String, paths: Option<Vec<String>>, an
 #[tauri::command]
 async fn redo_run(app: AppHandle, run_id: String) -> Result<Value, String> {
     changes::redo(&cfg(&app), &run_id).await
+}
+
+/// Put it online (Bubs app 2.0.0b52 planned): hosting accounts, the review card and the person's own press.
+#[tauri::command]
+async fn hosting_list(app: AppHandle) -> Result<Value, String> {
+    publish::hosting(&cfg(&app)).await
+}
+
+/// The one call that carries a hosting token from the page: passed to the app once, never sent back.
+#[tauri::command]
+async fn hosting_save(app: AppHandle, host: String, token: String, account_id: Option<String>) -> Result<Value, String> {
+    publish::save_token(&cfg(&app), &host, &token, account_id).await
+}
+
+#[tauri::command]
+async fn hosting_forget(app: AppHandle, host: String) -> Result<Value, String> {
+    publish::forget_token(&cfg(&app), &host).await
+}
+
+#[tauri::command]
+async fn hosting_get_flyctl(app: AppHandle) -> Result<Value, String> {
+    publish::get_flyctl(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn publish_state(app: AppHandle, project: String) -> Result<Value, String> {
+    publish::state(&cfg(&app), &project).await
+}
+
+#[tauri::command]
+async fn publish_review(app: AppHandle, project: String, opts: Value) -> Result<Value, String> {
+    publish::review(&cfg(&app), &project, opts).await
+}
+
+#[tauri::command]
+async fn publish_go(app: AppHandle, project: String, press: Value) -> Result<Value, String> {
+    publish::publish(&cfg(&app), &project, press).await
+}
+
+#[tauri::command]
+async fn publish_offline(app: AppHandle, project: String) -> Result<Value, String> {
+    publish::offline(&cfg(&app), &project).await
+}
+
+#[tauri::command]
+async fn publish_delete(app: AppHandle, project: String, confirm_name: String) -> Result<Value, String> {
+    publish::delete(&cfg(&app), &project, &confirm_name).await
 }
 
 /// Skills Bubs learned from web pages: listed, read, kept or removed by the person.
@@ -700,6 +748,7 @@ pub fn run() {
             snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_open_folder, preview_open,
             app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill,
             browser_report, browser_shot, finish_run, run_changes, change_diff, undo_run, redo_run,
+            hosting_list, hosting_save, hosting_forget, hosting_get_flyctl, publish_state, publish_review, publish_go, publish_offline, publish_delete,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel
         ])
         .setup(move |app| {

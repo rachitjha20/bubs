@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased: app 2.0.0b52 (planned), put a finished app online in one step
+
+Aditya chose "Put it online in one step", with Cloudflare for static sites and Fly.io for apps with a server.
+Built on a branch and tested against fake hosts only; no real account has been used yet.
+
+- **Put it online.** Under a project chat's last answer, in Bubs Desktop and the web app. A static site goes to
+  Cloudflare (free, a workers.dev address). An app with a server goes to Fly.io, about $2.34 a month for a
+  small machine and a 1 GB disk, which Fly's free $5 a month may cover. Both use the person's own account.
+- **One review before anything goes:** the address, the host and a cost estimate (ticked when it isn't free),
+  what is uploaded, what is left out (`.env` and other secret files, local databases, `.git`, dependency
+  folders, what `.gitignore` names, links out of the project), the secrets the app needs (names only, values
+  go to the host's secret store and Bubs keeps no copy) and the security check on exactly those files. A
+  "fix" finding locks Publish; "Publish anyway" must name each one. Publish is refused if the files changed
+  since the review. Only the person's own press publishes: no role, plan step, schedule or MCP call can.
+- **SQLite data is kept.** On Fly.io a SQLite app always gets its own disk, and its data is snapshotted before
+  an update. A SQLite app is never sent to a host without a disk.
+- **Updates, failures, offline.** "Update online copy" shows what changed. A failed first deploy is removed so
+  it costs nothing; a failed update puts the previous version back. "Take offline" stops the address and keeps
+  the data; deleting from the host is a separate step where you type the app's name.
+- **Hosting in Settings.** Paste a Cloudflare API token or a Fly.io deploy token once. It goes to the OS
+  keyring or the private keys file, is never shown again, and never reaches the AI or code the team runs.
+  Fly.io's official flyctl can be downloaded into Bubs' own folder, checked against its release checksum.
+- After publishing, Bubs loads the live pages (GET only, no forms) and says what it saw.
+
 ## Unreleased: app 2.0.0b41, the web app signs in by itself
 
 - **The web app signs in with a one-time link.** `bubs-app open` opens it already signed in, and that browser

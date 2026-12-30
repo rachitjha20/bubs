@@ -385,3 +385,29 @@ body.project .comp, body.project .conv, body.knowledge .comp, body.knowledge .co
 .ch-note { margin: 6px 0 0; font-size: 12.5px; }
 .ch-err { color: var(--bad); margin: 4px 0 0; }
 .ch-wait { margin: 2px 0 8px; }
+
+/* Put it online (app 2.0.0b52 planned): the review card under a project chat's last answer, and Settings, Hosting. */
+.pub-card { margin: 8px 0 2px; padding: 11px 13px; border-radius: 12px; background: var(--ground); border: 1px solid var(--line); }
+.pub-card.review { border: 1.5px solid var(--ink); }
+.pub-card.failed { border-color: var(--bad); }
+.pub-card .pub-head { margin: 0 0 2px; font-weight: 600; }
+.pub-card .muted { font-size: 12.5px; }
+.pub-f { display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.pub-f > .pub-k { flex: 0 0 104px; color: var(--ink-3); font-size: 12px; padding-top: 2px; }
+.pub-f > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pub-card .mono, .pub-addr { font-family: var(--mono); font-size: 12px; }
+.pub-card .small { font-size: 11.5px; line-height: 1.5; }
+.pub-name { width: 13em; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground-2); color: var(--ink); font: 12px var(--mono); }
+.pub-tick { display: flex; gap: 8px; align-items: flex-start; margin-top: 5px; font-size: 12.5px; }
+.pub-secret { display: flex; gap: 8px; align-items: center; margin: 3px 0; }
+.pub-secret .mono { flex: 0 0 12em; }
+.pub-secret input { flex: 1; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground-2); color: var(--ink); }
+.pub-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+.pub-tag.ok { background: var(--ok-wash); color: var(--ok); }
+.pub-tag.warn { background: var(--run-wash); color: var(--run); }
+.pub-tag.bad { background: var(--bad-wash); color: var(--bad); }
+.pub-finds { margin: 6px 0 0; padding-left: 18px; }
+.pub-log { font: 11.5px/1.45 var(--mono); background: var(--ground-2); border-radius: 8px; padding: 7px 10px; margin: 6px 0; white-space: pre-wrap; max-height: 160px; overflow: auto; }
+.pub-card details summary { cursor: pointer; font-size: 12px; margin-top: 3px; }
+.host-row { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+.host-row:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
