@@ -63,6 +63,8 @@
     build: () => { const d = doneSquad(); d.run.status = "partial"; d.goal = "Build a cafe ordering site: menu, cart and checkout for tables, plus an admin side.";
       d.detail.final_output = "**The cafe site is built, but not finished.**\n\n- Customers can open the menu, add drinks and check out for a table.\n- The owner's sign-in page doesn't open yet, so the admin side couldn't be tried.\n- The About page has a script error and a missing picture."; return { kind: "app", data: d }; },
     tech: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
+    // scene=memory: a finished request with "Remember for next time?" under it (app 2.0.0b44)
+    memory: () => { const d = doneSquad(); d.goal = "Plan the opening week for Crumb & Co. I run a small bakery in Koregaon Park, Pune. From now on always write prices in rupees with no decimals."; return { kind: "app", data: d }; },
   };
   const squad = (scenes[scene] || scenes.live)();
   const n = Number(q.get("projects") || 0);
@@ -115,7 +117,7 @@
     snapshot: () => ({ settings, display: { session: "x11", desktop: "GNOME", backend: "x11", xwayland: false, composited: true, features: [] },
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
       connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects,
-      ...(scene === "tech" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
+      ...(scene === "tech" || scene === "memory" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
     list_projects: () => projects,
     list_approvals: () => (q.get("approvals") ? approvals : []),
     answer_approval: (a) => { approvals = approvals.filter((x) => x.id !== a.id); return null; },
@@ -132,6 +134,16 @@
     browser_shot: async (a) => { const r = await fetch(`/__preview/shots/${a.name}`); if (!r.ok) throw new Error("no shot");
       const b = await r.blob(); return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); },
     finish_run: () => ({ id: "b52e1d33f0c2", gaps: BT.finish.gaps.length }),
+    list_runs: () => (scene === "memory" ? [{ id: "a41f0c22e9b1", goal: squad.data.goal, status: "ok", started_at: iso(250), ended_at: iso(10), project: "0123456789ab" }] : null),
+    app_projects: () => (scene === "memory" ? [{ id: "0123456789ab", name: "Crumb & Co", color: "#FF7043", folder: null, items: 0, permissions: {} }] : null),
+    memory_offers: () => (scene === "memory" ? [
+      { id: 41, category: "preference", content: "From now on always write prices in rupees with no decimals.", scope: "project:0123456789ab", run: "a41f0c22e9b1", created_at: iso(8), used: 0 },
+      { id: 42, category: "fact", content: "I run a small bakery in Koregaon Park, Pune.", scope: "project:0123456789ab", run: "a41f0c22e9b1", created_at: iso(8), used: 0 }] : []),
+    answer_memory: () => ({ kept: 2, refused: [] }),
+    memory_kept: () => ({ offers_on: true, memory_on: true, memories: scene === "memory" ? [
+      { id: 12, category: "preference", content: "Write in plain, short sentences.", scope: "global", run: null, created_at: iso(86400 * 3), used: 7 },
+      { id: 15, category: "fact", content: "The bakery is called Crumb & Co and opens at 7 am.", scope: "project:0123456789ab", run: null, created_at: iso(86400), used: 2 }] : [] }),
+    edit_memory: () => ({}), forget_memory: () => null, memory_setting: () => ({ offers_on: true, memory_on: true, memories: [] }),
     keep_skill: () => null, tech_list: () => TECH_ASK.options.concat(TECH_ASK.more), stop_run: () => "Stop requested.", update_settings: (a) => Object.assign(settings, a.patch || {}),
   };
   window.__TAURI__ = {

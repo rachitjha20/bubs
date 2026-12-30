@@ -11,6 +11,7 @@ pub mod browsertest;
 pub mod display;
 pub mod engine;
 pub mod files;
+pub mod memory;
 pub mod projects;
 pub mod settings;
 pub mod snaphome;
@@ -319,6 +320,37 @@ async fn learned_skill(app: AppHandle, id: String) -> Result<Value, String> {
 #[tauri::command]
 async fn keep_skill(app: AppHandle, id: String, keep: bool) -> Result<(), String> {
     appprojects::keep_skill(&cfg(&app), &id, keep).await
+}
+
+/// Memory that asks first (app 2.0.0b44): offers under finished requests, and what's kept, in Settings.
+#[tauri::command]
+async fn memory_offers(app: AppHandle) -> Result<Value, String> {
+    memory::offers(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn answer_memory(app: AppHandle, run: Option<String>, answer: Value) -> Result<Value, String> {
+    memory::answer(&cfg(&app), run.as_deref(), &answer).await
+}
+
+#[tauri::command]
+async fn memory_kept(app: AppHandle) -> Result<Value, String> {
+    memory::kept(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn edit_memory(app: AppHandle, id: u64, content: Option<Value>, scope: Option<String>) -> Result<Value, String> {
+    memory::edit(&cfg(&app), id, content, scope).await
+}
+
+#[tauri::command]
+async fn forget_memory(app: AppHandle, id: u64) -> Result<(), String> {
+    memory::forget(&cfg(&app), id).await
+}
+
+#[tauri::command]
+async fn memory_setting(app: AppHandle, what: String, on: bool) -> Result<Value, String> {
+    memory::set(&cfg(&app), &what, on).await
 }
 
 #[tauri::command]
@@ -676,7 +708,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_open_folder, preview_open,
-            app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill,
+            app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill, memory_offers, answer_memory, memory_kept, edit_memory, forget_memory, memory_setting,
             browser_report, browser_shot, finish_run,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel
         ])

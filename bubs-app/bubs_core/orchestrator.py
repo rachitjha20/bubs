@@ -18,6 +18,7 @@ from . import BubsError, board as _board, browsertest, codecheck, context, docum
 from .catalog import load_words
 from .events import EventBus
 from .memory import now
+from . import remember
 from .providers.base import ProviderError, Request, Result, Usage, estimate_tokens
 
 VERDICT = re.compile(r"^\W*VERDICT:\s*(PASS|FIX|FAIL)\b", re.M)
@@ -1944,6 +1945,13 @@ class Orchestrator:
             self.db.x("UPDATE runs SET final_output = ?, final_status = ?, final_reason = ? WHERE id = ?",
                       (security.redact(final.get("output")), final["status"], final.get("reason"), run_id))
         self.db.x("UPDATE runs SET status = ?, ended_at = ?, heartbeat_at = ? WHERE id = ?", (status, now(), now(), run_id))
+        # Memory that asks first (2.0.0b44): a few things from the person's own words, offered once, kept
+        # only if they say yes. Made before run_end so a client that refreshes on it sees the offer.
+        if self.store is not None and status != "cancelled":
+            try:
+                remember.offer(self.store, plan, run_id, self.scope)
+            except Exception as e:      # an offer must never break a finished run
+                self.trace(run_id, "memory_offer_failed", {"error": security.redact(str(e))[:200]})
         self.trace(run_id, "run_end", {"status": status})
         self.events.publish(run_id, "run_end", status=status,
                             final={k: (final or {}).get(k) for k in ("status", "output", "reason")} if final else None)

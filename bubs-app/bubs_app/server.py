@@ -3,6 +3,7 @@ X-Bubs-Token header) and a localhost Host header (blocks other sites in your bro
 `serve` uses the persistent token in BUBS_HOME/api-token, so scripts can call the API across restarts; see
 docs/API.md. GET /health answers without a token and holds nothing private."""
 import json
+import re
 import os
 import shutil
 import secrets as pysecrets
@@ -17,6 +18,7 @@ from bubs_core import BubsError, __version__, context, keys, providers, security
 from bubs_core import tools as tools_mod
 from bubs_core import projects as projects_mod
 from bubs_core import voice as voice_mod
+from bubs_core import remember
 from bubs_core import config as cfgmod
 from bubs_core.app import Bubs, doctor
 from bubs_core.memory import CATEGORIES, extract
@@ -402,6 +404,8 @@ def create_app(bubs=None, token=None):
             if proj:
                 p["project"] = proj["id"]
                 b.projects.touch(proj["id"])
+            # Memory (2.0.0b44): a project's chats use and offer that project's memories plus the ones for every chat.
+            b.orch.scope = f"project:{proj['id']}" if proj else "global"
             if perms:
                 p["permissions"] = perms
             if reply:
@@ -805,6 +809,45 @@ def create_app(bubs=None, token=None):
     def delete_memory(mid: int):
         return {"deleted": mid, "checkpoint": b.store.delete(mid)}
 
+    # Memory that asks first (2.0.0b44): offers made at the end of a request, kept only on a yes.
+    @app.get("/api/memory-offers")
+    def memory_offers(run: str = ""):
+        return {"offers": remember.pending(b.store, run or None), "on": remember.enabled(b.store)}
+
+    @app.post("/api/memory-offers")
+    def answer_memory_offers(body: dict = Body(...)):
+        """{"keep": [{"id", "content"?, "scope"?}], "drop": [id], "add": [{"content", "scope"?}], "run"?}"""
+        if not isinstance(body, dict) or not all(isinstance(body.get(k, []), list) for k in ("keep", "drop", "add")):
+            raise HTTPException(400, 'send {"keep": [...], "drop": [...], "add": [...]}')
+        run = body.get("run") if isinstance(body.get("run"), str) and re.fullmatch(r"[0-9a-f]{12}", body.get("run") or "") else None
+        scope = "global"
+        if run:
+            rows = b.db.q("SELECT json_extract(plan_json, '$.project') AS project FROM runs WHERE id = ?", (run,))
+            if rows and rows[0]["project"]:
+                scope = f"project:{rows[0]['project']}"
+        try:
+            r = remember.answer(b.store, body.get("keep") or [], body.get("drop") or [], body.get("add") or [],
+                                run_id=run, scope=scope)
+        except (BubsError, TypeError, ValueError) as e:
+            raise HTTPException(400, str(e)) from None
+        b.orch.cache.bump("memory")
+        return r
+
+    @app.get("/api/memory-kept")
+    def memory_kept(scope: str = ""):
+        return {"memories": remember.kept(b.store, scope or None), "on": remember.enabled(b.store),
+                "offers_on": b.store.setting(remember.SETTING, "true") != "false",
+                "memory_on": b.store.enabled()}
+
+    @app.patch("/api/memory-kept/{mid}")
+    def memory_kept_edit(mid: int, body: dict = Body(...)):
+        try:
+            r = remember.edit(b.store, mid, body.get("content"), body.get("scope"))
+        except BubsError as e:
+            raise HTTPException(400, str(e)) from None
+        b.orch.cache.bump("memory")
+        return r
+
     @app.get("/api/memory-conflicts")
     def memory_conflicts(scope: str = ""):
         return {"conflicts": b.store.conflicts(scope or None), "health": b.store.health(scope or None)}
@@ -867,7 +910,7 @@ def create_app(bubs=None, token=None):
 
     @app.put("/api/memory-settings")
     def set_memory_settings(body: dict = Body(...)):
-        allowed = {"memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs"} | \
+        allowed = {"memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs", "memory_offers"} | \
             {f"retention_days.{c}" for c in CATEGORIES}
         for k, v in body.items():
             if k not in allowed:
