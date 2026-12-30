@@ -63,7 +63,7 @@
     build: () => { const d = doneSquad(); d.run.status = "partial"; d.goal = "Build a cafe ordering site: menu, cart and checkout for tables, plus an admin side.";
       d.detail.final_output = "**The cafe site is built, but not finished.**\n\n- Customers can open the menu, add drinks and check out for a table.\n- The owner's sign-in page doesn't open yet, so the admin side couldn't be tried.\n- The About page has a script error and a missing picture."; return { kind: "app", data: d }; },
     tech: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
-    // scene=memory: a finished request with "Remember for next time?" under it (app 2.0.0b44)
+    // scene=memory: a finished request with "Remember for next time?" under it (app 2.0.0b42)
     memory: () => { const d = doneSquad(); d.goal = "Plan the opening week for Crumb & Co. I run a small bakery in Koregaon Park, Pune. From now on always write prices in rupees with no decimals."; return { kind: "app", data: d }; },
   };
   const squad = (scenes[scene] || scenes.live)();

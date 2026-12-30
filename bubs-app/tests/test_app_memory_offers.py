@@ -1,4 +1,4 @@
-"""2.0.0b44: memory that asks first. At the end of a request Bubs offers a few things from the person's own
+"""2.0.0b42: memory that asks first. At the end of a request Bubs offers a few things from the person's own
 words; nothing is kept or used until they say yes, and kept memories can be edited and deleted."""
 import os
 import shutil

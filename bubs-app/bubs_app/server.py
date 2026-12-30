@@ -404,7 +404,7 @@ def create_app(bubs=None, token=None):
             if proj:
                 p["project"] = proj["id"]
                 b.projects.touch(proj["id"])
-            # Memory (2.0.0b44): a project's chats use and offer that project's memories plus the ones for every chat.
+            # Memory (2.0.0b42): a project's chats use and offer that project's memories plus the ones for every chat.
             b.orch.scope = f"project:{proj['id']}" if proj else "global"
             if perms:
                 p["permissions"] = perms
@@ -809,7 +809,7 @@ def create_app(bubs=None, token=None):
     def delete_memory(mid: int):
         return {"deleted": mid, "checkpoint": b.store.delete(mid)}
 
-    # Memory that asks first (2.0.0b44): offers made at the end of a request, kept only on a yes.
+    # Memory that asks first (2.0.0b42): offers made at the end of a request, kept only on a yes.
     @app.get("/api/memory-offers")
     def memory_offers(run: str = ""):
         return {"offers": remember.pending(b.store, run or None), "on": remember.enabled(b.store)}

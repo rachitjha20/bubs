@@ -828,7 +828,7 @@ document.addEventListener("click", (e) => {
   const d = e.target.closest("[data-skill-drop]");
   if (d) keepSkill(d.dataset.skillDrop, false);
 });
-// Memory that asks first (app 2.0.0b44): one card under a finished request, with the exact words Bubs
+// Memory that asks first (app 2.0.0b42): one card under a finished request, with the exact words Bubs
 // would keep, taken only from what the person typed. Each line can be edited or unticked; nothing is
 // kept until "Remember". Unanswered offers change nothing and go away by themselves.
 function memoryCards(chat, liveId) {

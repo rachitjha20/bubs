@@ -1,4 +1,4 @@
-"""Memory that asks first (2.0.0b44).
+"""Memory that asks first (2.0.0b42).
 
 At the end of a request Bubs may offer, once, a few things to remember for later requests. Nothing is kept
 until the person says yes, and each offer shows the exact words that would be kept, which the person can

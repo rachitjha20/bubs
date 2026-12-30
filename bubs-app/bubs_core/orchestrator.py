@@ -1945,7 +1945,7 @@ class Orchestrator:
             self.db.x("UPDATE runs SET final_output = ?, final_status = ?, final_reason = ? WHERE id = ?",
                       (security.redact(final.get("output")), final["status"], final.get("reason"), run_id))
         self.db.x("UPDATE runs SET status = ?, ended_at = ?, heartbeat_at = ? WHERE id = ?", (status, now(), now(), run_id))
-        # Memory that asks first (2.0.0b44): a few things from the person's own words, offered once, kept
+        # Memory that asks first (2.0.0b42): a few things from the person's own words, offered once, kept
         # only if they say yes. Made before run_end so a client that refreshes on it sees the offer.
         if self.store is not None and status != "cancelled":
             try:
