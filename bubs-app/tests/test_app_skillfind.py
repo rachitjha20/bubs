@@ -226,12 +226,25 @@ class SuggestAndCostTest(unittest.TestCase):
 
     def test_ai_cost_shown_and_capped(self):
         c = sf.ai_cost("openai", "gpt-x", price_of=lambda m: (2.0, 8.0))
-        self.assertAlmostEqual(c["usd"], 0.01 + 0.012 + 0.008, places=3)
-        self.assertAlmostEqual(c["stop_at"], c["usd"] * 2, places=3)
+        self.assertAlmostEqual(c["usd"], 0.02 + 0.012 + 0.008, places=3)
+        self.assertAlmostEqual(c["at_most"], 0.05 + 0.04, places=3)
         self.assertIsNone(sf.ai_cost("ollama", "llama"))
 
+    def test_ai_search_only_uses_repo_names_from_the_model(self):
+        from bubs_core.providers import make
+        reply = json.dumps({"skills": [{"repo": GOOD["full_name"], "path": "skills/stripe"},
+                                       {"repo": "../../etc", "path": ""}, {"repo": "nobody/here", "path": "../x"}]})
+        seen = []
+        prov = make("mock", responder=lambda req: seen.append(req.web_search) or ("Sure! " + reply))
+        out, res = sf.ai_search("stripe", prov, "m", fetch=FakeGitHub(), now=NOW)
+        self.assertEqual(seen, [True])
+        self.assertFalse(out["free"])
+        self.assertEqual([r["repo"] for r in out["results"]], [GOOD["full_name"]])
+        self.assertEqual(out["results"][0]["path"], "skills/stripe")
+        self.assertEqual(out["results"][0]["stars"], 2400)
 
-class InstalledTest(unittest.TestCase):
+
+class _Home(unittest.TestCase):
     def setUp(self):
         import os
         import shutil
@@ -248,6 +261,8 @@ class InstalledTest(unittest.TestCase):
             self.os.environ["BUBS_HOME"] = self.old
         self.shutil.rmtree(self.tmp, ignore_errors=True)
 
+
+class InstalledTest(_Home):
     def rev(self, skill=SKILL_OK, extra=None, sha=SHA):
         files = {"SKILL.md": skill, **(extra or {})}
         return {"repo": GOOD["full_name"], "path": "skills/stripe", "sha": sha, "files": files,
@@ -349,6 +364,80 @@ class InstalledTest(unittest.TestCase):
             self.assertIn(SHA[:7], t["credit"])
         finally:
             db.close()
+
+
+try:
+    from fastapi.testclient import TestClient
+    HAVE_WEB = True
+except (ImportError, RuntimeError):
+    HAVE_WEB = False
+
+
+@unittest.skipUnless(HAVE_WEB, "web extra not installed")
+class WebTest(_Home):
+    def setUp(self):
+        super().setUp()
+        from bubs_app.server import create_app
+        self.gh = FakeGitHub(trees={GOOD["full_name"]: ["skills/stripe/SKILL.md", "skills/stripe/run.sh"],
+                                    SPAM["full_name"]: ["SKILL.md"]},
+                             files={GOOD["full_name"] + ":skills/stripe/SKILL.md": SKILL_OK,
+                                    SPAM["full_name"] + ":SKILL.md": SKILL_BAD})
+        self.real = sf.http_get
+        sf.http_get = self.gh
+        self.app = create_app(token="t0k")
+        self.b = self.app.state.bubs
+        self.c = TestClient(self.app)
+        self.h = {"x-bubs-token": "t0k"}
+
+    def tearDown(self):
+        sf.http_get = self.real
+        self.b.close()
+        super().tearDown()
+
+    def test_search_review_install_remove(self):
+        self.assertEqual(self.c.get("/api/skills/find", params={"q": "stripe"}).status_code, 401)
+        r = self.c.get("/api/skills/find", params={"q": "stripe"}, headers=self.h).json()
+        self.assertTrue(r["free"])
+        self.assertEqual(r["results"][0]["repo"], GOOD["full_name"])
+        bad = self.c.post("/api/skills/installed", json={"repo": GOOD["full_name"], "path": "skills/stripe",
+                                                          "sha": SHA, "scope": "all"}, headers=self.h)
+        self.assertEqual(bad.status_code, 409)
+        rv = self.c.get("/api/skills/find/review", params={"repo": GOOD["full_name"]}, headers=self.h).json()
+        self.assertEqual(rv["left_out"], ["skills/stripe/run.sh"])
+        self.assertTrue(rv["installable"])
+        body = {"repo": GOOD["full_name"], "path": rv["path"], "sha": rv["sha"]}
+        self.assertEqual(self.c.post("/api/skills/installed", json={**body, "scope": "project", "project": "nope"},
+                                     headers=self.h).status_code, 404)
+        ok = self.c.post("/api/skills/installed", json={**body, "scope": "all"}, headers=self.h)
+        self.assertEqual(ok.status_code, 200, ok.text)
+        page = self.c.get("/api/skills", headers=self.h).json()
+        self.assertEqual(page["installed"][0]["id"], "inst:stripe-payments")
+        self.assertEqual(self.c.get("/api/skills/packs/inst:stripe-payments", headers=self.h).json()["kind"], "installed")
+        self.assertEqual(self.c.put("/api/skills/off", json={"pack": "inst:stripe-payments", "off": True}, headers=self.h).status_code, 200)
+        rv2 = self.c.get("/api/skills/find/review", params={"repo": GOOD["full_name"]}, headers=self.h).json()
+        self.assertEqual(rv2["installed"]["slug"], "stripe-payments")
+        self.assertEqual(self.c.delete("/api/skills/installed/stripe-payments", headers=self.h).status_code, 200)
+        self.assertEqual(self.c.get("/api/skills/installed", headers=self.h).json()["installed"], [])
+
+    def test_risky_skill_cannot_be_installed(self):
+        rv = self.c.get("/api/skills/find/review", params={"repo": SPAM["full_name"]}, headers=self.h).json()
+        self.assertFalse(rv["installable"])
+        r = self.c.post("/api/skills/installed", json={"repo": SPAM["full_name"], "path": rv["path"], "sha": rv["sha"],
+                                                        "scope": "all"}, headers=self.h)
+        self.assertEqual(r.status_code, 400)
+
+    def test_ai_search_needs_a_yes_and_web_search(self):
+        r = self.c.post("/api/skills/find/ai", json={"q": "stripe"}, headers=self.h)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("costs money", r.json()["detail"])
+        c = self.c.get("/api/skills/find/ai-cost", headers=self.h).json()
+        if c.get("usd") is None:
+            self.assertIn("can't search the web", c["why"])
+            self.assertEqual(self.c.post("/api/skills/find/ai", json={"q": "stripe", "yes": True}, headers=self.h).status_code, 400)
+
+    def test_suggestions(self):
+        s = self.c.get("/api/skills/suggest", params={"goal": "a shop with a postgres database"}, headers=self.h).json()
+        self.assertIn("supabase-postgres", [x["name"] for x in s["suggestions"]])
 
 
 if __name__ == "__main__":

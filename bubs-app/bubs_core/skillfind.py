@@ -193,6 +193,20 @@ def _ago(days):
 
 # ---------------------------------------------------------------- fetching
 
+def github_token():
+    """The person's own GitHub token, if they added one (BUBS_GITHUB_TOKEN, or "github" in the OS keyring).
+    Only raises GitHub's search limit; never needed."""
+    t = os.environ.get("BUBS_GITHUB_TOKEN")
+    if t:
+        return t.strip()
+    try:
+        from . import keys
+        kr = keys._keyring()
+        return kr.get_password(keys.SERVICE, "github") if kr is not None else None
+    except Exception:
+        return None
+
+
 def http_get(url, token=None, timeout=15, accept="application/vnd.github+json"):
     """GET a URL and return (status, headers, body bytes). Never raises for HTTP errors."""
     h = {"Accept": accept, "User-Agent": "bubs-skill-finder"}
@@ -245,9 +259,10 @@ def curated_matches(query_words):
     return out
 
 
-def search(query, fetch=http_get, token=None, now=None, online=True):
+def search(query, fetch=None, token=None, now=None, online=True):
     """The free search. Returns {"query", "results", "free": True, "note"}. Bubs' own list always answers;
     GitHub adds more when online. A GitHub failure becomes a note, not an error, when the list has results."""
+    fetch = fetch or http_get
     q = clean_query(query)
     qw = words(q) or [q.lower()]
     found = {}
@@ -349,9 +364,10 @@ def _safe_path(p):
     return bool(p) and not p.startswith("/") and ".." not in p.split("/") and "\\" not in p
 
 
-def review(repo, path="", fetch=http_get, token=None, now=None):
+def review(repo, path="", fetch=None, token=None, now=None):
     """Everything the install panel shows, fetched at one pinned commit: source, licence, signals, the safety
     check, the text files Bubs would copy (SKILL.md first) and the ones it leaves out."""
+    fetch = fetch or http_get
     if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", repo or ""):
         raise BubsError("not a GitHub repository name")
     path = (path or "").strip("/")
@@ -416,20 +432,64 @@ def suggest(request, installed=(), limit=3):
     return [i for i in out if i["why"]][:limit]
 
 
-# Roughly what one AI web search costs: the provider's search fee plus about 6k tokens in and 1k out.
+# What one AI web search costs: the provider's fee per search, and about 6k tokens in and 1k out. The model
+# may search up to MAX_AI_SEARCHES times; "usd" assumes 2, "at_most" assumes all of them.
 SEARCH_FEE = {"anthropic": 0.01, "openai": 0.01, "gemini": 0.035, "openrouter": 0.02}
 TOKENS_IN, TOKENS_OUT = 6000, 1000
+MAX_AI_SEARCHES = 5
 
 
 def ai_cost(provider, model, price_of=None):
-    """An estimate (USD) shown before an AI search runs, or None when the provider can't search the web.
-    ``price_of(model)`` returns (input, output) dollars per million tokens, as prices.py does."""
+    """The estimate shown before an AI search runs, or None when the provider can't search the web.
+    ``price_of(model)`` returns (input, output) dollars per million tokens, or None when unknown."""
     fee = SEARCH_FEE.get(provider)
     if fee is None:
         return None
     pin, pout = (price_of(model) if price_of else None) or (3.0, 15.0)
-    est = fee + TOKENS_IN * pin / 1e6 + TOKENS_OUT * pout / 1e6
-    return {"usd": round(est, 3), "stop_at": round(est * 2, 3), "provider": provider, "model": model}
+    tokens = TOKENS_IN * pin / 1e6 + TOKENS_OUT * pout / 1e6
+    return {"usd": round(2 * fee + tokens, 3), "at_most": round(MAX_AI_SEARCHES * fee + 2 * tokens, 3),
+            "provider": provider, "model": model}
+
+
+AI_PROMPT = ("Find published agent skills (folders with a SKILL.md file) on GitHub for this need: {q}\n"
+             "Search the web. Reply with JSON only: {{\"skills\": [{{\"repo\": \"owner/name\", \"path\": "
+             "\"folder inside the repo or empty\"}}]}}, at most 8, best first. Only GitHub repositories you saw in "
+             "search results. No commentary.")
+
+
+def ai_search(query, provider, model, fetch=None, token=None, now=None, timeout=90):
+    """The paid search, only after the person said yes to ai_cost(): the provider's web search names GitHub
+    repositories, then Bubs looks each one up itself (free) and ranks it like any other result. What the model
+    says is only a list of names: nothing it writes reaches the results. Returns (search result, Result)."""
+    from .providers.base import Request
+    fetch = fetch or http_get
+    q = clean_query(query)
+    res = provider.generate(Request(messages=[{"role": "user", "content": AI_PROMPT.format(q=q)}], model=model,
+                                    max_tokens=1000, timeout=timeout, web_search=True))
+    m = re.search(r"\{.*\}", res.text or "", re.S)
+    try:
+        listed = json.loads(m.group(0)).get("skills") if m else []
+    except ValueError:
+        listed = []
+    qw = words(q) or [q.lower()]
+    out, seen = [], set()
+    for x in (listed or [])[:8]:
+        name = x.get("repo") if isinstance(x, dict) else None
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", name):
+            continue
+        path = x.get("path") if isinstance(x.get("path"), str) and _safe_path(x.get("path").strip("/")) else ""
+        if name.lower() in seen:
+            continue
+        seen.add(name.lower())
+        try:
+            item = _from_repo(_json(fetch, f"{API}/repos/{name}", token))
+        except BubsError:
+            continue
+        item.update(source="ai", path=path.strip("/"))
+        sc, parts = score(item, qw, now)
+        out.append(dict(item, score=sc, parts=parts, signals=signals(item, now), installable=True))
+    out.sort(key=lambda i: -i["score"])
+    return {"query": q, "results": out, "free": False, "note": "" if out else "The AI search found no skills on GitHub."}, res
 
 
 # ---------------------------------------------------------------- installed skills
@@ -644,8 +704,9 @@ def for_task(project, said_words, off=()):
     return out
 
 
-def updates(fetch=http_get, token=None):
+def updates(fetch=None, token=None):
     """For each installed skill: is there a newer commit? [{slug, sha, latest}] (one request per skill)."""
+    fetch = fetch or http_get
     out = []
     for m in installed():
         try:
