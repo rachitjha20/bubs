@@ -160,7 +160,7 @@ class Orchestrator:
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
                  budget_tokens=12000, max_tokens=8192, task_timeout=180, task_retries=1, parallel=4,
                  max_tool_steps=20, scope="global", synthesize=False, revise=False, streaming=True, events=None,
-                 web_search=False, run_check=False, run_check_ask="never", captain_plans_teams=False, model_tiers=None, run_token_limit=0, team_providers=None,
+                 web_search=False, run_check=False, run_check_ask="never", captain_plans_teams=False, model_tiers=None, run_token_limit=0, team_providers=None, role_providers=None,
                  run_cost_limit=0, max_tokens_ceiling=16384, scheduler_settings=None):
         self.catalog, self.provider, self.db = catalog, provider, db
         self.store, self.ledger, self.tools = store, ledger, tools
@@ -191,6 +191,8 @@ class Orchestrator:
         self.model_tiers = {k: v for k, v in (model_tiers or {}).items() if v}
         # An AI of its own per kind of task (team_ai): {group: provider}. Others use self.provider.
         self.team_providers = dict(team_providers or {})
+        # An AI of its own for one helper (role_ai, 2.0.0b47): {role id: provider}. Wins over its kind's AI.
+        self.role_providers = dict(role_providers or {})
         # Most tokens (input + output, actual or estimated) one run, or one retry of it, may spend. 0 = no limit.
         # Checked before each task starts: running tasks finish, the rest are skipped and can be retried.
         self.run_token_limit = int(run_token_limit or 0)
@@ -808,7 +810,9 @@ class Orchestrator:
             self.cache.bump(f"role:{rid}")
 
     def team_provider(self, role_id):
-        """The AI of this role's kind of task, if team_ai gives it one, else None (the main AI)."""
+        """The AI of this role: its own (role_ai), else its kind of task's (team_ai), else None (the main AI)."""
+        if role_id in self.role_providers:
+            return self.role_providers[role_id]
         if not self.team_providers:
             return None
         from .config import group_of
@@ -845,22 +849,38 @@ class Orchestrator:
         c = self.ledger.summary(run_id).get("cost") or {}
         return (c.get("actual_usd") or 0) + (c.get("estimated_usd") or 0)
 
+    def _priced_ais(self):
+        """(model, provider name, what it's for) for every AI this orchestrator can call."""
+        name = lambda p: getattr(p, "name", "") or ""
+        out = [(getattr(self.provider, "model", "") or "", name(self.provider), "main AI")]
+        out += [(m, name(self.provider), f"{z} roles") for z, m in self.model_tiers.items()]
+        out += [(getattr(f, "model", "") or "", name(f), "backup") for f in getattr(self.provider, "fallbacks", [])]
+        for d in (self.team_providers, self.role_providers):
+            for k, t in d.items():
+                out.append((getattr(t, "model", "") or "", name(t), k))
+                out += [(getattr(f, "model", "") or "", name(f), f"{k} backup") for f in getattr(t, "fallbacks", [])]
+        return out
+
     def unpriced_models(self):
         """Models this orchestrator can call that have no price (only matters with a cost limit)."""
         from . import prices
         custom = getattr(self.ledger, "prices", None) or {}
-        models = ([getattr(self.provider, "model", "") or ""] + list(self.model_tiers.values())
-                  + [getattr(f, "model", "") or "" for f in getattr(self.provider, "fallbacks", [])]
-                  + [getattr(t, "model", "") or "" for t in self.team_providers.values()])
-        return sorted({m for m in models if not prices.lookup(m, custom)[0]})
+        return sorted({m for m, _, _ in self._priced_ais() if not prices.lookup(m, custom)[0]})
 
     def check_cost_limit(self):
         """Refuse before anything is spent if a cost limit is set but a model has no price to count it by."""
         if not self.run_cost_limit:
             return
-        missing = self.unpriced_models()
+        from . import prices
+        custom = getattr(self.ledger, "prices", None) or {}
+        missing = {}
+        for m, prov, used in self._priced_ais():
+            if not prices.lookup(m, custom)[0]:
+                missing.setdefault((m, prov), []).append(used)
         if missing:
-            raise BubsError(f"run_cost_limit is set but there's no price for {', '.join(m or 'the default model' for m in missing)}, "
+            what = "; ".join(f"{m or 'the default model'} on {prov} (for {', '.join(dict.fromkeys(u))})"
+                             for (m, prov), u in sorted(missing.items()))
+            raise BubsError(f"run_cost_limit is set but there's no price for {what}, "
                             "so Bubs can't keep to it. Add the price (prices setting or the Usage page), or set "
                             "run_cost_limit to 0")
 

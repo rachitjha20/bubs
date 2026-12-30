@@ -158,7 +158,29 @@
               <p class="hint" id="app-model-note"></p>
               <label class="field"><span>Limit per request, US$</span><input id="app-limit" type="number" min="0" max="1000" step="0.05" inputmode="decimal"></label>
               <p class="hint">The most one request may spend at your prices. 0 means no limit.</p>
-              <label class="field"><span>Key for</span><select id="app-key-for"></select></label>
+              <div class="ai-split" id="app-split-wrap">
+                <p class="sub-h">Who does the work</p>
+                <div class="ai-split-pick" role="radiogroup" aria-label="One AI or different AIs">
+                  <label class="choice"><input type="radio" name="app-split" id="app-split-one" value="one"><span><b>One AI for everything</b><small>The simplest. Every helper uses the AI above.</small></span></label>
+                  <label class="choice"><input type="radio" name="app-split" id="app-split-many" value="many"><span><b>Different AIs for different jobs</b><small>Pick an AI for a kind of job, or for one helper. The rest use the AI above.</small></span></label>
+                </div>
+                <div id="app-split-box" hidden>
+                  <p class="hint">Pip, the Captain, always plans and answers with the AI above. An AI from another provider needs its own key: pick it under Key for.</p>
+                  <p class="sub-h">By kind of job</p>
+                  <div id="app-team-ai" class="team-ai"></div>
+                  <div id="app-role-wrap">
+                    <p class="sub-h">For one helper</p>
+                    <p class="hint">A helper's own AI comes before its kind's.</p>
+                    <div id="app-role-ai" class="team-ai"></div>
+                    <label class="field"><span>Add a helper</span><select id="app-role-add" aria-label="Give one helper an AI of its own"></select></label>
+                  </div>
+                </div>
+                <div id="app-price-box" hidden>
+                  <p class="hint err" id="app-price-note"></p>
+                  <div id="app-price-rows"></div>
+                </div>
+              </div>
+                            <label class="field"><span>Key for</span><select id="app-key-for"></select></label>
               <label class="field key-field"><span>API key</span><input id="app-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the key"></label>
               <p class="hint" id="app-key-state"></p>
               <div class="row-btns"><button type="button" id="btn-key-save">Save key</button></div>
@@ -173,9 +195,6 @@
                 <label class="field"><span>Small tasks</span><input id="app-tier-small" type="text" spellcheck="false" autocomplete="off"></label>
                 <label class="field"><span>Medium tasks</span><input id="app-tier-medium" type="text" spellcheck="false" autocomplete="off"></label>
                 <label class="field"><span>Large tasks</span><input id="app-tier-large" type="text" spellcheck="false" autocomplete="off"></label>
-                <p class="sub-h">A different AI for each kind of task (optional)</p>
-                <p class="hint">Leave a kind on the main AI, or give it its own. Pip, the Captain, always uses the main AI. An AI from another provider needs its own key: pick it under Key for.</p>
-                <div id="app-team-ai" class="team-ai"></div>
                 <p class="sub-h">Backup AI (optional)</p>
                 <p class="hint">Used when the main one is busy, down or refuses. It needs its own key.</p>
                 <label class="field"><span>Provider</span><select id="app-fb-provider"></select></label>

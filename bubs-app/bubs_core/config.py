@@ -34,7 +34,9 @@ DEFAULTS = {
     "captain_plans_teams": True,  # with a team preset, the Captain picks and briefs its roles (one model call)
     "mcp_servers": {},            # MCP servers whose tools Bubs may use; set here only, never through the web API
     "scheduler": {},              # workload balancing (scheduler.py): workers, weights, limits; {} = the defaults
+    "split_ai": None,             # "one AI for everything" (false) or "different AIs for different jobs" (true); None = on if team_ai or role_ai has any
     "team_ai": {},                # an AI of its own for a kind of task {"engineering": {"provider", "model"}, ...}; {} = the main AI for all
+    "role_ai": {},                # an AI of its own for one helper {"security-engineer": {"provider", "model"}}; wins over team_ai
     "model_tiers": {},            # model per role size {"small": .., "medium": .., "large": ..}, or "auto"; {} = one model
     "run_token_limit": 0,         # most tokens one run (or one retry) may use; 0 = no limit
     "run_cost_limit": 0,          # most US dollars one run (or one retry) may spend at your prices; 0 = no limit
@@ -91,6 +93,29 @@ SIZES = ("small", "medium", "large")
 # **Team:**), plus "checking" for the critic. The Captain (planning and the final answer) and custom roles
 # always use the main AI, which is the default for every kind left out.
 TEAM_GROUPS = ("checking", "engineering", "product", "strategy", "growth", "operations", "core")
+
+
+ROLE_AI_MAX = 60
+
+
+def split_on(cfg):
+    """Do team_ai and role_ai apply? split_ai says so; left unset, they apply when either has an entry (so a
+    setup saved before 2.0.0b47 keeps working). Off keeps them saved: turning it on again brings them back."""
+    v = cfg.get("split_ai")
+    if v is None:
+        return bool(cfg.get("team_ai") or cfg.get("role_ai"))
+    return v is True
+
+
+def _ai_entry(e, providers):
+    """{"provider", "model"?} cleaned, None for "the main AI", or False when it's malformed."""
+    if e in (None, "", {}):
+        return None
+    if (not isinstance(e, dict) or not set(e) <= {"provider", "model"}
+            or not isinstance(e.get("provider"), str) or e["provider"] not in providers.REGISTRY
+            or not (e.get("model") is None or (isinstance(e["model"], str) and len(e["model"]) <= 200))):
+        return False
+    return {"provider": e["provider"], **({"model": e["model"].strip()} if (e.get("model") or "").strip() else {})}
 
 
 def group_of(role):
@@ -166,6 +191,11 @@ def validate(changes):
                               "set to model names")
             else:
                 out[k] = {s: x.strip() for s, x in v.items() if x and x.strip()}
+        elif k == "split_ai":
+            if v is not None and not isinstance(v, bool):
+                errors.append("split_ai must be true (different AIs for different jobs), false (one AI) or empty")
+            else:
+                out[k] = v
         elif k == "team_ai":
             if v in (None, "", {}):
                 out[k] = {}
@@ -174,15 +204,34 @@ def validate(changes):
             else:
                 clean = {}
                 for g, e in v.items():
-                    if e in (None, "", {}):
-                        continue
-                    if (not isinstance(e, dict) or not set(e) <= {"provider", "model"}
-                            or not isinstance(e.get("provider"), str) or e["provider"] not in providers.REGISTRY
-                            or not (e.get("model") is None or (isinstance(e["model"], str) and len(e["model"]) <= 200))):
+                    c = _ai_entry(e, providers)
+                    if c is False:
                         errors.append(f"team_ai.{g} must be {{\"provider\": one of {', '.join(providers.REGISTRY)}, "
                                       "\"model\": a model name or empty}")
+                    elif c:
+                        clean[g] = c
+                out[k] = clean
+        elif k == "role_ai":
+            import re
+            if v in (None, "", {}):
+                out[k] = {}
+            elif not isinstance(v, dict) or len(v) > ROLE_AI_MAX:
+                errors.append(f"role_ai must be an object of role ids ({ROLE_AI_MAX} at most)")
+            else:
+                clean = {}
+                for rid, e in v.items():
+                    if not isinstance(rid, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", rid):
+                        errors.append(f"role_ai: {str(rid)[:40]!r} isn't a role id")
                         continue
-                    clean[g] = {"provider": e["provider"], **({"model": e["model"].strip()} if (e.get("model") or "").strip() else {})}
+                    if rid == "captain":
+                        errors.append("role_ai: the Captain always uses the main AI (pick it at the top)")
+                        continue
+                    c = _ai_entry(e, providers)
+                    if c is False:
+                        errors.append(f"role_ai.{rid} must be {{\"provider\": one of {', '.join(providers.REGISTRY)}, "
+                                      "\"model\": a model name or empty}")
+                    elif c:
+                        clean[rid] = c
                 out[k] = clean
         elif k == "scheduler":
             from . import scheduler

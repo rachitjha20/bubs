@@ -10,7 +10,7 @@ from bubs_core import config, keys, prices
 from bubs_core.providers import DEFAULT_MODELS, REGISTRY, ProviderError, Request, make
 from bubs_core.providers.compat import HOSTED
 
-ENV = {"mistral": "MISTRAL_API_KEY", "deepseek": "DEEPSEEK_API_KEY", "xai": "XAI_API_KEY", "groq": "GROQ_API_KEY",
+ENV = {"mistral": "MISTRAL_API_KEY", "deepseek": "DEEPSEEK_API_KEY", "xai": "XAI_API_KEY", "groq": "GROQ_API_KEY", "qwen": "DASHSCOPE_API_KEY",
        "openrouter": "OPENROUTER_API_KEY", "together": "TOGETHER_API_KEY"}
 
 
