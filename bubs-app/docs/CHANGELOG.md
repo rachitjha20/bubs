@@ -1,5 +1,18 @@
 # Changelog (Bubs app)
 
+## 2.0.0b42 (2026-12-30): the browser test's false alarms
+
+- `browsertest.py` HELPER: `words`/`squash`/`spaced` matching (case, punctuation, text split across tags);
+  `sender(form)`: a click whose words aren't found after a fill presses the form's one send button; `changed()`
+  (a send that changes nothing fails); `signals()` (script errors, 5xx requests); `map()` lists `forms[].send`.
+- `Tester`: `repair(ask)` callback, at most `MAX_REPAIRS` = 6 per test (`orchestrator._journey_repair`,
+  `REPAIR_PROMPT`, page text fenced as untrusted); every pick and quote is checked on the page. Journeys get
+  `result` passed/failed/unsure and steps a `cause` app/test; a guessed address that 404s is unsure; a
+  surveyed page's own load errors stay in the page checks. Survey opens one page per address shape.
+- Report: `unsure` list and `failed` count; only failed journeys are `problems` (so partial status and Finish
+  gaps). `result_of()` reads older reports. `finish.brief` says not to rename working buttons.
+- Desktop 0.18.0 and the web UI: "?" couldn't test. Tests: `tests/test_app_browser_false_alarms.py`.
+
 ## 2.0.0b41 (2026-12-30): web page sign-in
 
 - `GET /` serves the page with no token in it. `POST /api/web/code` (token required) gives a one-time code
