@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased: app 2.0.0b42 and Bubs Desktop 0.18.0, the browser test stops raising false alarms
+
+The real AI run of Desktop 0.15.1 built a booking site that worked, but its browser test said 1 of 4 journeys
+passed, then 0 of 4 after Finish. It looked for buttons by words it guessed ("Book" where the button said
+"Confirm my spot"), and Finish renamed a working button to match. Aditya chose "Fix the test, then upload".
+
+- **The browser test follows the page's own words.** Matching ignores capitals and punctuation and reads text
+  split across tags as one ("Thu 31"). A journey that fills in a form and names its button wrongly presses that
+  form's only send button. When a journey's words still aren't on the page, a few small AI calls (at most 6 per
+  test, inside the cost limit) pick from what the page really shows, and Bubs checks every pick is there.
+- **"Couldn't test" is not "broken".** A journey now ends worked, failed or couldn't test. It fails only on what
+  the app did: an error page, a server error, a script error, a covered button, a send button that does
+  nothing, or an error message on the page. Desktop and the web app show "couldn't test" with a "?".
+- **Finish no longer works on the test's guesses.** Journeys Bubs couldn't follow are never gaps, and Finish is
+  told not to rename working buttons to suit a test.
+
 ## Unreleased: app 2.0.0b41, the web app signs in by itself
 
 - **The web app signs in with a one-time link.** `bubs-app open` opens it already signed in, and that browser

@@ -27,6 +27,9 @@ big job. Please tell us what breaks.
   and Redo brings back what an undo replaced.
 - **App 2.0.0b41:** `bubs-app open` opens the web app already signed in, and the browser stays signed in for
   30 days. Opened another way, the page asks once for the app's token.
+- **App 2.0.0b42 and Bubs Desktop 0.18.0:** the browser test follows the page's own words instead of guessed
+  ones, and a journey it can't follow says "couldn't test" instead of reporting a working app as broken. Finish
+  no longer changes working buttons to suit a test.
 
 ## Which download
 
