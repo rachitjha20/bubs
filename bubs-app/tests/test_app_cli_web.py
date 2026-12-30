@@ -357,7 +357,8 @@ class WebTest(Home):
         self.assertEqual(self.c.get("/api/status", headers={**self.h, "host": "evil.example"}).status_code, 403)
         page = self.c.get("/")
         self.assertEqual(page.status_code, 200)
-        self.assertIn('const TOKEN="t0k"', page.text)
+        self.assertNotIn("t0k", page.text)               # the page holds no secret (2.0.0b41)
+        self.assertNotIn("__BUBS_TOKEN__", page.text)
         for sid in ("dashboard", "new", "runs", "approvals", "team", "workflows", "memory", "context", "usage",
                     "tools", "providers", "settings"):
             self.assertIn(f'<section id="{sid}"', page.text)
@@ -516,7 +517,12 @@ class ReleaseZipTest(unittest.TestCase):
             # 300 s in the next, so the limit leaves room for a slow machine instead of failing it.
             tests = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests"], cwd=root,
                                    env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=1200)
-            self.assertEqual(tests.returncode, 0, tests.stderr[-2000:])
+            # On a failure, say which of the zip's tests failed and how (a long message can push the names
+            # out of the last lines, as in PR 156's Windows run).
+            heads = [l for l in tests.stderr.splitlines() if l.startswith(("FAIL: ", "ERROR: "))]
+            first = tests.stderr.find("\n" + "=" * 70)
+            self.assertEqual(tests.returncode, 0, "\n".join(heads) + "\n" + tests.stderr[first:first + 3000]
+                             + "\n...\n" + tests.stderr[-1000:])
             self.assertRegex(tests.stderr, r"Ran (\d{2,}) tests")
             self.assertEqual(make_bubs_app.build(tmp), path)
         finally:

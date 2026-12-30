@@ -32,11 +32,17 @@
 - [The Bubs app](https://bubs.getarq.in/local-ai/): the team on 13 provider choices, local models included
 - Bubs for [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/) and [Cline](https://bubs.getarq.in/cline/): the skills in the open Agent Skills format, one command each, not yet tested live
 - [Bubs Desktop](https://bubs.getarq.in/desktop/): the Linux beta window, install steps and checksums
+- [Guides](https://bubs.getarq.in/guides/): how to use Bubs Desktop and the web app, written from real test builds
+- [Your first build in Bubs Desktop](https://bubs.getarq.in/guides/first-build/): the AI and a model, a spending limit, a project, the request, the technology card and reading the results
+- [What results to expect](https://bubs.getarq.in/guides/what-to-expect/): four real builds with times (about 20 minutes) and costs (26 to 30 US cents on Claude Haiku 5.5), what you fix by hand, false alarms in Bubs' own checks, and no measured gain over one assistant
+- [Getting better results](https://bubs.getarq.in/guides/better-requests/): what to put in a request, which settings matter, and how to read the checks before pressing Finish this
+- [Using Bubs to its limit](https://bubs.getarq.in/guides/go-further/): projects and shared knowledge, a different AI per kind of task, running and testing builds, replies, voice and local models
 - [Evaluations](https://bubs.getarq.in/evals/): all eight rounds and the automated tests, with numbers and limits; each round has its own page, for example round eight in Google Antigravity: https://bubs.getarq.in/evals/round-8/
 - [Bubs vs Claude Code subagents and agent teams](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/): what Bubs adds on top of subagents, how it differs from experimental agent teams, and the extra tokens
 - [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/): a ready team for your assistant versus Python frameworks for building agent apps
 - [Source code and install guide](https://github.com/rachitjha20/bubs)
 - [Evaluations, with methods and raw scores](https://github.com/rachitjha20/bubs/tree/main/evals)
 - [Releases](https://github.com/rachitjha20/bubs/releases)
-- [Privacy](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md)
+- [Website privacy](https://bubs.getarq.in/privacy/): the site counts visits and download clicks as totals, with no cookies or IP addresses
+- [Privacy policy for the Bubs apps](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md)
 - [Security](https://github.com/rachitjha20/bubs/blob/main/SECURITY.md)

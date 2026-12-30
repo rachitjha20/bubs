@@ -1,5 +1,46 @@
 # Changelog
 
+## Unreleased: app 2.0.0b42 and Bubs Desktop 0.18.0, the browser test stops raising false alarms
+
+The real AI run of Desktop 0.15.1 built a booking site that worked, but its browser test said 1 of 4 journeys
+passed, then 0 of 4 after Finish. It looked for buttons by words it guessed ("Book" where the button said
+"Confirm my spot"), and Finish renamed a working button to match. Aditya chose "Fix the test, then upload".
+
+- **The browser test follows the page's own words.** Matching ignores capitals and punctuation and reads text
+  split across tags as one ("Thu 31"). A journey that fills in a form and names its button wrongly presses that
+  form's only send button. When a journey's words still aren't on the page, a few small AI calls (at most 6 per
+  test, inside the cost limit) pick from what the page really shows, and Bubs checks every pick is there.
+- **"Couldn't test" is not "broken".** A journey now ends worked, failed or couldn't test. It fails only on what
+  the app did: an error page, a server error, a script error, a covered button, a send button that does
+  nothing, or an error message on the page. Desktop and the web app show "couldn't test" with a "?".
+- **Finish no longer works on the test's guesses.** Journeys Bubs couldn't follow are never gaps, and Finish is
+  told not to rename working buttons to suit a test.
+
+## Unreleased: app 2.0.0b41, the web app signs in by itself
+
+- **The web app signs in with a one-time link.** `bubs-app open` opens it already signed in, and that browser
+  stays signed in for 30 days. The page itself no longer carries the app's API token. Opened another way, it
+  asks once for the token (`bubs-app token` shows it). Bubs Desktop, scripts and AI apps using
+  `bubs-app mcp-server` keep working as before.
+
+## Unreleased: app 2.0.0b40 and Bubs Desktop 0.17.0, see what a request changed and undo it
+
+Aditya chose "Undo and see changes" after the 30 Dec look at what people ask of AI builders: seeing what the
+AI changed and going back in one step were near the top, and Bubs had neither.
+
+- **What this changed.** Under every finished request, in Bubs Desktop and the web app: the files it added,
+  changed and deleted, with the lines added and removed, and each file's change line by line on a tap. Files
+  that changed while it ran without Bubs' own saves (a command, or you) are listed too.
+- **Undo this request.** One tap puts the files back as they were before it, and removes files and empty
+  folders it made. It never needs git. A file you (or a later request) changed since is left alone and named;
+  "Undo anyway" puts that one back too, and nothing is lost, because **Redo** brings back exactly what the
+  undo replaced.
+- Also from the command line: `changes`, `undo` and `redo`.
+- **Desktop: the message box stays inside its box.** With a long folder or model name, the row under the
+  message box was wider than the box, so the microphone and send button stuck out past its edge. The folder
+  and model now shorten with "…" (the full name is on hover), the cost limit keeps its words unless the box is
+  very narrow, and the buttons always stay in. Checked in the chat screen from 640 to 1,600 px wide.
+
 ## Unreleased: app 2.0.0b39, the local test server starts at once on a Mac
 
 - The server Bubs starts to try a plain site (an `index.html` with no start script) no longer looks up the

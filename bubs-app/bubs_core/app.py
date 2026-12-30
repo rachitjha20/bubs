@@ -162,6 +162,22 @@ class Bubs:
             runcheck.register(self.tools, ws)
         return ws
 
+    def changes(self, run_id):
+        """What a run changed in its folder, for the change view (None if Bubs kept no record of it)."""
+        from . import changes
+        return changes.summary(self.db, run_id)
+
+    def undo(self, run_id, paths=None, anyway=(), redo=False):
+        """Put back what a run changed (or, with redo, take back its latest undo). Holds the run slot, so no
+        run can write in a folder while it is being put back."""
+        from . import changes
+        if not self.orch.run_lock.acquire(blocking=False):
+            raise BubsError("a run is going; undo when it has finished or been stopped")
+        try:
+            return changes.redo(self.db, run_id) if redo else changes.undo(self.db, run_id, paths, anyway)
+        finally:
+            self.orch.run_lock.release()
+
     def reload_keys(self):
         """Read service.env again and rebuild the provider, so a key saved there (by Bubs Desktop, or by
         hand) works without restarting the app. Returns the variable names read and where the current

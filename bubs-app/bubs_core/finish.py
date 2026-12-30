@@ -2,7 +2,8 @@
 
 Aditya chose this on 29 Dec 2026 with the browser test. A build that ends with gaps (tasks that didn't
 finish or were skipped, a critic's FIX that wasn't settled, a code check problem, the wrong technology, a
-failed browser check, a security finding (2.0.0b43)) gets a list of those gaps, taken from Bubs' own records of the run, never from a
+failed browser check; since the 30 Dec 2026 fix only journeys where the app itself went wrong, never ones Bubs' own
+test couldn't follow; and a security finding, 2.0.0b44) gets a list of those gaps, taken from Bubs' own records of the run, never from a
 model's summary. "Finish this" starts a follow-up run in the same folder, with the same project,
 permissions, technology and look, whose request is that list and nothing more. It is a new run, so it keeps
 to the cost limit like any other, and with running code on it ends with a new browser test of its own.
@@ -104,8 +105,10 @@ def brief(goal, items):
     """The follow-up run's request: finish only these, in the same folder, keeping the rest."""
     lines = [f"Finish the earlier build (\u201c{str(goal)[:300]}\u201d) in the same folder. Work only on the gaps "
              "below, which Bubs found in its own checks of that run. Keep everything that already works, the "
-             "technology and the look as they are. When it's done, start the app and check each gap again.", "",
-             "Gaps:"]
+             "technology and the look as they are. When it's done, start the app and check each gap again.",
+             "Don't rename or reword buttons, links, headings or messages that work just to match a browser test: "
+             "Bubs' browser test reads the app's own words. Change words only where a gap says what a person sees "
+             "is wrong.", "", "Gaps:"]
     for n, x in enumerate(items, 1):
         lines.append(f"{n}. [{x['what']}] {x['detail']}")
     return "\n".join(lines)

@@ -1,4 +1,4 @@
-"""The security check (app 2.0.0b43): at the end of every build Bubs reads the files the team made and
+"""The security check (app 2.0.0b44): at the end of every build Bubs reads the files the team made and
 looks for the mistakes that most often leave an AI-built app open to anyone.
 
 Aditya chose this on 30 Dec 2026. Research on what people hit with AI app builders put two problems on top:

@@ -1,4 +1,4 @@
-"""The security check at the end of every build (app 2.0.0b43).
+"""The security check at the end of every build (app 2.0.0b44).
 
 Aditya chose "Yes, start it" on 30 Dec 2026: a check that runs by itself at the end of a build and sends the
 team back to fix what it finds. It must catch the two most common mistakes in AI-built apps (keys left in

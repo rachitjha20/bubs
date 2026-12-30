@@ -1,10 +1,13 @@
 """Local web app: JSON API + one static page. Binds to 127.0.0.1; every API call needs the API token (the
-X-Bubs-Token header) and a localhost Host header (blocks other sites in your browser and DNS-rebinding).
+X-Bubs-Token header), or, from the web page, its sign-in cookie and a localhost Host header (blocks other sites in your browser and DNS-rebinding).
 `serve` uses the persistent token in BUBS_HOME/api-token, so scripts can call the API across restarts; see
 docs/API.md. GET /health answers without a token and holds nothing private."""
+import hashlib
+import hmac
 import json
 import os
 import shutil
+import sys
 import secrets as pysecrets
 import threading
 import time
@@ -28,6 +31,58 @@ STREAM_KEEPALIVE = 15.0     # seconds between keepalive comments on an idle even
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "testserver"}
 MAX_GOAL_CHARS = 20_000   # a goal is a request in words; long material goes in as a document
+
+# How the web page signs in (2.0.0b41). The page itself holds no secret. `bubs-app open` (or the link `serve`
+# prints) opens it with a one-time sign-in code in the address's #fragment, which never reaches a server log;
+# the page trades the code for a cookie that only this browser keeps (HttpOnly, SameSite=Strict). The cookie is
+# signed with the API token, so it lasts across restarts and ends when the token is rotated. A page call that
+# signs in with the cookie must also send X-Bubs-Web: a form or link from another site can't add that header.
+WEB_COOKIE = "bubs_web"
+WEB_COOKIE_DAYS = 30
+WEB_CODE_SECONDS = 120          # a code from `bubs-app open` is used within seconds
+WEB_PRINTED_CODE_SECONDS = 900  # the link `serve` prints waits for the person to click it
+WEB_HEADER = "x-bubs-web"
+
+
+def web_cookie(token, issued=None):
+    issued = str(int(issued if issued is not None else time.time()))
+    sig = hmac.new(token.encode(), b"bubs-web-session:" + issued.encode(), hashlib.sha256).hexdigest()
+    return f"{issued}.{sig}"
+
+
+def web_cookie_ok(token, value, now=None):
+    issued, _, sig = (value or "").partition(".")
+    if not issued.isdigit() or not sig:
+        return False
+    now = time.time() if now is None else now
+    if not (-60 <= now - int(issued) <= WEB_COOKIE_DAYS * 86400):
+        return False
+    return pysecrets.compare_digest(web_cookie(token, int(issued)).encode(), value.encode())
+
+
+class WebCodes:
+    """One-time sign-in codes for the web page. Each works once, and only for a short time."""
+
+    def __init__(self):
+        self.codes, self.lock = {}, threading.Lock()
+
+    def mint(self, seconds=WEB_CODE_SECONDS):
+        code = pysecrets.token_urlsafe(32)
+        with self.lock:
+            now = time.time()
+            for c in [c for c, t in self.codes.items() if t < now]:
+                del self.codes[c]
+            if len(self.codes) > 50:            # nobody needs 50 open sign-ins: drop the oldest
+                del self.codes[min(self.codes, key=self.codes.get)]
+            self.codes[code] = now + seconds
+        return code
+
+    def use(self, code):
+        if not isinstance(code, str) or not code:
+            return False
+        with self.lock:
+            until = self.codes.pop(code, None)
+        return until is not None and until >= time.time()
 
 
 class Approvals:
@@ -100,7 +155,7 @@ def create_app(bubs=None, token=None):
     token = token or pysecrets.token_urlsafe(24)
     # The latest runs' results and errors, for their Bubs Card. Bounded: a web app left running for weeks
     # would otherwise keep every run's whole output in memory (the database has it all anyway).
-    state = {"running": None, "results": _Latest(), "errors": _Latest()}
+    state = {"running": None, "undoing": False, "results": _Latest(), "errors": _Latest()}
     # "Allow file saves in this folder for this run" (2.0.0b27): a build writes dozens of files, and a yes to
     # each one stalled real runs. The person can say yes once for the run's write-level tools (saving files,
     # confined to the run's folder). Deletes and external or financial tools still ask every time. The yes
@@ -168,14 +223,21 @@ def create_app(bubs=None, token=None):
     # The OpenAPI schema is under /api/, so it needs the token like every other API call.
     app = FastAPI(title="Bubs", version=__version__, docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
     app.state.bubs, app.state.token, app.state.approvals, app.state.run_state = b, token, approvals, state
+    codes = app.state.web_codes = WebCodes()
+
+    def signed_in(request):
+        """The token in its header (scripts, Desktop, the MCP server), or the page's cookie plus X-Bubs-Web."""
+        sent = (request.headers.get("x-bubs-token") or "").encode()
+        if sent and pysecrets.compare_digest(sent, token.encode()):
+            return True
+        return bool(request.headers.get(WEB_HEADER)) and web_cookie_ok(token, request.cookies.get(WEB_COOKIE))
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
         host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
         if host not in ALLOWED_HOSTS:
             return JSONResponse({"detail": "Bubs only answers on localhost"}, status_code=403)
-        sent = (request.headers.get("x-bubs-token") or "").encode()
-        if request.url.path.startswith("/api/") and not pysecrets.compare_digest(sent, token.encode()):
+        if request.url.path.startswith("/api/") and not signed_in(request):
             return JSONResponse({"detail": "missing or wrong token"}, status_code=401)
         resp = await call_next(request)
         resp.headers["cache-control"] = "no-store"
@@ -191,7 +253,36 @@ def create_app(bubs=None, token=None):
     @app.get("/", response_class=HTMLResponse)
     def index():
         with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
-            return f.read().replace("__BUBS_TOKEN__", token)
+            return f.read()
+
+    @app.post("/api/web/code")
+    def web_code():
+        """A one-time code that signs a browser in to the web page (for `bubs-app open`)."""
+        return {"code": codes.mint(), "seconds": WEB_CODE_SECONDS}
+
+    @app.post("/web/session")
+    def web_session(request: Request, body: dict = Body(default={})):
+        """Trade a one-time code (or the API token, pasted by hand) for this browser's sign-in cookie."""
+        if not request.headers.get(WEB_HEADER):
+            raise HTTPException(400, "sign in from the Bubs page")
+        code, pasted = body.get("code"), body.get("token")
+        ok = codes.use(code) or (isinstance(pasted, str) and bool(pasted)
+                                and pysecrets.compare_digest(pasted.strip().encode(), token.encode()))
+        if not ok:
+            return JSONResponse({"detail": "That sign-in link or token didn't work. Run `bubs-app open` for a new link."},
+                                status_code=401)
+        resp = JSONResponse({"ok": True})
+        resp.set_cookie(WEB_COOKIE, web_cookie(token), max_age=WEB_COOKIE_DAYS * 86400, httponly=True,
+                        samesite="strict", path="/")
+        return resp
+
+    @app.post("/web/signout")
+    def web_signout(request: Request):
+        if not request.headers.get(WEB_HEADER):
+            raise HTTPException(400, "sign out from the Bubs page")
+        resp = JSONResponse({"ok": True})
+        resp.delete_cookie(WEB_COOKIE, path="/", httponly=True, samesite="strict")
+        return resp
 
     @app.get("/health")
     def health():
@@ -358,6 +449,8 @@ def create_app(bubs=None, token=None):
         with run_lock:
             if state["running"]:
                 raise HTTPException(409, "a run is already going; cancel it or wait")
+            if state["undoing"]:
+                raise HTTPException(409, "Bubs is undoing a request; try again in a moment")
             state["running"] = rid
         started = False
         try:
@@ -566,7 +659,7 @@ def create_app(bubs=None, token=None):
         if not isinstance(token, str):
             raise HTTPException(400, "token from the retry preview is required")
         with run_lock:      # same slot as a new run: one run or retry at a time
-            if state["running"]:
+            if state["running"] or state["undoing"]:
                 raise HTTPException(409, "a run is already going; cancel it or wait")
             try:
                 if not pysecrets.compare_digest(str(recovery.retry_plan(b.db, rid)["token"]).encode(), token.encode()):
@@ -609,7 +702,7 @@ def create_app(bubs=None, token=None):
 
     @app.get("/api/runs/{rid}/security")
     def security_report(rid: str):
-        """The run's security check (2.0.0b43): what Bubs found in the files, what the fix round fixed, and what
+        """The run's security check (2.0.0b44): what Bubs found in the files, what the fix round fixed, and what
         the running app showed a visitor who never signed in. A check, not a guarantee."""
         from bubs_core import seccheck
         try:
@@ -674,6 +767,59 @@ def create_app(bubs=None, token=None):
             out["finishing"] = rid
             out["gaps"] = len(pre["gaps"])
         return out
+
+    # What a request changed in its folder, and undoing it (2.0.0b40). See bubs_core/changes.py.
+    def _paths(raw, name):
+        if raw is None:
+            return None
+        if not isinstance(raw, list) or len(raw) > 5000 or not all(isinstance(p, str) and 0 < len(p) <= 1024 for p in raw):
+            raise HTTPException(400, f"{name} must be a list of file paths")
+        return raw
+
+    @app.get("/api/runs/{rid}/changes")
+    def run_changes(rid: str):
+        out = b.changes(rid)
+        if out is None:
+            raise HTTPException(404, "Bubs kept no record of what this run changed")
+        return out
+
+    @app.get("/api/runs/{rid}/changes/diff")
+    def run_change_diff(rid: str, path: str):
+        from bubs_core import changes
+        try:
+            return changes.diff(b.db, rid, path)
+        except BubsError as e:
+            raise HTTPException(404, str(e))
+
+    def _undo(rid, **kw):
+        # The same slot as a run: no run can start in the folder while it is being put back.
+        with run_lock:
+            if state["running"] or state["undoing"]:
+                raise HTTPException(409, "a run is going; undo when it has finished or been stopped")
+            state["undoing"] = True
+        try:
+            out = b.undo(rid, **kw)
+        except BubsError as e:
+            raise HTTPException(409 if "going" in str(e) else 404, str(e))
+        finally:
+            with run_lock:
+                state["undoing"] = False
+        b.tools.audit("user", "undo" if not kw.get("redo") else "redo", rid, "done",
+                      {"restored": len(out["restored"]), "removed": len(out["removed"]), "skipped": len(out["skipped"])})
+        out["changes"] = b.changes(rid)
+        return out
+
+    @app.post("/api/runs/{rid}/undo")
+    def run_undo(rid: str, body: dict = Body(default={})):
+        """Put the run's files back as they were before it: all, or only "paths". A file changed since is left
+        alone unless it is in "anyway"."""
+        body = body if isinstance(body, dict) else {}
+        return _undo(rid, paths=_paths(body.get("paths"), "paths"), anyway=_paths(body.get("anyway"), "anyway") or ())
+
+    @app.post("/api/runs/{rid}/redo")
+    def run_redo(rid: str):
+        """Take back the latest undo of the run: its changes stand again."""
+        return _undo(rid, redo=True)
 
     @app.post("/api/runs/{rid}/feedback")
     def feedback(rid: str, body: dict = Body(...)):
@@ -1013,6 +1159,11 @@ def serve(port=None, host=None, service=False):
     app = create_app(token=svc.api_token())
     port = port or int(cfg.get("port") or 8765)
     print(f"Bubs {__version__} is running at http://127.0.0.1:{port}/  (Ctrl+C to stop)", flush=True)
+    # Only to a person at a terminal: Bubs Desktop's engine and services write this to a log file.
+    if not service and os.environ.get("BUBS_CONTAINER") != "1" and sys.stdout.isatty():
+        code = app.state.web_codes.mint(WEB_PRINTED_CODE_SECONDS)
+        print(f"Open it signed in (link works once, for 15 minutes): http://127.0.0.1:{port}/#code={code}"
+              f"  or run `bubs-app open` any time", flush=True)
     print(f"API: send the token in {svc.token_path()} as the X-Bubs-Token header (see docs/API.md)")
     if loaded:
         print(f"Read {', '.join(loaded)} from {svc.env_file()}")

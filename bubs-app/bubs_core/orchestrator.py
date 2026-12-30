@@ -1358,6 +1358,7 @@ class Orchestrator:
         except Exception:
             probes = []
         tool.jobs[run_id] = {"plan": lambda maps: self._journeys(run_id, plan, results, maps), "probes": probes,
+                             "repair": lambda ask: self._journey_repair(run_id, ask),
                              "stop": lambda: self.cancelled.is_set(), **getattr(self, "browser_job", {})}
         self.events.publish(run_id, "tool", task="browser-test", role=self.BROWSER_ROLE, tool="browser_test")
         out = self.tools.call("browser_test", {"run": run_id}, actor="bubs:browser-test",
@@ -1370,7 +1371,7 @@ class Orchestrator:
                                                "journeys": [], "problems": [], "notes": []}
         self.events.publish(run_id, "browser_test", ok=report.get("ok"), ran=report.get("ran"),
                             passed=report.get("passed"), journeys=len(report.get("journeys") or []),
-                            problems=len(report.get("problems") or []))
+                            problems=len(report.get("problems") or []), unsure=len(report.get("unsure") or []))
         return report
 
     SECURITY_FIX_ID = "security-fix"
@@ -1515,6 +1516,28 @@ class Orchestrator:
                     journeys = better
         return journeys, ("" if journeys else "the AI wrote no journeys Bubs could follow, so only Bubs' own page "
                           "checks ran")
+
+    def _journey_repair(self, run_id, ask):
+        """One small model call when a journey's words aren't on the page (30 Dec 2026): it picks from what the page
+        really shows; browsertest checks the pick. None past the cost limit or when the AI doesn't answer."""
+        text = browsertest.repair_prompt(ask)
+        if not text:
+            return None
+        if self._limited() and self.over_limit(run_id, ahead=self._average_call(run_id)):
+            return None
+        role = self.BROWSER_ROLE if self.BROWSER_ROLE in self.catalog.roles() else "captain"
+        req = Request([{"role": "user", "content": text}], max_tokens=200, timeout=self.task_timeout,
+                      model=self.model_for(role))
+        task = {"id": "browser-test", "role": role}
+        try:
+            res = self._generate(run_id, task, req)
+        except ProviderError as e:
+            self._count_failed(e, run_id, task["id"])
+            return None
+        if self.ledger:
+            self.ledger.record(res, run_id, task["id"])
+        self._count_fallback_spend(res, run_id, task["id"])
+        return browsertest.parse_repair(res.text)
 
     def code_section(self, title="Code check"):
         """What the code check finds in the workspace now, for a review or the final answer (None if no code)."""
@@ -1724,6 +1747,15 @@ class Orchestrator:
         raise last
 
     # ------------------------------------------------------------ whole run
+    def _changes(self, run_id):
+        """Start keeping what this run changes in its folder (changes.py), so the person can see it and undo
+        it. Returns the recorder, or None when the run has no file tools."""
+        rec = getattr(self.tools, "changes", None) if self.tools else None
+        if rec is not None and self.workspace():
+            rec.begin(run_id, self.workspace())
+            return rec
+        return None
+
     def _claim(self, run_id):
         with self.state_lock:
             self.active_run = run_id
@@ -1760,7 +1792,12 @@ class Orchestrator:
             self.check_extras(plan)
             run_id = run_id or uuid.uuid4().hex[:12]
             self._claim(run_id)
-            return self._run(plan, run_id, roles)
+            rec = self._changes(run_id)
+            try:
+                return self._run(plan, run_id, roles)
+            finally:
+                if rec:
+                    rec.end(run_id)
         finally:
             with self.state_lock:
                 self.active_run = None
@@ -1806,7 +1843,12 @@ class Orchestrator:
                                         "started_at": r["started_at"], "ended_at": r["ended_at"], "reused": True}
             self._claim(run_id)
             self.trace(run_id, "retry_start", {"round": round_no, "retry": sorted(todo)})
-            return self._execute(plan, run_id, results, todo)
+            rec = self._changes(run_id)
+            try:
+                return self._execute(plan, run_id, results, todo)
+            finally:
+                if rec:
+                    rec.end(run_id)
         finally:
             with self.state_lock:
                 self.active_run = None
@@ -1989,7 +2031,7 @@ class Orchestrator:
             started = (code.get("start") or {}).get("started")
             if (code["problems"] or started is False) and status == "ok":
                 status = "partial"          # a build whose code can't start is not done, whatever the roles said
-        # The security check (2.0.0b43): Bubs reads the files for keys left in the page or the code and data or
+        # The security check (2.0.0b44): Bubs reads the files for keys left in the page or the code and data or
         # admin pages open to anyone, and sends the team back once to fix what it finds, inside the limits.
         sec = None
         if not self.cancelled.is_set():
@@ -2003,7 +2045,8 @@ class Orchestrator:
                 ((code or {}).get("start") or {}).get("started") is not False:
             btest = self._browser_test(run_id, plan, results)
         if btest is not None:
-            self.trace(run_id, "browser_test", {k: btest.get(k) for k in ("ran", "ok", "passed", "detail", "problems")})
+            self.trace(run_id, "browser_test", {k: btest.get(k) for k in ("ran", "ok", "passed", "detail", "problems",
+                                                                         "unsure")})
             if btest.get("ran") and btest.get("problems") and status == "ok":
                 status = "partial"          # a customer would hit these: the build isn't done
         self._browser_report[run_id] = btest
@@ -2053,6 +2096,10 @@ class Orchestrator:
         if final is not None:
             self.db.x("UPDATE runs SET final_output = ?, final_status = ?, final_reason = ? WHERE id = ?",
                       (security.redact(final.get("output")), final["status"], final.get("reason"), run_id))
+        rec = getattr(self.tools, "changes", None) if self.tools else None
+        if rec is not None:
+            rec.end(run_id)       # the folder's end listing, before the end is announced: a client that starts
+                                  # the next run on hearing it must not find this run still holding the slot
         self.db.x("UPDATE runs SET status = ?, ended_at = ?, heartbeat_at = ? WHERE id = ?", (status, now(), now(), run_id))
         self.trace(run_id, "run_end", {"status": status})
         self.events.publish(run_id, "run_end", status=status,
@@ -2069,7 +2116,8 @@ class Orchestrator:
             out["tech_check"] = tcheck
         if btest is not None:
             out["browser_test"] = {k: btest.get(k) for k in ("ran", "ok", "browser", "passed", "detail")} | {
-                "journeys": len(btest.get("journeys") or []), "problems": len(btest.get("problems") or [])}
+                "journeys": len(btest.get("journeys") or []), "problems": len(btest.get("problems") or []),
+                "unsure": len(btest.get("unsure") or [])}
         if sec is not None:
             out["security_check"] = {"files": sec.get("files", 0), "fix": len(seccheck.fixes(sec)),
                                      "note": sec.get("note", 0), "fixed": len(sec.get("fixed") or []),
