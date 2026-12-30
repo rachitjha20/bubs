@@ -12,6 +12,8 @@ import { chatGroups, chatLine, teamRows, aiLabel, progressOf } from "./fullwin.j
 import { folderName } from "./approvals.js";
 import { START_PROVIDERS, moreProviders, needsSetup, chatModels, pickModel, modelNote } from "./firstrun.js";
 import { workspace } from "./workspace.js";
+import { skillsPage } from "./skillsview.js";
+import { TEAM_COLORS, hashColor } from "./squad.js";
 import { techCard, answerFor, firstPick, STYLES } from "./techask.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
 import { changesCard, undoNote } from "./changescard.js";
@@ -47,6 +49,37 @@ const ws = workspace({
   run: () => { const rs = chatRuns(); return rs.length ? rs[rs.length - 1].id : null; },
   onTab: () => {},
   dark: () => document.documentElement.dataset.theme === "dark",
+  // The green marks: what the newest of this chat's requests that changed the file did to it (the undo view's diff).
+  diffFor: async (path) => {
+    for (const r of [...chatRuns()].reverse()) {
+      if (!(r.id in ui.ch)) { try { ui.ch[r.id] = await invoke("run_changes", { runId: r.id }); } catch { ui.ch[r.id] = null; } }
+      const f = ui.ch[r.id] && (ui.ch[r.id].files || []).find((x) => x.path === path);
+      if (f && f.text && !f.undone && f.change !== "deleted") {
+        const d = await invoke("change_diff", { runId: r.id, path });
+        return d && d.text ? d.diff || "" : null;
+      }
+    }
+    return null;
+  },
+  hasChanges: (path) => chatRuns().some((r) => ui.ch[r.id] && (ui.ch[r.id].files || []).some((x) => x.path === path)),
+  // "See changes": the chat's change view, opened on that file, scrolled into sight.
+  seeChanges: (path) => {
+    const r = [...chatRuns()].reverse().find((x) => ui.ch[x.id] && (ui.ch[x.id].files || []).some((f) => f.path === path));
+    if (!r) return;
+    if (!(ui.chOpen[r.id] && ui.chOpen[r.id].has(path))) toggleChangedFile(r.id, path);
+    setTimeout(() => document.querySelector(`[data-chrun="${CSS.escape(r.id)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
+  },
+  // "Ask the team": the words go into the box and are sent as this chat's next message.
+  ask: (text) => { const a = $("#ask"); a.value = text; growAsk(); drawComposer(); sendAsk(); },
+});
+
+// The Skills page (app 2.0.0b42): every teammate's skills, which ones this chat used, your own.
+const sk = skillsPage({
+  invoke, $,
+  avatar: (r) => bot(TEAM_COLORS[r.team] || hashColor(r.id), "idle", { size: 30 }),
+  pip: pip("awake", { size: 34 }),
+  chatRuns: () => chatRuns().map((r) => r.id),
+  onError: (m) => { ui.askError = plain(m); drawComposer(); },
 });
 
 // ------------------------------------------------------------------ look
@@ -186,6 +219,7 @@ function drawSide() {
   $("#ai-limit").textContent = ai.limit;
   $("#chip-model-text").textContent = ai.short;
   $("#btn-settings").classList.toggle("on", ui.view === "settings");
+  $("#btn-skills").classList.toggle("on", ui.view === "skills");
 }
 
 // ------------------------------------------------------------------ drawing: the conversation
@@ -858,6 +892,7 @@ async function keepSkill(id, keep) {
   refreshSkills();
 }
 document.addEventListener("click", (e) => {
+  if (e.target.closest("#skills-view")) return;      // the Skills page handles its own (skillsview.js)
   const k = e.target.closest("[data-skill-keep]");
   if (k) { keepSkill(k.dataset.skillKeep, true); return; }
   const d = e.target.closest("[data-skill-drop]");
@@ -1052,6 +1087,9 @@ function showView(v) {
   $("#project-view").hidden = v !== "project";
   document.body.classList.toggle("knowledge", v === "knowledge");
   $("#knowledge-view").hidden = v !== "knowledge";
+  document.body.classList.toggle("skills", v === "skills");
+  $("#skills-view").hidden = v !== "skills";
+  if (v === "skills") sk.load();
   if (v === "settings") refreshSkills();
   drawSetup();
   if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); }
@@ -1095,6 +1133,8 @@ $("#chats").addEventListener("click", (e) => {
 });
 $("#search").addEventListener("input", (e) => { ui.search = e.target.value; drawSide(); });
 $("#btn-settings").onclick = () => showView(ui.view === "settings" ? "chat" : "settings");
+$("#btn-skills").onclick = () => showView(ui.view === "skills" ? "chat" : "skills");
+$("#btn-open-skills").onclick = () => showView("skills");
 $("#btn-close-settings").onclick = () => showView("chat");
 $("#ai-chip").onclick = () => showView("settings");
 $("#chip-model").onclick = () => showView("settings");

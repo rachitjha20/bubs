@@ -64,6 +64,7 @@
       d.detail.final_output = "**The cafe site is built, but not finished.**\n\n- Customers can open the menu, add drinks and check out for a table.\n- The owner's sign-in page doesn't open yet, so the admin side couldn't be tried.\n- The About page has a script error and a missing picture."; return { kind: "app", data: d }; },
     changes: () => { const d = doneSquad(); d.goal = "Add online ordering to the cafe site";
       d.detail.final_output = "**Online ordering is in.** Customers pick drinks on the new Order page and pay at pickup. The menu links to it."; return { kind: "app", data: d }; },
+    files: () => scenes.build(),
     tech: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
   };
   const squad = (scenes[scene] || scenes.live)();
@@ -119,15 +120,32 @@
     { path: "index.html", change: "changed", now: "as-left", undone: false, text: true, added_lines: 3, removed_lines: 1, by: "developer", can_undo: true },
     { path: "js/order.js", change: "added", now: "as-left", undone: false, text: true, added_lines: 4, removed_lines: 0, by: "developer", can_undo: true },
     { path: "notes.txt", change: "deleted", now: "as-left", undone: false, text: true, added_lines: 0, removed_lines: 1, by: "developer", can_undo: true },
-    { path: "order.html", change: "added", now: "as-left", undone: false, text: true, added_lines: 6, removed_lines: 0, by: "developer", can_undo: true }];
+    { path: "order.html", change: "added", now: "as-left", undone: false, text: true, added_lines: 6, removed_lines: 0, by: "developer", can_undo: true },
+    { path: "src/routes/orders.js", change: "changed", now: "as-left", undone: false, text: true, added_lines: 3, removed_lines: 0, by: "developer", can_undo: true }];
   let CH = { state: "changes", running: false, files: CHF, more_files: 0, other: [{ path: "package-lock.json", change: "added" }],
     can_undo: 4, changed_since: 1, redo: false, counts: { added: 3, changed: 1, deleted: 1 } };
   const DIFF = { text: true, cut: false, note: "", diff: "--- before/index.html\n+++ after/index.html\n@@ -1,8 +1,10 @@\n <!doctype html>\n <html>\n-<head><title>Cafe</title></head>\n+<head><title>Cafe</title><link rel=\"stylesheet\" href=\"css/site.css\"></head>\n <body>\n <h1>Our menu</h1>\n <p>Coffee 3</p>\n+<p>Tea 2</p>\n+<a href=\"order.html\">Order online</a>\n </body>\n </html>" };
+  const FILES = [["public", 0, 1], ["public/index.html", 3000], ["public/menu.html", 120], ["public/styles.css", 90], ["public/app.js", 3000], ["public/img", 0, 1], ["public/img/chai.png", 3000],
+    ["src", 0, 1], ["src/server.js", 3000], ["src/db.js", 3000], ["src/routes", 0, 1], ["src/routes/orders.js", 100], ["src/routes/admin.js", 3000], ["tests", 0, 1], ["tests/orders.test.js", 80],
+    ["package.json", 3000], ["README.md", 3000], ["docs", 0, 1], ["docs/menu.md", 100]];
+  const FILE_TEXT = { "docs/menu.md": "# Chai Cafe menu\n\nPrices include tax. **Opening week:** a free cookie with any chai.\n\n## Hot\n- Masala chai, ₹60\n- Ginger chai, ₹70\n\n## Cold\n1. Iced chai, ₹90\n2. Cold coffee, ₹110\n\n> Ask about oat milk.\n", "src/routes/orders.js": "import { Router } from \"express\";\nimport { db } from \"../db.js\";\n\nexport const orders = Router();\n\n// A customer orders for a table\norders.post(\"/\", (req, res) => {\n  const { table, items } = req.body;\n  if (!table || !Array.isArray(items) || !items.length) {\n    return res.status(400).json({ error: \"Pick a table and at least one drink\" });\n  }\n  const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);\n  const id = db.prepare(\"INSERT INTO orders (table_no, total) VALUES (?, ?)\").run(table, total).lastInsertRowid;\n  res.status(201).json({ id, total });\n});\n" };
+  // The Skills page (app 2.0.0b42): a snapshot of the real catalog (tests/fixtures/skills-page.json).
+  const SK = (() => { const x = new XMLHttpRequest(); x.open("GET", "/__preview/skills-page.json", false); x.send(); return JSON.parse(x.responseText); })();
+  const LEARNED = [{ id: "0123456789ab", label: "Next.js + PostgreSQL + Prisma", status: "pending", sources: ["https://nextjs.org/docs", "https://www.prisma.io/docs"],
+    created_at: iso(60), run_id: "a41f0c22e9b1", chars: 900, body: "# Next.js\n## Version\n16\n## Set up\nnpx create-next-app@latest cafe" }];
   const answers = {
+    skills_page: () => ({ roles: SK.page.roles, learned: LEARNED }),
+    skill_pack: (a) => { const p = SK.packs[a.id]; if (!p) throw new Error("That isn't a skill Bubs knows."); return p; },
+    skill_off: (a) => { for (const r of SK.page.roles) for (const p of r.packs) if (p.id === a.id) p.off = a.off; return null; },
+    own_skill_save: (a) => { const id = `own:${a.role}-${(a.slug || a.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}`; const r = SK.page.roles.find((x) => x.id === a.role);
+      if (!r.packs.some((p) => p.id === id)) r.packs.push({ id, kind: "own", title: a.title, words: [], summary: "", credit: "", chars: a.text.length, off: false, slug: id.split("-").slice(1).join("-") });
+      SK.packs[id] = { id, role: a.role, kind: "own", title: a.title, text: `# ${a.title}\n\n${a.text}`, words: [] }; return { id }; },
+    own_skill_delete: (a) => { const r = SK.page.roles.find((x) => x.id === a.role); r.packs = r.packs.filter((p) => p.slug !== a.slug || p.kind !== "own"); return null; },
+    learned_skill: (a) => LEARNED.find((k) => k.id === a.id),
     snapshot: () => ({ settings, display: { session: "x11", desktop: "GNOME", backend: "x11", xwayland: false, composited: true, features: [] },
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
       connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects,
-      ...(scene === "tech" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
+      ...(scene === "tech" || scene === "files" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
     list_projects: () => projects,
     list_approvals: () => (q.get("approvals") ? approvals : []),
     answer_approval: (a) => { approvals = approvals.filter((x) => x.id !== a.id); return null; },
@@ -143,12 +161,20 @@
     browser_report: () => (scene === "build" ? BT : { browser: null, finish: null }),
     browser_shot: async (a) => { const r = await fetch(`/__preview/shots/${a.name}`); if (!r.ok) throw new Error("no shot");
       const b = await r.blob(); return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); },
-    run_changes: () => (["build", "changes"].includes(scene) ? CH : null),
-    change_diff: () => DIFF,
+    run_changes: () => (["build", "changes", "files"].includes(scene) ? CH : null),
+    change_diff: (a) => (a.path === "src/routes/orders.js" ? { text: true, diff: "--- before/src/routes/orders.js\n+++ after/src/routes/orders.js\n@@ -6,4 +6,9 @@\n // A customer orders for a table\n orders.post(\"/\", (req, res) => {\n   const { table, items } = req.body;\n+  if (!table || !Array.isArray(items) || !items.length) {\n+    return res.status(400).json({ error: \"Pick a table and at least one drink\" });\n+  }\n" } : DIFF),
     undo_run: () => { CH = { ...CH, state: "partly-undone", can_undo: 0, redo: true, files: CHF.map((f, i) => ({ ...f, undone: i > 0, can_undo: false })) };
       return { files: 4, skipped: [{ path: "css/site.css", why: "it changed after this request (by you or a later request)" }], changes: CH }; },
     redo_run: () => { CH = { ...CH, state: "changes", can_undo: 4, redo: false, files: CHF }; return { files: 4, skipped: [], changes: CH }; },
     finish_run: () => ({ id: "b52e1d33f0c2", gaps: BT.finish.gaps.length }),
+    // scene=build or files: the Files tab lists a small cafe site (desktop 0.10.0 editor)
+    list_runs: () => (scene === "files" ? [{ id: "a41f0c22e9b1", goal: "Build a chai cafe ordering site", status: "ok", started_at: now - 400000, ended_at: now - 30000, folder: "~/bubs-work/chai-cafe", workspace: "~/bubs-work/chai-cafe" }] : null),
+    files_list: () => ({ root: "~/bubs-work/chai-cafe", name: "chai-cafe", truncated: false, entries: FILES.map(([path, ago, dir]) => ({ path, dir: !!dir, size: dir ? 0 : 1200, mtime: now - ago * 1000 })) }),
+    files_read: (a) => ({ path: a.path, mtime: now - 60000, text: FILE_TEXT[a.path] ?? "// " + a.path + "\n" }),
+    files_save: () => ({ saved: true, mtime: Date.now() }),
+    files_create: (a) => { FILES.push([a.path, 1, a.folder]); return { path: a.path, dir: !!a.folder, mtime: Date.now() }; },
+    files_rename: (a) => { for (const f of FILES) if (f[0] === a.path) f[0] = a.to; return { path: a.to }; },
+    files_delete: (a) => { const i = FILES.findIndex((f) => f[0] === a.path); if (i >= 0) FILES.splice(i, 1); return { deleted: a.path, kept: "~/.bubs/deleted/1767100000/" + a.path }; },
     keep_skill: () => null, tech_list: () => TECH_ASK.options.concat(TECH_ASK.more), stop_run: () => "Stop requested.", update_settings: (a) => Object.assign(settings, a.patch || {}),
   };
   window.__TAURI__ = {
