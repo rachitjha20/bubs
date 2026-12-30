@@ -30,6 +30,9 @@ big job. Please tell us what breaks.
 - **App 2.0.0b42 and Bubs Desktop 0.18.0:** the browser test follows the page's own words instead of guessed
   ones, and a journey it can't follow says "couldn't test" instead of reporting a working app as broken. Finish
   no longer changes working buttons to suit a test.
+- **App 2.0.0b43 and Bubs Desktop 0.19.0:** at the end of a request Bubs may ask what to remember, showing
+  the exact words. Nothing is kept until you say yes, only your own words are offered, and you can edit or
+  forget each memory in Settings.
 
 ## Which download
 

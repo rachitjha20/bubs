@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased: app 2.0.0b43 and Bubs Desktop 0.19.0, memory that asks first
+
+Aditya asked for memory that Bubs keeps for later, "only if user approves".
+
+- **Bubs asks at the end of a request.** A "Remember for next time?" card shows the exact words it would keep,
+  taken only from what the person typed. Each line can be edited or unticked, a note can be added, and nothing
+  is kept or used until they press Remember. At most three offers per request; one that was declined isn't
+  offered again, and one nobody answers goes away after 30 days.
+- **Nothing else can plant a memory.** The AI's answers, a project's files, attached documents and web pages are
+  never turned into offers. Passwords, keys and tokens are refused, and emails, phone and card numbers are left
+  out unless personal details are allowed in memory settings.
+- **See, edit and forget.** Desktop Settings has "What Bubs remembers", and the web app shows the card under a
+  finished run and keeps its Memory page. Asking can be turned off.
+- **Projects keep their own memories.** A project's chats use that project's memories plus the ones for every
+  chat; a kept memory can be moved to every chat.
+- The repository no longer tracks `bubs-app/bubs_app.egg-info/` (added by mistake in b41), and the app zip never packs one.
+
 ## Unreleased: app 2.0.0b42 and Bubs Desktop 0.18.0, the browser test stops raising false alarms
 
 The real AI run of Desktop 0.15.1 built a booking site that worked, but its browser test said 1 of 4 journeys

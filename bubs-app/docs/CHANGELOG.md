@@ -1,5 +1,18 @@
 # Changelog (Bubs app)
 
+## 2.0.0b43 (2026-12-30): memory that asks first
+
+- `bubs_core/remember.py`: `offer()` runs at the end of a run (before `run_end`, never on cancel) on the
+  person's words only (`plan["request"]`, else `plan["goal"]`; nothing for `finish` or `workflow` runs). Up to
+  `MAX_OFFERS` = 3 memories with status `candidate`, source `offer`, `source_ref` `run:<id>`, 30-day expiry.
+  Candidates are never retrieved into prompts. `ok_to_keep()` refuses secrets and, unless `allow_sensitive`,
+  personal details; a declined offer is recorded as `memory_declined.<hash>` and not offered again.
+- API: `GET/POST /api/memory-offers` (keep with edits and scope, drop, add a note), `GET /api/memory-kept`,
+  `PATCH /api/memory-kept/{id}`; setting `memory_offers` (default on). Project runs set the memory scope to
+  `project:<id>`.
+- Desktop 0.19.0: `src-tauri/src/memory.rs`, the card under a finished request and Settings' "What Bubs
+  remembers". Web UI: the card under a finished run. Tests: `tests/test_app_memory_offers.py`.
+
 ## 2.0.0b42 (2026-12-30): the browser test's false alarms
 
 - `browsertest.py` HELPER: `words`/`squash`/`spaced` matching (case, punctuation, text split across tags);
