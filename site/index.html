@@ -84,7 +84,7 @@
         "11 quick-start skills",
         "Lasting project memory in a ledger",
         "Token and cost limits per run",
-        "A local app for 9 cloud AI services, local models and any OpenAI-compatible server"
+        "A local app for 10 cloud AI services, local models and any OpenAI-compatible server"
       ],
       "applicationSubCategory": "Multi-agent AI orchestration",
       "keywords": "multi-agent AI orchestration, AI agent team, AI workforce, task delegation, local AI, Claude Code plugin, subagents, ChatGPT skill, Gemini CLI extension, Agent Skills, Ollama, open source",
@@ -449,7 +449,7 @@
         <tbody>
           <tr><th scope="row">What it is</th><td>A multi-agent team for AI assistants: a Captain and 31 specialist roles in six groups, plus 11 skills for common jobs</td></tr>
           <tr><th scope="row">Cost and license</th><td>Free, open source under Apache 2.0. You pay only for the AI service you use</td></tr>
-          <tr><th scope="row">Works in</th><td><a href="claude-code/">Claude Code</a> (tested end to end); <a href="gemini/">Google Antigravity</a> (used in <a href="evals/round-8/">evaluation round eight</a>); <a href="chatgpt/">ChatGPT</a>, <a href="gemini/">Gemini CLI and the Gemini app</a>, <a href="cursor/">Cursor</a>, <a href="copilot/">GitHub Copilot</a>, <a href="codex/">Codex</a>, <a href="windsurf/">Windsurf</a> and <a href="cline/">Cline</a> (not yet tested live); <a href="local-ai/">the Bubs app</a> for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server</td></tr>
+          <tr><th scope="row">Works in</th><td><a href="claude-code/">Claude Code</a> (tested end to end); <a href="gemini/">Google Antigravity</a> (used in <a href="evals/round-8/">evaluation round eight</a>); <a href="chatgpt/">ChatGPT</a>, <a href="gemini/">Gemini CLI and the Gemini app</a>, <a href="cursor/">Cursor</a>, <a href="copilot/">GitHub Copilot</a>, <a href="codex/">Codex</a>, <a href="windsurf/">Windsurf</a> and <a href="cline/">Cline</a> (not yet tested live); <a href="local-ai/">the Bubs app</a> for 10 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server</td></tr>
           <tr><th scope="row">Latest versions</th><td>Public beta v2.0.0b38: plugin 1.6.6, app 2.0.0b38, <a href="desktop/">Bubs Desktop</a> 0.15.1 for Linux</td></tr>
           <tr><th scope="row">How work is checked</th><td>No task closes without a check. It counts as verified only when a different role checks it with evidence; self-checks exist and are marked</td></tr>
           <tr><th scope="row">Measured result</th><td>No measurable gain on fresh one-agent tasks, for about 11% more tokens. <a href="evals/">Eight rounds of evaluation</a></td></tr>
@@ -687,7 +687,7 @@
   <div class="wrap desk-grid">
     <header class="sec-head desk-head reveal">
       <h2 id="desktop-title">Bubs Desktop</h2>
-      <p class="sec-lede">A Linux beta, and an app of its own: the Bubs engine is inside, so there's nothing else to start. A full window holds your projects and chats, the team at work, and a small editor and preview for what it built. Close it and Pip, the Captain, keeps watch in a small window above your other apps, and opens into the team chat when you click. No browser tab, no extension.</p>
+      <p class="sec-lede">A beta for Linux and Windows, and an app of its own: the Bubs engine is inside, so there's nothing else to start. A full window holds your projects and chats, the team at work, and a small editor and preview for what it built. Close it and Pip, the Captain, keeps watch in a small window above your other apps, and opens into the team chat when you click. No browser tab, no extension.</p>
     </header>
 
     <figure class="desk-shot reveal">
@@ -697,10 +697,12 @@
 
     <div class="desk-body reveal">
       <ul class="desk-points">
-        <li><b>Set up inside the app.</b> Pick the AI provider and model, paste a key, set a spending limit per request (checked before every model call), and if you want, a different AI for each kind of task. The key is saved where only you can read it.</li>
+        <li><b>Set up inside the app.</b> Pick the AI provider and model, paste a key, set a spending limit per request (checked before every model call), and if you want, a different AI for each kind of job or for one helper. The key is saved where only you can read it.</li>
         <li><b>Projects, replies and voice.</b> Chats in a project share a folder, its permissions and what the team should know. Reply to one teammate's part and only that part is redone. Press <kbd>Ctrl</kbd>+<kbd>Space</kbd> and speak.</li>
-        <li><b>Asks, then checks.</b> Before a build, Pip asks which technology and which look. With <em>Run code</em> on, the team installs, tests and starts what it built, and Bubs tries it in a real browser with screenshots. <em>Finish this</em> sends the team back for what's left.</li>
-        <li><b>Files and Preview.</b> See and edit what the team wrote, and look at the page it built.</li>
+        <li><b>Asks, then checks.</b> Before a build, Pip asks which technology, which look and where the data lives (SQLite, or PostgreSQL and Redis). With <em>Run code</em> on, the team installs, tests and starts what it built, and Bubs tries it in a real browser with screenshots, saying "couldn't test" rather than "broken" when it can't find a button. A security check for common mistakes ends every build. <em>Finish this</em> sends the team back for what's left.</li>
+        <li><b>See what changed, and undo it.</b> Every file a request touched, line by line. One tap undoes the request without git, and Redo brings it back.</li>
+        <li><b>Remembers only what you keep.</b> After a request, Pip may offer a few things to remember from your own words. Nothing is kept until you say so.</li>
+        <li><b>Files, Skills and Preview.</b> See and edit what the team wrote, with tabs and <kbd>Ctrl</kbd>+<kbd>P</kbd>, and ask the team about the lines you pick. The Skills page shows what each teammate knows and finds published skills to add, with Bubs' safety check first.</li>
         <li><b>No Bubs server.</b> Your requests go only to the AI you pick, with your key. The engine listens only on <code>localhost</code>, and its token is read and sent by the native side, never by the page.</li>
         <li><b>Out of the way.</b> Drag it anywhere and it snaps to the edges and remembers its spot. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> opens and collapses it from any app. A badge counts what needs you.</li>
         <li><b>Asks in words.</b> Approvals name the file and the folder. One yes can cover a build's file saves, and a copy of each replaced file is kept. A notification tells you when something waits.</li>
@@ -708,7 +710,7 @@
       </ul>
 
       <div class="os-pick" data-os-pick data-base="" hidden style="border:1px solid var(--rule);border-radius:6px;padding:20px 22px;margin:0 0 28px"></div>
-      <h3 class="desk-sub">Install on Linux</h3>
+      <h3 class="desk-sub">Install on Linux, Windows or Mac</h3>
       <p class="desk-note">On Ubuntu and other Linux systems with snap, install it from the Snap Store (version 0.12.1, a beta): <code>sudo snap install bubs-desktop</code></p>
       <iframe src="https://snapcraft.io/bubs-desktop/embedded?button=black" title="Bubs Desktop in the Snap Store" loading="lazy" frameborder="0" width="100%" height="380px" style="border: 1px solid #CCC; border-radius: 2px; margin: 12px 0; display: block;"></iframe>
       <p class="desk-note">Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38">v2.0.0b38 release</a>.</p>
@@ -716,7 +718,8 @@
         <a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.AppImage">AppImage <span class="mono">121 MB</span></a>
         <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.deb">.deb package <span class="mono">46 MB</span></a>
       </div>
-      <p class="hint">Tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on <a href="desktop/">the Bubs Desktop page</a>.</p>
+      <p class="desk-note">On Windows 10 or 11 (64-bit), download the <code>x64-setup.exe</code> installer from the same release. It installs for your user, with no admin rights. It isn't signed yet, so SmartScreen warns the first time: choose <em>More info</em>, then <em>Run anyway</em>.</p>
+      <p class="hint">On Windows it has run only on GitHub's Windows machines so far. The Mac version doesn't work yet. On Linux, tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on <a href="desktop/">the Bubs Desktop page</a>.</p>
     </div>
   </div>
 </section>

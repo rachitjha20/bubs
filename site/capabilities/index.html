@@ -116,21 +116,28 @@
     <div class="cap-group reveal" style="--c:var(--eng)">
       <div class="cap-head"><h2>The Bubs app, on your computer (beta)</h2><p>The same roles, run by the app with the AI service you choose. <a href="../install/#i-bubs-app">Install</a>.</p></div>
       <ul class="cap-list">
-        <li><b>Cloud or local AI</b> Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys stay in environment variables or the system keyring. <span class="cap-warn mono">providers other than Anthropic, and local models</span></li>
+        <li><b>Cloud or local AI</b> Anthropic, OpenAI, Gemini, Mistral, DeepSeek, Qwen, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys stay in environment variables or the system keyring. <span class="cap-warn mono">providers other than Anthropic, and local models</span></li>
         <li><b>A Captain that plans</b> Picks the smallest team, or follows a preset or one of the skill's workflows. A critic checks the work and can send it back once.</li>
         <li><b>Your files</b> Text, CSV, JSON and code, or PDF, Word, Excel and PowerPoint. Each role gets the passages that match its task.</li>
         <li><b>Cost you can cap</b> Tokens marked actual or estimated, cost from list prices, a token or dollar limit per run, and cheaper models for small roles.</li>
-        <li><b>Local memory</b> Facts and decisions in a local SQLite database with full-text search, which you can review, export and delete.</li>
+        <li><b>Local memory, only if you say so</b> After a request, Bubs may offer up to three things to remember, taken only from your own words. Nothing is kept until you press Remember. Kept notes live in a local SQLite database with full-text search, which you can edit, export and delete.</li>
+        <li><b>One AI, or one per job</b> One AI for everything, or a provider and model for each kind of job or for one helper. The Captain always uses your main AI. <span class="cap-warn mono">two providers in one real run</span></li>
+        <li><b>See what changed, and undo it</b> Every file a request added, changed or deleted, line by line. Undo puts them back without git, leaves alone a file you changed since unless you say so, and Redo brings back what an undo replaced.</li>
+        <li><b>A security check on every build</b> Bubs reads what the team wrote for common mistakes, such as keys in the page, admin pages with no sign-in and data open to anyone, and sends the team back once to fix its own. A check for common mistakes, not a guarantee.</li>
+        <li><b>Skills you can see, add and find</b> What each teammate knows and when it's read. Turn a skill off, add your own, or find one on GitHub and Bubs' own list for free, read it whole with Bubs' safety check, then install it for one project or all. Scripts in a skill are never copied or run. <span class="cap-warn mono">installing from live GitHub</span></li>
+        <li><b>Your choice of database for builds</b> SQLite by default, or PostgreSQL, with Redis as an optional cache. Bubs tests against them only if they're already on your computer, and says "not tested" when they aren't.</li>
         <li><b>Tools, with permission</b> Workspace files, memory search, the provider's own web search if you turn it on, and MCP servers. Writes ask first; anything outward always asks. <span class="cap-warn mono">MCP with a real AI: one short check so far</span></li>
         <li><b>Keeps working</b> Each task is saved as it ends. Interrupted runs can be retried, follow-ups build on earlier answers, and empty or garbled answers are retried instead of counted as done.</li>
-        <li><b>Web app, API, service, Docker</b> A web dashboard with an animated team, an API for scripts, a background service at login, upgrade notices, backup models, and a Docker image. <span class="cap-warn mono">the service under a real systemd, launchd or Task Scheduler</span></li>
+        <li><b>Web app, API, service, Docker</b> A web dashboard with an animated team, Files and Skills pages, an easier and safer sign-in, an API for scripts, a background service at login, upgrade notices, backup models, and a Docker image. <span class="cap-warn mono">the service under a real systemd, launchd or Task Scheduler</span></li>
       </ul>
     </div>
 
     <div class="cap-group reveal" style="--c:var(--strategy)">
-      <div class="cap-head"><h2>Bubs Desktop, for Linux (beta)</h2><p>A floating window for the squad. <a href="../#desktop">More and downloads</a>.</p></div>
+      <div class="cap-head"><h2>Bubs Desktop, for Linux and Windows (beta)</h2><p>Its own app with the engine inside, and a floating window for the squad. <a href="../#desktop">More and downloads</a>.</p></div>
       <ul class="cap-list">
         <li><b>Always on top, out of the way</b> Collapsed, it's Pip, the mascot, who reacts to what the team is doing. Click Pip to open the team chat, drag it anywhere, and it snaps to the edges and remembers its spot.</li>
+        <li><b>Linux and Windows</b> Linux, and Windows 10 and 11 (64-bit). The Windows installer isn't signed yet, so SmartScreen warns the first time. A Mac version doesn't work yet. <span class="cap-warn mono">Windows on a person's own computer</span></li>
+        <li><b>Everything the app does, in a window</b> What this changed with Undo, the security check, Remember for next time, the Skills page and skill finder, and who does the work, plus Files with a bigger editor, tabs, Ctrl+P and "Ask the team" about selected lines.</li>
         <li><b>Live from what you run</b> Reads the plugin's widget server or the Bubs app, only on this computer, and shows what needs you. <span class="cap-warn mono">GNOME, KDE, Wayland, the tray and several monitors</span></li>
       </ul>
     </div>
