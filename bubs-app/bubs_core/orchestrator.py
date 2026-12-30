@@ -1633,6 +1633,15 @@ class Orchestrator:
         raise last
 
     # ------------------------------------------------------------ whole run
+    def _changes(self, run_id):
+        """Start keeping what this run changes in its folder (changes.py), so the person can see it and undo
+        it. Returns the recorder, or None when the run has no file tools."""
+        rec = getattr(self.tools, "changes", None) if self.tools else None
+        if rec is not None and self.workspace():
+            rec.begin(run_id, self.workspace())
+            return rec
+        return None
+
     def _claim(self, run_id):
         with self.state_lock:
             self.active_run = run_id
@@ -1669,7 +1678,12 @@ class Orchestrator:
             self.check_extras(plan)
             run_id = run_id or uuid.uuid4().hex[:12]
             self._claim(run_id)
-            return self._run(plan, run_id, roles)
+            rec = self._changes(run_id)
+            try:
+                return self._run(plan, run_id, roles)
+            finally:
+                if rec:
+                    rec.end(run_id)
         finally:
             with self.state_lock:
                 self.active_run = None
@@ -1715,7 +1729,12 @@ class Orchestrator:
                                         "started_at": r["started_at"], "ended_at": r["ended_at"], "reused": True}
             self._claim(run_id)
             self.trace(run_id, "retry_start", {"round": round_no, "retry": sorted(todo)})
-            return self._execute(plan, run_id, results, todo)
+            rec = self._changes(run_id)
+            try:
+                return self._execute(plan, run_id, results, todo)
+            finally:
+                if rec:
+                    rec.end(run_id)
         finally:
             with self.state_lock:
                 self.active_run = None

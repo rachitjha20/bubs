@@ -100,7 +100,7 @@ def create_app(bubs=None, token=None):
     token = token or pysecrets.token_urlsafe(24)
     # The latest runs' results and errors, for their Bubs Card. Bounded: a web app left running for weeks
     # would otherwise keep every run's whole output in memory (the database has it all anyway).
-    state = {"running": None, "results": _Latest(), "errors": _Latest()}
+    state = {"running": None, "undoing": False, "results": _Latest(), "errors": _Latest()}
     # "Allow file saves in this folder for this run" (2.0.0b27): a build writes dozens of files, and a yes to
     # each one stalled real runs. The person can say yes once for the run's write-level tools (saving files,
     # confined to the run's folder). Deletes and external or financial tools still ask every time. The yes
@@ -358,6 +358,8 @@ def create_app(bubs=None, token=None):
         with run_lock:
             if state["running"]:
                 raise HTTPException(409, "a run is already going; cancel it or wait")
+            if state["undoing"]:
+                raise HTTPException(409, "Bubs is undoing a request; try again in a moment")
             state["running"] = rid
         started = False
         try:
@@ -566,7 +568,7 @@ def create_app(bubs=None, token=None):
         if not isinstance(token, str):
             raise HTTPException(400, "token from the retry preview is required")
         with run_lock:      # same slot as a new run: one run or retry at a time
-            if state["running"]:
+            if state["running"] or state["undoing"]:
                 raise HTTPException(409, "a run is already going; cancel it or wait")
             try:
                 if not pysecrets.compare_digest(str(recovery.retry_plan(b.db, rid)["token"]).encode(), token.encode()):
@@ -661,6 +663,59 @@ def create_app(bubs=None, token=None):
             out["finishing"] = rid
             out["gaps"] = len(pre["gaps"])
         return out
+
+    # What a request changed in its folder, and undoing it (2.0.0b40). See bubs_core/changes.py.
+    def _paths(raw, name):
+        if raw is None:
+            return None
+        if not isinstance(raw, list) or len(raw) > 5000 or not all(isinstance(p, str) and 0 < len(p) <= 1024 for p in raw):
+            raise HTTPException(400, f"{name} must be a list of file paths")
+        return raw
+
+    @app.get("/api/runs/{rid}/changes")
+    def run_changes(rid: str):
+        out = b.changes(rid)
+        if out is None:
+            raise HTTPException(404, "Bubs kept no record of what this run changed")
+        return out
+
+    @app.get("/api/runs/{rid}/changes/diff")
+    def run_change_diff(rid: str, path: str):
+        from bubs_core import changes
+        try:
+            return changes.diff(b.db, rid, path)
+        except BubsError as e:
+            raise HTTPException(404, str(e))
+
+    def _undo(rid, **kw):
+        # The same slot as a run: no run can start in the folder while it is being put back.
+        with run_lock:
+            if state["running"] or state["undoing"]:
+                raise HTTPException(409, "a run is going; undo when it has finished or been stopped")
+            state["undoing"] = True
+        try:
+            out = b.undo(rid, **kw)
+        except BubsError as e:
+            raise HTTPException(409 if "going" in str(e) else 404, str(e))
+        finally:
+            with run_lock:
+                state["undoing"] = False
+        b.tools.audit("user", "undo" if not kw.get("redo") else "redo", rid, "done",
+                      {"restored": len(out["restored"]), "removed": len(out["removed"]), "skipped": len(out["skipped"])})
+        out["changes"] = b.changes(rid)
+        return out
+
+    @app.post("/api/runs/{rid}/undo")
+    def run_undo(rid: str, body: dict = Body(default={})):
+        """Put the run's files back as they were before it: all, or only "paths". A file changed since is left
+        alone unless it is in "anyway"."""
+        body = body if isinstance(body, dict) else {}
+        return _undo(rid, paths=_paths(body.get("paths"), "paths"), anyway=_paths(body.get("anyway"), "anyway") or ())
+
+    @app.post("/api/runs/{rid}/redo")
+    def run_redo(rid: str):
+        """Take back the latest undo of the run: its changes stand again."""
+        return _undo(rid, redo=True)
 
     @app.post("/api/runs/{rid}/feedback")
     def feedback(rid: str, body: dict = Body(...)):

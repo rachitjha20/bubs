@@ -1,5 +1,25 @@
 # Changelog (Bubs app)
 
+## 2.0.0b40 (2026-12-30): see what a request changed, and undo it
+
+- `changes.py` and migration `009_changes.sql` (`change_sets`, `file_changes`, `change_blobs`). `tools.builtin()`
+  gives the registry a `Recorder`; `write_file` and `delete_file` call `before()` / `after()`, so the first
+  state of each path a run touches (bytes kept once each by SHA-256, up to `KEEP_BYTES`, 5 MB) and its last
+  state are kept, with the role that saved it (`Registry.actor()`). Folders a save created are rows too.
+  `Orchestrator.run()` and `retry()` call `begin()` / `end()`; both list the folder (size and time only,
+  skipping `SKIP_DIRS` such as `node_modules` and `.git`, up to `SCAN_FILES`) so other changes are shown.
+- `changes.summary()`, `diff()`, `undo()`, `redo()`. Undo restores a path only if it is still as the run left
+  it (by SHA-256, checked again just before a temporary file replaces it); a path changed since is skipped
+  unless it is in `anyway`. Every undo is a change set of its own, so `redo()` is an undo of the undo and a
+  forced undo loses nothing. Created folders are removed only when empty. Refused while the run is going
+  (a run stopped by a crash counts as ended once recovery marks it).
+- `Bubs.changes()`, `Bubs.undo()` (holds the run slot). Web API: `GET /api/runs/{id}/changes`,
+  `GET /api/runs/{id}/changes/diff`, `POST /api/runs/{id}/undo`, `POST /api/runs/{id}/redo`; a run can't
+  start during an undo. CLI: `changes <run> [path]`, `undo <run> [paths] [--anyway]`, `redo <run>`.
+- Web UI: "What this changed" under a finished run, with each file's lines, Undo this request, Undo anyway
+  for a file changed since, and Redo.
+- Test: `tests/test_app_undo.py`.
+
 ## 2.0.0b38 (2026-12-29): Bubs' own checks are trustworthy
 
 - `codecheck._first_arg()`: `express.static` and `sendFile` judge only the first argument (plus `root:` from
