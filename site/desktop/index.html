@@ -18,6 +18,7 @@
 <script>document.documentElement.classList.add("has-js")</script>
 <link rel="stylesheet" href="../style.css?v=e67bf8bd">
 <script src="../script.js?v=e67bf8bd" defer></script>
+<script src="../os-pick.js" defer></script>
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Bubs">
 <meta property="og:title" content="Bubs Desktop: a floating window for your AI agent team (Linux beta)">
@@ -170,6 +171,7 @@
     </section>
     <section class="guide-part" aria-labelledby="install">
       <h2 id="install">Install</h2>
+      <div class="os-pick" data-os-pick data-base="../" hidden style="border:1px solid var(--rule);border-radius:6px;padding:20px 22px;margin:0 0 28px"></div>
       <p>The easiest way on Ubuntu and other Linux systems with snap is the Snap Store, which also keeps it up to date:</p>
       <div class="cmd"><pre><code>sudo snap install bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo snap install bubs-desktop" aria-label="Copy the snap command">Copy</button></div>
       <iframe src="https://snapcraft.io/bubs-desktop/embedded?button=black" title="Bubs Desktop in the Snap Store" loading="lazy" frameborder="0" width="100%" height="380px" style="border: 1px solid #CCC; border-radius: 2px; margin: 12px 0; display: block;"></iframe>
