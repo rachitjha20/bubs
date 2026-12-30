@@ -191,8 +191,8 @@ curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/inst
 irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
 ```
 
-Or download [`dist/bubs-app-2.0.0b41.zip`](dist/bubs-app-2.0.0b41.zip) and its
-[checksum](dist/bubs-app-2.0.0b41.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md).
+Or download [`dist/bubs-app-2.0.0b42.zip`](dist/bubs-app-2.0.0b42.zip) and its
+[checksum](dist/bubs-app-2.0.0b42.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md).
 Then:
 
 ```bash
@@ -701,6 +701,9 @@ reaches the network only to search and copy public GitHub skills you ask for (`g
 `api.github.com`, through your signed-in `gh` when there is one) and to check a local dev server you name.
 The Bubs app sends your requests only to the AI service you pick and to MCP servers you add, and its web app
 listens only on `127.0.0.1`. See [PRIVACY.md](PRIVACY.md).
+
+The website, bubs.getarq.in, counts anonymous visits (Cloudflare Web Analytics) and download clicks as
+daily totals, with no cookies, IP addresses or visitor ids. See the [website privacy page](https://bubs.getarq.in/privacy/).
 
 Questions and bugs go in [GitHub issues](https://github.com/rachitjha20/bubs/issues). Report security
 problems privately, as [SECURITY.md](SECURITY.md) describes.

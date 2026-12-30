@@ -1354,6 +1354,7 @@ class Orchestrator:
             return None
         tool = self.tools.tools["browser_test"]
         tool.jobs[run_id] = {"plan": lambda maps: self._journeys(run_id, plan, results, maps),
+                             "repair": lambda ask: self._journey_repair(run_id, ask),
                              "stop": lambda: self.cancelled.is_set(), **getattr(self, "browser_job", {})}
         self.events.publish(run_id, "tool", task="browser-test", role=self.BROWSER_ROLE, tool="browser_test")
         out = self.tools.call("browser_test", {"run": run_id}, actor="bubs:browser-test",
@@ -1366,7 +1367,7 @@ class Orchestrator:
                                                "journeys": [], "problems": [], "notes": []}
         self.events.publish(run_id, "browser_test", ok=report.get("ok"), ran=report.get("ran"),
                             passed=report.get("passed"), journeys=len(report.get("journeys") or []),
-                            problems=len(report.get("problems") or []))
+                            problems=len(report.get("problems") or []), unsure=len(report.get("unsure") or []))
         return report
 
     def _journeys(self, run_id, plan, results, maps):
@@ -1425,6 +1426,28 @@ class Orchestrator:
                     journeys = better
         return journeys, ("" if journeys else "the AI wrote no journeys Bubs could follow, so only Bubs' own page "
                           "checks ran")
+
+    def _journey_repair(self, run_id, ask):
+        """One small model call when a journey's words aren't on the page (30 Dec 2026): it picks from what the page
+        really shows; browsertest checks the pick. None past the cost limit or when the AI doesn't answer."""
+        text = browsertest.repair_prompt(ask)
+        if not text:
+            return None
+        if self._limited() and self.over_limit(run_id, ahead=self._average_call(run_id)):
+            return None
+        role = self.BROWSER_ROLE if self.BROWSER_ROLE in self.catalog.roles() else "captain"
+        req = Request([{"role": "user", "content": text}], max_tokens=200, timeout=self.task_timeout,
+                      model=self.model_for(role))
+        task = {"id": "browser-test", "role": role}
+        try:
+            res = self._generate(run_id, task, req)
+        except ProviderError as e:
+            self._count_failed(e, run_id, task["id"])
+            return None
+        if self.ledger:
+            self.ledger.record(res, run_id, task["id"])
+        self._count_fallback_spend(res, run_id, task["id"])
+        return browsertest.parse_repair(res.text)
 
     def code_section(self, title="Code check"):
         """What the code check finds in the workspace now, for a review or the final answer (None if no code)."""
@@ -1925,7 +1948,8 @@ class Orchestrator:
                 ((code or {}).get("start") or {}).get("started") is not False:
             btest = self._browser_test(run_id, plan, results)
         if btest is not None:
-            self.trace(run_id, "browser_test", {k: btest.get(k) for k in ("ran", "ok", "passed", "detail", "problems")})
+            self.trace(run_id, "browser_test", {k: btest.get(k) for k in ("ran", "ok", "passed", "detail", "problems",
+                                                                         "unsure")})
             if btest.get("ran") and btest.get("problems") and status == "ok":
                 status = "partial"          # a customer would hit these: the build isn't done
         self._browser_report[run_id] = btest
@@ -1990,7 +2014,8 @@ class Orchestrator:
             out["tech_check"] = tcheck
         if btest is not None:
             out["browser_test"] = {k: btest.get(k) for k in ("ran", "ok", "browser", "passed", "detail")} | {
-                "journeys": len(btest.get("journeys") or []), "problems": len(btest.get("problems") or [])}
+                "journeys": len(btest.get("journeys") or []), "problems": len(btest.get("problems") or []),
+                "unsure": len(btest.get("unsure") or [])}
         if learned:
             out["learned_skill"] = {k: learned[k] for k in ("id", "label", "status")}
         if offer:

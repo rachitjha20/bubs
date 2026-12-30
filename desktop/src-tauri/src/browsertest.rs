@@ -39,6 +39,11 @@ pub fn slim(rep: &Value) -> Value {
         json!({
             "name": clip(j["name"].as_str().unwrap_or(""), 80),
             "ok": j["ok"].as_bool().unwrap_or(false),
+            // passed, failed or unsure (Bubs' test couldn't find its way); older reports have only ok
+            "result": match j["result"].as_str() {
+                Some(r @ ("passed" | "failed" | "unsure")) => r,
+                _ => if j["ok"].as_bool().unwrap_or(false) { "passed" } else { "failed" },
+            },
             "screen": if j["screen"] == "desktop" { "desktop" } else { "phone" },
             "shot": j["shot"].as_str().filter(|s| check_shot(s)),
             "failed_at": bad.map(|b| clip(b["step"].as_str().unwrap_or(""), 120)),
@@ -63,6 +68,7 @@ pub fn slim(rep: &Value) -> Value {
         "pages": pages,
         "problems": texts(&rep["problems"], 20, 300),
         "notes": texts(&rep["notes"], 10, 300),
+        "unsure": texts(&rep["unsure"], 8, 300),
     })
 }
 
@@ -165,5 +171,18 @@ mod tests {
         assert_eq!(s["journeys"][0]["shot"], Value::Null);
         assert_eq!(s["pages"][0]["phone_shot"], "01-home-phone.png");
         assert_eq!(s["browser"], "Firefox");
+        assert_eq!(s["journeys"][0]["result"], "failed");     // an older report: every miss was a failure
+    }
+
+    #[test]
+    fn a_journey_bubs_couldnt_follow_stays_couldnt_test() {
+        let rep = json!({"ran": true, "journeys": [
+            {"name": "Book", "ok": false, "result": "unsure", "steps": [{"step": "Tap Book", "ok": false, "detail": "x"}]},
+            {"name": "Odd", "ok": false, "result": "<b>", "steps": []}],
+            "unsure": ["journey Book couldn't be tested"]});
+        let s = slim(&rep);
+        assert_eq!(s["journeys"][0]["result"], "unsure");
+        assert_eq!(s["journeys"][1]["result"], "failed");
+        assert_eq!(s["unsure"][0], "journey Book couldn't be tested");
     }
 }
