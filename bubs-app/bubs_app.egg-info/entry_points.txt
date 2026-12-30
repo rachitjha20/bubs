@@ -1,0 +1,2 @@
+[console_scripts]
+bubs-app = bubs_core.cli:console

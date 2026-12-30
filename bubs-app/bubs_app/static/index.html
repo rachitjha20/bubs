@@ -282,6 +282,7 @@ nav h1 .mascot{--ms:46px;margin:-10px -6px -8px -8px}nav h1 .mascot svg{width:10
 .tq-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:10px 0}
 .tq-opt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;width:auto;height:auto;white-space:normal;min-width:0}
 .tq-opt:hover{border-color:var(--line-2)}.tq-opt.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-wash)}.tq-opt .k{font-size:12.5px;line-height:1.4}
+.ch-card h3{margin:0 0 4px;font-size:15px}.ch-files{list-style:none;padding:0;margin:8px 0}.ch-files li{border-top:1px solid var(--line);padding:5px 0}.ch-files summary{cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.ch-tag{font-size:11.5px;font-weight:600;border-radius:4px;padding:0 6px}.ch-added{background:var(--ok-wash);color:var(--ok)}.ch-changed{background:var(--warn-wash);color:var(--warn)}.ch-deleted{background:var(--bad-wash);color:var(--bad)}.ch-path{font-family:var(--mono);font-size:12.5px}.ch-n{font-family:var(--mono);font-size:12px}.ch-plus{color:var(--ok)}.ch-minus{color:var(--bad)}.ch-undone{text-decoration:line-through;opacity:.6}.ch-diff{font:12px/1.45 var(--mono);max-height:340px;overflow:auto;background:var(--bg-2);border-radius:6px;padding:6px 0;margin:6px 0;white-space:pre}.ch-diff span{display:block;padding:0 10px}.ch-diff .a{background:var(--ok-wash)}.ch-diff .d{background:var(--bad-wash)}.ch-diff .h{color:var(--mute)}
 .bt-card h3{margin:0 0 6px;font-size:15px}.bt-shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:10px 0}.bt-shots figure{margin:0}.bt-shots img{width:100%;height:180px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:zoom-in}.bt-shots figcaption{font-size:12px;margin-top:4px;line-height:1.3}.bt-ok{color:var(--good,#1a7f4b)}.bt-bad{color:var(--bad,#b3261e)}.bt-unsure{color:var(--muted,#5f6368)}.bt-list{margin:6px 0;padding-left:18px}ul.bt-j{list-style:none;padding-left:0}.bt-list li{margin:2px 0}.bt-zoom{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:99;cursor:zoom-out}.bt-zoom img{max-width:92vw;max-height:92vh;border-radius:8px;background:#fff}
 </style>
 </head>
@@ -331,7 +332,15 @@ nav h1 .mascot{--ms:46px;margin:-10px -6px -8px -8px}nav h1 .mascot svg{width:10
 <section id="settings"><h2>Settings</h2><div class="card"><h3 style="margin-top:0">About you</h3><div class="k">Every role and the final answer write for you as this says. Kept only in your local database; leave out anything private.</div><div id="profForm"></div><div class="row"><span class="k" id="profMsg" style="flex:1"></span><button onclick="saveProfile()">Save profile</button></div></div><div class="card" id="setForm"></div><div class="card"><h3 style="margin-top:0">System</h3><pre id="sysInfo"></pre></div><div class="card"><h3 style="margin-top:0">Skills Bubs learned</h3><div class="k">Notes Bubs read from official docs on the web for a technology it had no skill for. The team uses one again only after you keep it.</div><div id="skillsList"></div></div></section>
 </main>
 <script>
-const TOKEN="__BUBS_TOKEN__";
+// Signing in (2.0.0b41): the page holds no secret. `bubs-app open` opens it with a one-time code after #,
+// traded here for a cookie only this browser keeps. Without one, the page asks for the API token once.
+async function signIn(){const m=location.hash.match(/^#code=([\w-]+)$/);if(!m)return;history.replaceState(null,"",location.pathname+location.search);
+try{await fetch("/web/session",{method:"POST",headers:{"content-type":"application/json","x-bubs-web":"1"},body:JSON.stringify({code:m[1]})})}catch(_){}}
+function needSignIn(){if($("signin"))return;const d=document.createElement("div");d.id="signin";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-labelledby","signinT");
+d.style.cssText="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:rgba(23,43,77,.55)";
+d.innerHTML=`<form class="card" style="max-width:440px;margin:16px"><h3 id="signinT" style="margin-top:0">Sign in to Bubs</h3><div class="k">Open the web app from Bubs: run <code>bubs-app open</code> in a terminal. Or paste the app's API token (<code>bubs-app token</code> shows it). This browser stays signed in for 30 days.</div><div class="row"><input id="signinTok" type="password" autocomplete="off" aria-label="API token" placeholder="API token" style="flex:1"><button>Sign in</button></div><div id="signinMsg" class="err"></div></form>`;
+document.body.appendChild(d);d.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const r=await fetch("/web/session",{method:"POST",headers:{"content-type":"application/json","x-bubs-web":"1"},body:JSON.stringify({token:$("signinTok").value})}).catch(()=>null);
+if(r&&r.ok){location.reload()}else{$("signinMsg").textContent="That token didn't work. Run bubs-app open for a new sign-in link."}});$("signinTok").focus()}
 const SECTIONS=[["dashboard","Dashboard"],["new","New run"],["runs","Runs"],["approvals","Approvals"],["team","Team"],["workflows","Workflows"],["memory","Memory"],["context","Context"],["usage","Usage"],["tools","Tools"],["providers","Providers"],["settings","Settings"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -369,12 +378,12 @@ function fidget(){if(REDUCED.matches)return;const bots=[...document.querySelecto
 const b=bots[Math.floor(Math.random()*bots.length)],f=FIDGET[Math.floor(Math.random()*FIDGET.length)];b.classList.add("fid-"+f[0]);setTimeout(()=>b.classList.remove("fid-"+f[0]),f[1])}
 function setMascotMood(m){if(m===MASCOT.mood)return;MASCOT.mood=m;eachMascot(x=>{x.el.dataset.mood=m;if(m!=="work"&&!x.hover)x.look(0,0,400)})}
 // What the team is doing, read every 4 s without touching the error line: a run going, steps waiting, a run just ended.
-async function pulse(){let runs,appr;try{const h={headers:{"x-bubs-token":TOKEN}};const [a,b]=await Promise.all([fetch("/api/runs",h),fetch("/api/approvals",h)]);if(!a.ok||!b.ok)throw 0;runs=await a.json();appr=await b.json()}catch(_){setMascotMood("away");return}
+async function pulse(){let runs,appr;try{const h={headers:{"x-bubs-web":"1"}};const [a,b]=await Promise.all([fetch("/api/runs",h),fetch("/api/approvals",h)]);if(!a.ok||!b.ok)throw 0;runs=await a.json();appr=await b.json()}catch(_){setMascotMood("away");return}
 $("n-approvals").textContent=appr.length||"";const live=runs.some(r=>["running","starting"].includes(r.status)),now=Date.now();
 if(MASCOT.wasLive&&!live){const last=runs[0];if(last&&["done","ok","partial"].includes(last.status))MASCOT.cheerUntil=now+8000}
 if(live||appr.length)MASCOT.quietSince=now;MASCOT.wasLive=live;
 setMascotMood(moodFor({online:true,working:live,needs:appr.length>0,justDone:now<MASCOT.cheerUntil,quietFor:now-MASCOT.quietSince}))}
-async function api(path,opts={}){const r=await fetch("/api"+path,{...opts,headers:{"content-type":"application/json","x-bubs-token":TOKEN,...(opts.headers||{})},body:opts.body&&typeof opts.body!=="string"?JSON.stringify(opts.body):opts.body});const d=await r.json().catch(()=>({}));if(!r.ok){$("flash").textContent=d.detail||("Error "+r.status);throw d}$("flash").textContent="";return d}
+async function api(path,opts={}){const r=await fetch("/api"+path,{...opts,headers:{"content-type":"application/json","x-bubs-web":"1",...(opts.headers||{})},body:opts.body&&typeof opts.body!=="string"?JSON.stringify(opts.body):opts.body});const d=await r.json().catch(()=>({}));if(r.status===401){needSignIn();throw d}if(!r.ok){$("flash").textContent=d.detail||("Error "+r.status);throw d}$("flash").textContent="";return d}
 // ------------------------------------------------------------------ projects (2.0.0b30)
 let PROJECTS=[],REPLIES={},PROJ_OF={},PEDIT=null;
 const projName=id=>(PROJECTS.find(p=>p.id===id)||{}).name||"",projColor=id=>(PROJECTS.find(p=>p.id===id)||{}).color||"#3E8E7E";
@@ -464,7 +473,7 @@ flush();return `<div class="md">${out.join("")}</div>`}
 function ago(iso){if(!iso)return "";const t=Date.parse(iso);if(isNaN(t))return esc(iso);const s=(Date.now()-t)/1000;const txt=s<45?"just now":s<3600?Math.round(s/60)+" min ago":s<86400?Math.round(s/3600)+" h ago":new Date(t).toLocaleString([], {dateStyle:"medium",timeStyle:"short"});return `<span title="${esc(new Date(t).toLocaleString())}">${txt}</span>`}
 const KEEP={};
 async function copyText(key,btn){try{await navigator.clipboard.writeText(KEEP[key]||"");btn.textContent="Copied"}catch(_){btn.textContent="Copy failed"}setTimeout(()=>btn.textContent="Copy",1500)}
-async function downloadReport(id,brief){const r=await fetch(`/api/runs/${id}/report.md${brief?"?brief=true":""}`,{headers:{"x-bubs-token":TOKEN}});if(!r.ok){$("flash").textContent="Couldn't build the report ("+r.status+")";return}
+async function downloadReport(id,brief){const r=await fetch(`/api/runs/${id}/report.md${brief?"?brief=true":""}`,{headers:{"x-bubs-web":"1"}});if(!r.ok){$("flash").textContent="Couldn't build the report ("+r.status+")";return}
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([await r.text()],{type:"text/markdown"}));a.download=`bubs-run-${id}.md`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function rawToggle(id){const el=$(id);if(!el)return;const raw=el.dataset.raw==="1";el.dataset.raw=raw?"0":"1";el.innerHTML=raw?md(KEEP[id]):`<pre>${esc(KEEP[id])}</pre>`}
 const st=s=>`<span class="s-${esc(s)}">${esc(s)}</span>`;
@@ -632,7 +641,7 @@ else if(e.type==="gap"){refreshSoon(id)}
 else if(e.type==="run_end"){L.done=true;L.active={};L.note="";refreshSoon(id)}}
 async function streamRun(id){const L=LIVE[id];if(!L||L.ctrl||L.done)return;CURRENT=id;for(const k in LIVE)if(k!==id)stopLive(k);
 const ctrl=L.ctrl=new AbortController();
-try{const res=await fetch(`/api/runs/${id}/events?after=${L.last}`,{headers:{"x-bubs-token":TOKEN},signal:ctrl.signal});if(!res.ok||!res.body)throw new Error("no stream");
+try{const res=await fetch(`/api/runs/${id}/events?after=${L.last}`,{headers:{"x-bubs-web":"1"},signal:ctrl.signal});if(!res.ok||!res.body)throw new Error("no stream");
 L.ok=true;L.tries=0;drawLive(id);const rd=res.body.getReader(),dec=new TextDecoder();let buf="";
 for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
 while((i=buf.indexOf("\n\n"))>=0){const block=buf.slice(0,i);buf=buf.slice(i+2);let data="";for(const ln of block.split("\n"))if(ln.startsWith("data:"))data+=ln.slice(5).trim();
@@ -703,18 +712,18 @@ ${r.status==="interrupted"?`<p class="err">Bubs stopped before this run finished
 ${ordered.filter(t=>!(activeLive.has(t.task_id)&&phaseOf(t.status)==="active")).map(t=>roleMsg(r,t,plan)).join("")}
 </div>
 <div id="live-${id}">${liveBox(id)}</div>
-<div class="thread" style="margin-top:18px">${finalBox(r)}</div><div id="bt-${id}"></div>${boardBox(r)}
+<div class="thread" style="margin-top:18px">${finalBox(r)}</div><div id="bt-${id}"></div><div id="ch-${id}"></div>${boardBox(r)}
 ${running||!(r.final_output||(r.tasks||[]).some(t=>t.output))?"":`<div class="composer"><input id="fu-${id}" placeholder="Ask for a change or a next step. Everyone sees this run's answer." onkeydown="if(event.key==='Enter')followUp('${id}',this.nextElementSibling.nextElementSibling)"><button class="ghost mic" type="button" title="Talk instead of typing" onclick="toggleMic('fu-${id}',this)">Talk</button><button onclick="followUp('${id}',this)">Run follow-up</button></div>`}
 <div class="extras">${r.card?`<details><summary>Bubs Card</summary><pre>${esc(r.card)}</pre></details>`:""}${running?"":`<details><summary>Feedback</summary><div class="row"><input id="fb-${id}" placeholder="What worked or didn't? Kept as memory you can review"><select id="fbr-${id}" style="flex:0 0 100px"><option value="">Rating</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join("")}</select><button onclick="sendFeedback('${id}')">Send</button></div></details>`}<details><summary>Trace</summary><pre>${(r.trace||[]).map(e=>esc(e.at+"  "+e.event+"  "+(e.detail||""))).join("\n")}</pre></details></div>
 </div><aside class="room-side">${planSide(r,plan)}<div id="stageHost"></div>${tokenSide(r)}</aside></div>`;
 seedStage(id,r);if(!CAT)catalog().then(()=>{if(CURRENT===id)openRun(id)}).catch(()=>{});
-if(running){streamRun(id);POLL=setTimeout(()=>openRun(id),LIVE[id]&&LIVE[id].ok?5000:1500)}else{stopLive(id);browserBox(id)}}
+if(running){streamRun(id);POLL=setTimeout(()=>openRun(id),LIVE[id]&&LIVE[id].ok?5000:1500)}else{stopLive(id);browserBox(id);changesBox(id)}}
 
 /* The browser test and Finish this (2.0.0b36): what Bubs itself saw and clicked, with screenshots, and one
    button that sends the team back for only the gaps. */
 const SHOTS={};
-async function shotURL(id,name){const k=id+"/"+name;if(SHOTS[k])return SHOTS[k];const r=await fetch(`/api/runs/${id}/browser/${encodeURIComponent(name)}`,{headers:{"x-bubs-token":TOKEN}});if(!r.ok)return "";return SHOTS[k]=URL.createObjectURL(await r.blob())}
-async function browserBox(id){const host=$("bt-"+id);if(!host)return;const h={headers:{"x-bubs-token":TOKEN}};
+async function shotURL(id,name){const k=id+"/"+name;if(SHOTS[k])return SHOTS[k];const r=await fetch(`/api/runs/${id}/browser/${encodeURIComponent(name)}`,{headers:{"x-bubs-web":"1"}});if(!r.ok)return "";return SHOTS[k]=URL.createObjectURL(await r.blob())}
+async function browserBox(id){const host=$("bt-"+id);if(!host)return;const h={headers:{"x-bubs-web":"1"}};
 const [a,b]=await Promise.all([fetch(`/api/runs/${id}/browser`,h),fetch(`/api/runs/${id}/finish`,h)]).catch(()=>[null,null]);
 const rep=a&&a.ok?await a.json():null,fin=b&&b.ok?await b.json():null;if(CURRENT!==id||!$("bt-"+id))return;
 let html="";
@@ -730,6 +739,23 @@ ${(rep.notes||[]).length?`<details><summary>How it looks (${rep.notes.length})</
 if(fin&&fin.gaps&&fin.gaps.length){html+=`<div class="card bt-card"><h3>${fin.gaps.length} gap${fin.gaps.length===1?"":"s"} left</h3><p class="k">From Bubs' own checks of this run. Finish this sends the team back for only these, in the same folder, keeping the technology and the look. It is a new run, inside your cost limit.</p><ul class="bt-list">${fin.gaps.slice(0,8).map(g=>`<li><b>${esc(g.what)}</b>: ${esc(g.detail)}</li>`).join("")}${fin.gaps.length>8?`<li class="k">and ${fin.gaps.length-8} more</li>`:""}</ul><div class="row"><button onclick="finishRun('${id}',this)">Finish this</button></div></div>`}
 host.innerHTML=html;for(const img of host.querySelectorAll("img[data-shot]"))shotURL(id,img.dataset.shot).then(u=>{if(u)img.src=u})}
 function zoomShot(img){if(!img.src)return;const d=document.createElement("div");d.className="bt-zoom";d.innerHTML=`<img alt="${esc(img.alt)}" src="${img.src}">`;d.onclick=()=>d.remove();document.body.append(d)}
+/* What this request changed, and undo (2.0.0b40). Undo puts back only files still as the run left them;
+   a file changed since (by you or a later request) is named and left alone unless you pick "Undo anyway". */
+const CHW={added:"new",changed:"changed",deleted:"deleted"};
+async function changesBox(id,msg){const host=$("ch-"+id);if(!host)return;let c;try{const r=await fetch(`/api/runs/${id}/changes`,{headers:{"x-bubs-token":TOKEN}});if(!r.ok){host.innerHTML="";return}c=await r.json()}catch(_){return}if(CURRENT!==id||!$("ch-"+id))return;host.innerHTML=changesHTML(id,c,msg)}
+function changesHTML(id,c,msg){const n=c.counts,files=c.files||[],oth=(c.other&&c.other.files)||[];if(!files.length&&!oth.length)return "";
+const parts=[n.added&&`${n.added} new`,n.changed&&`${n.changed} changed`,n.deleted&&`${n.deleted} deleted`].filter(Boolean).join(", ");
+const head=c.state==="undone"?`Undone: the files are back as they were before this request.`:c.state==="partly-undone"?`Partly undone: ${files.filter(f=>f.undone).length} of ${files.length} files are back as they were.`:files.length?`This request changed ${files.length} file${files.length===1?"":"s"}${parts?": "+parts:""}.`:"Bubs' own file saves changed nothing.";
+let h=`<div class="card ch-card"><h3>What this changed</h3><p class="k">${esc(head)} Open a file to see each line that changed.</p>`;
+if(files.length)h+=`<ul class="ch-files">${files.map(f=>`<li><details ontoggle="if(this.open)loadDiff('${id}',this)" data-path="${esc(f.path)}"><summary><span class="ch-tag ch-${f.change}">${CHW[f.change]||f.change}</span><span class="ch-path${f.undone?" ch-undone":""}">${esc(f.path)}</span>${f.text&&(f.added_lines||f.removed_lines)?`<span class="ch-n"><span class="ch-plus">+${f.added_lines||0}</span> <span class="ch-minus">−${f.removed_lines||0}</span></span>`:""}${f.undone?`<span class="k">put back</span>`:f.now==="changed-since"?`<span class="k">changed since</span>`:""}${f.by?`<span class="k">by ${esc(String(f.by).split(":")[0].replace(/[-_]+/g," "))}</span>`:""}</summary><div class="ch-body"></div>${!f.undone&&f.now==="changed-since"?`<div class="row"><span class="k">Changed after this request, by you or a later one, so Undo leaves it alone.</span><button class="ghost" onclick="undoRun('${id}',this,[this.closest('details').dataset.path],true)">Undo anyway</button></div>`:""}</details></li>`).join("")}</ul>`;
+if(oth.length)h+=`<details><summary class="k">${oth.length} more file${oth.length===1?"":"s"} changed while it ran, not by Bubs' own saves (a command it ran, or you). Undo leaves these alone.</summary><ul class="bt-list">${oth.slice(0,40).map(f=>`<li><span class="ch-path">${esc(f.path)}</span> <span class="k">${CHW[f.change]||f.change}</span></li>`).join("")}${oth.length>40?`<li class="k">and ${oth.length-40} more</li>`:""}</ul></details>`;
+const can=(c.can_undo||[]).length;
+h+=`<div class="row">${can?`<button onclick="undoRun('${id}',this)">Undo this request</button><span class="k">Puts ${can} file${can===1?"":"s"} back as before${c.changed_since.length?`; ${c.changed_since.length} you changed since stay${c.changed_since.length===1?"s":""}`:""}. You can redo it.</span>`:""}${c.redo?`<button class="ghost" onclick="redoRun('${id}',this)">Redo</button><span class="k">Brings this request's changes back.</span>`:""}</div>`;
+if(msg)h+=`<p class="k" role="status">${esc(msg)}</p>`;return h+`</div>`}
+async function loadDiff(id,el){const box=el.querySelector(".ch-body");if(box.dataset.done)return;box.dataset.done="1";box.textContent="Loading…";try{const d=await api(`/runs/${id}/changes/diff?path=${encodeURIComponent(el.dataset.path)}`);box.innerHTML=d.text?`<div class="ch-diff">${(d.diff||"").split("\n").slice(2).map(l=>`<span class="${l[0]==="+"?"a":l[0]==="-"?"d":l.startsWith("@@")?"h":""}">${esc(l)||" "}</span>`).join("")}</div>${d.cut?`<p class="k">Long change: only the start is shown.</p>`:""}`:`<p class="k">${esc(d.note||"")}</p>`}catch(_){box.textContent="Couldn't load this change."}}
+function undoWords(r){const b=r.restored.length+r.removed.filter(p=>!p.endsWith("/")).length,s=r.skipped.length;return `Put back ${b} file${b===1?"":"s"}.${s?` Left ${s} alone: ${r.skipped.slice(0,3).map(x=>x.path+" ("+x.why+")").join("; ")}${s>3?"…":""}.`:""}`}
+async function undoRun(id,btn,paths,anyway){const body=paths?{paths,...(anyway?{anyway:paths}:{})}:{};const r=await busy(btn,"Undoing…",()=>api(`/runs/${id}/undo`,{method:"POST",body}));if(r&&r.changes)$("ch-"+id).innerHTML=changesHTML(id,r.changes,undoWords(r))}
+async function redoRun(id,btn){const r=await busy(btn,"Redoing…",()=>api(`/runs/${id}/redo`,{method:"POST"}));if(r&&r.changes)$("ch-"+id).innerHTML=changesHTML(id,r.changes,undoWords(r).replace("Put back","Brought back"))}
 async function finishRun(id,btn){const r=await busy(btn,"Starting…",()=>api("/runs/"+id+"/finish",{method:"POST"}));if(r&&r.id)openRun(r.id)}
 
 async function followUp(id,btn){const goal=$("fu-"+id).value.trim();if(!goal){$("fu-"+id).focus();return}const r=await busy(btn,"Starting…",()=>api("/runs",{method:"POST",body:{goal,after:id,...(PROJ_OF[id]?{project:PROJ_OF[id]}:{})}}));openRun(r.id)}
@@ -814,9 +840,9 @@ async function saveProfile(){const p=await api("/profile"),body={};for(const k o
 async function checkVersion(){try{const v=await api("/version");if(v.update_available){$("updBanner").innerHTML=`A newer Bubs app is out: <b>${esc(v.latest)}</b> (you have ${esc(v.current)}). ${esc(v.how||"")} <a href="${esc(v.download)}" target="_blank" rel="noopener">Download</a>`;$("updBanner").style.display="block"}}catch(_){}}
 async function saveSettings(){const body={};["provider","model","base_url","workspace"].forEach(k=>body[k]=$("set-"+k).value||null);body.run_check_ask=$("set-run_check_ask").value;["budget_tokens","max_tokens","max_tokens_ceiling","parallel","task_timeout","run_token_limit","run_cost_limit"].forEach(k=>body[k]=+$("set-"+k).value);const tiers={};["small","medium","large"].forEach(z=>{const v=$("tier-"+z).value.trim();if(v)tiers[z]=v});body.model_tiers=Object.keys(tiers).length?tiers:(TIERS_AUTO?"auto":{});body.num_ctx=$("set-num_ctx").value?+$("set-num_ctx").value:null;["synthesize","revise","streaming","captain_plans_teams","web_search","run_check","update_check"].forEach(k=>body[k]=$("set-"+k).checked);body.fallbacks=$("set-fallbacks").value.split(",").map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf(":");return i<0?{provider:x}:{provider:x.slice(0,i).trim(),model:x.slice(i+1).trim()}});body.voice=$("set-voice").value;body.voice_provider=$("set-voice_provider").value;body.fallback_on=["rate_limit","server","timeout","network"].concat($("set-fb-refusal").checked?["refusal"]:[]);await api("/settings",{method:"PUT",body});CAT=null;$("flash").textContent="";await loadSettings();settingsCheck()}
 
-catalog().catch(()=>{});show(location.hash.slice(1));checkVersion();navStatus();
+signIn().then(()=>{catalog().catch(()=>{});show(location.hash.slice(1));checkVersion();navStatus();
 window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(!document.getElementById(id)?.classList.contains("on"))show(id)});
-wakeMascots();pulse();setInterval(pulse,4000);
+wakeMascots();pulse();setInterval(pulse,4000)});
 </script>
 </body>
 </html>

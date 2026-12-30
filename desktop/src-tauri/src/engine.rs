@@ -76,13 +76,51 @@ pub struct Launch {
     pub source: &'static str,
 }
 
+/// Where the private Python sits inside engine/: python/bin/python3 on Linux and macOS, python\python.exe
+/// on Windows (python-build-standalone's own layouts).
+pub fn bundled_python(root: &Path) -> PathBuf {
+    if cfg!(windows) {
+        root.join("python").join("python.exe")
+    } else {
+        root.join("python").join("bin").join("python3")
+    }
+}
+
+/// Run by the bundled Python in front of `bubs_core`: the engine stops when Desktop goes away, on every
+/// system. Desktop holds the other end of the engine's stdin, so the read below ends the moment Desktop
+/// quits or is killed (Linux also has PDEATHSIG; macOS and Windows have nothing like it). The engine then
+/// shuts down as on Ctrl+C, and is ended outright 5 s later if a stream keeps it busy. The pipe is moved off
+/// stdin first, so commands the engine runs still read an empty stdin, as before.
+pub const WATCHDOG: &str = r#"import os, sys, signal, threading, runpy
+_bubs_pipe = os.dup(0)
+_nul = os.open(os.devnull, os.O_RDONLY)
+os.dup2(_nul, 0)
+os.close(_nul)
+def _bubs_watch():
+    try:
+        while os.read(_bubs_pipe, 4096):
+            pass
+    except Exception:
+        pass
+    t = threading.Timer(5, os._exit, (0,))
+    t.daemon = True
+    t.start()
+    try:
+        signal.raise_signal(signal.SIGINT)
+    except Exception:
+        os._exit(0)
+threading.Thread(target=_bubs_watch, daemon=True).start()
+sys.argv[0] = "bubs_core"
+runpy.run_module("bubs_core", run_name="__main__", alter_sys=True)
+"#;
+
 /// The engine shipped inside Desktop, if this build has one.
 pub fn bundled(resources: &Path) -> Option<Launch> {
     let root = resources.join("engine");
-    let py = root.join("python").join("bin").join("python3");
+    let py = bundled_python(&root);
     let lib = root.join("lib");
     if py.is_file() && lib.join("bubs_core").is_dir() {
-        Some(Launch { program: py, args: vec!["-s".into(), "-m".into(), "bubs_core".into()], pythonpath: Some(lib), source: "bundled" })
+        Some(Launch { program: py, args: vec!["-s".into(), "-c".into(), WATCHDOG.into()], pythonpath: Some(lib), source: "bundled" })
     } else {
         None
     }
@@ -106,7 +144,8 @@ pub fn free_port() -> Option<u16> {
 pub fn command(l: &Launch, port: u16, log: Option<std::fs::File>) -> Command {
     let mut c = Command::new(&l.program);
     c.args(&l.args).arg("serve").arg("--port").arg(port.to_string());
-    c.stdin(Stdio::null());
+    // A pipe nobody writes to: it closes when Desktop goes, which the bundled engine's watchdog notices.
+    c.stdin(Stdio::piped());
     // Nothing from the user's own Python setup may change which code runs.
     for k in ["PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP", "PYTHONINSPECT", "PYTHONEXECUTABLE"] {
         c.env_remove(k);
@@ -128,6 +167,14 @@ pub fn command(l: &Launch, port: u16, log: Option<std::fs::File>) -> Command {
             libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
             Ok(())
         });
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // No console window for the engine, and none for the commands it runs later: they share its
+        // hidden console instead of each opening one.
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        c.creation_flags(CREATE_NO_WINDOW);
     }
     c
 }
@@ -162,6 +209,8 @@ fn tail(n: usize) -> String {
 /// Stop the engine now (Desktop is quitting, or the setting changed).
 pub fn stop() {
     if let Some(mut c) = CHILD.lock().unwrap().take() {
+        // Closing its stdin asks the bundled engine to stop (the only gentle way on Windows).
+        drop(c.stdin.take());
         #[cfg(unix)]
         unsafe {
             libc::kill(c.id() as i32, libc::SIGTERM);
@@ -297,8 +346,9 @@ mod tests {
         let d = std::env::temp_dir().join(format!("bubs-engine-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         assert!(bundled(&d).is_none());
-        std::fs::create_dir_all(d.join("engine/python/bin")).unwrap();
-        std::fs::write(d.join("engine/python/bin/python3"), "").unwrap();
+        let py = bundled_python(&d.join("engine"));
+        std::fs::create_dir_all(py.parent().unwrap()).unwrap();
+        std::fs::write(&py, "").unwrap();
         assert!(bundled(&d).is_none(), "no lib/bubs_core yet");
         std::fs::create_dir_all(d.join("engine/lib/bubs_core")).unwrap();
         let l = bundled(&d).unwrap();
@@ -306,7 +356,8 @@ mod tests {
         assert_eq!(l.pythonpath.as_deref(), Some(d.join("engine/lib").as_path()));
         let c = command(&l, 4321, None);
         let args: Vec<String> = c.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
-        assert_eq!(args, ["-s", "-m", "bubs_core", "serve", "--port", "4321"]);
+        assert_eq!(l.program, py);
+        assert_eq!(args, ["-s", "-c", WATCHDOG, "serve", "--port", "4321"]);
         let env: Vec<(String, Option<String>)> = c.get_envs()
             .map(|(k, v)| (k.to_string_lossy().into_owned(), v.map(|v| v.to_string_lossy().into_owned()))).collect();
         assert!(env.contains(&("PYTHONNOUSERSITE".into(), Some("1".into()))));

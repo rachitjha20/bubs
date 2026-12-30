@@ -327,6 +327,11 @@ pub fn pick<'a>(chosen: &str, ids: &'a [String]) -> Option<&'a String> {
 mod tests {
     use super::*;
 
+    /// A full path on this system: as given, or on drive C: on Windows.
+    fn a(p: &str) -> String {
+        if cfg!(windows) { format!("C:{p}") } else { p.to_string() }
+    }
+
     fn tmp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("bubs-projects-test-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
@@ -336,17 +341,17 @@ mod tests {
 
     #[test]
     fn only_bubs_folders_are_accepted() {
-        let ok = json!({"id": "ab12", "state_dir": "/work/shop/.bubs"});
+        let ok = json!({"id": "ab12", "state_dir": a("/work/shop/.bubs")});
         let e = entry_from(&ok).unwrap();
         assert_eq!(e.name, "shop");
-        assert_eq!(e.root, PathBuf::from("/work/shop"));
+        assert_eq!(e.root, PathBuf::from(a("/work/shop")));
         for bad in [
             json!({"id": "ab12", "state_dir": "relative/.bubs"}),
-            json!({"id": "ab12", "state_dir": "/etc"}),
-            json!({"id": "ab12", "state_dir": "/work/shop/.bubs/../../etc/.bubs"}),
-            json!({"id": "../x", "state_dir": "/work/shop/.bubs"}),
-            json!({"id": "", "state_dir": "/work/shop/.bubs"}),
-            json!({"state_dir": "/work/shop/.bubs"}),
+            json!({"id": "ab12", "state_dir": a("/etc")}),
+            json!({"id": "ab12", "state_dir": a("/work/shop/.bubs/../../etc/.bubs")}),
+            json!({"id": "../x", "state_dir": a("/work/shop/.bubs")}),
+            json!({"id": "", "state_dir": a("/work/shop/.bubs")}),
+            json!({"state_dir": a("/work/shop/.bubs")}),
             json!({"id": "ab12", "state_dir": home().join(".bubs").display().to_string()}),
         ] {
             assert!(entry_from(&bad).is_none(), "{bad}");
@@ -358,10 +363,10 @@ mod tests {
         let d = tmp("reg");
         let p = d.join("projects.json");
         std::fs::write(&p, json!({"version": 1, "projects": [
-            {"id": "aa", "state_dir": "/w/old/.bubs", "last_seen": 10},
-            {"id": "bb", "state_dir": "/w/new/.bubs", "last_seen": 30},
-            {"id": "cc", "state_dir": "/w/new/.bubs", "last_seen": 20},
-            {"id": "dd", "state_dir": "/etc/passwd", "last_seen": 40},
+            {"id": "aa", "state_dir": a("/w/old/.bubs"), "last_seen": 10},
+            {"id": "bb", "state_dir": a("/w/new/.bubs"), "last_seen": 30},
+            {"id": "cc", "state_dir": a("/w/new/.bubs"), "last_seen": 20},
+            {"id": "dd", "state_dir": a("/etc/passwd"), "last_seen": 40},
         ]}).to_string()).unwrap();
         let ids: Vec<String> = read_registry(&p).into_iter().map(|e| e.id).collect();
         assert_eq!(ids, vec!["bb", "aa"]);
