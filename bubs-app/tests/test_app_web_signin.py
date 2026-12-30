@@ -15,6 +15,11 @@ try:
     HAVE_WEB = True
 except (ImportError, RuntimeError):
     HAVE_WEB = False
+try:
+    import uvicorn  # noqa: F401
+    HAVE_UVICORN = True
+except ImportError:
+    HAVE_UVICORN = False
 
 WEB = {"x-bubs-web": "1"}
 
@@ -96,7 +101,7 @@ class WebSignInTest(unittest.TestCase):
         self.assertLessEqual(len(codes.codes), 51)
 
 
-@unittest.skipUnless(HAVE_WEB, "needs fastapi")
+@unittest.skipUnless(HAVE_WEB and HAVE_UVICORN, "needs fastapi and uvicorn")
 class OpenSignsInTest(unittest.TestCase):
     """`bubs-app open` against a real running app: the browser gets a working one-time code."""
 
