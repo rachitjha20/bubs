@@ -1,5 +1,18 @@
 # Changelog (Bubs app)
 
+## 2.0.0b41 (2026-12-30): web page sign-in
+
+- `GET /` serves the page with no token in it. `POST /api/web/code` (token required) gives a one-time code
+  (`WebCodes`, 2 minutes, single use, at most 50 open). `POST /web/session` trades a code, or the token pasted
+  by hand, for the `bubs_web` cookie (HttpOnly, SameSite=Strict, 30 days), signed with HMAC-SHA256 of the
+  token, so it survives restarts and a rotated token ends it. `POST /web/signout` clears it.
+- `/api/` accepts the `X-Bubs-Token` header (scripts, Desktop, the MCP server) or the cookie together with an
+  `X-Bubs-Web` header, which the page sends.
+- `bubs-app open` opens `/#code=...` (the code stays in the address's fragment). `serve` in a terminal also
+  prints a sign-in link that works once, for 15 minutes; Desktop's engine and services don't print one.
+- Web UI: a "Sign in to Bubs" box when the page isn't signed in.
+- Test: `tests/test_app_web_signin.py`.
+
 ## 2.0.0b40 (2026-12-30): see what a request changed, and undo it
 
 - `changes.py` and migration `009_changes.sql` (`change_sets`, `file_changes`, `change_blobs`). `tools.builtin()`
