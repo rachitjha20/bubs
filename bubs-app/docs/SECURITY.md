@@ -50,6 +50,10 @@
     untrusted-data wrapping, so treat cited pages as you would any web source.
 - **Encryption**: the database is not encrypted by Bubs. Its file is created with owner-only permissions
   (0600, folder 0700). Use OS disk encryption. Bubs never claims otherwise.
+- **Undo copies (2.0.0b40)**: so a request can be undone, the database keeps how each file a run's own saves
+  touched was before and after (up to 5 MB a file), in `change_blobs`. That is the text of your project
+  files, kept the same way as everything else in the database (not encrypted). Undo writes only inside the
+  run's folder, and only over a file that is still exactly as the run left it, unless you pick "Undo anyway".
 - **Deletion** has two levels, and Bubs says which one happened:
   - *Delete* removes the row and its search-index entry, zeroes the freed pages (SQLite secure-delete) and
     checkpoints and truncates the write-ahead log, so the text is gone from `bubs.db` and `bubs.db-wal`.

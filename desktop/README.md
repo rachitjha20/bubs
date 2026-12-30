@@ -270,6 +270,17 @@ The token file is the app's own password, which the app makes. If it holds what 
 Desktop won't send it and says where the key belongs instead, and the app (2.0.0b17) refuses to start with
 the same advice, without changing or deleting the file.
 
+### What this changed, and Undo (0.17.0, needs app 2.0.0b40)
+
+Under every finished request, **What this changed** lists the files the team's own saves added, changed or
+deleted in the folder, with the lines added and removed. Tap a file to see each line that changed. Files that
+changed while it ran without the team's saves (a command it ran, or you) are listed too.
+
+**Undo this request** puts those files back as they were before it, and removes the files and empty folders
+it made. It works in any folder, with or without git. A file you (or a later request) changed since is left
+alone and named; open it and pick **Undo anyway** to put that one back too. **Redo** brings back exactly what
+an undo replaced, so nothing you wrote is lost. Undo waits while a request is going.
+
 ### Browser test and Finish this (0.15.0, needs app 2.0.0b36)
 
 With **Run code** on (in Settings or the project's setup), after a build Bubs starts the app and opens it in a
