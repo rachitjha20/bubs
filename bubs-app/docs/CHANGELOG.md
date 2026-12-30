@@ -1,5 +1,22 @@
 # Changelog (Bubs app)
 
+## 2.0.0b44 (2026-12-30): a security check at the end of every build
+
+- `bubs_core/seccheck.py`: `check(root)` reads files only (no model, nothing run) and returns findings
+  `{level fix|note, kind, title, file, line, evidence (keys masked), fix}`: secret-in-page, secret-in-code,
+  env-not-ignored, env-served, files-served, open-admin, open-database (Supabase RLS / `using (true)`,
+  Firebase rules), sql-injection, debug-on (note). `probe_paths()` and `probe(port, paths)`: plain GETs with no
+  cookies to admin and `/api` routes from the build's own code (no parameters or data-changing words), judged by
+  `judge()`; a page equal to the app's answer for an unknown address is no evidence.
+- `orchestrator._security_check`: after the code and start checks, before the browser test, on runs that saved
+  files. Findings in files this run wrote (`ours`) get one `security-fix` task (the last builder role,
+  `fix_only`, inside `over_limit`), then the folder is read again; left findings make the run partial. The
+  browser test runs the probes after its journeys (`report["security"]`). Report in
+  `BUBS_HOME/security-checks/<run>.json`; `GET /api/runs/{id}/security`; `finish.gaps` kind `security`; the
+  Captain's answer gets a "Security check" section that never calls the build secure.
+- Desktop 0.20.0: `browsertest.rs` `slim_security`, `browsercard.js` `securityPart`. Web UI: `secBox`.
+  Tests: `tests/test_app_security_check.py`.
+
 ## 2.0.0b43 (2026-12-30): memory that asks first
 
 - `bubs_core/remember.py`: `offer()` runs at the end of a run (before `run_end`, never on cancel) on the

@@ -33,6 +33,9 @@ big job. Please tell us what breaks.
 - **App 2.0.0b43 and Bubs Desktop 0.19.0:** at the end of a request Bubs may ask what to remember, showing
   the exact words. Nothing is kept until you say yes, only your own words are offered, and you can edit or
   forget each memory in Settings.
+- **App 2.0.0b44 and Bubs Desktop 0.20.0:** at the end of every build Bubs checks the files for keys left in
+  the page or the code and for data and admin pages open to anyone, sends the team back once to fix them inside
+  your cost limit, and lists what is left. It is a check for common mistakes, not a guarantee.
 
 ## Which download
 

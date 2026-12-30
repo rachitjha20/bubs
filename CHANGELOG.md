@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased: app 2.0.0b44 and Bubs Desktop 0.20.0, a security check at the end of every build
+
+Aditya chose a security check that runs by itself at the end of a build and sends the team back to fix what it
+finds. Research on AI-built apps put two mistakes on top: keys left in the page or the code, and databases or
+admin pages open to anyone.
+
+- **Bubs reads the build's files** for keys in the page or the code (shaped keys, a Supabase service_role key,
+  secrets under a public prefix), Supabase tables without row level security and policies open to anyone,
+  Firebase rules that let anyone write, admin routes with no sign-in check, a server that shares the project
+  folder (with .env or the database) with the browser, .env files git would publish, and queries built from
+  what visitors type. Each finding names the file and line; keys are masked. Placeholders, examples, tests and
+  docs are left alone.
+- **One fix round, inside the limits.** What it finds in files the run wrote sends the team back once, within
+  the run's cost limit; Bubs reads the files again. Anything left makes the run partial and goes on the
+  Finish this list.
+- **The running app, asked as a stranger.** With running code on, after the browser test Bubs asks the app for
+  its admin pages and lists without signing in. A list that hands out people's emails or phone numbers is a
+  finding; a single-page app that answers every address is not.
+- **Desktop and the web app** show the check under the build: what is left, what was fixed, what is worth a
+  look. It is a check for common mistakes, not a guarantee, and nothing calls a build secure.
+
 ## Unreleased: app 2.0.0b43 and Bubs Desktop 0.19.0, memory that asks first
 
 Aditya asked for memory that Bubs keeps for later, "only if user approves".
