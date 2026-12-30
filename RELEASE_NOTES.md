@@ -103,8 +103,10 @@ Please read these before giving Bubs a big job.
 - **Run code runs what the team wrote on your computer.** It's off by default. Turn it on only in a folder you
   trust Bubs to work in.
 - The browser test needs Chrome, Chromium, Edge, Brave or Firefox on the computer, and Run code on.
-- On macOS, the browser test with Firefox can time out (our Mac tests fail there), so use Chrome, Chromium,
-  Edge or Brave on a Mac for now. Linux and Windows pass.
+- For a plain static site (a build with only an index.html, served by Bubs' own small server), the browser
+  test can stall on a computer whose network name lookup is slow, on any system and in any browser. It
+  stalled this way on GitHub's Mac machines. Apps the team starts themselves, such as Node apps, aren't
+  affected. A fix is ready for the next app version.
 - The Captain sometimes plans more roles than the team size allows, and a developer can still run out of tool
   steps on a big task.
 - On Ubuntu 22.04, Bubs Desktop started from a terminal prints a warning that `GLIBC_2.39` isn't found. It's
