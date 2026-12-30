@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased: app 2.0.0b53, payments, email and WhatsApp in the apps Bubs builds
+
+Aditya chose "Payments and messages" on 30 Dec: apps Bubs builds can take payments and send real emails and
+WhatsApp messages. Stripe takes new Indian businesses by invite only, so Razorpay is offered as well.
+
+- **Asked once, with the technology.** The technology question now asks which services the app uses:
+  payments (Razorpay, Stripe or both), email (Resend or your own SMTP) and WhatsApp (a free chat link, or
+  order updates through Meta's Cloud API). A request that names them ("with a payment gateway and WhatsApp")
+  picks them for you. The answer is kept with the project's technology.
+- **Built the safe way.** Every role is told the same pattern: buyers pay on the service's own hosted page,
+  an order is paid only when a signed notice arrives (checked over the raw body, constant-time, once per
+  event), the server sets the price, keys come only from environment variables, and WhatsApp messages go only
+  to customers who ticked a consent box, as templates the owner had approved.
+- **Test mode only while Bubs works.** Builds and their tests talk to local stand-ins for Stripe, Razorpay,
+  Resend, SMTP and the Cloud API, which send correctly signed notices back. Nothing real is charged or sent.
+  The browser test also sends each webhook route a wrongly signed notice; a route that accepts it is a problem.
+- **The code check** finds keys written in code or in browser-readable variables, webhook routes that check
+  no signature or compare it with a plain `==`, orders marked paid from the return page, prices taken from the
+  page, the app's own card or UPI PIN fields, and WhatsApp sends with no consent check.
+- **Services panel** (Bubs Desktop project settings, and the web app's Projects page): type each service's
+  test and live keys. They are kept outside the project folder (the system keyring, or a file only you can
+  read), are never shown again (only the last 4 characters), and Bubs' AI helpers can't read them; the AI's
+  file tools no longer open `.env` files either. **Go live** is your own press: it needs live keys, a public
+  address, a tick that you tried it in test mode there, and the words "I understand".
+
 ## Unreleased: app 2.0.0b41, the web app signs in by itself
 
 - **The web app signs in with a one-time link.** `bubs-app open` opens it already signed in, and that browser

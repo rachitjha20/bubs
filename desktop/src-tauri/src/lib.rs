@@ -5,6 +5,7 @@
 //! sent and asks for changes through the commands below. It never sees the API token.
 
 pub mod appprojects;
+pub mod appservices;
 pub mod appsetup;
 pub mod backend;
 pub mod browsertest;
@@ -282,6 +283,32 @@ async fn delete_project(app: AppHandle, id: String) -> Result<(), String> {
 #[tauri::command]
 async fn add_knowledge(app: AppHandle, id: String, item: Value) -> Result<Value, String> {
     appprojects::add_knowledge(&cfg(&app), &id, &item).await
+}
+
+/// A project's Services panel (app 2.0.0b53): keys go in, only masked text comes back.
+#[tauri::command]
+async fn services_view(app: AppHandle, id: String) -> Result<Value, String> {
+    appservices::view(&cfg(&app), &id).await
+}
+
+#[tauri::command]
+async fn services_keys(app: AppHandle, id: String, provider: String, mode: String, values: Value) -> Result<Value, String> {
+    appservices::save_keys(&cfg(&app), &id, &provider, &mode, &values).await
+}
+
+#[tauri::command]
+async fn services_live(app: AppHandle, id: String, provider: String, confirm: String, tested: bool) -> Result<Value, String> {
+    appservices::go_live(&cfg(&app), &id, &provider, &confirm, tested).await
+}
+
+#[tauri::command]
+async fn services_test(app: AppHandle, id: String, provider: String) -> Result<Value, String> {
+    appservices::back_to_test(&cfg(&app), &id, &provider).await
+}
+
+#[tauri::command]
+async fn services_address(app: AppHandle, id: String, url: String) -> Result<Value, String> {
+    appservices::set_address(&cfg(&app), &id, &url).await
 }
 
 /// The technologies the question offers, for a project's settings (app 2.0.0b33).
@@ -698,7 +725,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_open_folder, preview_open,
-            app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill,
+            app_projects, app_project, save_project, services_view, services_keys, services_live, services_test, services_address, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill,
             browser_report, browser_shot, finish_run, run_changes, change_diff, undo_run, redo_run,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel
         ])

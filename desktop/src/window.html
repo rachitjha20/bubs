@@ -107,7 +107,7 @@
             <p class="hint">Bubs keeps a copy of any file it replaces. Deleting a file, and anything that goes outside this computer, always asks.</p>
           </fieldset>
           <p class="error" id="pj-error" role="alert" hidden></p>
-          <div class="row-btns end"><button type="button" class="danger" id="pj-delete" hidden>Delete project</button><button type="button" id="pj-cancel">Cancel</button><button type="button" class="primary" id="pj-save-btn">Create project</button></div>
+          <div class="row-btns end"><button type="button" class="danger" id="pj-delete" hidden>Delete project</button><button type="button" id="pj-services" hidden>Services…</button><button type="button" id="pj-cancel">Cancel</button><button type="button" class="primary" id="pj-save-btn">Create project</button></div>
           <p class="hint" id="pj-delete-note" hidden>Deleting a project removes its shared knowledge. Its chats stay, under Chats.</p>
         </form>
       </div>
@@ -123,6 +123,15 @@
         </div>
         <p class="error" id="kn-error" role="alert" hidden></p>
         <ol class="kn-list" id="kn-list"></ol>
+      </div>
+    </section>
+
+    <section class="knowledge-view services-view" id="services-view" hidden aria-labelledby="svc-title">
+      <div class="col">
+        <h2 id="svc-title">Services</h2>
+        <p class="lede" id="svc-lede">Keys for the payments, email and WhatsApp of the app this project builds.</p>
+        <div id="svc-body"></div>
+        <div class="row-btns end"><button type="button" id="svc-close">Done</button></div>
       </div>
     </section>
 

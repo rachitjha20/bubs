@@ -12,7 +12,8 @@ import { chatGroups, chatLine, teamRows, aiLabel, progressOf } from "./fullwin.j
 import { folderName } from "./approvals.js";
 import { START_PROVIDERS, moreProviders, needsSetup, chatModels, pickModel, modelNote } from "./firstrun.js";
 import { workspace } from "./workspace.js";
-import { techCard, answerFor, firstPick, STYLES } from "./techask.js";
+import { techCard, answerFor, firstPick, STYLES, pickService } from "./techask.js";
+import { servicesPanel, keysPayload, liveReady } from "./services.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
 import { changesCard, undoNote } from "./changescard.js";
 import { PROJECT_COLORS, RUN_ASK, defaultPermissions, permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, roleWords } from "./clubs.js";
@@ -431,6 +432,7 @@ function drawProjectForm() {
   ssel.value = (f.tech && f.tech.style) || "custom";
   $("#pj-style-row").hidden = $("#pj-tech-row").hidden || !f.tech;
   $("#pj-delete").hidden = !f.id;
+  $("#pj-services").hidden = !f.id;
   $("#pj-delete-note").hidden = !f.id;
   $("#pj-save-btn").textContent = f.id ? "Save" : "Create project";
 }
@@ -441,7 +443,7 @@ async function saveProject() {
   if (!f.name) { err.textContent = "Give the project a name."; err.hidden = false; return; }
   try {
     const body = { name: f.name, color: f.color, folder: f.folder || "", permissions: f.permissions };
-    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? { ...(f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }), ...(f.tech.style ? { style: f.tech.style } : {}) } : null;
+    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? { ...(f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }), ...(f.tech.style ? { style: f.tech.style } : {}), ...(f.tech.services ? { services: f.tech.services } : {}) } : null;
     const saved = await invoke("save_project", { id: f.id, project: body });
     await refreshProjects();
     if (!ui.appProjects.find((p) => p.id === saved.id)) ui.appProjects = [...ui.appProjects, saved];
@@ -476,7 +478,8 @@ $("#pj-run-ask").onchange = (e) => { ui.pj.permissions.run_check_ask = e.target.
 $("#pj-tech").onchange = (e) => {
   const v = e.target.value, t = (ui.techs || []).find((x) => x.id === v);
   const style = ui.pj.tech && ui.pj.tech.style;
-  ui.pj.tech = !v ? null : v === "other" ? ui.pj.tech : { id: v, label: t ? t.label : "Bubs chooses", ...(style ? { style } : {}) };
+  const services = ui.pj.tech && ui.pj.tech.services;
+  ui.pj.tech = !v ? null : v === "other" ? ui.pj.tech : { id: v, label: t ? t.label : "Bubs chooses", ...(style ? { style } : {}), ...(services ? { services } : {}) };
   drawProjectForm();
 };
 $("#pj-style").onchange = (e) => { if (ui.pj.tech) ui.pj.tech = { ...ui.pj.tech, style: e.target.value }; };
@@ -484,6 +487,71 @@ $("#pj-save-btn").onclick = saveProject;
 $("#pj-cancel").onclick = () => { ui.pj = null; showView("chat"); };
 $("#pj-delete").onclick = deleteProject;
 $("#project-form").addEventListener("submit", (e) => { e.preventDefault(); saveProject(); });
+
+// ------------------------------------------------------------------ a project's services (app 2.0.0b53)
+// Keys for the built app's payments, email and WhatsApp. Typed values live only in ui.svc.state.typed
+// until they are sent, and are cleared right after; the app answers with masked text only.
+async function openServices(id) {
+  const p = projectById(id);
+  ui.svc = { id, view: null, state: { typed: {}, edit: {}, open: {}, live: {} } };
+  $("#svc-lede").textContent = `Keys for the payments, email and WhatsApp of the app "${p ? p.name : "this project"}" builds.`;
+  showView("services");
+  drawServices();
+  try { ui.svc.view = await invoke("services_view", { id }); } catch (e) { ui.svc.state.error = plain(String(e)); }
+  drawServices();
+}
+function drawServices() {
+  if (!ui.svc) return;
+  $("#svc-body").innerHTML = servicesPanel(ui.svc.view, ui.svc.state, esc);
+}
+async function servicesDo(cmd, args) {
+  const st = ui.svc.state;
+  st.busy = true; st.error = ""; drawServices();
+  try { ui.svc.view = await invoke(cmd, { id: ui.svc.id, ...args }); return true; }
+  catch (e) { st.error = plain(String(e)); return false; }
+  finally { st.busy = false; drawServices(); }
+}
+$("#pj-services").onclick = () => { if (ui.pj && ui.pj.id) openServices(ui.pj.id); };
+$("#svc-close").onclick = () => { ui.svc = null; showView("chat"); };
+$("#services-view").addEventListener("input", (e) => {
+  if (!ui.svc) return;
+  const st = ui.svc.state, t = e.target;
+  if (t.dataset.svcKey) { const [p, n] = t.dataset.svcKey.split(":"); st.typed[p] = { ...(st.typed[p] || {}), [n]: t.value }; }
+  if (t.dataset.svcConfirm) { const p = t.dataset.svcConfirm; st.live[p] = { ...(st.live[p] || {}), confirm: t.value }; $(`[data-svc-golive="${p}"]`).disabled = !liveReady(st, p); }
+  if (t.id === "svc-address") st.address = t.value;
+});
+$("#services-view").addEventListener("change", (e) => {
+  if (!ui.svc || !e.target.dataset.svcTested) return;
+  const st = ui.svc.state, p = e.target.dataset.svcTested;
+  st.live[p] = { ...(st.live[p] || {}), tested: e.target.checked };
+  $(`[data-svc-golive="${p}"]`).disabled = !liveReady(st, p);
+});
+$("#services-view").addEventListener("click", async (e) => {
+  if (!ui.svc) return;
+  const st = ui.svc.state, b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.svcEdit) { const [p, m] = d.svcEdit.split(":"); st.edit[p] = m; st.typed[p] = {}; drawServices(); return; }
+  if (d.svcSave) {
+    const p = d.svcSave, prov = (ui.svc.view.providers || []).find((x) => x.id === p);
+    const mode = p === "link" ? "test" : (st.edit[p] || (prov && prov.mode === "live" ? "live" : "test"));
+    const body = keysPayload(p, mode, st.typed[p]);
+    if (!body) { st.error = "Type a key first."; drawServices(); return; }
+    st.typed[p] = {};                        // the page forgets typed keys as soon as they're sent
+    await servicesDo("services_keys", body);
+    return;
+  }
+  if (d.svcOpen) { st.open[d.svcOpen] = true; drawServices(); return; }
+  if (d.svcClose) { st.open[d.svcClose] = false; st.live[d.svcClose] = {}; drawServices(); return; }
+  if (d.svcGolive) {
+    const p = d.svcGolive, g = st.live[p] || {};
+    if (!liveReady(st, p)) return;
+    if (await servicesDo("services_live", { provider: p, confirm: g.confirm, tested: g.tested === true })) { st.open[p] = false; st.live[p] = {}; drawServices(); }
+    return;
+  }
+  if (d.svcTest) { await servicesDo("services_test", { provider: d.svcTest }); return; }
+  if (d.svcAddress) { await servicesDo("services_address", { url: (st.address ?? (ui.svc.view && ui.svc.view.public_url) ?? "").trim() }); }
+});
 
 // ------------------------------------------------------------------ a project's shared knowledge
 async function openKnowledge(id) {
@@ -823,6 +891,8 @@ document.addEventListener("click", (e) => {
   if (pk) { st.pick = pk.dataset.techPick; ui.chatKey = ""; drawChat(); if (st.pick === "other") setTimeout(() => $("#tq-text")?.focus(), 20); return; }
   const sk = e.target.closest("[data-tech-style]");
   if (sk) { st.style = sk.dataset.techStyle; ui.chatKey = ""; drawChat(); return; }
+  const sv = e.target.closest("[data-tech-svc]");
+  if (sv) { pickService(st, sv.dataset.techSvc); ui.chatKey = ""; drawChat(); return; }
   if (e.target.closest("[data-tech-more]")) { st.more = true; ui.chatKey = ""; drawChat(); return; }
   const go = e.target.closest("[data-tech]");
   if (go) answerTech(go.dataset.tech === "go" ? st.pick : go.dataset.tech);
@@ -1053,6 +1123,8 @@ function showView(v) {
   $("#project-view").hidden = v !== "project";
   document.body.classList.toggle("knowledge", v === "knowledge");
   $("#knowledge-view").hidden = v !== "knowledge";
+  document.body.classList.toggle("services", v === "services");
+  $("#services-view").hidden = v !== "services";
   if (v === "settings") refreshSkills();
   drawSetup();
   if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); }

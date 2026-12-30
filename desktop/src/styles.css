@@ -617,6 +617,27 @@ legend { padding: 0 6px 0 0; font-size: 12px; font-weight: 600; color: var(--ink
 .tq-note { margin: 8px 0 0; font-size: 12px; color: var(--ink-2); }
 .tq .acts { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
 .tq .linkish { margin-top: 6px; background: none; border: 0; padding: 0; color: var(--coral); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; }
+/* Payments, email and WhatsApp on the same card (app 2.0.0b53). */
+.tq-svc { margin-top: 6px; }
+.tq-svc-name { display: block; font-size: 12px; margin: 0 0 4px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; }
+.tq-svc-opts { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: start; }
+.tq-opt.sm { padding: 6px 9px; }
+.tq-opt.sm small { display: none; }
+.tq-opt.sm.on small { display: block; }
+/* The Services panel of a project (app 2.0.0b53). */
+.svc-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; margin: 0 0 10px; background: var(--ground); }
+.svc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.svc-badge { font-size: 10.5px; font-weight: 700; letter-spacing: .03em; border-radius: 6px; padding: 2px 8px; text-transform: uppercase; }
+.svc-badge.test { background: #FFF3C9; color: #855600; }
+.svc-badge.live { background: #DDF0E2; color: #1F6A3A; }
+.svc-badge.on { background: #DDF0E2; color: #1F6A3A; }
+.svc-key { display: grid; grid-template-columns: minmax(150px, 1fr) 1.4fr; gap: 6px; align-items: center; padding: 5px 0; border-top: 1px dashed var(--line); font-size: 12.5px; }
+.svc-key code { font-size: 12px; }
+.svc-key input { width: 100%; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--ground); color: var(--ink); font: inherit; font-size: 12.5px; }
+.svc-note { font-size: 12px; color: var(--ink-2); margin: 6px 0 0; }
+.svc-live { margin-top: 10px; border: 2px solid var(--bad); border-radius: 12px; padding: 12px; }
+.svc-live b { color: var(--bad); }
+.svc-card .acts { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
 .skills-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .skills-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .skills-list li small { color: var(--ink-2); }

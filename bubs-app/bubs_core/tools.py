@@ -2,6 +2,7 @@
 import inspect
 import json
 import os
+import re
 import threading
 
 from . import BubsError, security
@@ -165,6 +166,21 @@ def _inside(root, path):
     return full
 
 
+# Service keys for the apps Bubs builds (2.0.0b53) live outside the workspace, in Bubs' own store
+# (appsecrets.py). A .env file in the workspace is where a person or an old build might still keep real ones,
+# so the AI's file tools neither read nor write it. The example file with names only stays open.
+_ENV_FILE = re.compile(r"^\.env(\..+)?$", re.I)
+_ENV_OPEN = {".env.example", ".env.sample", ".env.template", ".env.dist"}
+
+
+def _not_secrets(path):
+    name = os.path.basename(str(path).replace("\\", "/").rstrip("/"))
+    if _ENV_FILE.match(name) and name.lower() not in _ENV_OPEN:
+        raise PermissionError(f"{path} may hold real keys, so Bubs' AI helpers can't open it. Keys are typed in "
+                              "Bubs' Services panel; write names only in .env.example")
+    return path
+
+
 def check_workspace(raw):
     """A folder a client picked for one run's files (2.0.0b27; Bubs Desktop asks which folder to work in).
     It must be an absolute path to a folder, or a new one inside a folder that exists. Never the root of
@@ -235,14 +251,14 @@ def builtin(registry, workspace, store=None):
     s = {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}
 
     def read_file(path, start_line=1):
-        with open(_inside(workspace, path), encoding="utf-8") as f:
+        with open(_inside(workspace, _not_secrets(path)), encoding="utf-8") as f:
             return read_window(f.read(), path, start_line)
 
     def list_files(path="."):
         return sorted(os.listdir(_inside(workspace, path)))
 
     def write_file(path, content):
-        full = _inside(workspace, path)
+        full = _inside(workspace, _not_secrets(path))
         rec.before(workspace, full, registry.actor())
         try:
             os.makedirs(os.path.dirname(full), exist_ok=True)
@@ -253,7 +269,7 @@ def builtin(registry, workspace, store=None):
         return f"wrote {len(content)} characters to {path}"
 
     def delete_file(path):
-        full = _inside(workspace, path)
+        full = _inside(workspace, _not_secrets(path))
         rec.before(workspace, full, registry.actor())
         try:
             os.remove(full)

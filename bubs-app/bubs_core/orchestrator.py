@@ -14,7 +14,7 @@ import time
 import unicodedata
 import uuid
 
-from . import BubsError, board as _board, browsertest, codecheck, context, documents, planning, runcheck, scheduler, security, tech as techs
+from . import BubsError, board as _board, browsertest, codecheck, context, documents, planning, runcheck, scheduler, security, standins, tech as techs
 from .catalog import load_words
 from .events import EventBus
 from .memory import now
@@ -194,6 +194,7 @@ class Orchestrator:
         self._browser_report = {}     # run_id -> the browser test's report, while its final answer is written
         self._data_before = {}        # run_id -> database files the workspace had when the run started (the user's)
         self._swept = {}              # run_id -> database files Bubs' own test runs made, moved out at the end
+        self._standins_report = {}    # run_id -> what the app did with the payment and message stand-ins
         self._tech_report = {}        # run_id -> the technology check (tech.check), while its final answer is written
         self._learn_sources = {}      # run_id -> pages the learning task's web search used
         self._in_flight = {}          # (run_id, task_id) -> [provider, model, input estimate, output estimate] of its latest call
@@ -322,6 +323,8 @@ class Orchestrator:
                 chosen["source"] = "captain"
                 if tech.get("style"):
                     chosen["style"] = tech["style"]      # "You choose" is about the stack; the look stays the person's
+                if tech.get("services"):
+                    chosen["services"] = tech["services"]   # and so do payments, email and WhatsApp (2.0.0b53)
             plan["tech"] = chosen
             if learn and "researcher" in self.catalog.roles():
                 techs.add_learning(plan, chosen)
@@ -1864,9 +1867,13 @@ class Orchestrator:
                    {k[1] for k in self.abandoned if isinstance(k, tuple) and len(k) == 4}
             for k in [k for k in self._call_no if k[0] != run_id and k[0] not in late]:
                 del self._call_no[k]
+        boxes = self._start_standins(plan, ws)
         try:
             return self._execute_inner(plan, run_id, tasks, results, todo)
         finally:
+            if boxes:
+                self._standins_report[run_id] = boxes.report()
+                standins.unregister(ws)          # never outlive the run
             beat.set()
             self._spent_base.pop(run_id, None)
             for k in [k for k in self.written if k[0] == run_id]:
@@ -1886,6 +1893,21 @@ class Orchestrator:
             self.run_ask_now = None
             self._cost_base.pop(run_id, None)
             self._live.pop(run_id, None)
+
+    def _start_standins(self, plan, ws):
+        """Local stand-ins for the build's payments, email and WhatsApp (2.0.0b53), so the app's tests and the
+        browser test go through the whole flow and nothing real is charged or sent. None when the build has
+        none, or nothing will be run."""
+        tech = plan.get("tech") if isinstance(plan, dict) else None
+        services = tech.get("services") if isinstance(tech, dict) else None
+        if not services or not ws or self.run_ask_now is None:
+            return None
+        try:
+            box = standins.StandIns(services).start()
+        except Exception:
+            return None
+        standins.register(ws, box)
+        return box
 
     def _execute_inner(self, plan, run_id, tasks, results, todo):
         from .dispatch import Dispatcher

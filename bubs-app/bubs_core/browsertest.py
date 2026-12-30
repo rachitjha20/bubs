@@ -902,6 +902,8 @@ def summary(report):
     lines += [f"- look: {n}" for n in report["notes"]][:8]
     if report.get("detail"):
         lines.append(f"- stopped early: {report['detail']}")
+    if report.get("services"):
+        lines.append("- " + services_line(report))
     return "\n".join(lines)
 
 
@@ -1035,13 +1037,50 @@ def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=
             return _write(out_dir, {"ran": False, "detail": "there is no start script or index.html, so Bubs doesn't "
                                     "know how to open this build", "pages": [], "journeys": [], "problems": [],
                                     "notes": []})
-        return run(port, out_dir, plan_journeys=plan_journeys, should_stop=should_stop, found=found)
+        report = run(port, out_dir, plan_journeys=plan_journeys, should_stop=should_stop, found=found)
+        return _services_part(workspace, port, out_dir, report)
     finally:
         if runner is not None:
             runner.stop()
         if srv is not None:
             srv.shutdown()
             srv.server_close()
+
+
+def _services_part(workspace, port, out_dir, report):
+    """Payments and messages (2.0.0b53): with this run's stand-ins up, send each webhook route a notice with a
+    wrong signature (a 2xx answer is a hole anyone could use to mark orders paid), and add what the app did
+    with the stand-ins (payments created and paid, emails, WhatsApp messages) to the report."""
+    from . import standins
+    box = standins.active(workspace)
+    if box is None or not isinstance(report, dict):
+        return report
+    try:
+        probes = standins.probe_unsigned(f"http://127.0.0.1:{port}", box.services, box=box)
+    except Exception:
+        probes = []
+    for p in probes:
+        if p["hole"]:
+            report.setdefault("problems", []).append(
+                f"/webhooks/{p['service']} accepted a notice with a wrong signature (answered {p['answer']}): "
+                "anyone could mark an order paid")
+    report["services"] = {**box.report(), "unsigned_probe": probes}
+    return _write(out_dir, report)
+
+
+def services_line(report):
+    s = (report or {}).get("services")
+    if not s:
+        return ""
+    probe = s.get("unsigned_probe") or []
+    held = [p["service"] for p in probe if not p["hole"] and p.get("answer")]
+    holes = [p["service"] for p in probe if p["hole"]]
+    return ("Payments and messages (local stand-ins, test mode, nothing real sent): "
+            f"{s.get('payments_created', 0)} payment(s) started, {s.get('payments_paid', 0)} paid, "
+            f"{s.get('emails', 0)} email(s), {s.get('whatsapp', 0)} WhatsApp message(s). "
+            + (f"Refused a wrongly signed notice: {', '.join(held)}. " if held else "")
+            + (f"ACCEPTED a wrongly signed notice: {', '.join(holes)}. " if holes else "")
+            + (f"Stand-in refused: {'; '.join(s['refused'][:3])}." if s.get("refused") else ""))
 
 
 def _deps(workspace):

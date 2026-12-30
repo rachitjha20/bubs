@@ -23,6 +23,16 @@ export function firstStyle(q) {
   return r ? r.id : null;
 }
 
+/** The services picked at first (app 2.0.0b53): the recommended option of each part. */
+export function firstServices(q) {
+  const out = {};
+  for (const p of ((q.services || {}).parts || [])) {
+    const r = (p.options || []).find((o) => o.recommended) || (p.options || [])[0];
+    if (r) out[p.id] = r.id;
+  }
+  return out;
+}
+
 /** The answer to send for a picked option. */
 export function answerFor(q, pick, state = {}) {
   if (q.kind === "learn") {
@@ -35,8 +45,29 @@ export function answerFor(q, pick, state = {}) {
   out.learn = offered && state.learn !== false;
   const style = state.style || firstStyle(q);
   if (style) out.style = style;
+  // Payments, email and WhatsApp (app 2.0.0b53), when the card asked.
+  if (q.services && (q.services.parts || []).length) out.services = { ...firstServices(q), ...(state.services || {}) };
   if (state.project) out.remember = state.remember !== false;
   return out;
+}
+
+/** The Services part of the card: one row of choices per part, the recommended one picked at first. */
+export function servicesPart(q, state, esc) {
+  const sv = q.services;
+  if (!sv || !(sv.parts || []).length) return "";
+  const cur = { ...firstServices(q), ...(state.services || {}) };
+  const busy = state.busy ? "disabled" : "";
+  const rows = sv.parts.map((p) => `<div class="tq-svc"><b class="tq-svc-name">${esc(p.label)}</b><div class="tq-opts tq-svc-opts">${(p.options || []).map((o) => `<button type="button" class="tq-opt sm${o.recommended ? " rec" : ""}${cur[p.id] === o.id ? " on" : ""}" data-tech-svc="${esc(p.id)}:${esc(o.id)}" aria-pressed="${cur[p.id] === o.id}" title="${esc(o.why)}" ${busy}>
+      <b>${esc(o.label)}</b>${o.recommended ? `<span class="tq-tag">Recommended</span>` : ""}<small>${esc(o.why)}</small></button>`).join("")}</div></div>`).join("");
+  return `<div class="tq-head tq-sub"><b>${esc(sv.question || "Which services should the app use?")}</b></div>${rows}<p class="tq-note">${esc(sv.note || "")}</p>`;
+}
+
+/** A click on a service choice: "payments:razorpay" -> state.services updated. */
+export function pickService(state, value) {
+  const [part, id] = String(value || "").split(":");
+  if (!part || !id) return state;
+  state.services = { ...(state.services || {}), [part]: id };
+  return state;
 }
 
 /** Whether the "read the docs first" switch shows for the current pick. */
@@ -76,7 +107,7 @@ export function techCard(q, state, esc) {
   return `<div class="tq" data-tq="1"><div class="tq-head"><b>${esc(q.question)}</b><span>Nothing has started yet, and asking costs nothing.</span></div>
     <div class="tq-opts">${opts}${more}${auto}${other}</div>
     ${!state.more && (q.more || []).length ? `<button type="button" class="linkish" data-tech-more="1">More choices</button>` : ""}
-    ${typed}${looks}${learn}${remember}
+    ${typed}${looks}${servicesPart(q, state, esc)}${learn}${remember}
     <div class="acts"><button type="button" class="btn primary" data-tech="go" ${ready && !state.busy ? "" : "disabled"}>Start with this</button>
     <button type="button" class="btn quiet" data-tech="cancel" ${busy}>Cancel</button></div></div>`;
 }

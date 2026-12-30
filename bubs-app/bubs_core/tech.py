@@ -158,6 +158,10 @@ def from_choice(choice):
     style = check_style(choice.get("style"))
     if style:
         rec["style"] = style
+    from . import appservices
+    services = appservices.check(choice.get("services"))   # payments, email, WhatsApp (2.0.0b53)
+    if services:
+        rec["services"] = services
     return rec
 
 
@@ -183,7 +187,7 @@ def check_saved(t):
         raise BubsError("tech must be an object")
     c = t.get("choice") or t.get("id")
     rec = from_choice({"choice": c, "text": t.get("text") or (t.get("label") if c == OTHER else None),
-                       "style": t.get("style")})
+                       "style": t.get("style"), "services": t.get("services")})
     rec["source"] = "project"
     return rec
 
@@ -294,7 +298,13 @@ def question(goal, knows, can_learn):
                            "can't search), so the team works from what the AI already knows."),
             "remember": "Use this for every build in this project",
             "style_question": "And which look?",
-            "styles": [{**s, "recommended": s["id"] == (style_named(goal) or "custom")} for s in STYLES]}
+            "styles": [{**s, "recommended": s["id"] == (style_named(goal) or "custom")} for s in STYLES],
+            "services": _services_part(goal)}
+
+
+def _services_part(goal):
+    from . import appservices
+    return appservices.question_part(goal)
 
 
 def needs_learning(tech, knows):
@@ -322,7 +332,14 @@ def brief(tech):
             "another language, framework, database or data store, not even a simpler one that is quicker to get "
             "running, and don't keep data in a JSON file instead of the database named here. If a part can't be "
             "done with it in this run, say so plainly and leave that part unfinished."
-            + (("\n" + style_brief(tech["style"])) if tech.get("style") in STYLE_BY_ID else ""))
+            + (("\n" + style_brief(tech["style"])) if tech.get("style") in STYLE_BY_ID else "")
+            + _services_brief(tech))
+
+
+def _services_brief(tech):
+    from . import appservices
+    b = appservices.brief(tech.get("services")) if isinstance(tech, dict) and tech.get("services") else ""
+    return ("\n" + b) if b else ""
 
 
 def captain_rule(tech):
@@ -336,7 +353,8 @@ def captain_rule(tech):
                 " Every task must use that stack; the architect designs with it and never picks another.")
     return ("\nThe technology is fixed: " + tech.get("label", "") + ". Every task uses it; the architect designs "
             "with it and the developers build with it. Don't plan a task that picks a stack."
-            + (("\n" + style_brief(tech["style"])) if tech.get("style") in STYLE_BY_ID else ""))
+            + (("\n" + style_brief(tech["style"])) if tech.get("style") in STYLE_BY_ID else "")
+            + _services_brief(tech))
 
 
 def from_plan(plan):
@@ -490,6 +508,14 @@ def resolve(goal, answer=None, project=None, earlier=None, folder=None, knows=la
     """tech_resolve(), then the look: the card's answer, else the look the request names, else the project's
     or earlier run's saved one. A look alone never asks; it rides on the technology question."""
     out = _resolve(goal, answer, project, earlier, folder, knows, can_learn, build)
+    if out[0] == "use" and out[1] and out[1].get("id") is not None and not out[1].get("services"):
+        # Payments, email, WhatsApp (2.0.0b53): the card's answer, else the project's or earlier run's saved
+        # one, else what the request itself names ("with a payment gateway and WhatsApp").
+        from . import appservices
+        saved = next((s.get("services") for s in (project, earlier) if isinstance(s, dict) and s.get("services")), None)
+        chosen = appservices.check(saved) if saved else (appservices.named_in(goal) if build and "services" not in (answer or {}) else None)
+        if chosen:
+            out = ("use", {**out[1], "services": chosen}, out[2])
     if out[0] == "use" and out[1]:
         named = style_named(goal)
         if named and not (answer or {}).get("style"):

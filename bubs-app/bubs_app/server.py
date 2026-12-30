@@ -875,7 +875,50 @@ def create_app(bubs=None, token=None):
     @app.delete("/api/projects/{pid}")
     def project_delete(pid: str):
         b.projects.delete(pid)
+        from bubs_core import appsecrets
+        appsecrets.forget(pid)
         return {"ok": True}
+
+    # ---------------------------------------------------------------- services of a built app (2.0.0b53)
+    # Keys for the app's payments, email and WhatsApp. They go in, never come out: answers show names,
+    # whether each is set and the last 4 characters. Going live is the person's own press, with words.
+    def _services_of(pid):
+        p = b.projects.get(pid)
+        return ((p.get("tech") or {}).get("services")) or None
+
+    @app.get("/api/projects/{pid}/services")
+    def services_view(pid: str):
+        from bubs_core import appsecrets, appservices
+        chosen = _services_of(pid)
+        return {"chosen": chosen, "choices": appservices.question_part(""), **appsecrets.view(pid, chosen)}
+
+    @app.put("/api/projects/{pid}/services/keys")
+    def services_keys(pid: str, body: dict = Body(...)):
+        from bubs_core import appsecrets
+        b.projects.get(pid)
+        appsecrets.set_keys(pid, body.get("provider"), body.get("mode", "test"), body.get("values"))
+        return services_view(pid)
+
+    @app.post("/api/projects/{pid}/services/live")
+    def services_live(pid: str, body: dict = Body(...)):
+        from bubs_core import appsecrets
+        b.projects.get(pid)
+        appsecrets.go_live(pid, body.get("provider"), body.get("confirm"), body.get("tested"))
+        return services_view(pid)
+
+    @app.post("/api/projects/{pid}/services/test")
+    def services_test(pid: str, body: dict = Body(...)):
+        from bubs_core import appsecrets
+        b.projects.get(pid)
+        appsecrets.back_to_test(pid, body.get("provider"))
+        return services_view(pid)
+
+    @app.put("/api/projects/{pid}/services/address")
+    def services_address(pid: str, body: dict = Body(...)):
+        from bubs_core import appsecrets
+        b.projects.get(pid)
+        appsecrets.set_public_url(pid, body.get("public_url"))
+        return services_view(pid)
 
     @app.post("/api/projects/{pid}/knowledge")
     def knowledge_add(pid: str, body: dict = Body(...)):

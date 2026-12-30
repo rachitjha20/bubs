@@ -93,7 +93,59 @@ pub fn check_tech(t: &Value) -> Result<Value, String> {
         }
         out["style"] = json!(s);
     }
+    // Payments, email and WhatsApp (app 2.0.0b53), asked on the same card too.
+    if !t["services"].is_null() {
+        out["services"] = check_services(&t["services"])?;
+    }
     Ok(out)
+}
+
+/// The services parts and the ids each offers (app 2.0.0b53). The app checks them again.
+pub const SERVICE_IDS: &[(&str, &[&str])] = &[
+    ("payments", &["none", "razorpay", "stripe", "both"]),
+    ("email", &["none", "resend", "smtp"]),
+    ("whatsapp", &["none", "link", "cloud"]),
+];
+
+pub fn check_services(v: &Value) -> Result<Value, String> {
+    let Some(o) = v.as_object() else { return Err("Pick the app's services from the choices Bubs offers.".into()) };
+    let mut out = Map::new();
+    for (k, val) in o {
+        let Some((_, ids)) = SERVICE_IDS.iter().find(|(p, _)| p == k) else {
+            return Err("Pick the app's services from the choices Bubs offers.".into());
+        };
+        let id = val.as_str().unwrap_or("");
+        if !ids.contains(&id) {
+            return Err("Pick the app's services from the choices Bubs offers.".into());
+        }
+        out.insert(k.clone(), json!(id));
+    }
+    Ok(Value::Object(out))
+}
+
+fn slim_services_part(q: &Value) -> Value {
+    let parts = q["parts"].as_array().map(|l| l.iter().take(3).filter_map(|p| {
+        let pid = p["id"].as_str().unwrap_or("");
+        let (_, ids) = SERVICE_IDS.iter().find(|(k, _)| *k == pid)?;
+        Some(json!({
+            "id": pid,
+            "label": clip(p["label"].as_str().unwrap_or(""), 40),
+            "options": Value::Array(p["options"].as_array().map(|os| os.iter().take(6)
+                .filter(|o| ids.contains(&o["id"].as_str().unwrap_or("")))
+                .map(|o| json!({
+                    "id": o["id"].as_str().unwrap_or(""),
+                    "label": clip(o["label"].as_str().unwrap_or(""), 60),
+                    "why": clip(o["why"].as_str().unwrap_or(""), 200),
+                    "recommended": o["recommended"].as_bool().unwrap_or(false),
+                })).collect()).unwrap_or_default()),
+        }))
+    }).collect::<Vec<_>>()).unwrap_or_default();
+    if parts.is_empty() {
+        return Value::Null;
+    }
+    json!({"question": clip(q["question"].as_str().unwrap_or("Which services should the app use?"), 200),
+           "note": clip(q["note"].as_str().unwrap_or(""), 300),
+           "parts": parts})
 }
 
 /// The question the app asks before a build, trimmed to what the page draws.
@@ -125,6 +177,7 @@ pub fn slim_ask(q: &Value) -> Value {
                 "why": clip(s["why"].as_str().unwrap_or(""), 200),
                 "recommended": s["recommended"].as_bool().unwrap_or(false),
             })).collect()).unwrap_or_default()),
+        "services": slim_services_part(&q["services"]),
     })
 }
 
@@ -216,6 +269,7 @@ pub async fn call(s: &Settings, method: &str, path: &str, body: Option<Value>, s
         "GET" => c.get(&url),
         "POST" => c.post(&url),
         "PATCH" => c.patch(&url),
+        "PUT" => c.put(&url),
         "DELETE" => c.delete(&url),
         _ => return Err("unknown method".into()),
     };
@@ -247,7 +301,8 @@ pub fn slim_project(p: &Value) -> Value {
         },
         "tech": if p["tech"].is_object() { json!({"id": clip(p["tech"]["id"].as_str().unwrap_or(""), 40),
                                                    "label": clip(p["tech"]["label"].as_str().unwrap_or(""), 120),
-                                                   "style": p["tech"]["style"].as_str().filter(|s| STYLE_IDS.contains(s))}) } else { Value::Null },
+                                                   "style": p["tech"]["style"].as_str().filter(|s| STYLE_IDS.contains(s)),
+                                                   "services": check_services(&p["tech"]["services"]).ok()}) } else { Value::Null },
         "items": p["items"].as_u64().unwrap_or(0),
         "updated_at": p["updated_at"].as_str().unwrap_or(""),
     })
