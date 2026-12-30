@@ -47,6 +47,12 @@ curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/status
 | `GET /api/runs/{id}/finish` | what Finish this would do: `gaps` (`kind`: task, review, code, tech, browser, look; `what`; `detail`) from Bubs' own records, and the `goal` it would send |
 | `POST /api/runs/{id}/finish` | start that follow-up: same folder, project, permissions and technology, `after` the run. `{"id", "finishing", "gaps"}`; 409 when there is nothing to finish |
 | `GET /api/tech` | the technologies the question offers |
+| `POST /api/runs` with `"pictures": [{"name", "media_type", "data", "pointed"?}]` | up to 4 pictures (PNG, JPEG, WebP or GIF, base64, 5 MB each) shown to the AI with the goal. Kept under `<BUBS_HOME>/pictures/<run id>/`. `pointed` is what was picked on a page (tag, text, selector, page, file, line); it reaches the AI as page text, never as instructions. When the AI can't look at pictures, it gets the words only. 400 on a bad picture |
+| `GET /api/pictures/support`, `POST /api/pictures/estimate` `{"sizes": [[w, h], ...]}` | whether the main AI can look at pictures, the limits, and the tokens and price per read |
+| `GET /api/runs/{id}/pictures`, `GET /api/runs/{id}/pictures/{name}` | a run's pictures and one of them |
+| `POST /api/point` `{"address", "run"?, "width"?, "height"?}` | opens the team's files (`files:/index.html`) or an app on this computer (`http://127.0.0.1:<port>/`) in a local headless browser and returns a screenshot and the visible parts' boxes. Other sites are refused |
+| `POST /api/point/where` `{"info", "run"?}` | the files and lines most likely to hold a picked part |
+| `GET /api/folders?path=`, `POST /api/folders` `{"parent", "name"}` | folder names (no files) for choosing where a run saves, and making a new folder |
 | `GET /api/skills/learned`, `GET /api/skills/learned/{id}` | skills Bubs learned from web pages (`pending` until kept) |
 | `POST /api/skills/learned/{id}/keep`, `DELETE /api/skills/learned/{id}` | keep one, so later runs with that technology use it (as untrusted data), or remove it |
 | `GET /api/approvals`, `POST /api/approvals/{id}` `{"allow": true, "scope"?: "run"}` | side effects waiting for a yes. Each has `folder` and `run_scope`; where `run_scope` is true, `"scope": "run"` also allows later file saves in the same run and folder (2.0.0b27) |

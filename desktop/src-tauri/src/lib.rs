@@ -8,6 +8,7 @@ pub mod appprojects;
 pub mod appsetup;
 pub mod backend;
 pub mod browsertest;
+pub mod pictures;
 pub mod display;
 pub mod engine;
 pub mod files;
@@ -298,6 +299,37 @@ async fn browser_report(app: AppHandle, run_id: String) -> Result<Value, String>
 #[tauri::command]
 async fn browser_shot(app: AppHandle, run_id: String, name: String) -> Result<String, String> {
     browsertest::shot(&cfg(&app), &run_id, &name).await
+}
+
+/// Pictures with a request and pointing at a page (Bubs app 2.0.0b49).
+#[tauri::command]
+async fn picture_support(app: AppHandle) -> Result<Value, String> {
+    pictures::support(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn picture_estimate(app: AppHandle, sizes: Value) -> Result<Value, String> {
+    pictures::estimate(&cfg(&app), &sizes).await
+}
+
+#[tauri::command]
+async fn point_snapshot(app: AppHandle, address: String, run_id: Option<String>, width: u32, height: u32) -> Result<Value, String> {
+    pictures::snapshot(&cfg(&app), &address, run_id.as_deref(), width, height).await
+}
+
+#[tauri::command]
+async fn point_where(app: AppHandle, info: Value, run_id: Option<String>) -> Result<Value, String> {
+    pictures::where_is(&cfg(&app), &info, run_id.as_deref()).await
+}
+
+#[tauri::command]
+async fn run_pictures(app: AppHandle, run_id: String) -> Result<Value, String> {
+    pictures::list(&cfg(&app), &run_id).await
+}
+
+#[tauri::command]
+async fn run_picture(app: AppHandle, run_id: String, name: String) -> Result<String, String> {
+    pictures::picture(&cfg(&app), &run_id, &name).await
 }
 
 #[tauri::command]
@@ -677,7 +709,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_open_folder, preview_open,
             app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill,
-            browser_report, browser_shot, finish_run,
+            browser_report, browser_shot, finish_run, picture_support, picture_estimate, point_snapshot, point_where, run_pictures, run_picture,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel
         ])
         .setup(move |app| {

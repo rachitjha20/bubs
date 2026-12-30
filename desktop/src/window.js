@@ -12,6 +12,7 @@ import { chatGroups, chatLine, teamRows, aiLabel, progressOf } from "./fullwin.j
 import { folderName } from "./approvals.js";
 import { START_PROVIDERS, moreProviders, needsSetup, chatModels, pickModel, modelNote } from "./firstrun.js";
 import { workspace } from "./workspace.js";
+import { shrink, picNote, cantSee, MAX_PICTURES } from "./pictures.js";
 import { techCard, answerFor, firstPick, STYLES } from "./techask.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
 import { PROJECT_COLORS, RUN_ASK, defaultPermissions, permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, roleWords } from "./clubs.js";
@@ -45,6 +46,110 @@ const ws = workspace({
   run: () => { const rs = chatRuns(); return rs.length ? rs[rs.length - 1].id : null; },
   onTab: () => {},
   dark: () => document.documentElement.dataset.theme === "dark",
+  // A part picked in the preview: its picture goes on the message box; with words and "Send", it goes now.
+  point: async (pic, words, send) => {
+    if (!addPicture(pic)) return false;
+    if (words) { const a = $("#ask"); a.value = (a.value.trim() ? a.value.trimEnd() + "\n" : "") + words; growAsk(); }
+    if (send) await sendAsk(); else $("#ask").focus();
+    return true;
+  },
+});
+
+// ------------------------------------------------------------------ pictures with a request (app 2.0.0b49)
+// Pasted, dropped or picked pictures, and parts pointed at in the preview. Shown as data: URLs (the
+// window's CSP), sent with the request; the chat keeps them with the run.
+ui.pics = [];
+ui.picSup = null;
+ui.picEst = null;
+ui.runPics = {};          // run id -> [{file, label, pointed, url}] once loaded, or "loading"
+function addPicture(p) {
+  if (ui.pics.length >= MAX_PICTURES) { ui.askError = `Up to ${MAX_PICTURES} pictures go with one message.`; drawComposer(); return false; }
+  ui.pics.push(p);
+  picsChanged();
+  return true;
+}
+async function addFiles(files) {
+  for (const f of [...files || []]) {
+    if (!f.type.startsWith("image/")) { ui.askError = `${f.name} isn't a picture.`; continue; }
+    try { const p = await shrink(f); addPicture({ ...p, name: "Picture", pointed: null }); }
+    catch (e) { ui.askError = plain(String(e.message || e)); }
+  }
+  drawComposer();
+}
+async function picsChanged() {
+  drawPics();
+  if (!ui.pics.length) return;
+  try { if (!ui.picSup) ui.picSup = await invoke("picture_support"); } catch { ui.picSup = null; }
+  try {
+    const sizes = ui.pics.filter((p) => p.w).map((p) => ({ w: p.w, h: p.h }));
+    ui.picEst = sizes.length ? await invoke("picture_estimate", { sizes }) : null;
+  } catch { ui.picEst = null; }
+  drawPics();
+}
+function drawPics() {
+  const box = $("#atts");
+  box.hidden = !ui.pics.length;
+  box.innerHTML = ui.pics.map((p, i) => {
+    const pt = p.pointed;
+    const sub = pt ? (pt.file ? `${pt.file}${pt.line ? `, line ${pt.line}` : ""}` : pt.page || "Pointed at") : p.w ? `${p.w} × ${p.h}` : "Picture";
+    return `<div class="att${pt ? " pt" : ""}"><img src="${esc(p.url)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(sub)}</small></div><button type="button" class="x" data-unpic="${i}" aria-label="Remove ${esc(p.name)}" title="Remove">×</button></div>`;
+  }).join("");
+  const warn = cantSee(ui.picSup, ui.pics.length);
+  const cn = $("#cant-note");
+  cn.hidden = !warn;
+  cn.innerHTML = warn ? `<span>${esc(warn)}</span><button type="button" data-open-settings="ai">Change AI</button>` : "";
+  drawComposer();
+}
+function picsBody() {
+  return ui.pics.map((p) => ({ data: String(p.url).split(",")[1] || "", name: p.name, ...(p.pointed ? { pointed: p.pointed } : {}) }));
+}
+$("#pic-file").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+$("#atts").addEventListener("click", (e) => { const b = e.target.closest("[data-unpic]"); if (b) { ui.pics.splice(Number(b.dataset.unpic), 1); picsChanged(); } });
+$("#ask").addEventListener("paste", (e) => {
+  const items = [...((e.clipboardData && e.clipboardData.items) || [])].filter((i) => i.kind === "file" && i.type.startsWith("image/"));
+  if (!items.length) return;
+  e.preventDefault();
+  (async () => { for (const i of items) { try { const p = await shrink(i.getAsFile()); addPicture({ ...p, name: "Screenshot", pointed: null }); } catch (err) { ui.askError = plain(String(err.message || err)); drawComposer(); } } })();
+});
+{
+  const box = $("#ask-box");
+  box.addEventListener("dragover", (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); box.classList.add("drop"); } });
+  box.addEventListener("dragleave", () => box.classList.remove("drop"));
+  box.addEventListener("drop", (e) => { box.classList.remove("drop"); const fs = [...e.dataTransfer.files]; if (!fs.length) return; e.preventDefault(); addFiles(fs.filter((f) => f.type.startsWith("image/"))); });
+}
+// A run's pictures above its message in the chat: loaded once per run, as data: URLs from Rust.
+function runOfMsg(m) {
+  const h = /^h-([0-9a-f]{12})-goal$/.exec(m.id || "");
+  if (h) return h[1];
+  if (m.id === "goal") { const rs = chatRuns(); return rs.length ? rs[rs.length - 1].id : null; }
+  return null;
+}
+async function loadRunPics(rid) {
+  ui.runPics[rid] = "loading";
+  let list = [];
+  try { list = ((await invoke("run_pictures", { runId: rid })) || {}).pictures || []; } catch { list = []; }
+  const out = [];
+  for (const m of list.slice(0, MAX_PICTURES)) {
+    try { out.push({ ...m, url: await invoke("run_picture", { runId: rid, name: m.file }) }); } catch { /* gone: left out */ }
+  }
+  ui.runPics[rid] = out;
+  if (out.length) { ui.chatKey = ""; drawChat(); }
+}
+ui.msgPics = (m) => {
+  if (m.id === "pending-goal") {
+    const p = ui.pending && ui.pending.pics;
+    return p && p.length ? `<div class="pics">${p.map((x) => `<img src="${esc(x.url)}" alt="${esc(x.name)}" class="${x.pointed ? "pt" : ""}">`).join("")}</div>` : "";
+  }
+  const rid = runOfMsg(m);
+  if (!rid) return "";
+  const got = ui.runPics[rid];
+  if (got === undefined) { loadRunPics(rid); return ""; }
+  if (!Array.isArray(got) || !got.length) return "";
+  return `<div class="pics">${got.map((x) => `<img src="${esc(x.url)}" alt="${esc(x.label || "Picture")}" title="${esc(x.label || "Picture")}${x.pointed && x.pointed.file ? " · " + esc(x.pointed.file) : ""}" class="${x.pointed ? "pt" : ""}" data-zoompic="1">`).join("")}</div>`;
+};
+document.addEventListener("click", (e) => {
+  const z = e.target.closest("[data-zoompic]");
+  if (z) document.body.insertAdjacentHTML("beforeend", `<div class="bt-zoom" role="dialog" aria-label="Picture"><img alt="" src="${esc(z.src)}"></div>`);
 });
 
 // ------------------------------------------------------------------ look
@@ -636,7 +741,8 @@ function drawComposer() {
   ask.placeholder = plain(c.placeholder);
   $("#send").disabled = !c.enabled || !ask.value.trim();
   const note = $("#ask-note");
-  note.textContent = ui.askError || ui.voiceNote || plain(c.mode === "ready" && !c.action ? "Enter sends it to the Captain. Shift+Enter starts a new line." : c.note);
+  note.textContent = ui.askError || ui.voiceNote || (ui.pics.length && c.enabled ? picNote(ui.pics.length, ui.picEst, ui.picSup)
+    : plain(c.mode === "ready" && !c.action ? "Enter sends it to the Captain. Shift+Enter starts a new line. Paste a screenshot to show what you mean." : c.note));
   note.classList.toggle("err", !!ui.askError);
   const stop = $("#stop");
   stop.hidden = !c.canStop;
@@ -669,20 +775,25 @@ async function sendAsk() {
     if (!folder) { ui.askError = "Pick a folder where the team can save this chat's work, then send again."; drawComposer(); return; }
   }
   ui.sending = true; ui.askError = "";
-  ui.pending = { goal, at: Date.now(), id: null, chatId };
+  const pics = ui.pics;
+  ui.pending = { goal, at: Date.now(), id: null, chatId, pics };
   ui.chatScrolled = false;
   ask.value = ""; growAsk();
+  ui.pics = []; drawPics();
   drawAll();
   followApp();
   try {
     const proj = currentProject();
     // In a project, its own folder and permissions apply; a folder is sent only if the chat picked another.
     const own = proj && proj.folder && folder === proj.folder;
-    const args = { goal, after, folder: own ? null : folder, place: proj ? { project: proj.id } : null };
+    const place = proj ? { project: proj.id } : {};
+    if (pics.length) place.pictures = pics.map((p) => ({ data: String(p.url).split(",")[1] || "", name: p.name, ...(p.pointed ? { pointed: p.pointed } : {}) }));
+    const args = { goal, after, folder: own ? null : folder, place };
     const id = await launch(args, { kind: "ask", chatId, folder, project: proj });
     if (id) started(id, chatId, folder);
   } catch (e) {
     ui.pending = null;
+    ui.pics = pics; drawPics();        // give the pictures back too
     ask.value = goal; growAsk();       // give the words back, so nothing typed is lost
     ui.askError = plain(String(e));
   } finally {
@@ -1055,6 +1166,7 @@ $("#btn-settings").onclick = () => showView(ui.view === "settings" ? "chat" : "s
 $("#btn-close-settings").onclick = () => showView("chat");
 $("#ai-chip").onclick = () => showView("settings");
 $("#chip-model").onclick = () => showView("settings");
+$("#cant-note").addEventListener("click", (e) => { if (e.target.closest("[data-open-settings]")) showView("settings"); });
 $("#ask-action").onclick = () => openSetup();
 $("#chip-folder").onclick = () => pickFolder();
 $("#btn-pip").onclick = () => invoke("show_pip");

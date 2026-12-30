@@ -115,6 +115,7 @@ details>summary{cursor:pointer}
 .msg.you{grid-template-columns:1fr;justify-items:end}.msg.you .bubble{max-width:82%;background:var(--shell);color:var(--shell-ink);padding:10px 14px;border-radius:14px 14px 4px 14px}
 @media (prefers-color-scheme:dark){.msg.you .bubble{background:#2A4370}}
 .msg.you .time{font:12px var(--mono);color:var(--mute);margin-top:4px}
+.msg-pics{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:6px}.msg-pics img{height:78px;max-width:180px;object-fit:cover;object-position:top;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}.msg-pics img.pt{border-color:var(--acc)}
 .excerpt{margin-top:4px;padding:10px 12px;border-radius:9px;background:var(--bg-2);font-size:13.5px}
 .excerpt.clamp{max-height:9.5em;overflow:hidden;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
 .work-full{margin-top:8px;padding:12px 14px;border:1px solid var(--line);border-radius:9px}
@@ -283,6 +284,66 @@ nav h1 .mascot{--ms:46px;margin:-10px -6px -8px -8px}nav h1 .mascot svg{width:10
 .tq-opt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;width:auto;height:auto;white-space:normal;min-width:0}
 .tq-opt:hover{border-color:var(--line-2)}.tq-opt.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-wash)}.tq-opt .k{font-size:12.5px;line-height:1.4}
 .bt-card h3{margin:0 0 6px;font-size:15px}.bt-shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:10px 0}.bt-shots figure{margin:0}.bt-shots img{width:100%;height:180px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:zoom-in}.bt-shots figcaption{font-size:12px;margin-top:4px;line-height:1.3}.bt-ok{color:var(--good,#1a7f4b)}.bt-bad{color:var(--bad,#b3261e)}.bt-list{margin:6px 0;padding-left:18px}ul.bt-j{list-style:none;padding-left:0}.bt-list li{margin:2px 0}.bt-zoom{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:99;cursor:zoom-out}.bt-zoom img{max-width:92vw;max-height:92vh;border-radius:8px;background:#fff}
+/* New run (app b49): one box like Desktop's, pictures, pointing, a folder browser */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#new .nr{max-width:880px;margin:0 auto}
+.nr-head{display:flex;gap:14px;align-items:center;margin:4px 0 18px}.nr-head h2{margin:0;font-size:26px;letter-spacing:-.02em}.nr-head p{margin:2px 0 0;color:var(--mute);font-size:13.5px}
+.nr-pip{width:48px;height:48px;flex:none}.nr-pip .mascot{transform:scale(1.25);transform-origin:left top}
+.nr-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(23,43,77,.06),0 8px 24px rgba(23,43,77,.06);padding:12px 12px 10px;transition:border-color .15s,box-shadow .15s}
+.nr-box:focus-within{border-color:var(--line-2)}.nr-box.drop{border-color:var(--acc);box-shadow:0 0 0 4px var(--acc-wash)}
+.nr-box textarea{border:0;outline:0;resize:vertical;width:100%;min-height:84px;font-size:16px;line-height:1.5;background:transparent;padding:4px 6px;box-shadow:none}
+.nr-box textarea:focus{box-shadow:none;outline:0}
+.nr-pics{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.nr-pic{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg-2);padding:4px 26px 4px 4px;position:relative;font-size:12px;max-width:260px;min-width:0}
+.nr-pic img{height:38px;width:56px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid var(--line);background:#fff;flex:none}
+.nr-pic b{display:block;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nr-pic small{display:block;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nr-pic div{min-width:0}.nr-pic.pt{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-wash)}
+.nr-pic button{position:absolute;right:3px;top:3px;min-height:0;height:20px;width:20px;padding:0;border:0;background:transparent;color:var(--mute);font-size:15px;line-height:1}
+.nr-pic button:hover{background:var(--bg-3);color:var(--ink)}
+.nr-docs:empty{display:none}.nr-docs{padding:0 6px 4px}
+.nr-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.nr-ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;min-width:34px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink-2);padding:0 9px;font-size:12.5px;font-weight:500;cursor:pointer;position:relative}
+.nr-ib:hover{background:var(--bg-2);color:var(--ink)}.nr-ib input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.nr-ib:focus-within{outline:2px solid var(--acc);outline-offset:1px}
+.nr-grow{flex:1}#runBtn svg{margin-left:2px}
+.nr-note{margin:8px 6px 0;font-size:12px;color:var(--mute)}
+.nr-cant{display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:9px 12px;border:1px solid var(--acc);background:var(--acc-wash);border-radius:10px;font-size:12.5px;line-height:1.45}
+.nr-cant button{margin-left:auto;flex:none}.nr-cant[hidden],.nr-pics[hidden]{display:none}
+.nr-ex{margin:14px 0 20px}.nr-ex button{border-radius:999px}
+.nr-how{border-top:1px solid var(--line);padding-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nr-how h3{grid-column:1/-1;margin:0;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.nr-opt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:9px 12px;min-width:0}
+.nr-opt>div{flex:1;min-width:0;display:grid;gap:1px}.nr-opt label.k{font-size:11.5px}
+.nr-opt select{border:0;background:transparent;padding:0;font-weight:600;font-size:13.5px;min-height:24px;box-shadow:none;width:100%;color:var(--ink);text-overflow:ellipsis}
+.nr-opt input#nrFolder{min-height:28px;font:13px var(--mono)}
+.nr-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--bg-2);color:var(--mute);flex:none}
+.nr-fname{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left}
+.nr-fname.unset{color:var(--mute);font-weight:500}
+.nr-opt.wide{grid-column:1/-1}
+.nr-save{cursor:pointer;font-size:12.5px;color:var(--ink-2)}.nr-save input{position:absolute;opacity:0;width:1px;height:1px}
+.nr-sw{width:32px;height:18px;border-radius:9px;background:var(--line-2);position:relative;flex:none;transition:background .15s}
+.nr-sw:after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.nr-save input:checked+.nr-sw{background:var(--acc)}.nr-save input:checked+.nr-sw:after{left:16px}
+.nr-save input:focus-visible+.nr-sw{outline:2px solid var(--acc);outline-offset:2px}
+@media (max-width:760px){.nr-how{grid-template-columns:1fr}}
+/* dialogs: point at a page, choose a folder */
+.dlg-ov{position:fixed;inset:0;background:rgba(15,25,45,.45);display:flex;align-items:center;justify-content:center;z-index:90;padding:20px}
+.dlg{background:var(--bg);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;max-height:calc(100vh - 40px);width:100%}
+.dlg-h{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}.dlg-h b{font-size:15px}
+.dlg-h input{flex:1;font-family:var(--mono);font-size:13px}
+.dlg-f{display:flex;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}.dlg-f .go{margin-left:auto}
+.pt-bn{background:var(--shell,#172B4D);color:#fff;font-size:12.5px;padding:8px 16px}
+.pt-stage{position:relative;overflow:auto;background:var(--bg-2);flex:1;min-height:200px;display:grid;place-items:start center}
+.pt-wrap{position:relative;cursor:crosshair;user-select:none;margin:0 auto}.pt-wrap img{display:block;max-width:100%;height:auto}
+.pt-hl{position:absolute;border:2px solid #FF6B45;border-radius:4px;background:rgba(255,107,69,.12);pointer-events:none}.pt-hl.hover{border-style:dashed;background:transparent}
+.pt-tag{position:absolute;background:#172B4D;color:#fff;font-size:11.5px;line-height:1.3;padding:5px 8px;border-radius:6px;pointer-events:none;white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+.pt-tag em{font-style:normal;color:#FFB29D}
+.pt-msg{padding:30px;color:var(--ink-2);font-size:13.5px;max-width:520px;text-align:center;line-height:1.5}
+.fb-l{overflow:auto;padding:6px;max-height:340px;min-height:120px}
+.fb-l button{display:flex;width:100%;justify-content:flex-start;gap:10px;background:transparent;border:0;color:var(--ink);font-weight:400;border-radius:8px;padding:0 10px;min-height:38px}
+.fb-l button:hover{background:var(--bg-2)}.fb-l button.on{background:var(--acc-wash)}.fb-l svg{color:var(--acc-ink);flex:none}
+.fb-crumbs{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.fb-crumbs button{min-height:26px;padding:0 8px;background:var(--bg-2);border:0;color:var(--ink-2);font-weight:500}.fb-crumbs button.on{background:var(--acc-wash);color:var(--acc-ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -292,14 +353,30 @@ nav h1 .mascot{--ms:46px;margin:-10px -6px -8px -8px}nav h1 .mascot svg{width:10
 
 <section id="dashboard"><h2>Home</h2><div class="home-grid"><div><div id="dashNow"></div><h3>Recent runs</h3><div class="card" style="padding:0"><table id="dashRuns"></table></div></div><div><h3>Setup</h3><div class="card" id="dash"></div></div></div></section>
 
-<section id="new"><h2>New run</h2><div class="card">
-<div class="row" style="margin-bottom:8px"><label class="k" for="nrProject" style="flex:0 0 auto">Project</label><select id="nrProject" onchange="projPicked()"><option value="">No project</option></select><button class="ghost" type="button" onclick="show('projects');newProject()">New project</button></div>
-<div class="row" id="nrFolderRow" style="margin-bottom:8px"><label class="k" for="nrFolder" style="flex:0 0 auto">Save files in</label><input id="nrFolder" spellcheck="false" placeholder="A folder for this work, such as /home/you/Projects/cafe (empty: the workspace in Settings)"><label style="flex:0 0 auto"><input type="checkbox" id="nrSave" style="width:auto" checked> Saving and replacing files there goes ahead without asking</label></div>
-<div class="row" style="align-items:flex-end;gap:6px"><label class="k" for="goal" style="flex:1">Goal</label><button class="ghost mic" type="button" id="micBtn" onclick="toggleMic('goal',this)" title="Talk instead of typing"><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="7.2" y="2.8" width="5.6" height="9.4" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.6 9.6a5.4 5.4 0 0 0 10.8 0M10 15v2.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Talk</button></div><div class="k" id="micNote"></div><textarea id="goal" oninput="clearTimeout(suggT);suggT=setTimeout(suggestFor,700)" placeholder="For example: Check if a dog-walking app could work in Pune"></textarea>
-<div class="chips" id="examples"></div><div id="suggestBox"></div>
-<div class="row" style="margin-top:8px"><label class="k" for="docs" style="flex:0 0 auto">Attach files</label><input type="file" id="docs" multiple accept=".pdf,.docx,.xlsx,.pptx,.md,.markdown,.txt,.csv,.tsv,.json,.jsonl,.yaml,.yml,.html,.htm,.xml,.rst,.log,.py,.js,.ts,.sql" onchange="readDocs()" title="PDF, Word, Excel, PowerPoint, or text files"><span class="k" id="docsInfo"></span></div>
-<div class="row" style="margin-top:8px"><select id="team" onchange="showSuggest()"><option value="">Let the Captain plan it</option></select><select id="size" style="flex:0 0 190px"><option value="auto">Size: decide from the goal</option><option value="solo">Solo (1 role)</option><option value="duo">Duo (2 roles + critic)</option><option value="squad">Squad (4 roles + critic)</option><option value="full">Full preset</option></select><button class="ghost" id="planBtn" onclick="makePlan()">Preview plan</button><button id="runBtn" onclick="startRun()">Run</button></div>
-<div class="k">Ctrl+Enter runs it. Tasks marked side-effect wait in Approvals for your yes. Memory sent with each task is shown in Context.</div></div>
+<section id="new"><div class="nr">
+<div class="nr-head"><div class="nr-pip" id="nrPip" aria-hidden="true"></div><div><h2>What should the team work on?</h2><p>Say it in your own words. The Captain plans it, hands out the parts and checks the work.</p></div></div>
+<div class="nr-box" id="nrBox">
+<div class="nr-pics" id="nrPics" hidden></div>
+<label class="sr" for="goal">Goal</label><textarea id="goal" rows="3" oninput="clearTimeout(suggT);suggT=setTimeout(suggestFor,700)" placeholder="For example: Check if a dog-walking app could work in Pune. Paste or drop a screenshot to show what you mean."></textarea>
+<div class="nr-docs k" id="docsInfo"></div>
+<div class="nr-bar">
+<label class="nr-ib" title="Attach files: PDF, Word, Excel, PowerPoint or text"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M13.5 6.5 8 12a1.8 1.8 0 0 0 2.5 2.5l6-6a3.5 3.5 0 0 0-5-5l-6 6a5.2 5.2 0 0 0 7.4 7.4l5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="sr">Attach files</span><input type="file" id="docs" multiple accept=".pdf,.docx,.xlsx,.pptx,.md,.markdown,.txt,.csv,.tsv,.json,.jsonl,.yaml,.yml,.html,.htm,.xml,.rst,.log,.py,.js,.ts,.sql" onchange="readDocs()"></label>
+<label class="nr-ib" title="Add a picture (or paste one into the box)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="7.5" cy="8.5" r="1.4" fill="currentColor"/><path d="m4 14 4-3.5 3 2.5 2-1.6 3 2.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="sr">Add a picture</span><input type="file" id="nrPicFile" multiple accept="image/png,image/jpeg,image/webp,image/gif" onchange="picFiles(this.files);this.value=''"></label>
+<button type="button" class="nr-ib" onclick="openPoint()" title="Point at the part of a page you want changed"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M5 3l10 6-4.5 1.2L13 15l-2 1-2.5-4.6L5 14z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Point at a page</button>
+<button class="nr-ib mic" type="button" id="micBtn" onclick="toggleMic('goal',this)" title="Talk instead of typing"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="7.2" y="2.8" width="5.6" height="9.4" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.6 9.6a5.4 5.4 0 0 0 10.8 0M10 15v2.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Talk</button>
+<span class="nr-grow"></span>
+<button class="ghost" id="planBtn" onclick="makePlan()">Preview plan</button><button id="runBtn" onclick="startRun()">Run <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div></div>
+<div class="nr-cant" id="nrCant" hidden></div>
+<p class="nr-note" id="nrNote">Ctrl+Enter runs it. Tasks marked side-effect wait in Approvals for your yes.</p><div class="k" id="micNote"></div>
+<div class="chips nr-ex" id="examples"></div><div id="suggestBox"></div>
+<div class="nr-how"><h3>Where and how</h3>
+<div class="nr-opt"><span class="nr-ic"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span><div><label class="k" for="nrProject">Project</label><select id="nrProject" onchange="projPicked()"><option value="">No project</option></select></div><button class="ghost" type="button" onclick="show('projects');newProject()">New</button></div>
+<div class="nr-opt" id="nrFolderRow"><span class="nr-ic"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M2.8 5.5c0-.8.6-1.4 1.4-1.4h3.4l1.7 1.8h6.5c.8 0 1.4.6 1.4 1.4v7.3c0 .8-.6 1.4-1.4 1.4H4.2c-.8 0-1.4-.6-1.4-1.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span><div><label class="k" for="nrFolder">Save files in</label><b id="nrFolderName" class="nr-fname" title="">The workspace in Settings</b><input id="nrFolder" spellcheck="false" hidden placeholder="/home/you/Projects/cafe" oninput="folderShown()"></div><button class="ghost" type="button" onclick="openFolders()">Choose folder</button></div>
+<div class="nr-opt"><span class="nr-ic"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="13.5" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 16c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4M11.5 12.3c2.4-.4 4.6.8 5.3 3.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><div><label class="k" for="team">Who works on it</label><select id="team" onchange="showSuggest()"><option value="">Let the Captain plan it</option></select></div></div>
+<div class="nr-opt"><span class="nr-ic"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 3v14M4 6h12M4 6l-2 5a2.5 2.5 0 0 0 4 0zM16 6l-2 5a2.5 2.5 0 0 0 4 0z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span><div><label class="k" for="size">Size</label><select id="size"><option value="auto">Decide from the goal</option><option value="solo">Solo (1 role)</option><option value="duo">Duo (2 roles + critic)</option><option value="squad">Squad (4 roles + critic)</option><option value="full">Full preset</option></select></div></div>
+<label class="nr-opt wide nr-save" id="nrSaveRow"><input type="checkbox" id="nrSave" checked><span class="nr-sw" aria-hidden="true"></span><span>Saving and replacing files in this folder goes ahead without asking. Deleting and anything outside it still asks.</span></label>
+</div></div>
 <div id="planBox"></div><div id="techBox"></div></section>
 
 <section id="runs"><div class="runs-list"><h2>Runs</h2><div class="card" style="padding:0"><table id="runList"></table></div></div><div id="runDetail"></div></section>
@@ -380,7 +457,7 @@ let PROJECTS=[],REPLIES={},PROJ_OF={},PEDIT=null;
 const projName=id=>(PROJECTS.find(p=>p.id===id)||{}).name||"",projColor=id=>(PROJECTS.find(p=>p.id===id)||{}).color||"#3E8E7E";
 const PCOLORS=["#3E8E7E","#7C5CD6","#E2725B","#2F7FC1","#C98A1B","#C2508A"],RUN_ASK=[["never","Never ask"],["run","Ask once a run"],["each","Ask every time"]];
 async function loadProjectList(){try{PROJECTS=await api("/projects")}catch(_){PROJECTS=[]}const sel=$("nrProject");if(sel){const v=sel.value;sel.innerHTML='<option value="">No project</option>'+PROJECTS.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");sel.value=v}return PROJECTS}
-function projPicked(){const p=PROJECTS.find(x=>x.id===$("nrProject").value);$("nrFolderRow").style.display=p&&p.folder?"none":"";if(p&&!p.folder)$("nrFolder").placeholder="This project has no folder: name one, or set it in Projects"}
+function projPicked(){const p=PROJECTS.find(x=>x.id===$("nrProject").value);$("nrFolderRow").style.display=p&&p.folder?"none":"";$("nrSaveRow").style.display=p?"none":"";if(p&&!p.folder)$("nrFolderName").textContent="This project has no folder: choose one, or set it in Projects";else folderShown()}
 function placeOf(){const pid=$("nrProject")&&$("nrProject").value,p=PROJECTS.find(x=>x.id===pid),out={};if(p)out.project=p.id;const f=$("nrFolder")&&$("nrFolderRow")&&$("nrFolderRow").style.display!=="none"?$("nrFolder").value.trim():"";if(f){out.workspace=f;if(!p)out.save_files=$("nrSave").checked}return out}
 const permWords=x=>[x.save_files?"saves files without asking":"asks before saving",x.run_check?(x.run_check_ask==="never"?"runs code without asking":x.run_check_ask==="each"?"asks before each command":"asks once to run code"):""].filter(Boolean).join(", ");
 async function loadProjects(){await loadProjectList();$("projList").innerHTML=(PROJECTS.length?`<div class="card" style="padding:0"><table><tr><th>Project</th><th>Folder</th><th>The team may</th><th>Knowledge</th><th></th></tr>${PROJECTS.map(p=>`<tr><td><span class="pdot" style="background:${esc(p.color)}"></span><b>${esc(p.name)}</b></td><td class="k">${esc(p.folder||"none")}</td><td class="k">${esc(permWords(p.permissions||{}))}</td><td>${p.items} item${p.items===1?"":"s"}</td><td style="white-space:nowrap"><button class="ghost" onclick="openProjectWeb('${p.id}')">Open</button> <button class="ghost" onclick="newRunIn('${p.id}')">New run in it</button></td></tr>`).join("")}</table></div>`:'<div class="card mute">No projects yet.</div>')+`<div class="row" style="margin-top:8px"><span></span><button onclick="newProject()">New project</button></div>`;if(!PEDIT)$("projEdit").innerHTML=""}
@@ -490,7 +567,7 @@ const el=$("navLive");el.hidden=!live;if(live){el.innerHTML=`<b><i></i>Running n
 function runTable(runs){return "<tr><th>Goal</th><th>Status</th><th>AI service</th><th>Started</th></tr>"+runs.map(r=>`<tr><td><a href="#" onclick="show('runs');openRun('${r.id}');return false">${esc(r.goal)}</a></td><td>${st(r.status)}</td><td>${esc(r.provider)} ${esc(r.model||"")}</td><td class="mute" style="white-space:nowrap">${ago(r.started_at)}</td></tr>`).join("")}
 
 const EXAMPLES=["Check if a dog-walking app could work in Pune","Price my home bakery's cakes and work out break-even","Write a launch plan for a budgeting app for students","Plan my first two hires and how to onboard them"];
-async function loadNew(){loadProjectList().then(projPicked);$("examples").innerHTML=EXAMPLES.map((e,n)=>`<button type="button" onclick="$('goal').value=EXAMPLES[${n}];$('goal').focus()">${esc(e)}</button>`).join("");const c=await catalog();$("team").innerHTML='<option value="">Let the Captain plan it</option><optgroup label="Team presets">'+Object.entries(c.teams).map(([k,v])=>`<option value="${esc(k)}">${esc(k)}: ${esc(v.summary||"")}</option>`).join("")+'</optgroup><optgroup label="Workflows (fixed roles and checks)">'+c.workflows.map(w=>`<option value="wf:${esc(w.id)}">${esc(w.title)}</option>`).join("")+"</optgroup>";if(WANT_WF){$("team").value="wf:"+WANT_WF;WANT_WF=null}}
+async function loadNew(){loadProjectList().then(projPicked);picSupport();if($("nrPip")&&!$("nrPip").innerHTML)$("nrPip").innerHTML=mascotHTML();$("examples").innerHTML=EXAMPLES.map((e,n)=>`<button type="button" onclick="$('goal').value=EXAMPLES[${n}];$('goal').focus()">${esc(e)}</button>`).join("");const c=await catalog();$("team").innerHTML='<option value="">Let the Captain plan it</option><optgroup label="Team presets">'+Object.entries(c.teams).map(([k,v])=>`<option value="${esc(k)}">${esc(k)}: ${esc(v.summary||"")}</option>`).join("")+'</optgroup><optgroup label="Workflows (fixed roles and checks)">'+c.workflows.map(w=>`<option value="wf:${esc(w.id)}">${esc(w.title)}</option>`).join("")+"</optgroup>";if(WANT_WF){$("team").value="wf:"+WANT_WF;WANT_WF=null}}
 function pick(){const v=$("team").value;return v.startsWith("wf:")?{workflow:v.slice(3)}:{team:v}}
 let WANT_WF=null;function useWf(id){WANT_WF=id;show("new")}
 let SUGG={goal:null,pick:null,answered:false},suggT=null;
@@ -507,7 +584,100 @@ async function readDocs(){const fs=[...$("docs").files];DOCS=[];PLAN=null;$("doc
 try{DOCS=await Promise.all(fs.map(readDoc))}catch(e){DOCS=[];$("docs").value="";$("docsInfo").textContent="";return}
 $("docsInfo").textContent=DOCS.length?`${DOCS.length} file(s), ${DOCS.reduce((n,d)=>n+d.text.length,0).toLocaleString()} characters of text: each role gets the passages that match its task`:""}
 let PLAN=null;async function makePlan(){if(!needGoal()||await askFirst())return;PLAN=await busy($("planBtn"),"Planning…",()=>api("/plan",{method:"POST",body:{goal:$("goal").value,...pick(),size:$("size").value,documents:DOCS}}));$("planBox").innerHTML=`<div class="card"><h3 style="margin-top:0">Plan: ${esc(PLAN.goal)} <span class="tag">${esc(PLAN.size||"")}</span></h3>${PLAN.trimmed&&PLAN.trimmed.length?`<div class="k">Left out of the preset: ${esc(PLAN.trimmed.join(", "))}. Pick "Full preset" to include them.</div>`:""}${PLAN.warning?`<div class="err">${esc(PLAN.warning)}</div>`:""}${PLAN.note?`<div class="note">${esc(PLAN.note)}</div>`:""}${PLAN.workflow?`<div class="k">Workflow: ${esc(PLAN.workflow)}. Each task is checked against its acceptance criteria.</div>`:""}${PLAN.documents&&PLAN.documents.length?`<div class="k">Attached: ${esc(PLAN.documents.map(d=>d.name).join(", "))}</div>`:""}<table><tr><th>Id</th><th>Role</th><th>Task</th><th>After</th><th></th></tr>${PLAN.tasks.map(t=>`<tr><td>${esc(t.id)}</td><td>${esc(t.role)}</td><td>${esc(t.task)}</td><td>${esc((t.deps||[]).join(", "))}</td><td>${t.side_effect?'<span class="tag unknown">needs approval</span>':""}</td></tr>`).join("")}</table></div>`}
-async function startRun(){if(!needGoal()||(!(PLAN&&PLAN.goal===$("goal").value)&&await askFirst()))return;const body=PLAN&&PLAN.goal===$("goal").value?{plan:PLAN}:{goal:$("goal").value,...pick(),size:$("size").value,documents:DOCS};Object.assign(body,placeOf());const r=await busy($("runBtn"),"Starting…",()=>api("/runs",{method:"POST",body}));if(r.ask){techAsk(r.ask,body);return}PLAN=null;$("planBox").innerHTML="";show("runs");openRun(r.id)}
+async function startRun(){if(!needGoal()||(!(PLAN&&PLAN.goal===$("goal").value)&&await askFirst()))return;const body=PLAN&&PLAN.goal===$("goal").value?{plan:PLAN}:{goal:$("goal").value,...pick(),size:$("size").value,documents:DOCS};Object.assign(body,placeOf());if(PICS.length)body.pictures=await picBody();const r=await busy($("runBtn"),"Starting…",()=>api("/runs",{method:"POST",body}));if(r.ask){techAsk(r.ask,body);return}PLAN=null;$("planBox").innerHTML="";clearPics();show("runs");openRun(r.id)}
+/* Pictures with a request and pointing at a page ("show what you mean", app b49). Pictures are shrunk here
+   (longest side 1568) before they're sent; the app checks them again. Words read from a page reach the team
+   as page text, never as instructions (the app wraps them). */
+let PICS=[],PICSUP=null;const PIC_TYPES=["image/png","image/jpeg","image/webp","image/gif"];
+async function picSupport(){try{PICSUP=await api("/pictures/support")}catch(_){PICSUP=null}picNote()}
+function picBlobB64(blob){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(blob)})}
+async function shrinkPic(blob){const max=(PICSUP&&PICSUP.long_edge)||1568;let bmp;try{bmp=await createImageBitmap(blob)}catch(_){throw new Error("That file isn't a picture Bubs can read.")}
+const w=bmp.width,h=bmp.height,s=Math.min(1,max/Math.max(w,h));if(s===1&&PIC_TYPES.includes(blob.type)&&blob.size<=4*1024*1024){bmp.close&&bmp.close();return{blob,w,h}}
+const c=document.createElement("canvas");c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
+let out=await new Promise(r=>c.toBlob(r,"image/png"));if(out.size>2.5*1024*1024)out=await new Promise(r=>c.toBlob(r,"image/jpeg",.9));return{blob:out,w:c.width,h:c.height}}
+async function addPic(blob,name,pointed){const max=(PICSUP&&PICSUP.max_pictures)||4;if(PICS.length>=max){$("flash").textContent=`Up to ${max} pictures go with one message.`;return}
+try{const p=await shrinkPic(blob);PICS.push({...p,name:name||"Picture",pointed:pointed||null,url:URL.createObjectURL(p.blob)});PLAN=null;drawPics()}catch(e){$("flash").textContent=e.message||String(e)}}
+function picFiles(files){for(const f of [...files||[]]){if(!f.type.startsWith("image/")){$("flash").textContent=`${f.name} isn't a picture. Use Attach files for documents.`;continue}addPic(f,"Picture")}}
+function dropPic(i){const p=PICS.splice(i,1)[0];if(p)URL.revokeObjectURL(p.url);PLAN=null;drawPics()}
+function drawPics(){const box=$("nrPics");box.hidden=!PICS.length;box.innerHTML=PICS.map((p,i)=>{const pt=p.pointed,sub=pt?(pt.file?`${pt.file}${pt.line?", line "+pt.line:""}`:pt.page||"Pointed at"):`${p.w} × ${p.h}`;
+return `<div class="nr-pic${pt?" pt":""}"><img src="${p.url}" alt=""><div><b>${esc(p.name)}</b><small>${esc(sub)}</small></div><button type="button" onclick="dropPic(${i})" aria-label="Remove ${esc(p.name)}" title="Remove">×</button></div>`}).join("");picNote()}
+async function picNote(){const n=PICS.length,cant=$("nrCant"),note=$("nrNote");const base="Ctrl+Enter runs it. Tasks marked side-effect wait in Approvals for your yes.";
+if(!n){cant.hidden=true;note.textContent=base;return}
+const s=PICSUP||{};if(s.sees===false){cant.hidden=false;cant.innerHTML=`<span><b>${esc(s.model||s.provider||"Your AI")} can't look at pictures.</b> Send it anyway and the team only gets your words and what you pointed at. Or pick an AI that can see in Settings.</span><button class="ghost" type="button" onclick="show('settings')">Change AI</button>`}else cant.hidden=true;
+let est="";try{const r=await api("/pictures/estimate",{method:"POST",body:{sizes:PICS.map(p=>({w:p.w,h:p.h}))}});est=`, about ${r.tokens.toLocaleString()} tokens each time a team member reads them`+(r.usd_per_call!=null?` (about $${r.usd_per_call<0.01?r.usd_per_call.toFixed(4):r.usd_per_call.toFixed(3)})`:"")}catch(_){}
+note.textContent=`${n} picture${n===1?"":"s"}${s.sees===false?"":est}. They stay with this run on this computer. `+base}
+async function picBody(){return Promise.all(PICS.map(async p=>({data:await picBlobB64(p.blob),name:p.name,...(p.pointed?{pointed:p.pointed}:{})})))}
+function clearPics(){PICS.forEach(p=>URL.revokeObjectURL(p.url));PICS=[];drawPics()}
+(()=>{const box=$("nrBox"),g=$("goal");if(!box)return;
+g.addEventListener("paste",e=>{const items=[...(e.clipboardData&&e.clipboardData.items)||[]].filter(i=>i.kind==="file"&&i.type.startsWith("image/"));if(!items.length)return;e.preventDefault();items.forEach(i=>addPic(i.getAsFile(),"Screenshot"))});
+box.addEventListener("dragover",e=>{if([...e.dataTransfer.types].includes("Files")){e.preventDefault();box.classList.add("drop")}});
+box.addEventListener("dragleave",()=>box.classList.remove("drop"));
+box.addEventListener("drop",e=>{box.classList.remove("drop");const fs=[...e.dataTransfer.files];if(!fs.length)return;e.preventDefault();const pics=fs.filter(f=>f.type.startsWith("image/"));if(pics.length)picFiles(pics);if(pics.length<fs.length)$("flash").textContent="Pictures were added. For documents, use Attach files."})})();
+
+/* Point at a page: Bubs opens it on this computer and sends back a picture plus the boxes of what's on it. */
+let PT=null;
+function ptClose(){if(PT&&PT.url)URL.revokeObjectURL(PT.url);PT=null;const o=$("ptOv");if(o)o.remove()}
+async function openPoint(){ptClose();let run=null,addr="files:/index.html";try{const rs=await api("/runs");if(rs&&rs.length)run=rs[0].id}catch(_){}
+const o=document.createElement("div");o.className="dlg-ov";o.id="ptOv";o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="ptT" style="max-width:1100px"><div class="dlg-h"><b id="ptT">Point at a page</b><input id="ptAddr" spellcheck="false" aria-label="Page" value="${esc(addr)}" title="files:/page.html for a page the team wrote, or localhost:3000 for an app running on this computer"><button class="ghost" type="button" onclick="ptOpen()">Open</button><button class="ghost" type="button" onclick="ptClose()" aria-label="Close">×</button></div>
+<div class="pt-bn">Click the part you want changed, or drag a box around it. This is a picture of the page as it opens; nothing you do here clicks or types on it.</div>
+<div class="pt-stage" id="ptStage"><p class="pt-msg">Opening the page…</p></div>
+<div class="dlg-f"><span id="ptPicked">Nothing picked yet.</span><button class="ghost" type="button" id="ptAgain" onclick="ptPick(null)" hidden>Pick again</button><button class="go" type="button" id="ptUse" onclick="ptUse()" disabled>Add to my goal</button></div></div>`;
+document.body.appendChild(o);o.addEventListener("click",e=>{if(e.target===o)ptClose()});
+PT={run,picked:null};$("ptAddr").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ptOpen()}});ptOpen()}
+async function ptOpen(){if(!PT)return;const st=$("ptStage"),addr=$("ptAddr").value.trim();st.innerHTML='<p class="pt-msg">Opening the page…</p>';ptPick(null);
+const w=Math.max(360,Math.min(1440,st.clientWidth-20||1100));
+try{const r=await api("/point",{method:"POST",body:{address:addr,run:PT.run,width:w,height:Math.round(w*0.62)}});
+const bin=atob(r.image),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);if(PT.url)URL.revokeObjectURL(PT.url);
+PT.shot=new Blob([u],{type:"image/png"});PT.url=URL.createObjectURL(PT.shot);PT.snap=r;
+st.innerHTML=`<div class="pt-wrap" id="ptWrap"><img id="ptImg" src="${PT.url}" alt="The page ${esc(r.page)}" draggable="false"></div>`;ptWire()}
+catch(e){st.innerHTML=`<p class="pt-msg">${esc((e&&e.detail)||String(e))}</p>`}}
+function ptScale(){const img=$("ptImg");return img&&PT&&PT.snap?img.clientWidth/PT.snap.width:1}
+function ptAt(x,y){let best=null;for(const b of PT.snap.boxes){const[bx,by,bw,bh]=b.box;if(x>=bx&&x<=bx+bw&&y>=by&&y<=by+bh&&(!best||bw*bh<best.box[2]*best.box[3]))best=b}return best}
+function ptDraw(box,cls,label){const wrap=$("ptWrap");if(!wrap)return;wrap.querySelectorAll("."+cls.split(" ")[0]+(cls.includes("hover")?".hover":":not(.hover)")).forEach(n=>n.remove());if(cls==="pt-hl")wrap.querySelectorAll(".pt-tag").forEach(n=>n.remove());if(!box)return;
+const s=ptScale(),[x,y,w,h]=box,d=document.createElement("div");d.className=cls;Object.assign(d.style,{left:(x*s-3)+"px",top:(y*s-3)+"px",width:(w*s+6)+"px",height:(h*s+6)+"px"});wrap.appendChild(d);
+if(label){const t=document.createElement("div");t.className="pt-tag";t.innerHTML=label;wrap.appendChild(t);const top=y*s-30;Object.assign(t.style,{left:Math.max(0,x*s)+"px",top:(top<0?(y+h)*s+8:top)+"px"})}}
+const PT_KIND={a:"link",button:"button",img:"picture",svg:"picture",picture:"picture",input:"field",textarea:"field",select:"choice",h1:"heading",h2:"heading",h3:"heading",h4:"heading",h5:"heading",h6:"heading",p:"text",span:"text",li:"list item",ul:"list",ol:"list",nav:"menu",header:"top bar",footer:"footer",form:"form",table:"table",label:"label",section:"section",article:"section",main:"main part",aside:"side part"};
+const ptKind=b=>b.role==="button"?"button":PT_KIND[b.tag]||"part";
+function ptLabel(b){return b.area?"<em>area</em> you dragged":`<em>${esc(ptKind(b))}</em> ${b.text?"“"+esc(b.text.slice(0,60))+"”":""}`}
+function ptWire(){const img=$("ptImg"),wrap=$("ptWrap");let down=null;const pos=e=>{const r=img.getBoundingClientRect(),s=ptScale();return[(e.clientX-r.left)/s,(e.clientY-r.top)/s]};
+wrap.addEventListener("mousemove",e=>{const[x,y]=pos(e);if(down){const bx=Math.min(down[0],x),by=Math.min(down[1],y);ptDraw([bx,by,Math.abs(x-down[0]),Math.abs(y-down[1])],"pt-hl hover");return}const b=ptAt(x,y);ptDraw(b&&(!PT.picked||b!==PT.picked)?b.box:null,"pt-hl hover")});
+wrap.addEventListener("mouseleave",()=>{if(!down)ptDraw(null,"pt-hl hover")});
+wrap.addEventListener("mousedown",e=>{e.preventDefault();down=pos(e)});
+window.addEventListener("mouseup",function up(e){if(!down||!$("ptWrap")){window.removeEventListener("mouseup",up);return}const[x,y]=pos(e),d=down;down=null;ptDraw(null,"pt-hl hover");
+if(Math.abs(x-d[0])>8&&Math.abs(y-d[1])>8){const bx=Math.max(0,Math.min(d[0],x)),by=Math.max(0,Math.min(d[1],y));ptPick({area:true,box:[Math.round(bx),Math.round(by),Math.round(Math.abs(x-d[0])),Math.round(Math.abs(y-d[1]))]})}
+else{const b=ptAt(x,y);if(b)ptPick(b)}})}
+async function ptPick(b){if(!PT)return;PT.picked=b;PT.where=null;ptDraw(b&&b.box,"pt-hl",b&&ptLabel(b));$("ptUse").disabled=!b;$("ptAgain").hidden=!b;
+$("ptPicked").innerHTML=b?`Picked: <b>${ptLabel(b)}</b>`:"Nothing picked yet.";if(!b||b.area)return;
+try{const r=await api("/point/where",{method:"POST",body:{run:PT.run,page:PT.snap.page,id:b.id,classes:b.classes,own:b.own,text:b.text}});if(PT&&PT.picked===b&&r.found&&r.found[0]){PT.where=r.found[0];$("ptPicked").innerHTML+=` · ${esc(r.found[0].file)}, line ${r.found[0].line}`}}catch(_){}}
+async function ptCrop(box){const bmp=await createImageBitmap(PT.shot),pad=28,[x,y,w,h]=box;const sx=Math.max(0,x-pad),sy=Math.max(0,y-pad),sw=Math.min(bmp.width-sx,w+pad*2),sh=Math.min(bmp.height-sy,h+pad*2);
+const c=document.createElement("canvas");c.width=sw;c.height=sh;const g=c.getContext("2d");g.drawImage(bmp,sx,sy,sw,sh,0,0,sw,sh);g.strokeStyle="#FF6B45";g.lineWidth=3;g.strokeRect(x-sx-4,y-sy-4,w+8,h+8);bmp.close&&bmp.close();
+return new Promise(r=>c.toBlob(r,"image/png"))}
+async function ptUse(){if(!PT||!PT.picked)return;const b=PT.picked,blob=await ptCrop(b.box);const pointed={page:PT.snap.page,box:b.box,...(b.area?{area:true}:{tag:b.tag,text:b.text,selector:b.selector,id:b.id,classes:b.classes,role:b.role,label:b.label,href:b.href}),...(PT.where?{file:PT.where.file,line:PT.where.line}:{})};
+const name=b.area?"Area on "+PT.snap.page:b.text?`“${b.text.slice(0,40)}” ${ptKind(b)}`:`The ${ptKind(b)} you pointed at`;await addPic(blob,name,pointed);ptClose();$("goal").focus()}
+
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("fbOv")){e.preventDefault();fbClose()}else if($("ptOv")){e.preventDefault();ptClose()}});
+/* Choose a folder: Bubs runs on this computer, so it lists folder NAMES here (a browser never tells a page the real path). */
+let FB=null;
+function folderShown(){const v=$("nrFolder").value.trim(),n=$("nrFolderName");n.textContent=v||"The workspace in Settings";n.title=v;n.classList.toggle("unset",!v)}
+function fbClose(){FB=null;const o=$("fbOv");if(o)o.remove()}
+async function openFolders(){fbClose();const o=document.createElement("div");o.className="dlg-ov";o.id="fbOv";o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="fbT" style="max-width:580px"><div class="dlg-h" style="display:block"><b id="fbT">Choose where the team saves files</b><div class="k" style="margin:3px 0 10px">Only folder names are shown. Bubs reads nothing inside them until a run starts there.</div><div class="fb-crumbs" id="fbCrumbs"></div></div>
+<div class="fb-l" id="fbList" role="listbox" aria-label="Folders"></div>
+<div class="dlg-f" id="fbFoot"><button class="ghost" type="button" onclick="fbNew()">+ New folder</button><button class="ghost" type="button" onclick="fbType()">Type a path</button><button class="go" type="button" id="fbUse" onclick="fbUse()">Use this folder</button></div></div>`;
+document.body.appendChild(o);o.addEventListener("click",e=>{if(e.target===o)fbClose()});FB={sel:null};fbGo($("nrFolder").value.trim()||"")}
+async function fbGo(path){if(!FB)return;try{const r=await api("/folders?path="+encodeURIComponent(path||""));FB.at=r;FB.sel=null;fbDraw()}catch(e){if(path)return fbGo("");$("fbList").innerHTML=`<p class="pt-msg">${esc((e&&e.detail)||String(e))}</p>`}}
+const FOLDER_SVG='<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M2.8 5.5c0-.8.6-1.4 1.4-1.4h3.4l1.7 1.8h6.5c.8 0 1.4.6 1.4 1.4v7.3c0 .8-.6 1.4-1.4 1.4H4.2c-.8 0-1.4-.6-1.4-1.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+function fbDraw(){const r=FB.at,cr=r.crumbs||[];$("fbCrumbs").innerHTML=(cr[0]&&cr[0].path!==r.home?`<button type="button" onclick="fbGo('')">Home</button>›`:"")+cr.map((c,i)=>`<button type="button" class="${i===cr.length-1?"on":""}" data-p="${esc(c.path)}">${esc(c.name)}</button>`).join("›");
+$("fbCrumbs").querySelectorAll("button[data-p]").forEach(b=>b.onclick=()=>fbGo(b.dataset.p));
+$("fbList").innerHTML=r.folders.length?r.folders.map(n=>`<button type="button" role="option" class="${FB.sel===n?"on":""}" data-n="${esc(n)}" title="Click to pick, double-click to open">${FOLDER_SVG}${esc(n)}</button>`).join("")+(r.more?`<p class="k" style="padding:6px 10px">and ${r.more} more</p>`:""):`<p class="k" style="padding:14px 10px">No folders in here. Use this one, or make a new folder.</p>`;
+$("fbList").querySelectorAll("button[data-n]").forEach(b=>{b.onclick=()=>{FB.sel=FB.sel===b.dataset.n?null:b.dataset.n;fbDraw()};b.ondblclick=()=>fbGo(fbJoin(r.path,b.dataset.n))});
+const atHome=!FB.sel&&(r.path===r.home||!r.parent);$("fbUse").disabled=atHome;$("fbUse").textContent=FB.sel?`Use “${FB.sel}”`:atHome?"Pick a folder inside":`Use “${(cr[cr.length-1]||{}).name||r.path}”`}
+function fbJoin(a,b){const sep=a.includes("\\")&&!a.includes("/")?"\\":"/";return a.replace(/[\\/]+$/,"")+sep+b}
+function fbUse(){if(!FB||!FB.at)return;const p=FB.sel?fbJoin(FB.at.path,FB.sel):FB.at.path;$("nrFolder").value=p;$("nrFolder").hidden=true;folderShown();fbClose()}
+async function fbNew(){const f=$("fbFoot");f.innerHTML=`<input id="fbName" placeholder="New folder name" style="flex:1" aria-label="New folder name"><button class="ghost" type="button" onclick="fbDraw();fbFootBack()">Cancel</button><button class="go" type="button" id="fbMake">Make it</button>`;
+const make=async()=>{const name=$("fbName").value.trim();if(!name)return;try{const r=await api("/folders",{method:"POST",body:{parent:FB.at.path,name}});FB.at=r;FB.sel=null;fbFootBack();fbDraw()}catch(e){$("flash").textContent=(e&&e.detail)||String(e)}};
+$("fbMake").onclick=make;$("fbName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();make()}});$("fbName").focus()}
+function fbFootBack(){$("fbFoot").innerHTML=`<button class="ghost" type="button" onclick="fbNew()">+ New folder</button><button class="ghost" type="button" onclick="fbType()">Type a path</button><button class="go" type="button" id="fbUse" onclick="fbUse()">Use this folder</button>`;if(FB&&FB.at)fbDraw()}
+function fbType(){fbClose();const i=$("nrFolder");i.hidden=false;$("nrFolderName").hidden=true;i.focus()}
 /* Which technology (2.0.0b33): a build may come back with a question instead of a run. Nothing has started yet. */
 let TQ=null;
 function techAsk(q,body){TQ={q,body,pick:q.kind==="learn"?null:((q.options||[]).find(o=>o.recommended)||{id:"auto"}).id,style:((q.styles||[]).find(s=>s.recommended)||{}).id||null,text:"",learn:true,remember:true,more:false};show("new");drawTech();$("techBox").scrollIntoView({block:"nearest"})}
@@ -680,6 +850,11 @@ return `<div class="board" id="board-${esc(r.id)}"><h3>Task board</h3><div class
 <details><summary>Workers</summary><table><tr><th>Worker</th><th>Roles</th><th>State</th><th>Active</th><th>Load</th><th>Done</th><th>Failed</th><th>Avg time</th></tr>${workers}</table></details>
 <details><summary>Critic decisions</summary>${revs?`<table><tr><th>Task</th><th>Reviewed by</th><th>Decision</th><th>Verdict</th><th>Why</th></tr>${revs}</table>`:'<div class="k">None yet.</div>'}</details>
 <details><summary>Assignment history</summary><pre>${esc(hist||"No assignments yet.")}</pre></details></div>`}
+/* A run's pictures in its first message: fetched with the token, shown as blob: addresses (the page's CSP). */
+const RUNPICS={};
+function runPicsHTML(r){let p={};try{p=JSON.parse(r.plan_json||"{}")}catch(_){}const ms=Array.isArray(p.pictures)?p.pictures:[];if(!ms.length)return"";const run=p.pictures_run||r.id;
+if(!RUNPICS[run]){RUNPICS[run]={};ms.forEach(m=>fetch(`/api/runs/${run}/pictures/${encodeURIComponent(m.file)}`,{headers:{"x-bubs-token":TOKEN}}).then(x=>x.ok?x.blob():null).then(b=>{if(!b)return;RUNPICS[run][m.file]=URL.createObjectURL(b);document.querySelectorAll(`img[data-pic="${run}/${m.file}"]`).forEach(i=>i.src=RUNPICS[run][m.file])}).catch(()=>{}))}
+return `<div class="msg-pics">${ms.map(m=>`<img data-pic="${esc(run)}/${esc(m.file)}" ${RUNPICS[run][m.file]?`src="${RUNPICS[run][m.file]}"`:""} alt="${esc(m.label||"Picture")}" title="${esc(m.label||"Picture")}${m.pointed&&m.pointed.file?" · "+esc(m.pointed.file):""}" class="${m.pointed?"pt":""}" onclick="this.src&&window.open(this.src)">`).join("")}</div>`}
 let POLL=null,SEEN={};async function openRun(id){clearTimeout(POLL);if(CURRENT&&CURRENT!==id)stopLive(CURRENT);CURRENT=id;$("runs").classList.add("room");const r=await api("/runs/"+id);
 if(CURRENT!==id)return;
 if(SEEN[id]!==r.status){const first=!(id in SEEN);SEEN[id]=r.status;if(!first){loadRuns(true);navStatus()}}
@@ -698,7 +873,7 @@ $("runDetail").innerHTML=`<header class="runhead"><div class="crumbs"><a href="#
 ${r.status==="interrupted"?`<p class="err">Bubs stopped before this run finished. Finished tasks are kept; unfinished ones are marked interrupted and may have partly run.</p>`:""}<div id="retry-${id}"></div>${note?`<p class="note">${esc(note)}</p>`:""}${proj&&projName(proj)?`<p class="k"><span class="pdot" style="background:${esc(projColor(proj))}"></span>In the project <a href="#projects" onclick="show('projects');openProjectWeb('${esc(proj)}');return false">${esc(projName(proj))}</a>: its folder, permissions and shared knowledge apply.</p>`:""}${replyTo?`<p class="k reply-note">A reply about the ${esc(String(replyTo.role||"teammate").replace(/[-_]+/g," "))}'s part of <a href="#runs" onclick="openRun('${esc(replyTo.run)}');return false">the earlier run</a>. Only that part is redone.</p>`:after?`<p class="k">Follows up on <a href="#runs" onclick="openRun('${esc(after.run)}');return false">${esc(after.goal||after.run)}</a></p>`:""}${r.error?`<p class="err">${esc(r.error)}</p>`:""}${CANCELLED[id]&&running?`<p class="err">Stop requested. ${esc(CANCELLED[id])}</p>`:""}
 <div class="room-grid"><div>
 <div class="thread" aria-label="Role outputs">
-<div class="msg you"><div class="bubble">${esc(r.goal||"")}</div><span class="time">${clock(r.started_at)}</span></div>
+<div class="msg you">${runPicsHTML(r)}<div class="bubble">${esc(r.goal||"")}</div><span class="time">${clock(r.started_at)}</span></div>
 <div class="msg">${avatarHTML("captain",running?"active":r.final_status==="done"?"done":"queued")}<div><div class="head"><b>Captain</b><span class="role">Lead</span><span class="time">${clock(r.started_at)}</span></div><div class="body">${plan.length?`<p>Got it. ${plan.length} task${plan.length===1?"":"s"} for ${roles.length} of the team. Handing out to ${roles.map(mention).join(" ")}.</p>`:`<p>Got it. Reading your request and working out who's needed…</p>`}</div></div></div>
 ${ordered.filter(t=>!(activeLive.has(t.task_id)&&phaseOf(t.status)==="active")).map(t=>roleMsg(r,t,plan)).join("")}
 </div>
