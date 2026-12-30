@@ -67,6 +67,9 @@
 - **API token**: `serve` keeps its token in `BUBS_HOME/api-token` (mode 600) so scripts work across restarts.
   Anyone who can read your files can read it, as they could your database. `token --rotate` replaces it.
   `GET /health` is the only call without a token, and returns only whether it's up and its version.
+- **Web page sign-in (2.0.0b41)**: the page holds no token. It signs in with a one-time code from `bubs-app open`
+  and keeps an HttpOnly, SameSite=Strict cookie signed with the token; page calls also need an `X-Bubs-Web`
+  header. Rotating the token signs every browser out.
 - **MCP server** (`bubs-app mcp-server`, see [MCP_SERVER.md](MCP_SERVER.md)): local only, over stdio, for AI
   apps on your computer. It reads the token itself, so the AI app never sees it. It has no tool that answers
   an approval or changes a setting, and it refuses to start a run that could bill you unless a cost limit is

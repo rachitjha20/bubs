@@ -332,7 +332,15 @@ nav h1 .mascot{--ms:46px;margin:-10px -6px -8px -8px}nav h1 .mascot svg{width:10
 <section id="settings"><h2>Settings</h2><div class="card"><h3 style="margin-top:0">About you</h3><div class="k">Every role and the final answer write for you as this says. Kept only in your local database; leave out anything private.</div><div id="profForm"></div><div class="row"><span class="k" id="profMsg" style="flex:1"></span><button onclick="saveProfile()">Save profile</button></div></div><div class="card" id="setForm"></div><div class="card"><h3 style="margin-top:0">System</h3><pre id="sysInfo"></pre></div><div class="card"><h3 style="margin-top:0">Skills Bubs learned</h3><div class="k">Notes Bubs read from official docs on the web for a technology it had no skill for. The team uses one again only after you keep it.</div><div id="skillsList"></div></div></section>
 </main>
 <script>
-const TOKEN="__BUBS_TOKEN__";
+// Signing in (2.0.0b41): the page holds no secret. `bubs-app open` opens it with a one-time code after #,
+// traded here for a cookie only this browser keeps. Without one, the page asks for the API token once.
+async function signIn(){const m=location.hash.match(/^#code=([\w-]+)$/);if(!m)return;history.replaceState(null,"",location.pathname+location.search);
+try{await fetch("/web/session",{method:"POST",headers:{"content-type":"application/json","x-bubs-web":"1"},body:JSON.stringify({code:m[1]})})}catch(_){}}
+function needSignIn(){if($("signin"))return;const d=document.createElement("div");d.id="signin";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-labelledby","signinT");
+d.style.cssText="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:rgba(23,43,77,.55)";
+d.innerHTML=`<form class="card" style="max-width:440px;margin:16px"><h3 id="signinT" style="margin-top:0">Sign in to Bubs</h3><div class="k">Open the web app from Bubs: run <code>bubs-app open</code> in a terminal. Or paste the app's API token (<code>bubs-app token</code> shows it). This browser stays signed in for 30 days.</div><div class="row"><input id="signinTok" type="password" autocomplete="off" aria-label="API token" placeholder="API token" style="flex:1"><button>Sign in</button></div><div id="signinMsg" class="err"></div></form>`;
+document.body.appendChild(d);d.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const r=await fetch("/web/session",{method:"POST",headers:{"content-type":"application/json","x-bubs-web":"1"},body:JSON.stringify({token:$("signinTok").value})}).catch(()=>null);
+if(r&&r.ok){location.reload()}else{$("signinMsg").textContent="That token didn't work. Run bubs-app open for a new sign-in link."}});$("signinTok").focus()}
 const SECTIONS=[["dashboard","Dashboard"],["new","New run"],["runs","Runs"],["approvals","Approvals"],["team","Team"],["workflows","Workflows"],["memory","Memory"],["context","Context"],["usage","Usage"],["tools","Tools"],["providers","Providers"],["settings","Settings"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -370,12 +378,12 @@ function fidget(){if(REDUCED.matches)return;const bots=[...document.querySelecto
 const b=bots[Math.floor(Math.random()*bots.length)],f=FIDGET[Math.floor(Math.random()*FIDGET.length)];b.classList.add("fid-"+f[0]);setTimeout(()=>b.classList.remove("fid-"+f[0]),f[1])}
 function setMascotMood(m){if(m===MASCOT.mood)return;MASCOT.mood=m;eachMascot(x=>{x.el.dataset.mood=m;if(m!=="work"&&!x.hover)x.look(0,0,400)})}
 // What the team is doing, read every 4 s without touching the error line: a run going, steps waiting, a run just ended.
-async function pulse(){let runs,appr;try{const h={headers:{"x-bubs-token":TOKEN}};const [a,b]=await Promise.all([fetch("/api/runs",h),fetch("/api/approvals",h)]);if(!a.ok||!b.ok)throw 0;runs=await a.json();appr=await b.json()}catch(_){setMascotMood("away");return}
+async function pulse(){let runs,appr;try{const h={headers:{"x-bubs-web":"1"}};const [a,b]=await Promise.all([fetch("/api/runs",h),fetch("/api/approvals",h)]);if(!a.ok||!b.ok)throw 0;runs=await a.json();appr=await b.json()}catch(_){setMascotMood("away");return}
 $("n-approvals").textContent=appr.length||"";const live=runs.some(r=>["running","starting"].includes(r.status)),now=Date.now();
 if(MASCOT.wasLive&&!live){const last=runs[0];if(last&&["done","ok","partial"].includes(last.status))MASCOT.cheerUntil=now+8000}
 if(live||appr.length)MASCOT.quietSince=now;MASCOT.wasLive=live;
 setMascotMood(moodFor({online:true,working:live,needs:appr.length>0,justDone:now<MASCOT.cheerUntil,quietFor:now-MASCOT.quietSince}))}
-async function api(path,opts={}){const r=await fetch("/api"+path,{...opts,headers:{"content-type":"application/json","x-bubs-token":TOKEN,...(opts.headers||{})},body:opts.body&&typeof opts.body!=="string"?JSON.stringify(opts.body):opts.body});const d=await r.json().catch(()=>({}));if(!r.ok){$("flash").textContent=d.detail||("Error "+r.status);throw d}$("flash").textContent="";return d}
+async function api(path,opts={}){const r=await fetch("/api"+path,{...opts,headers:{"content-type":"application/json","x-bubs-web":"1",...(opts.headers||{})},body:opts.body&&typeof opts.body!=="string"?JSON.stringify(opts.body):opts.body});const d=await r.json().catch(()=>({}));if(r.status===401){needSignIn();throw d}if(!r.ok){$("flash").textContent=d.detail||("Error "+r.status);throw d}$("flash").textContent="";return d}
 // ------------------------------------------------------------------ projects (2.0.0b30)
 let PROJECTS=[],REPLIES={},PROJ_OF={},PEDIT=null;
 const projName=id=>(PROJECTS.find(p=>p.id===id)||{}).name||"",projColor=id=>(PROJECTS.find(p=>p.id===id)||{}).color||"#3E8E7E";
@@ -465,7 +473,7 @@ flush();return `<div class="md">${out.join("")}</div>`}
 function ago(iso){if(!iso)return "";const t=Date.parse(iso);if(isNaN(t))return esc(iso);const s=(Date.now()-t)/1000;const txt=s<45?"just now":s<3600?Math.round(s/60)+" min ago":s<86400?Math.round(s/3600)+" h ago":new Date(t).toLocaleString([], {dateStyle:"medium",timeStyle:"short"});return `<span title="${esc(new Date(t).toLocaleString())}">${txt}</span>`}
 const KEEP={};
 async function copyText(key,btn){try{await navigator.clipboard.writeText(KEEP[key]||"");btn.textContent="Copied"}catch(_){btn.textContent="Copy failed"}setTimeout(()=>btn.textContent="Copy",1500)}
-async function downloadReport(id,brief){const r=await fetch(`/api/runs/${id}/report.md${brief?"?brief=true":""}`,{headers:{"x-bubs-token":TOKEN}});if(!r.ok){$("flash").textContent="Couldn't build the report ("+r.status+")";return}
+async function downloadReport(id,brief){const r=await fetch(`/api/runs/${id}/report.md${brief?"?brief=true":""}`,{headers:{"x-bubs-web":"1"}});if(!r.ok){$("flash").textContent="Couldn't build the report ("+r.status+")";return}
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([await r.text()],{type:"text/markdown"}));a.download=`bubs-run-${id}.md`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function rawToggle(id){const el=$(id);if(!el)return;const raw=el.dataset.raw==="1";el.dataset.raw=raw?"0":"1";el.innerHTML=raw?md(KEEP[id]):`<pre>${esc(KEEP[id])}</pre>`}
 const st=s=>`<span class="s-${esc(s)}">${esc(s)}</span>`;
@@ -633,7 +641,7 @@ else if(e.type==="gap"){refreshSoon(id)}
 else if(e.type==="run_end"){L.done=true;L.active={};L.note="";refreshSoon(id)}}
 async function streamRun(id){const L=LIVE[id];if(!L||L.ctrl||L.done)return;CURRENT=id;for(const k in LIVE)if(k!==id)stopLive(k);
 const ctrl=L.ctrl=new AbortController();
-try{const res=await fetch(`/api/runs/${id}/events?after=${L.last}`,{headers:{"x-bubs-token":TOKEN},signal:ctrl.signal});if(!res.ok||!res.body)throw new Error("no stream");
+try{const res=await fetch(`/api/runs/${id}/events?after=${L.last}`,{headers:{"x-bubs-web":"1"},signal:ctrl.signal});if(!res.ok||!res.body)throw new Error("no stream");
 L.ok=true;L.tries=0;drawLive(id);const rd=res.body.getReader(),dec=new TextDecoder();let buf="";
 for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
 while((i=buf.indexOf("\n\n"))>=0){const block=buf.slice(0,i);buf=buf.slice(i+2);let data="";for(const ln of block.split("\n"))if(ln.startsWith("data:"))data+=ln.slice(5).trim();
@@ -714,8 +722,8 @@ if(running){streamRun(id);POLL=setTimeout(()=>openRun(id),LIVE[id]&&LIVE[id].ok?
 /* The browser test and Finish this (2.0.0b36): what Bubs itself saw and clicked, with screenshots, and one
    button that sends the team back for only the gaps. */
 const SHOTS={};
-async function shotURL(id,name){const k=id+"/"+name;if(SHOTS[k])return SHOTS[k];const r=await fetch(`/api/runs/${id}/browser/${encodeURIComponent(name)}`,{headers:{"x-bubs-token":TOKEN}});if(!r.ok)return "";return SHOTS[k]=URL.createObjectURL(await r.blob())}
-async function browserBox(id){const host=$("bt-"+id);if(!host)return;const h={headers:{"x-bubs-token":TOKEN}};
+async function shotURL(id,name){const k=id+"/"+name;if(SHOTS[k])return SHOTS[k];const r=await fetch(`/api/runs/${id}/browser/${encodeURIComponent(name)}`,{headers:{"x-bubs-web":"1"}});if(!r.ok)return "";return SHOTS[k]=URL.createObjectURL(await r.blob())}
+async function browserBox(id){const host=$("bt-"+id);if(!host)return;const h={headers:{"x-bubs-web":"1"}};
 const [a,b]=await Promise.all([fetch(`/api/runs/${id}/browser`,h),fetch(`/api/runs/${id}/finish`,h)]).catch(()=>[null,null]);
 const rep=a&&a.ok?await a.json():null,fin=b&&b.ok?await b.json():null;if(CURRENT!==id||!$("bt-"+id))return;
 let html="";
@@ -831,9 +839,9 @@ async function saveProfile(){const p=await api("/profile"),body={};for(const k o
 async function checkVersion(){try{const v=await api("/version");if(v.update_available){$("updBanner").innerHTML=`A newer Bubs app is out: <b>${esc(v.latest)}</b> (you have ${esc(v.current)}). ${esc(v.how||"")} <a href="${esc(v.download)}" target="_blank" rel="noopener">Download</a>`;$("updBanner").style.display="block"}}catch(_){}}
 async function saveSettings(){const body={};["provider","model","base_url","workspace"].forEach(k=>body[k]=$("set-"+k).value||null);body.run_check_ask=$("set-run_check_ask").value;["budget_tokens","max_tokens","max_tokens_ceiling","parallel","task_timeout","run_token_limit","run_cost_limit"].forEach(k=>body[k]=+$("set-"+k).value);const tiers={};["small","medium","large"].forEach(z=>{const v=$("tier-"+z).value.trim();if(v)tiers[z]=v});body.model_tiers=Object.keys(tiers).length?tiers:(TIERS_AUTO?"auto":{});body.num_ctx=$("set-num_ctx").value?+$("set-num_ctx").value:null;["synthesize","revise","streaming","captain_plans_teams","web_search","run_check","update_check"].forEach(k=>body[k]=$("set-"+k).checked);body.fallbacks=$("set-fallbacks").value.split(",").map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf(":");return i<0?{provider:x}:{provider:x.slice(0,i).trim(),model:x.slice(i+1).trim()}});body.voice=$("set-voice").value;body.voice_provider=$("set-voice_provider").value;body.fallback_on=["rate_limit","server","timeout","network"].concat($("set-fb-refusal").checked?["refusal"]:[]);await api("/settings",{method:"PUT",body});CAT=null;$("flash").textContent="";await loadSettings();settingsCheck()}
 
-catalog().catch(()=>{});show(location.hash.slice(1));checkVersion();navStatus();
+signIn().then(()=>{catalog().catch(()=>{});show(location.hash.slice(1));checkVersion();navStatus();
 window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(!document.getElementById(id)?.classList.contains("on"))show(id)});
-wakeMascots();pulse();setInterval(pulse,4000);
+wakeMascots();pulse();setInterval(pulse,4000)});
 </script>
 </body>
 </html>

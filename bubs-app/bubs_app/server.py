@@ -1,10 +1,13 @@
 """Local web app: JSON API + one static page. Binds to 127.0.0.1; every API call needs the API token (the
-X-Bubs-Token header) and a localhost Host header (blocks other sites in your browser and DNS-rebinding).
+X-Bubs-Token header), or, from the web page, its sign-in cookie and a localhost Host header (blocks other sites in your browser and DNS-rebinding).
 `serve` uses the persistent token in BUBS_HOME/api-token, so scripts can call the API across restarts; see
 docs/API.md. GET /health answers without a token and holds nothing private."""
+import hashlib
+import hmac
 import json
 import os
 import shutil
+import sys
 import secrets as pysecrets
 import threading
 import time
@@ -28,6 +31,58 @@ STREAM_KEEPALIVE = 15.0     # seconds between keepalive comments on an idle even
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "testserver"}
 MAX_GOAL_CHARS = 20_000   # a goal is a request in words; long material goes in as a document
+
+# How the web page signs in (2.0.0b41). The page itself holds no secret. `bubs-app open` (or the link `serve`
+# prints) opens it with a one-time sign-in code in the address's #fragment, which never reaches a server log;
+# the page trades the code for a cookie that only this browser keeps (HttpOnly, SameSite=Strict). The cookie is
+# signed with the API token, so it lasts across restarts and ends when the token is rotated. A page call that
+# signs in with the cookie must also send X-Bubs-Web: a form or link from another site can't add that header.
+WEB_COOKIE = "bubs_web"
+WEB_COOKIE_DAYS = 30
+WEB_CODE_SECONDS = 120          # a code from `bubs-app open` is used within seconds
+WEB_PRINTED_CODE_SECONDS = 900  # the link `serve` prints waits for the person to click it
+WEB_HEADER = "x-bubs-web"
+
+
+def web_cookie(token, issued=None):
+    issued = str(int(issued if issued is not None else time.time()))
+    sig = hmac.new(token.encode(), b"bubs-web-session:" + issued.encode(), hashlib.sha256).hexdigest()
+    return f"{issued}.{sig}"
+
+
+def web_cookie_ok(token, value, now=None):
+    issued, _, sig = (value or "").partition(".")
+    if not issued.isdigit() or not sig:
+        return False
+    now = time.time() if now is None else now
+    if not (-60 <= now - int(issued) <= WEB_COOKIE_DAYS * 86400):
+        return False
+    return pysecrets.compare_digest(web_cookie(token, int(issued)).encode(), value.encode())
+
+
+class WebCodes:
+    """One-time sign-in codes for the web page. Each works once, and only for a short time."""
+
+    def __init__(self):
+        self.codes, self.lock = {}, threading.Lock()
+
+    def mint(self, seconds=WEB_CODE_SECONDS):
+        code = pysecrets.token_urlsafe(32)
+        with self.lock:
+            now = time.time()
+            for c in [c for c, t in self.codes.items() if t < now]:
+                del self.codes[c]
+            if len(self.codes) > 50:            # nobody needs 50 open sign-ins: drop the oldest
+                del self.codes[min(self.codes, key=self.codes.get)]
+            self.codes[code] = now + seconds
+        return code
+
+    def use(self, code):
+        if not isinstance(code, str) or not code:
+            return False
+        with self.lock:
+            until = self.codes.pop(code, None)
+        return until is not None and until >= time.time()
 
 
 class Approvals:
@@ -168,14 +223,21 @@ def create_app(bubs=None, token=None):
     # The OpenAPI schema is under /api/, so it needs the token like every other API call.
     app = FastAPI(title="Bubs", version=__version__, docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
     app.state.bubs, app.state.token, app.state.approvals, app.state.run_state = b, token, approvals, state
+    codes = app.state.web_codes = WebCodes()
+
+    def signed_in(request):
+        """The token in its header (scripts, Desktop, the MCP server), or the page's cookie plus X-Bubs-Web."""
+        sent = (request.headers.get("x-bubs-token") or "").encode()
+        if sent and pysecrets.compare_digest(sent, token.encode()):
+            return True
+        return bool(request.headers.get(WEB_HEADER)) and web_cookie_ok(token, request.cookies.get(WEB_COOKIE))
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
         host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
         if host not in ALLOWED_HOSTS:
             return JSONResponse({"detail": "Bubs only answers on localhost"}, status_code=403)
-        sent = (request.headers.get("x-bubs-token") or "").encode()
-        if request.url.path.startswith("/api/") and not pysecrets.compare_digest(sent, token.encode()):
+        if request.url.path.startswith("/api/") and not signed_in(request):
             return JSONResponse({"detail": "missing or wrong token"}, status_code=401)
         resp = await call_next(request)
         resp.headers["cache-control"] = "no-store"
@@ -191,7 +253,36 @@ def create_app(bubs=None, token=None):
     @app.get("/", response_class=HTMLResponse)
     def index():
         with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
-            return f.read().replace("__BUBS_TOKEN__", token)
+            return f.read()
+
+    @app.post("/api/web/code")
+    def web_code():
+        """A one-time code that signs a browser in to the web page (for `bubs-app open`)."""
+        return {"code": codes.mint(), "seconds": WEB_CODE_SECONDS}
+
+    @app.post("/web/session")
+    def web_session(request: Request, body: dict = Body(default={})):
+        """Trade a one-time code (or the API token, pasted by hand) for this browser's sign-in cookie."""
+        if not request.headers.get(WEB_HEADER):
+            raise HTTPException(400, "sign in from the Bubs page")
+        code, pasted = body.get("code"), body.get("token")
+        ok = codes.use(code) or (isinstance(pasted, str) and bool(pasted)
+                                and pysecrets.compare_digest(pasted.strip().encode(), token.encode()))
+        if not ok:
+            return JSONResponse({"detail": "That sign-in link or token didn't work. Run `bubs-app open` for a new link."},
+                                status_code=401)
+        resp = JSONResponse({"ok": True})
+        resp.set_cookie(WEB_COOKIE, web_cookie(token), max_age=WEB_COOKIE_DAYS * 86400, httponly=True,
+                        samesite="strict", path="/")
+        return resp
+
+    @app.post("/web/signout")
+    def web_signout(request: Request):
+        if not request.headers.get(WEB_HEADER):
+            raise HTTPException(400, "sign out from the Bubs page")
+        resp = JSONResponse({"ok": True})
+        resp.delete_cookie(WEB_COOKIE, path="/", httponly=True, samesite="strict")
+        return resp
 
     @app.get("/health")
     def health():
@@ -1055,6 +1146,11 @@ def serve(port=None, host=None, service=False):
     app = create_app(token=svc.api_token())
     port = port or int(cfg.get("port") or 8765)
     print(f"Bubs {__version__} is running at http://127.0.0.1:{port}/  (Ctrl+C to stop)", flush=True)
+    # Only to a person at a terminal: Bubs Desktop's engine and services write this to a log file.
+    if not service and os.environ.get("BUBS_CONTAINER") != "1" and sys.stdout.isatty():
+        code = app.state.web_codes.mint(WEB_PRINTED_CODE_SECONDS)
+        print(f"Open it signed in (link works once, for 15 minutes): http://127.0.0.1:{port}/#code={code}"
+              f"  or run `bubs-app open` any time", flush=True)
     print(f"API: send the token in {svc.token_path()} as the X-Bubs-Token header (see docs/API.md)")
     if loaded:
         print(f"Read {', '.join(loaded)} from {svc.env_file()}")

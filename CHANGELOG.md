@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: app 2.0.0b41, the web app signs in by itself
+
+- **The web app signs in with a one-time link.** `bubs-app open` opens it already signed in, and that browser
+  stays signed in for 30 days. The page itself no longer carries the app's API token. Opened another way, it
+  asks once for the token (`bubs-app token` shows it). Bubs Desktop, scripts and AI apps using
+  `bubs-app mcp-server` keep working as before.
+
 ## Unreleased: app 2.0.0b40 and Bubs Desktop 0.17.0, see what a request changed and undo it
 
 Aditya chose "Undo and see changes" after the 30 Dec look at what people ask of AI builders: seeing what the
