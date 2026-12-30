@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first build in Bubs Desktop, step by step</title>
+<meta name="description" content="From a fresh install of Bubs Desktop to a working first version: pick the AI and a model, set a spending limit, make a project, write the request, answer the technology card, and read the results.">
+<link rel="canonical" href="https://bubs.getarq.in/guides/first-build/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F5F0E6">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32.png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="Bubs for AI assistants">
+<link rel="preload" href="../../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="../../style.css?v=e67bf8bd">
+<script src="../../script.js?v=e67bf8bd" defer></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="Your first build in Bubs Desktop, step by step">
+<meta property="og:description" content="From a fresh install of Bubs Desktop to a working first version: pick the AI and a model, set a spending limit, make a project, write the request, answer the technology card, and read the results.">
+<meta property="og:url" content="https://bubs.getarq.in/guides/first-build/">
+<meta property="og:image" content="https://bubs.getarq.in/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Your first build in Bubs Desktop, step by step">
+<meta name="twitter:description" content="From a fresh install of Bubs Desktop to a working first version: pick the AI and a model, set a spending limit, make a project, write the request, answer the technology card, and read the results.">
+<meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Article",
+   "@id": "https://bubs.getarq.in/guides/first-build/#page",
+   "url": "https://bubs.getarq.in/guides/first-build/",
+   "name": "Your first build in Bubs Desktop, step by step",
+   "description": "From a fresh install of Bubs Desktop to a working first version: pick the AI and a model, set a spending limit, make a project, write the request, answer the technology card, and read the results.",
+   "inLanguage": "en",
+   "dateModified": "2026-12-30",
+   "isPartOf": {
+    "@id": "https://bubs.getarq.in/#site"
+   },
+   "about": {
+    "@id": "https://bubs.getarq.in/#app"
+   },
+   "publisher": {
+    "@id": "https://getarq.in/#org"
+   },
+   "breadcrumb": {
+    "@id": "https://bubs.getarq.in/guides/first-build/#crumbs"
+   },
+   "headline": "Your first build in Bubs Desktop, step by step",
+   "datePublished": "2026-12-30",
+   "author": {
+    "@type": "Person",
+    "name": "rachitjha20",
+    "url": "https://github.com/rachitjha20"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://bubs.getarq.in/guides/first-build/#crumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Bubs",
+     "item": "https://bubs.getarq.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Guides",
+     "item": "https://bubs.getarq.in/guides/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Your first build",
+     "item": "https://bubs.getarq.in/guides/first-build/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="../../" aria-label="Bubs home"><svg class="brand-bot" viewBox="12 16 96 96" aria-hidden="true" focusable="false"><g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g></svg><span class="brand-word">Bubs</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <a href="../../#how">How it works</a><a href="../../team/">The team</a><a href="../../skills/">Skills</a><a href="../../evals/">Evals</a><a href="../../guides/">Guides</a><a href="../../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a class="btn btn-sm nav-cta" href="../../install/">Install</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="sec guide">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Bubs</a> <span aria-hidden="true">/</span> <a href="../../guides/">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Your first build</span></nav>
+    <header class="sec-head">
+      <h1>Your first build in Bubs Desktop</h1>
+      <p class="sec-lede">This takes you from a fresh install to a folder with a working first version in it. A small web app took about 20 minutes and 26 to 30 US cents in our runs on Claude Haiku 5.5. You can leave it running and come back.</p>
+    </header>
+    <p class="honest guide-status">Written for Bubs Desktop 0.15.1 (app 2.0.0b38, the current beta) on Linux. The web app has the same steps in your browser; where it differs is at the end of this page.</p>
+    <section class="guide-part" aria-labelledby="before">
+      <h2 id="before">Before you start</h2>
+      <ul class="guide-list">
+        <li>Install Bubs Desktop: <code>sudo snap install bubs-desktop</code>, or the AppImage or .deb from <a href="../../desktop/#install">the Desktop page</a>.</li>
+        <li>Have a key for an AI service: Claude, OpenAI, Google Gemini or OpenRouter. Or run a model on your own computer with Ollama or LM Studio, which needs no key.</li>
+        <li>Make an empty folder for the build. Bubs saves everything there, and nothing outside it without asking.</li>
+      </ul>
+    </section>
+    <section class="guide-part" aria-labelledby="ai">
+      <h2 id="ai">1. Pick the AI, its key and a model</h2>
+      <p>On first start Bubs asks which AI to use, then its key, then a model from the list that key can use, so there is nothing to type from memory. The key stays on your computer and is sent only to that AI service.</p>
+      <p>Every real build on this page used Claude Haiku 5.5, the smallest Claude model. A larger model will cost more for each build; we haven't measured how much more in Desktop.</p>
+      <figure class="guide-fig">
+        <img src="../../img/desktop-first-start.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop on first start: pick the AI (Claude, ChatGPT's models, Google Gemini, OpenRouter, Ollama or LM Studio), then its key, then a model.">
+        <figcaption>First start: the AI, its key, then a model</figcaption>
+      </figure>
+    </section>
+    <section class="guide-part" aria-labelledby="limit">
+      <h2 id="limit">2. Set a spending limit</h2>
+      <p>In Settings, <em>Limit per request, US$</em> is the most one request may spend at your AI's prices; 0 means no limit. Bubs checks it before every call to the AI and keeps a fifth of it back for the final reviews, so a build that runs short still gets checked and still ends with a summary.</p>
+      <p>Our booking site builds cost $0.26 and $0.29 against a $0.50 limit. An older build with a $0.25 limit ran out before its security and final reviews, which is why the reviews now get their share kept back.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="project">
+      <h2 id="project">3. Make a project</h2>
+      <p>A project is a folder and a set of permissions, chosen once. Every chat in it saves to that folder and starts with the project's shared knowledge, such as the business name or the colours you want.</p>
+      <ul class="guide-list">
+        <li><strong>Folder:</strong> the empty folder you made.</li>
+        <li><strong>File saves:</strong> ask before each one, or let one yes cover a build. A copy of every file Bubs replaces is kept, and deleting a file or writing outside the folder still asks.</li>
+        <li><strong>Running code:</strong> off by default. Turn it on if you want the team to install, test and start what it builds, and Bubs to try it in a browser. Without it nobody runs the build: in one early test the team wrote a backend nobody had started, and its missing pages went unnoticed until we ran it ourselves.</li>
+      </ul>
+    </section>
+    <section class="guide-part" aria-labelledby="request">
+      <h2 id="request">4. Write the request</h2>
+      <p>Write it as you would brief a person: who uses it, what they must be able to do, and any rules with numbers. This is the request we typed for our booking site tests, word for word:</p>
+      <blockquote class="guide-quote"><p>make a booking website for a yoga studio in Jaipur. people should see the weekly class timetable, book a spot in a class (each class has limited spots), get a confirmation, and cancel up to 2 hours before. the studio owner needs an admin page to add classes and teachers, see who booked and mark attendance. it should work well on phones</p></blockquote>
+      <p>Both builds from it did every one of those things when we tried them. More on what helps in <a href="../../guides/better-requests/">getting better results</a>.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="card">
+      <h2 id="card">5. Answer the technology and look card</h2>
+      <p>Before anything is spent, Pip asks which technology to build with and which look to use, with one option of each marked as recommended. Asking costs nothing. Pick the recommended ones if you aren't sure, choose <em>You choose</em> to leave it to the team, or <em>Something else</em> to name your own. The project keeps your answer for later chats.</p>
+      <figure class="guide-fig guide-fig-narrow" style="max-width:520px">
+        <img src="../../img/desktop-tech-question.png" width="704" height="820" loading="lazy" decoding="async" alt="Pip's card before a build in Bubs Desktop 0.15.1: which technology (Node.js with Express and SQLite recommended, Next.js with PostgreSQL, Python with Django, You choose, Something else) and which look (its own look recommended, Material, Apple style, Astryx).">
+        <figcaption>The card before a build, shown here with a scripted demo model</figcaption>
+      </figure>
+    </section>
+    <section class="guide-part" aria-labelledby="wait">
+      <h2 id="wait">6. While it works</h2>
+      <p>The chat shows the Captain's plan, then each teammate's progress as it happens: which task is running, for how long, and the tokens so far. Our booking site plan had 6 tasks for 5 teammates: an architect, a designer, a developer, a tester and Judge, the critic.</p>
+      <p>When Bubs needs a yes, it says in words what it wants to do and where, with <em>Allow once</em> and <em>Allow all saves in this folder</em>, and a system notification tells you something is waiting. The time limit on a task pauses while it waits for you.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="end">
+      <h2 id="end">7. When it ends</h2>
+      <ul class="guide-list">
+        <li><strong>The answer:</strong> what was built, how to start it, and a list of gaps, things it didn't check and choices it made without asking you. Read that list first.</li>
+        <li><strong>The browser test</strong> (with Running code on): the things a customer would do, each marked as worked or failed, with phone-sized screenshots and look warnings such as low text contrast.</li>
+        <li><strong>Files and Preview:</strong> the files it wrote, in a small editor, and the page it made.</li>
+        <li><strong>Finish this:</strong> sends the team back for only the gaps, in the same folder, inside your limit. Ours cost $0.09 and took 8 minutes.</li>
+      </ul>
+      <p>Before you press Finish this, try a failed step yourself in Preview. In our run on this version every failure the browser test reported was a false alarm: it looked for a button called "Book" when the real one said "Confirm my spot". <a href="../../guides/what-to-expect/#checks">Why, and what to do</a>.</p>
+      <figure class="guide-fig">
+        <img src="../../img/desktop-browser-test.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop 0.15.1 after a build: Bubs opened the site in Chromium and tried it itself, 2 of 2 things a customer would do worked, with phone-sized screenshots, then 4 gaps left and a Finish this button.">
+        <figcaption>The browser test and Finish this, on a site a scripted demo model wrote</figcaption>
+      </figure>
+    </section>
+    <section class="guide-part" aria-labelledby="web">
+      <h2 id="web">In the web app</h2>
+      <p>The Bubs app runs the same engine in your browser. Install it with one command from <a href="../../install/">the install page</a>, run <code>bubs-app setup</code> to pick the AI, then <code>bubs-app open</code>. Projects, the technology card, approvals, the browser test, Finish this and replies work there too. What it doesn't have is Pip's small window that stays above your other apps, and setup happens in your terminal.</p>
+    </section>
+        <p class="guide-more">All guides: <a href="../../guides/first-build/">your first build</a>, <a href="../../guides/what-to-expect/">what results to expect</a>, <a href="../../guides/better-requests/">getting better results</a>, <a href="../../guides/go-further/">using Bubs to its limit</a>. Every test result, including the bad ones, is in <a href="../../evals/">the evaluation</a>.</p>
+  </div>
+</article>
+</main>
+<footer class="foot dark">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="../../">Home</a>
+      <a href="../../guides/">Guides</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+    </nav>
+    <p class="colophon mono">Bubs is a product of <a href="https://getarq.in/">GetARQ</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

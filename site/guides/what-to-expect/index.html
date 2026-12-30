@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What results to expect from Bubs: times, costs, fixes by hand</title>
+<meta name="description" content="Four real Bubs builds with their times, costs and results: about 20 minutes and 26 to 30 US cents for a booking site on Claude Haiku 5.5, what you'll fix by hand, and when Bubs' own checks are wrong.">
+<link rel="canonical" href="https://bubs.getarq.in/guides/what-to-expect/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F5F0E6">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32.png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="Bubs for AI assistants">
+<link rel="preload" href="../../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="../../style.css?v=e67bf8bd">
+<script src="../../script.js?v=e67bf8bd" defer></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="What results to expect from Bubs: times, costs, fixes by hand">
+<meta property="og:description" content="Four real Bubs builds with their times, costs and results: about 20 minutes and 26 to 30 US cents for a booking site on Claude Haiku 5.5, what you'll fix by hand, and when Bubs' own checks are wrong.">
+<meta property="og:url" content="https://bubs.getarq.in/guides/what-to-expect/">
+<meta property="og:image" content="https://bubs.getarq.in/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="What results to expect from Bubs: times, costs, fixes by hand">
+<meta name="twitter:description" content="Four real Bubs builds with their times, costs and results: about 20 minutes and 26 to 30 US cents for a booking site on Claude Haiku 5.5, what you'll fix by hand, and when Bubs' own checks are wrong.">
+<meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Article",
+   "@id": "https://bubs.getarq.in/guides/what-to-expect/#page",
+   "url": "https://bubs.getarq.in/guides/what-to-expect/",
+   "name": "What results to expect from Bubs: times, costs, fixes by hand",
+   "description": "Four real Bubs builds with their times, costs and results: about 20 minutes and 26 to 30 US cents for a booking site on Claude Haiku 5.5, what you'll fix by hand, and when Bubs' own checks are wrong.",
+   "inLanguage": "en",
+   "dateModified": "2026-12-30",
+   "isPartOf": {
+    "@id": "https://bubs.getarq.in/#site"
+   },
+   "about": {
+    "@id": "https://bubs.getarq.in/#app"
+   },
+   "publisher": {
+    "@id": "https://getarq.in/#org"
+   },
+   "breadcrumb": {
+    "@id": "https://bubs.getarq.in/guides/what-to-expect/#crumbs"
+   },
+   "headline": "What results to expect from Bubs: times, costs, fixes by hand",
+   "datePublished": "2026-12-30",
+   "author": {
+    "@type": "Person",
+    "name": "rachitjha20",
+    "url": "https://github.com/rachitjha20"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://bubs.getarq.in/guides/what-to-expect/#crumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Bubs",
+     "item": "https://bubs.getarq.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Guides",
+     "item": "https://bubs.getarq.in/guides/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "What results to expect",
+     "item": "https://bubs.getarq.in/guides/what-to-expect/"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://bubs.getarq.in/guides/what-to-expect/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "How long does a Bubs build take?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "In our tests a small web app such as a booking site took about 20 minutes on Claude Haiku 5.5, and a Finish this run for the gaps took 8 more minutes."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How much does a Bubs build cost?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Our last three builds cost $0.26 to $0.30 on Claude Haiku 5.5, plus $0.09 for one Finish this run. You pay your AI provider directly; Bubs itself is free. Larger models cost more."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Is the result ready to put online?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not as it comes. Expect placeholders, messages and payments that are mocked, and a few choices to review. Bubs lists these in its answer, and its builds have not had an outside security review."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="../../" aria-label="Bubs home"><svg class="brand-bot" viewBox="12 16 96 96" aria-hidden="true" focusable="false"><g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g></svg><span class="brand-word">Bubs</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <a href="../../#how">How it works</a><a href="../../team/">The team</a><a href="../../skills/">Skills</a><a href="../../evals/">Evals</a><a href="../../guides/">Guides</a><a href="../../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a class="btn btn-sm nav-cta" href="../../install/">Install</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="sec guide">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Bubs</a> <span aria-hidden="true">/</span> <a href="../../guides/">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">What results to expect</span></nav>
+    <header class="sec-head">
+      <h1>What results to expect from Bubs</h1>
+      <p class="sec-lede">For a small web app, expect about 20 minutes and 26 to 30 US cents on Claude Haiku 5.5, a first version that does what you asked, and an honest list of what's left. Expect to fix a few things by hand, and to check Bubs' own test results before you act on them.</p>
+    </header>
+    <p class="honest guide-status">These are our own test builds, four of them, each checked by hand on a copy: we installed it, ran its tests, and tried every part of the request in a browser at phone size. Four builds are a small sample, all on one model, so treat the numbers as a guide, not a promise.</p>
+    <section class="guide-part" aria-labelledby="runs">
+      <h2 id="runs">Four real builds</h2>
+      <div class="ev-table-wrap" tabindex="0" role="region" aria-label="Four real Bubs builds">
+        <table class="ev-table">
+          <thead><tr><th scope="col">Date and version</th><th scope="col">Job</th><th scope="col">Time</th><th scope="col">Cost</th><th scope="col">Result</th></tr></thead>
+          <tbody>
+            <tr><td>29 Dec, Desktop 0.11.0</td><td>Cafe system: QR menu, orders, admin, WhatsApp, payments, offers</td><td>37.5 min, 20 of them waiting for a yes nobody saw</td><td>about $0.19</td><td>The backend worked. No pages were made, and paying led to an error page.</td></tr>
+            <tr><td>29 Dec, Desktop 0.12.0</td><td>The same cafe request</td><td>20 min</td><td>$0.30, over its $0.25 limit</td><td>Customer and admin pages worked end to end. The security and final reviews were cut by the limit.</td></tr>
+            <tr><td>29 Dec, app 2.0.0b36</td><td>Yoga studio booking site</td><td>21 min</td><td>$0.29 of $0.50</td><td>Everything asked for worked.</td></tr>
+            <tr><td>30 Dec, Desktop 0.15.1 (current beta)</td><td>The same booking site</td><td>21 min, plus 8 min for Finish this</td><td>$0.26, plus $0.09</td><td>Everything asked for worked. The browser test reported false failures.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>All four used Claude Haiku 5.5. The problems in the first two led to fixes that are in the current beta: a build that may save files no longer stops to ask before replacing one, the spending limit is checked before every AI call with a fifth kept for the reviews, and test data the team made is moved out of the finished folder.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="works">
+      <h2 id="works">What usually works</h2>
+      <ul class="guide-list">
+        <li>Installing, testing and starting the build worked the first time in the last three runs, and the team's own tests passed (43 of 43, 30 of 30, 40 of 40).</li>
+        <li>The main jobs did what was asked. On the booking sites, a class with 8 or 12 spots took exactly that many bookings and refused the next one, cancelling freed the spot, and the owner could add classes and teachers and mark attendance. On the cafe, the bill with a 15% offer and 5% GST added up correctly.</li>
+        <li>Sensible guards without being asked: a wrong admin password refused, bad phone numbers rejected, forms protected against posts from other sites, one booking per person per class.</li>
+        <li>A look of its own that suits the business, readable on a phone.</li>
+        <li>An honest final answer. Each one said what it hadn't checked, and the claims we tested were mostly right.</li>
+      </ul>
+    </section>
+    <section class="guide-part" aria-labelledby="by-hand">
+      <h2 id="by-hand">What you'll usually fix by hand</h2>
+      <ul class="guide-list">
+        <li><strong>Anything that leaves the app.</strong> Confirmations were shown on screen only, with no SMS or email sent. Payments were a mock page, and WhatsApp was a link that opens a chat. Connecting a real service with your account is your job.</li>
+        <li><strong>Placeholders.</strong> The studio's address and phone number, and sometimes its name, were left as placeholders. Bubs said so in its answer.</li>
+        <li><strong>Small wording mistakes.</strong> The cafe checkout said "Prices include 5% GST" and then added GST on top. Bubs reported it and didn't fix it.</li>
+        <li><strong>Choices you might make differently.</strong> One booking site made people cancel with a 32-character code shown only once; the other used a secret link. Both work, but you may want something easier.</li>
+        <li><strong>Things it said it couldn't do.</strong> The cafe's QR sheet listed each table's link as text instead of making QR images.</li>
+        <li><strong>The team's notes.</strong> A <code>qa/</code> folder of test notes ends up in the build. It's harmless; delete it before you hand the build on.</li>
+      </ul>
+    </section>
+    <section class="guide-part" aria-labelledby="checks">
+      <h2 id="checks">When Bubs' own checks are wrong</h2>
+      <p>Bubs checks its own work with a critic, a code check and, with Running code on, a browser test. Those checks catch real problems, and they also raise false alarms that cost money if you act on them.</p>
+      <ul class="guide-list">
+        <li><strong>The browser test guesses button names.</strong> In our run on the current beta it passed 1 of 4 customer steps, then 0 of 4 after Finish this. Every failure was false: it looked for "Book" and "Book my spot" when the button said "Confirm my spot". Worse, Finish this renamed a working button to match the first guess, and the next test guessed a different name. A fix is being worked on and isn't in the current beta.</li>
+        <li><strong>Its look checks were real.</strong> The same test flagged text with a contrast of 4.41 to 1, under the 4.5 to 1 minimum, and Finish this fixed it.</li>
+        <li><strong>Older false alarms are fixed.</strong> In an earlier run (app 2.0.0b36) the code check read a cache setting as a missing folder, and the critic called a working page possibly missing because a long file was cut off when read. Both were fixed for the current beta, and the code check raised no false alarm in the latest run.</li>
+      </ul>
+      <p>So when a check says something failed, open Preview and try that step yourself before you press Finish this. If it works, there's nothing to fix.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="one-assistant">
+      <h2 id="one-assistant">Bubs and a single assistant</h2>
+      <p>Our tests haven't shown that a Bubs team writes better work than one good assistant on its own.</p>
+      <ul class="guide-list">
+        <li>On fresh one-agent tasks (round five), every run scored the same with and without Bubs, and Bubs used about 11% more tokens.</li>
+        <li>On nine big jobs graded by script (round seven), one assistant already scored 9.8 to 10, so the full team had nothing to improve. The team used 12 to 17 times the tokens.</li>
+        <li>In a test of checking work, Bubs' critic caught as many planted mistakes as a plain fresh review, not more.</li>
+      </ul>
+      <p>What Bubs adds is the process around a build: it asks the technology and look first, stays inside a spending limit, runs and tests the code, says plainly what is unfinished, and sends the team back for only the gaps. If you already work well with one assistant, you may not need it. The methods and every score are in <a href="../../evals/">the evaluation</a>.</p>
+    </section>
+    <section class="guide-part faq" aria-labelledby="faq">
+      <h2 id="faq">Questions</h2>
+      <div class="qa"><h3 class="q-static">How long does a Bubs build take?</h3><div class="a"><p>In our tests a small web app such as a booking site took about 20 minutes on Claude Haiku 5.5, and a Finish this run for the gaps took 8 more minutes.</p></div></div><div class="qa"><h3 class="q-static">How much does a Bubs build cost?</h3><div class="a"><p>Our last three builds cost $0.26 to $0.30 on Claude Haiku 5.5, plus $0.09 for one Finish this run. You pay your AI provider directly; Bubs itself is free. Larger models cost more.</p></div></div><div class="qa"><h3 class="q-static">Is the result ready to put online?</h3><div class="a"><p>Not as it comes. Expect placeholders, messages and payments that are mocked, and a few choices to review. Bubs lists these in its answer, and its builds have not had an outside security review.</p></div></div>
+    </section>
+    <p class="guide-more">All guides: <a href="../../guides/first-build/">your first build</a>, <a href="../../guides/what-to-expect/">what results to expect</a>, <a href="../../guides/better-requests/">getting better results</a>, <a href="../../guides/go-further/">using Bubs to its limit</a>. Every test result, including the bad ones, is in <a href="../../evals/">the evaluation</a>.</p>
+  </div>
+</article>
+</main>
+<footer class="foot dark">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="../../">Home</a>
+      <a href="../../guides/">Guides</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+    </nav>
+    <p class="colophon mono">Bubs is a product of <a href="https://getarq.in/">GetARQ</a>.</p>
+  </div>
+</footer>
+</body>
+</html>
