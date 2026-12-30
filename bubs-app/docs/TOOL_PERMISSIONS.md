@@ -27,6 +27,8 @@ the audit trail shows `stopped` for every call that was refused.
 
 Built-in tools, all confined to the workspace folder (paths that escape it are refused):
 `read_file`, `list_files` (read), `write_file` (write), `delete_file` (destructive), `memory_search` (read).
+A long file comes from `read_file` in parts of about 8,000 characters that say which lines they show and
+the `start_line` to read on; a tool answer that is still too long says where it was cut.
 
 That is the whole built-in set. There is no browser, shell, Git or deployment tool yet; roles that need
 those say so instead of pretending. Web search is not a Bubs tool: with the `web_search` setting on, the

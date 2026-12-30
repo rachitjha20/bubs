@@ -36,6 +36,11 @@ class OpenAICompatible(Provider):
             body["tools"] = [{"type": "function", "function": {
                 "name": t["name"], "description": t.get("description", ""),
                 "parameters": t.get("parameters", {"type": "object", "properties": {}})}} for t in req.tools]
+        if req.json_schema:
+            # LM Studio, vLLM and most OpenAI-compatible servers take this; one that refuses it gets the
+            # request again without it (the orchestrator's planning retry).
+            body["response_format"] = {"type": "json_schema", "json_schema": {"name": "bubs_reply",
+                                                                             "schema": req.json_schema}}
         if stream:
             body["stream"] = True
             if self.stream_usage:

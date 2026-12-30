@@ -88,6 +88,9 @@ class Request:
     # Also cache the conversation so far (a tool loop sends it again on every step). Adapters with explicit
     # cache points (Anthropic) mark the newest message; the others cache by themselves or not at all.
     cache_history: bool = False
+    # A JSON Schema the reply must follow (2.0.0b37: the Captain's plan), sent as the provider's structured
+    # output setting where it has one. Adapters without one ignore it; the prompt still asks for the JSON.
+    json_schema: dict = None
 
     def full_system(self):
         return "\n\n".join(p for p in (self.cache_prefix, self.system) if p)

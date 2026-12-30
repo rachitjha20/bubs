@@ -1,5 +1,37 @@
 # Changelog (Bubs app)
 
+## 2.0.0b38 (2026-12-29): Bubs' own checks are trustworthy
+
+- `codecheck._first_arg()`: `express.static` and `sendFile` judge only the first argument (plus `root:` from
+  `sendFile`'s options), so `{ maxAge: '1h' }` is not a folder.
+- `tools.read_window()`: `read_file(path, start_line=1)` returns a long file in parts of `READ_CHARS` (8,000)
+  with a line range and a "goes on" note. `orchestrator.tool_text()` cuts a tool answer at
+  `TOOL_RESULT_CHARS` (12,000) and says so (it was a silent cut at 8,000).
+- `browsertest`: `JOURNEY_PROMPT` asks for the main job first; `sends_form()`, `SEND_AGAIN` (one more journeys
+  call when the pages have fields and no journey fills and then clicks); the report has `forms`, each
+  journey `sends_form`, and `untried` (summary line "NOT TRIED"). `register_team()` adds `try_in_browser`
+  (a run tool) for one journey against the app started with `start_app_for_testing`.
+- `runcheck.Scratch`: `run_project_script` (except install and build), `start_app_for_testing`, `start_check`
+  and the browser test run in a temporary copy, with `node_modules`, `.venv` and `venv` linked; results
+  say `where`. Over 5,000 files or 200 MB runs in place and says so. `data_files()` / `sweep_test_data()`:
+  database files new since the run started and not saved by a role go to `BUBS_HOME/test-data/<run>/<time>/`;
+  `SWEPT_FOOTER` in the answer.
+- Briefs: `TEST_DATA` (the copy, start data made when missing), `TEST_REPORT` (bugs must be seen; read a whole
+  file before saying it lacks something), `TEST_BUILD` mentions `try_in_browser`.
+- Test: `tests/test_app_trustworthy_checks.py`.
+
+## 2.0.0b37 (2026-12-29): the Captain's plan in a fixed shape
+
+- `planning.plan_schema(roles, tech)`: the plan's JSON Schema (closed objects, role ids as an enum, `tech`
+  required when the Captain picks the stack). `PLAN_RULES` says the skill's text plan layout, cards and
+  questions don't apply; `PLAN_LAST` ends the planning request.
+- `Request.json_schema`: sent as Anthropic `output_config.format`, OpenAI Responses `text.format`
+  (`json_schema`, not strict), Gemini `responseMimeType` + `responseJsonSchema` (only without tools), Ollama
+  `format` and OpenAI-compatible `response_format`. Other requests send nothing new.
+- A planning call refused for the setting (a 400 naming the schema or format, or Anthropic's
+  `schema_enforcement_failed`) is sent once more without it, and the plan says so in `schema_note`.
+- Test: `tests/test_app_plan_shape.py`.
+
 ## 2.0.0b36 (2026-12-29): the browser test and Finish this
 
 - `browsertest.py`: finds Chrome, Chromium, Edge, Brave or Firefox (or `BUBS_BROWSER`), runs it headless with

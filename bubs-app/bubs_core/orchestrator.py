@@ -14,7 +14,7 @@ import time
 import unicodedata
 import uuid
 
-from . import BubsError, board as _board, browsertest, codecheck, context, documents, planning, scheduler, security, tech as techs
+from . import BubsError, board as _board, browsertest, codecheck, context, documents, planning, runcheck, scheduler, security, tech as techs
 from .catalog import load_words
 from .events import EventBus
 from .memory import now
@@ -81,22 +81,44 @@ TEST_BUILD = ("You can run this build. Use the tools, don't guess: run_project_s
               "open_app_page on the pages and forms the request names (GET, and POST with the form fields a "
               "page shows, a CSRF token included); stop_app when done. Every claim that something works names "
               "the command or page and what came back (exit code, HTTP status, the line that shows it). "
-              "{who}")
+              "To try the app as a customer would, use try_in_browser with the steps of one journey (fill in the "
+              "main form and send it, then check what the page shows). {who}")
 TEST_FIX = "If something fails, fix the file, then run the same command or open the same page again to show it passes."
 # The b31 cafe app was handed over with the developer's test order and three test staff accounts in its data
 # file: the owner would have started with them.
-TEST_DATA = ("TEST DATA: what you add while testing (orders, accounts, uploads) must not stay in the app's own data. "
-             "Point the tests and the test server at a separate test data file or database (an environment "
-             "variable such as DATA_FILE or DATABASE_URL), or put the data file back to its seed state when you "
-             "are done, and say which you did.")
+TEST_DATA = ("TEST DATA: Bubs runs the tests and the test app in a scratch copy of the folder, so what they add "
+             "(orders, bookings, accounts) is thrown away and never reaches the build's folder: don't spend steps "
+             "cleaning it up. Never save test rows into the app's data files with write_file, and make the app "
+             "create its data file (with any starting data, such as the class timetable) when it is missing.")
 TEST_REPORT = ("Report failures as FIX with the command or page and the output; don't fix them yourself. A check "
-               "you couldn't run is \"not run\", not a pass.")
+               "you couldn't run is \"not run\", not a pass. A bug is something you saw happen: a command's "
+               "output, a page's answer or a browser step. Something you only suspect from reading the code goes "
+               "under NOTES as \"suspected, not tried\" with the file and line; try it first if you can. Before "
+               "you say a file lacks something, read all of it: read_file says when a file goes on.")
 RUN_OFFER = ("Nothing in this run can execute code, because running code is off. Judge by reading, mark run-time "
              "behaviour as not run, and end your review with one line: \"To let Bubs install, start and test this "
              "build itself, turn on Run code in Settings (or in the project's setup).\"")
 RUN_FOOTER = ("**Nobody ran this build.** Running code is off for this project, so Bubs checked the code by "
               "reading it only. To let the team install it, start it and test its pages itself, turn on **Run "
               "code** in the project's settings, then ask again.")
+SWEPT_FOOTER = ("**Test data taken out.** Bubs' own test runs made {files} in the folder, so Bubs moved "
+                "them out to keep test bookings, orders and accounts out of what you start with. Nothing that "
+                "was in the folder before this run was touched. The moved files are kept in Bubs' own folder, "
+                "under {where}.")
+TOOL_RESULT_CHARS = 12000
+
+
+def tool_text(out, limit=None):
+    """A tool's answer as the role sees it. A cut answer says it was cut, so nobody judges what they didn't see."""
+    limit = limit or TOOL_RESULT_CHARS
+    text = json.dumps(out, ensure_ascii=False)
+    if len(text) <= limit:
+        return text
+    return (text[:limit] + f"\n[Bubs cut this answer here: it had {len(text):,} characters and only the first "
+            f"{limit:,} are shown. Don't judge what isn't shown; ask for less, such as a part of a file with "
+            "read_file's start_line.]")
+
+
 # A file already written lives in the workspace, so its text needn't be sent again with every later step.
 WROTE = "[{n:,} characters written to {path}; read_file to see them]"
 KEEP_TEXT = 400
@@ -170,6 +192,8 @@ class Orchestrator:
         self.code_problems = {}       # (run_id, task_id) -> what the code check found after the task's last reply
         self._code_report = {}        # run_id -> the whole run's code check, while its final answer is written
         self._browser_report = {}     # run_id -> the browser test's report, while its final answer is written
+        self._data_before = {}        # run_id -> database files the workspace had when the run started (the user's)
+        self._swept = {}              # run_id -> database files Bubs' own test runs made, moved out at the end
         self._tech_report = {}        # run_id -> the technology check (tech.check), while its final answer is written
         self._learn_sources = {}      # run_id -> pages the learning task's web search used
         self._in_flight = {}          # (run_id, task_id) -> [provider, model, input estimate, output estimate] of its latest call
@@ -412,6 +436,15 @@ class Orchestrator:
             msgs[0]["content"] += ("\n\nThis follows up on an earlier run. Plan only the work the new request "
                                    "needs; the earlier answer is below.\n" +
                                    security.untrusted("EARLIER RUN", f"GOAL: {prev['goal']}\n{prev['answer'][:3000]}"))
+        # The last word of the request: the planning call carries the whole skill as the Captain's text, and
+        # its own plan layout (T1 lines, cards, a question) is what a model fell back on in the b31 cafe run.
+        msgs[0]["content"] += "\n\n" + planning.PLAN_LAST
+        tech = getattr(self._planning, "tech", None)
+        self._planning.schema_note = None
+        # 2.0.0b37: the reply's shape is enforced where the provider can (structured outputs). A provider or
+        # model that refuses the setting gets the same request again without it, once, and is not sent it
+        # again in this plan.
+        schema = planning.plan_schema(allowed, tech=bool(tech and tech.get("id") == techs.AUTO))
         last, first_bad = None, ""
         if not self.can_browse():
             rules += ("\nNo role can search or open the web in this run: plan no research task that needs live "
@@ -423,13 +456,18 @@ class Orchestrator:
         for attempt in range(2):
             req = Request(list(msgs), system=rules, cache_prefix=system, max_tokens=room,
                           timeout=self.task_timeout, context_window=w["window"], cache_shared=len(head),
-                          cache_rest=False)     # repairs are rare: a 1.25x write would usually be wasted
+                          cache_rest=False,     # repairs are rare: a 1.25x write would usually be wasted
+                          json_schema=schema)
             tag = "plan" if attempt == 0 else "plan-repair"
             while True:
                 try:
                     res = self._bounded(lambda: self.provider.generate(req), deadline, "planning")
                 except ProviderError as e:
                     self._count_failed(e, None, tag, planning=True)
+                    if req.json_schema and self._schema_refused(e):
+                        schema = req.json_schema = None
+                        self._planning.schema_note = f"structured output refused ({e.kind}), planned without it"
+                        continue
                     raise
                 if self.ledger:
                     rid = self.ledger.record(res, task_id=tag)
@@ -460,6 +498,8 @@ class Orchestrator:
                     if chained:
                         tidied = (tidied or []) + chained
                 plan.setdefault("goal", goal)
+                if getattr(self._planning, "schema_note", None):
+                    plan["schema_note"] = self._planning.schema_note
                 if attempt:
                     plan["note"] = f"The Captain's first plan was rejected ({last}) and repaired once."
                     if first_bad:
@@ -478,6 +518,17 @@ class Orchestrator:
                 msgs += [{"role": "assistant", "content": (res.text or "")[:4000]},
                          {"role": "user", "content": f"That plan was rejected: {e}. Return ONLY the corrected JSON object."}]
         raise last
+
+    @staticmethod
+    def _schema_refused(e):
+        """Did the provider refuse the plan's structured output setting (an older model or server without
+        it), or fail to follow it (Anthropic's schema_enforcement_failed)? Then the request is worth sending
+        once more without it. A key, rate or network problem is not."""
+        if "schema_enforcement_failed" in str(e):
+            return True
+        return e.kind in ("bad_request", "config") and bool(re.search(
+            r"(?i)output_config|json_schema|response_format|responseJsonSchema|responseMimeType|structured|"
+            r"\bformat\b|schema", str(e)))
 
     def _bounded(self, fn, deadline, what):
         """fn() on a worker thread, given up at deadline (the thread is left to finish on its own)."""
@@ -1116,7 +1167,7 @@ class Orchestrator:
                     if path and path not in got:
                         got.append(path)
                 req.messages.append({"role": "tool", "tool_call_id": c["id"], "name": c["name"],
-                                     "content": security.untrusted(f"TOOL {c['name']}", json.dumps(out, ensure_ascii=False)[:8000])})
+                                     "content": security.untrusted(f"TOOL {c['name']}", tool_text(out))})
 
     MAX_PIECES = 3          # times one task is asked to go on in smaller pieces after cut-off replies
     CODE_REPLY = 16384      # reply room a code role starts with (never above reply_ceiling)
@@ -1226,6 +1277,27 @@ class Orchestrator:
     def workspace(self):
         return getattr(self.tools, "workspace", None) if self.tools else None
 
+    def _sweep_test_data(self, run_id):
+        """Database files that appeared in the folder during the run and that no role saved: test runs made
+        them (b38). They are moved out of the folder and kept, never deleted; what was there before is left."""
+        before = self._data_before.pop(run_id, None)
+        ws = self.workspace()
+        if before is None or not ws or not os.path.isdir(ws):
+            return []
+        keep = {p for k, v in self.written.items() if k[0] == run_id for p in v}
+        try:
+            from .db import home
+            browsertest.folder(run_id)                   # checks the run id is a plain name
+            dest = os.path.join(home(), "test-data", run_id, time.strftime("%Y%m%d-%H%M%S"))
+            moved = runcheck.sweep_test_data(ws, before, keep, dest)
+        except Exception as e:          # never fail a run over the clean-up
+            self.trace(run_id, "test_data_error", {"error": f"{type(e).__name__}: {e}"})
+            return []
+        if moved:
+            self.trace(run_id, "test_data_moved", {"files": moved})
+            self._swept[run_id] = moved
+        return moved
+
     def _code_check(self, run_id, task):
         """After a code role wrote code files: what would stop the workspace's code from starting (see
         codecheck.py; nothing is run). Kept per task, so its result and the final answer can say so."""
@@ -1333,6 +1405,23 @@ class Orchestrator:
             self.ledger.record(res, run_id, task["id"])
         self._count_fallback_spend(res, run_id, task["id"])
         journeys = browsertest.clean_journeys(res.text)
+        if journeys and browsertest.has_fields(maps) and not any(browsertest.sends_form(j) for j in journeys) \
+                and not (self._limited() and self.over_limit(run_id, ahead=self._average_call(run_id))):
+            # Once more when no journey sends a form: the main job (booking, ordering) must be tried.
+            req.messages += [{"role": "assistant", "content": res.text or ""},
+                             {"role": "user", "content": browsertest.SEND_AGAIN}]
+            try:
+                again = self._generate(run_id, task, req)
+            except ProviderError as e:
+                self._count_failed(e, run_id, task["id"])
+                again = None
+            if again is not None:
+                if self.ledger:
+                    self.ledger.record(again, run_id, task["id"])
+                self._count_fallback_spend(again, run_id, task["id"])
+                better = browsertest.clean_journeys(again.text)
+                if any(browsertest.sends_form(j) for j in better):
+                    journeys = better
         return journeys, ("" if journeys else "the AI wrote no journeys Bubs could follow, so only Bubs' own page "
                           "checks ran")
 
@@ -1742,6 +1831,9 @@ class Orchestrator:
         self.events.publish(run_id, "run_start", goal=security.redact(plan.get("goal", "")),
                             tasks=[{"id": t["id"], "role": t["role"], "rerun": t["id"] in todo} for t in plan["tasks"]])
         beat = self._heartbeat(run_id)
+        ws = self.workspace()
+        if self.run_ask_now is not None and ws and os.path.isdir(ws):
+            self._data_before[run_id] = runcheck.data_files(ws)
         # A new run's limits count from zero, so its planning calls count; a retry gets a fresh allowance.
         self._spent_base[run_id] = 0 if fresh else self.spent(run_id)
         self._cost_base[run_id] = 0.0 if fresh else self.spent_usd(run_id)
@@ -1817,6 +1909,7 @@ class Orchestrator:
             if btest.get("ran") and btest.get("problems") and status == "ok":
                 status = "partial"          # a customer would hit these: the build isn't done
         self._browser_report[run_id] = btest
+        self._sweep_test_data(run_id)
         tech = plan.get("tech")
         tcheck = techs.check(tech, self.workspace() if self.can_write() else None) if tech else None
         if tcheck:
@@ -1831,6 +1924,11 @@ class Orchestrator:
             self._code_report.pop(run_id, None)
             self._tech_report.pop(run_id, None)
             self._browser_report.pop(run_id, None)
+        swept = self._swept.pop(run_id, [])
+        if swept and final is not None and final.get("status") == "done" and final.get("output"):
+            final["output"] = final["output"].rstrip() + "\n\n" + SWEPT_FOOTER.format(
+                files=", ".join(swept[:8]) + (" and more" if len(swept) > 8 else ""),
+                where="test-data/" + run_id)
         if learned and final is not None and final.get("status") == "done" and final.get("output"):
             final["output"] = final["output"].rstrip() + "\n\n" + LEARNED_FOOTER.format(label=learned["label"])
         # A build nobody could run: say so in Bubs' own words, with how to change it, so the offer doesn't
