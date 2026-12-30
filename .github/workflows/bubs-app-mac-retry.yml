@@ -6,7 +6,7 @@ name: bubs-app-mac-retry
 # unsuccessful job in the run is one that never got a machine.
 on:
   workflow_run:
-    workflows: [bubs-app]
+    workflows: [bubs-app, desktop]
     types: [completed]
 permissions:
   actions: write

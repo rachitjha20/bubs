@@ -14,8 +14,10 @@ It has two faces:
   the Bubs window, or press *Pip mode*, and Pip keeps watch. The button at the top of Pip's panel, or *Open
   the Bubs window* in the tray, brings the window back.
 
-It is a native app built with [Tauri 2](https://tauri.app) and Rust. Linux comes first. The code is
-written so Windows and macOS builds can follow, but those haven't been built or tested yet.
+It is a native app built with [Tauri 2](https://tauri.app) and Rust. It runs on Linux, and on Windows 10 and 11
+(64-bit) since 0.16.0. A Mac version (Apple Silicon, macOS 11 or later) builds, but doesn't work yet: on
+GitHub's Mac machines the app starts without starting its engine. Intel Macs aren't planned yet, because
+on-computer voice input has no build for them.
 
 ### The engine inside (0.8.0)
 
@@ -87,6 +89,22 @@ app's own approval rules decide which tools it may use.
 There is no demo mode. If no job is found and nothing answers at the address, the panel says so and keeps
 looking: job files once a second, the address every 5 seconds. Data from a backend that has stopped
 answering is greyed out and marked as not live.
+
+## Install (Windows)
+
+Download `Bubs_<version>_x64-setup.exe` from the **bubs-desktop-windows** artifact of the **desktop**
+workflow on GitHub (or from a release, once there is one) and run it. It installs for you only, in
+`%LOCALAPPDATA%\Bubs`, with no administrator rights, and puts Bubs in the Start menu. The installer isn't
+signed yet, so Windows SmartScreen warns the first time: choose *More info*, then *Run anyway*. Bubs keeps
+its settings, keys and chats in `%USERPROFILE%\.bubs`, the same folder as on Linux.
+
+## Install (macOS)
+
+Not ready yet. The desktop workflow builds `Bubs_<version>_aarch64.dmg` (the **bubs-desktop-macos**
+artifact), but on GitHub's Mac machines the app doesn't start its engine yet. Once it does: open the disk
+image and drag Bubs to Applications. Bubs is signed only locally (ad hoc), not by an Apple developer account,
+so macOS stops it the first time. Right-click Bubs in Applications and choose *Open*, or go to System
+Settings, Privacy & Security, and choose *Open Anyway*.
 
 ## Install (Linux)
 
@@ -498,4 +516,11 @@ Desktop, *Pip mode* and back to the window from Pip's panel, and the dark theme.
 
 Not tested yet: the AppImage's engine on a real desktop, a real AI key through the engine inside, a real GNOME or KDE session, native Wayland and XWayland, a real tray, launch at login,
 two or more real monitors (the virtual X servers here show GTK only one, so the rules for several
-monitors are covered by unit tests only), mixed-DPI monitors, and Windows and macOS builds. Please report what you see on your own desktop.
+monitors are covered by unit tests only), mixed-DPI monitors, and macOS. Please report what you see on your own desktop.
+
+Since 0.16.0, on GitHub's Windows machines (Windows Server, by CI on every change): the installer installs
+for the user with no administrator rights, the installed Bubs starts its own engine (up in about 8 s), the
+engine answers, and when Bubs is killed outright the engine stops within a second. The page and Rust tests
+pass there too. Not tested on Windows: a person's own Windows 10 or 11 computer, SmartScreen's warning,
+the window itself (looks, clicks, tray, the shortcut, Pip's transparency), the microphone, a real AI key,
+uninstalling, and screens with scaling.
