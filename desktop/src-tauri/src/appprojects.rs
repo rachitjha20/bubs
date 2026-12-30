@@ -297,6 +297,7 @@ pub async fn call(s: &Settings, method: &str, path: &str, body: Option<Value>, s
         "GET" => c.get(&url),
         "POST" => c.post(&url),
         "PATCH" => c.patch(&url),
+        "PUT" => c.put(&url),
         "DELETE" => c.delete(&url),
         _ => return Err("unknown method".into()),
     };
