@@ -357,7 +357,8 @@ class WebTest(Home):
         self.assertEqual(self.c.get("/api/status", headers={**self.h, "host": "evil.example"}).status_code, 403)
         page = self.c.get("/")
         self.assertEqual(page.status_code, 200)
-        self.assertIn('const TOKEN="t0k"', page.text)
+        self.assertNotIn("t0k", page.text)               # the page holds no secret (2.0.0b41)
+        self.assertNotIn("__BUBS_TOKEN__", page.text)
         for sid in ("dashboard", "new", "runs", "approvals", "team", "workflows", "memory", "context", "usage",
                     "tools", "providers", "settings"):
             self.assertIn(f'<section id="{sid}"', page.text)

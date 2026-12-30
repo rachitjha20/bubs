@@ -601,9 +601,26 @@ def _open(a, say, opener=None, wait=10.0):
             say(f"Started the web app, but it isn't answering on {url} yet. Run `serve` to see why.")
             return 1
         say(f"Started the web app at {url} (it keeps running in the background; `service install` starts it at login).")
-    (opener or webbrowser.open)(url)
+    (opener or webbrowser.open)(url + _web_code_fragment(port))
     say(f"Opened {url}")
     return 0
+
+
+def _web_code_fragment(port):
+    """'#code=...': a one-time code that signs the browser in to the web page (2.0.0b41). It goes after #, so
+    it never reaches a server log, and works once. Empty when the app is older or doesn't answer: then the
+    page asks for the API token."""
+    import urllib.request
+    from . import service as svc
+    try:
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/web/code", data=b"{}", method="POST",
+                                     headers={"x-bubs-token": svc.api_token(), "content-type": "application/json"})
+        direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # loopback: never via a proxy
+        with direct.open(req, timeout=3) as r:
+            code = json.loads(r.read() or b"{}").get("code")
+        return f"#code={code}" if isinstance(code, str) and code.replace("-", "").replace("_", "").isalnum() else ""
+    except Exception:
+        return ""
 
 
 def _profile(a, say):
