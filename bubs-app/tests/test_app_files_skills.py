@@ -250,3 +250,18 @@ class WebTest(HomeCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VendorCopiesTest(unittest.TestCase):
+    """The web page serves the same helper files as Bubs Desktop: the copies must not drift apart."""
+
+    def test_web_copies_match_desktop(self):
+        import pathlib
+        repo = pathlib.Path(__file__).resolve().parents[2]
+        desk, web = repo / "desktop" / "src", repo / "bubs-app" / "bubs_app" / "static" / "vendor"
+        if not desk.is_dir():
+            self.skipTest("desktop sources are not in this checkout")
+        pairs = {"codemirror.js": desk / "vendor" / "codemirror.js", "codemirror-LICENSES.txt": desk / "vendor" / "codemirror-LICENSES.txt",
+                 "fileshelp.js": desk / "fileshelp.js", "skillsview.js": desk / "skillsview.js"}
+        for name, src in pairs.items():
+            self.assertEqual(src.read_bytes(), (web / name).read_bytes(), name + " differs from the Desktop copy")

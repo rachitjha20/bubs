@@ -26,4 +26,4 @@ packages = ["bubs_core", "bubs_core.providers", "bubs_app"]
 
 [tool.setuptools.package-data]
 bubs_core = ["migrations/*.sql", "skill/**/*"]
-bubs_app = ["static/*"]
+bubs_app = ["static/*", "static/vendor/*"]

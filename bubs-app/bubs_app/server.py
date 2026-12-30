@@ -194,6 +194,17 @@ def create_app(bubs=None, token=None):
         with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
             return f.read().replace("__BUBS_TOKEN__", token)
 
+    VENDOR = ("codemirror.js", "fileshelp.js", "skillsview.js")
+
+    @app.get("/vendor/{name}")
+    def vendor(name: str):
+        """The Files tab's editor (CodeMirror 6, MIT) and the Files and Skills code Bubs Desktop uses too: the same
+        files as desktop/src (a test checks they are identical). Only these names; nothing else is served."""
+        from fastapi.responses import FileResponse
+        if name not in VENDOR:
+            raise HTTPException(404, "not here")
+        return FileResponse(os.path.join(STATIC, "vendor", name), media_type="text/javascript")
+
     @app.get("/health")
     def health():
         """For a service manager or a monitor: is it up, which version. No token, nothing private."""

@@ -7,9 +7,10 @@
 // The page also says which skills your last chat really sent, from what the Bubs app recorded per task.
 //
 // Pure functions for the drawing; skillsPage() wires it to Rust (skills_page, skill_pack, skill_off,
-// own_skill_save, own_skill_delete, keep_skill).
+// own_skill_save, own_skill_delete, keep_skill). The Bubs app's web page serves this same file
+// (/vendor/skillsview.js) and passes an invoke() that calls its API instead.
 
-import { mdHtml } from "./workspace.js";
+import { mdHtml } from "./fileshelp.js";
 
 export const TEAMS = [
   ["engineering", "Build"], ["product", "Product and design"], ["growth", "Growth"], ["strategy", "Strategy"],
