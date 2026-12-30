@@ -178,7 +178,7 @@ In Claude Code, run them as `/bubs:bubs-idea-check` and so on, or just describe 
 The [Bubs app](bubs-app/) runs the same 31 roles on your own computer, with the AI service you choose. It
 works with 9 cloud services (Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter and
 Together), with Ollama or LM Studio, with any OpenAI-compatible server, or with an offline demo model. It is
-in public beta (2.0.0b32). The core is plain Python 3.10 or newer with no dependencies; the optional web app
+in public beta (2.0.0b38). The core is plain Python 3.10 or newer with no dependencies; the optional web app
 adds FastAPI.
 
 Install it with one command, which checks the download before running it:
@@ -243,20 +243,24 @@ apps. Pick the AI, paste its key and pick a model on first start. Voice input (C
 computer or through your OpenAI or Gemini key; it hasn't been tried with a real microphone yet. It is a
 preview for Linux only, built with Tauri.
 
-<img src="site/img/desktop-window.png" width="720" alt="Bubs Desktop 0.12.1 during a run on the offline demo model: the Haveli Chai Co. project with its chat on the left, four teammates working at once in the middle, and the team list with Files and Preview tabs on the right">
+<img src="site/img/desktop-browser-test.png" width="720" alt="Bubs Desktop 0.15.1 after a build: Bubs opened the site in Chromium and tried it itself, with screenshots, then the gaps left and a Finish this button">
 
+- **Asks first**: which technology and which look, on one card, kept with the project.
+- **Browser test** (with Run code on): Bubs opens what it built in a browser on your computer, tries it on phone and desktop sizes, and keeps screenshots.
+- **Finish this**: one button sends the team back for only the gaps Bubs' own checks found.
 - **Projects**: chats that share a folder, permissions chosen once, and what the team should know.
 - **Replies**: reply to one teammate's part of a finished chat, and only that part is redone.
 - **Files and Preview**: see and edit what the team wrote, and look at the page or app it built.
 - **Run code** (off by default): let the team install, test and start what it builds.
 - **Spending limit** per request, checked before every model call, with a fifth kept for the final reviews.
 
-<img src="site/img/desktop-files-preview.png" width="720" alt="Bubs Desktop 0.12.1: the Files tab with index.html open in the code editor, and the Preview tab showing that page, a Haveli Chai Co. menu with prices">
+<img src="site/img/desktop-files-preview.png" width="720" alt="Bubs Desktop: the Files tab with index.html open in the code editor, and the Preview tab showing that page, a Haveli Chai Co. menu with prices">
 
-<img src="site/img/desktop-reply.png" width="352" alt="A reply in Bubs Desktop 0.12.1: under a finished request, a message marked 'Reply about the marketer's part', and the Captain's plan for it"> <img src="site/img/desktop-settings.png" width="352" alt="Bubs Desktop 0.12.1 settings: spending limit per request, file saves, Running code and voice">
+<img src="site/img/desktop-reply.png" width="352" alt="A reply in Bubs Desktop: under a finished request, a message marked 'Reply about the marketer's part', and the Captain's plan for it"> <img src="site/img/desktop-settings.png" width="352" alt="Bubs Desktop settings: spending limit per request, file saves, Running code and voice">
 
-The pictures and the [screen recording](site/img/desktop-run.mp4) use the offline demo model, so the answers
-are samples; the menu page was put in the project folder for the picture.
+The pictures and the [screen recording](site/img/desktop-run.mp4) use demo models, not a real AI: in the
+browser test picture a scripted model wrote the yoga site and the reviews, and the browser test and its
+results are Bubs' own. The menu page in the Files picture was put in the project folder for the picture.
 
 
 Install it from the Snap Store on Ubuntu and other Linux systems with snap:
@@ -268,8 +272,8 @@ sudo snap install bubs-desktop
 ```
 
 Or download the AppImage or the `.deb` from the
-[v2.0.0b32 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b32) and check it against
-`bubs-desktop-0.12.1-SHA256SUMS`, or build it from [`desktop/`](desktop/). It needs WebKitGTK 4.1 and GTK 3
+[v2.0.0b38 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38) and check it against
+`bubs-desktop-0.15.1-SHA256SUMS`, or build it from [`desktop/`](desktop/). It needs WebKitGTK 4.1 and GTK 3
 (Ubuntu 22.04, Debian 12, Fedora 37 or later). Setup and options are in
 [`desktop/README.md`](desktop/README.md).
 
