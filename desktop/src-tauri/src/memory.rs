@@ -1,4 +1,4 @@
-//! Memory that asks first (app 2.0.0b42). At the end of a request the engine may offer a few things from
+//! Memory that asks first (app 2.0.0b43). At the end of a request the engine may offer a few things from
 //! the person's own words to remember; nothing is kept until they say yes on the card. Kept memories are
 //! listed in Settings, where they can be edited, moved between one project and every chat, or forgotten.
 //! The page sends only checked fields; the engine checks everything again (secrets, personal details).

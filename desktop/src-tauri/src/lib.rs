@@ -322,7 +322,7 @@ async fn keep_skill(app: AppHandle, id: String, keep: bool) -> Result<(), String
     appprojects::keep_skill(&cfg(&app), &id, keep).await
 }
 
-/// Memory that asks first (app 2.0.0b42): offers under finished requests, and what's kept, in Settings.
+/// Memory that asks first (app 2.0.0b43): offers under finished requests, and what's kept, in Settings.
 #[tauri::command]
 async fn memory_offers(app: AppHandle) -> Result<Value, String> {
     memory::offers(&cfg(&app)).await

@@ -753,7 +753,7 @@ async function loadTeam(){const c=await catalog();$("roleList").innerHTML="<tr><
 $("presetList").innerHTML="<tr><th>Preset</th><th>Roles</th></tr>"+Object.entries(c.teams).map(([k,v])=>`<tr><td><b>${esc(k)}</b><div class="k">${esc(v.summary||"")}</div></td><td>${esc((v.roles||[]).join(", "))}</td></tr>`).join("")}
 async function loadWf(){const c=await catalog();$("wfList").innerHTML="<tr><th>Workflow</th><th>Use it for</th><th>Roles</th><th></th></tr>"+c.workflows.map(w=>`<tr><td><b>${esc(w.title)}</b> <span class="k">${esc(w.id)}</span></td><td>${esc(w.entry)}</td><td class="k">${esc((w.roles||[]).join(", "))}</td><td><button class="ghost" onclick="useWf('${esc(w.id)}')">Use</button></td></tr>`).join("")}
 
-// Memory that asks first (2.0.0b42): under a finished run, the exact words Bubs would keep, from what you typed.
+// Memory that asks first (2.0.0b43): under a finished run, the exact words Bubs would keep, from what you typed.
 const MEMKIND={preference:"How you like things",decision:"A decision",procedure:"How to do something",project:"About the project",fact:"About you",summary:"A summary"};
 async function memOfferBox(id){const box=$("mo-"+id);if(!box)return;let r;try{r=await api("/memory-offers?run="+id)}catch(_){return}
 if(!r.offers.length){box.innerHTML="";return}
