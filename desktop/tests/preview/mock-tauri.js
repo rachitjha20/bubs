@@ -133,10 +133,22 @@
   const SK = (() => { const x = new XMLHttpRequest(); x.open("GET", "/__preview/skills-page.json", false); x.send(); return JSON.parse(x.responseText); })();
   const LEARNED = [{ id: "0123456789ab", label: "Next.js + PostgreSQL + Prisma", status: "pending", sources: ["https://nextjs.org/docs", "https://www.prisma.io/docs"],
     created_at: iso(60), run_id: "a41f0c22e9b1", chars: 900, body: "# Next.js\n## Version\n16\n## Set up\nnpx create-next-app@latest cafe" }];
+  // Find more skills: a snapshot of the real app's answers (tests/fixtures/skill-find.json).
+  const SF = (() => { const x = new XMLHttpRequest(); x.open("GET", "/__preview/skill-find.json", false); x.send(); return JSON.parse(x.responseText); })();
+  let INSTALLED = [];
   const answers = {
-    skills_page: () => ({ roles: SK.page.roles, learned: LEARNED }),
-    skill_pack: (a) => { const p = SK.packs[a.id]; if (!p) throw new Error("That isn't a skill Bubs knows."); return p; },
-    skill_off: (a) => { for (const r of SK.page.roles) for (const p of r.packs) if (p.id === a.id) p.off = a.off; return null; },
+    skills_page: () => ({ roles: SK.page.roles, learned: LEARNED, installed: INSTALLED }),
+    skill_find: () => SF.find,
+    skill_find_ai_cost: () => ({ usd: 0.041, at_most: 0.093, provider: "anthropic", model: "claude-sonnet-5-6" }),
+    skill_find_ai: () => ({ ...SF.find, results: [], free: false, note: "" }),
+    skill_review: (a) => (a.repo === SF.review.repo ? SF.review : (() => { throw new Error("couldn't reach GitHub"); })()),
+    skill_suggest: (a) => { const said = String(a.goal || "").toLowerCase(); return { suggestions: SF.suggest.suggestions.filter((x) => (x.why || []).some((w) => said.includes(w))) }; },
+    skill_install: (a) => { INSTALLED = [{ id: "inst:pdf", kind: "installed", title: "pdf", slug: "pdf", summary: SF.review.about, words: ["pdf", "text", "table", "page", "watermark", "form"],
+      repo: a.repo, sha: a.sha, licence: "Apache-2.0", scope: a.scope === "all" ? "all" : [a.project], off: false, used: false }]; return INSTALLED[0]; },
+    skill_uninstall: () => { INSTALLED = []; return null; },
+    skill_pack: (a) => { if (a.id.startsWith("inst:")) return { id: a.id, kind: "installed", title: "pdf", text: SF.review.files["SKILL.md"], credit: "From anthropics/skills at " + SF.review.sha.slice(0, 7) + " (Apache-2.0)." };
+      const p = SK.packs[a.id]; if (!p) throw new Error("That isn't a skill Bubs knows."); return p; },
+    skill_off: (a) => { for (const k of INSTALLED) if (k.id === a.id) k.off = a.off; for (const r of SK.page.roles) for (const p of r.packs) if (p.id === a.id) p.off = a.off; return null; },
     own_skill_save: (a) => { const id = `own:${a.role}-${(a.slug || a.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}`; const r = SK.page.roles.find((x) => x.id === a.role);
       if (!r.packs.some((p) => p.id === id)) r.packs.push({ id, kind: "own", title: a.title, words: [], summary: "", credit: "", chars: a.text.length, off: false, slug: id.split("-").slice(1).join("-") });
       SK.packs[id] = { id, role: a.role, kind: "own", title: a.title, text: `# ${a.title}\n\n${a.text}`, words: [] }; return { id }; },
