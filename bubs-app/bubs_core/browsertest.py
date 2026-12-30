@@ -886,7 +886,8 @@ def summary(report):
     if not report:
         return ""
     if not report.get("ran"):
-        return "Browser test: not run (" + (report.get("detail") or "no reason given") + ")."
+        return "Browser test: not run (" + (report.get("detail") or "no reason given") + ")." + "".join(
+            "\n- " + n for n in report.get("services") or [])
     lines = [f"Browser test in {report.get('browser')} (Bubs clicked through the app itself; screenshots kept): "
              f"{len(report['pages'])} page(s) opened on a phone and a desktop screen, "
              f"{report.get('passed', 0)} of {len(report['journeys'])} journey(s) passed."]
@@ -900,6 +901,7 @@ def summary(report):
         lines.append(f"- {report['journeys_note']}")
     lines += [f"- problem: {p}" for p in report["problems"] if not p.startswith("journey ")][:15]
     lines += [f"- look: {n}" for n in report["notes"]][:8]
+    lines += [f"- data: {n}" for n in report.get("services") or []]
     if report.get("detail"):
         lines.append(f"- stopped early: {report['detail']}")
     return "\n".join(lines)
@@ -1022,6 +1024,10 @@ def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=
                                             + str(inst.get("detail") or inst.get("output") or "")[-300:],
                                             "pages": [], "journeys": [], "problems": [], "notes": []})
             st = runner.start()
+            if st.get("started") is None and st.get("missing"):
+                # a server the app needs (PostgreSQL) isn't on this computer: not tested, and not a fault found
+                return _write(out_dir, {"ran": False, "detail": st.get("detail"), "services": st.get("services") or [],
+                                        "pages": [], "journeys": [], "problems": [], "notes": []})
             if not st.get("started"):
                 return _write(out_dir, {"ran": False, "detail": "the app didn't start: " + str(st.get("detail")),
                                         "output": st.get("output", ""), "pages": [], "journeys": [],
@@ -1035,7 +1041,11 @@ def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=
             return _write(out_dir, {"ran": False, "detail": "there is no start script or index.html, so Bubs doesn't "
                                     "know how to open this build", "pages": [], "journeys": [], "problems": [],
                                     "notes": []})
-        return run(port, out_dir, plan_journeys=plan_journeys, should_stop=should_stop, found=found)
+        report = run(port, out_dir, plan_journeys=plan_journeys, should_stop=should_stop, found=found)
+        if runner is not None and st.get("services"):
+            report["services"] = st["services"]     # which database the app had (2.0.0b46)
+            _write(out_dir, report)
+        return report
     finally:
         if runner is not None:
             runner.stop()

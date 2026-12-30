@@ -103,6 +103,8 @@
             <label class="field" id="pj-run-ask-row"><span>Before running code</span><select id="pj-run-ask"></select></label>
             <label class="field" id="pj-tech-row"><span>Technology for builds</span><select id="pj-tech"></select></label>
             <label class="field" id="pj-style-row"><span>Look for builds</span><select id="pj-style"></select></label>
+            <label class="field" id="pj-db-row"><span>Data for builds</span><select id="pj-db"><option value="sqlite">SQLite (nothing to install)</option><option value="postgres">PostgreSQL</option></select></label>
+            <label class="field" id="pj-cache-row"><span>Cache for builds</span><select id="pj-cache"><option value="none">No cache</option><option value="redis">Redis (optional)</option></select></label>
             <p class="hint" id="pj-tech-note">Bubs asks once, on the project's first build, and every role sticks to the answer.</p>
             <p class="hint">Bubs keeps a copy of any file it replaces. Deleting a file, and anything that goes outside this computer, always asks.</p>
           </fieldset>

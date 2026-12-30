@@ -1,5 +1,28 @@
 # Changelog (Bubs app)
 
+## 2.0.0b46 (planned): PostgreSQL and Redis for the apps Bubs builds
+
+- Aditya chose (30 Dec) "In the apps Bubs builds": SQLite stays the default; a person can choose PostgreSQL,
+  and Redis as an optional cache, for an app. Bubs' own storage stays on SQLite.
+- `tech.py`: `DATABASES`, `CACHES`, `data_named()`, `with_data()`, `data_brief()`, `data_question()`. The
+  technology question has a `data` part (SQLite recommended, each option says whether Bubs can test it on
+  this computer); answers and project settings carry `db` and `cache`; a request naming PostgreSQL or Redis
+  is the answer (PostgreSQL is no longer a technology of its own in `_OTHER_NAMES`). Every role gets the DATA
+  rule (`DATABASE_URL`, its own migrations, `.env.example`, `compose.yaml`, no SQLite fallback) and the CACHE
+  rule (`REDIS_URL`; the app must work fully without Redis). `check()` fails a build that doesn't use the
+  database or cache chosen. "You choose" keeps the data choice for the stack the Captain picks.
+- `services.py` (new): what an app needs is read from its own files; a temporary PostgreSQL (`initdb` +
+  `pg_ctl`, trust auth, 127.0.0.1) or Redis (`redis-server`, no saving) from programs already installed,
+  else a Docker container from an image already present (`--pull=never`); `release()` at the end of a run
+  deletes them. Nothing is installed or downloaded. `runcheck`: `safe_env()` drops `DATABASE_URL`,
+  `REDIS_URL` and `PG*`; `Runner.start()`, `run_script()` and `start_check()` get the servers and report
+  `services`; without PostgreSQL they return "Not tested" (`started: None`), and the browser test reports
+  "not run" with no problem found. Without Redis the app runs with no `REDIS_URL`, and the answer says so.
+- Desktop and web app: the card asks "Where does it keep its data?"; project settings have "Data for builds"
+  and "Cache for builds". Rust `check_tech` accepts `db` / `cache`; `slim_ask` passes `data`.
+- Test: `tests/test_app_data_services.py` (the real-server test runs where PostgreSQL and Redis are installed
+  and the user isn't root).
+
 ## 2.0.0b39 (2026-12-30): no name lookup in the local test server
 
 - `browsertest._static_server()` binds without `socket.getfqdn()` (`HTTPServer.server_bind` calls it, and it
