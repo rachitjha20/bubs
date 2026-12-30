@@ -25,5 +25,5 @@ bubs-app = "bubs_core.cli:console"
 packages = ["bubs_core", "bubs_core.providers", "bubs_app"]
 
 [tool.setuptools.package-data]
-bubs_core = ["migrations/*.sql", "skill/**/*"]
+bubs_core = ["migrations/*.sql", "skill/**/*", "look/**/*"]
 bubs_app = ["static/*"]

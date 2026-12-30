@@ -14,7 +14,7 @@ import time
 import unicodedata
 import uuid
 
-from . import BubsError, board as _board, browsertest, codecheck, context, documents, planning, runcheck, scheduler, security, tech as techs
+from . import BubsError, board as _board, browsertest, codecheck, context, documents, lookkit, planning, runcheck, scheduler, security, tech as techs
 from .catalog import load_words
 from .events import EventBus
 from .memory import now
@@ -194,6 +194,7 @@ class Orchestrator:
         self._browser_report = {}     # run_id -> the browser test's report, while its final answer is written
         self._data_before = {}        # run_id -> database files the workspace had when the run started (the user's)
         self._swept = {}              # run_id -> database files Bubs' own test runs made, moved out at the end
+        self._look_report = {}        # run_id -> the look kit Bubs wrote after the designer (lookkit.apply)
         self._tech_report = {}        # run_id -> the technology check (tech.check), while its final answer is written
         self._learn_sources = {}      # run_id -> pages the learning task's web search used
         self._in_flight = {}          # (run_id, task_id) -> [provider, model, input estimate, output estimate] of its latest call
@@ -660,6 +661,9 @@ class Orchestrator:
                     secs.append(context.Section("Technology check", "Bubs looked at the files in the folder: "
                                                 + tc["detail"] + (" Move the code to the chosen technology." if rid in CODE_ROLES
                                                                   else ""), "task", required=True, compressible=False))
+        look = self._look_sections(task, plan)
+        if look:
+            secs.append(look)
         prof = self.profile_section()
         if prof:
             secs.append(prof)
@@ -719,6 +723,61 @@ class Orchestrator:
                 secs.append(context.Section(f"Output of {d} ({results[d]['role']})",
                                             security.untrusted(f"OUTPUT {d}", out), "dependencies"))
         return secs
+
+    LOOK_ROLES = CODE_ROLES | REVIEW_ROLES | {"design-critic"}
+
+    def _look_on(self, plan):
+        """The look kit (2.0.0b49) applies to builds that save files: a design there becomes real files."""
+        return self.can_write() and planning.is_build(plan.get("goal", "") + " " + str(plan.get("request") or ""))
+
+    def _look_sections(self, task, plan):
+        """The designer is told to end with a LOOK SHEET and shown the fonts Bubs ships; code roles and
+        reviewers get the kit Bubs wrote from it (look/LOOK.md), so the look reaches the page."""
+        rid = task["role"]
+        if task.get("learn") or not self._look_on(plan):
+            return None
+        if rid == "designer":
+            return context.Section("Look sheet and fonts (Bubs writes the kit from it)", lookkit.designer_section(),
+                                   "task", stable=True, required=True, compressible=False)
+        if rid not in self.LOOK_ROLES:
+            return None
+        ws = self.workspace()
+        sheet = lookkit.load(ws) if ws else None
+        if not sheet:
+            return None
+        try:
+            with open(os.path.join(ws, lookkit.FOLDER, "LOOK.md"), encoding="utf-8") as f:
+                guide = f.read()
+        except OSError:
+            guide = lookkit.guide(sheet)
+        return context.Section("Look kit (look/LOOK.md, included here)", lookkit.brief(sheet) + "\n\n" + guide,
+                               "task", required=True)
+
+    def _look_kit(self, run_id, task, plan, text):
+        """After the designer's task in a build: Bubs reads its LOOK SHEET and writes the kit into look/.
+        Never fails the task; what happened is traced and told to the final answer."""
+        if task.get("role") != "designer" or not self._look_on(plan):
+            return
+        ws = self.workspace()
+        if not ws:
+            return
+        texts = []
+        try:
+            with open(os.path.join(ws, "design.md"), encoding="utf-8") as f:
+                texts.append(f.read())
+        except OSError:
+            pass
+        texts.append(text or "")
+        tech = plan.get("tech") if isinstance(plan.get("tech"), dict) else {}
+        try:
+            out = lookkit.apply(ws, texts, style=tech.get("style") or "custom",
+                                recorder=getattr(self.tools, "changes", None) if self.tools else None)
+        except Exception as e:          # the kit is a help; a failure must not cost the build
+            self.trace(run_id, "look_kit_error", {"error": f"{type(e).__name__}: {e}"})
+            return
+        self._look_report[run_id] = {k: out[k] for k in ("from", "notes")} | {"files": len(out["files"])}
+        self.trace(run_id, "look_kit", self._look_report[run_id])
+        self.events.publish(run_id, "tool", task=task["id"], role="designer", tool="look_kit")
 
     # File names a role card or a task tells a role to read, that some other role writes (role contracts).
     HANDOFF_FILES = ("idea-verdict.md", "product.md", "design.md", "architecture.md", "research.md", "plan.md", "spec.md",
@@ -1747,6 +1806,7 @@ class Orchestrator:
         try:
             res = self._run_task(run_id, task, plan, results)
             change = {"status": "done", "output": res.text, "usage": res.usage.as_dict()}
+            self._look_kit(run_id, task, plan, res.text)
             why = self.unfinished.pop((run_id, i), None)
             if why:      # it answered, but the work isn't finished: never shown as done
                 change.update(status="unfinished", reason=why)
@@ -1983,6 +2043,9 @@ class Orchestrator:
         if btest is not None:
             out["browser_test"] = {k: btest.get(k) for k in ("ran", "ok", "browser", "passed", "detail")} | {
                 "journeys": len(btest.get("journeys") or []), "problems": len(btest.get("problems") or [])}
+        look = self._look_report.pop(run_id, None)
+        if look:
+            out["look_kit"] = look
         if learned:
             out["learned_skill"] = {k: learned[k] for k in ("id", "label", "status")}
         if offer:
@@ -2093,6 +2156,14 @@ class Orchestrator:
                     "reports. Give them as they are near the top; where a team member claimed something works and "
                     "the browser test failed it, say so. Screenshots are shown to the person next to your answer.")
             secs.append(context.Section("Browser test", body, "task", required=True, compressible=False))
+        lk = self._look_report.get(run_id)
+        if lk:
+            body = ("Bubs wrote the look kit into look/ (fonts, theme, components, drawings) from "
+                    + ("the designer's LOOK SHEET." if lk["from"] == "design" else
+                       "the chosen look's starting values, because the design had no LOOK SHEET.")
+                    + "".join("\n- " + n for n in lk["notes"][:6])
+                    + "\nSay this in one or two lines, with any colour Bubs corrected.")
+            secs.append(context.Section("Look kit", body, "task", required=True, compressible=False))
         prof = self.profile_section()
         if prof:
             secs.append(prof)

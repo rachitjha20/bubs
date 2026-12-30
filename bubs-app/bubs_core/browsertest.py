@@ -32,7 +32,7 @@ import tempfile
 import threading
 import time
 
-from . import runcheck, security
+from . import lookkit, runcheck, security
 
 PHONE = {"name": "phone", "width": 390, "height": 844, "mobile": True}
 DESKTOP = {"name": "desktop", "width": 1280, "height": 800, "mobile": False}
@@ -658,6 +658,7 @@ class Tester:
         self.deadline = time.monotonic() + deadline
         self.should_stop = should_stop or (lambda: False)
         self.shots = 0
+        self.look = None          # the project's look sheet (lookkit.load), for the look check
         os.makedirs(out_dir, exist_ok=True)
 
     # -- low level
@@ -734,6 +735,10 @@ class Tester:
                     page["problems"].append(f"didn't open: {e}")
                     break
                 c = self.call("window.__bubs.checks()") or {}
+                try:        # the look check (lookkit.py, 2.0.0b49): notes only, never a failure of the app
+                    page["notes"] += lookkit.notes(self.call(lookkit.probe(self.look)), vp["name"], key, self.look)
+                except BrowserError:
+                    pass
                 page[f"{vp['name']}_shot"] = self.shot(f"{'home' if path == '/' else path} {vp['name']}")
                 if vp is PHONE:
                     m = self.call("window.__bubs.map()") or {}
@@ -825,7 +830,7 @@ class Tester:
         return res
 
 
-def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadline=TOTAL_SECONDS):
+def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadline=TOTAL_SECONDS, look=None):
     """The whole browser test against the app on port. plan_journeys(page_maps) -> (journeys, note) is the
     model's part; without it only Bubs' own page checks run. Writes report.json in out_dir and returns it."""
     found = found or find_browser()
@@ -837,6 +842,7 @@ def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadlin
     try:
         with Browser(found) as b:
             t = Tester(port, out_dir, b, deadline=deadline, should_stop=should_stop)
+            t.look = look
             report["ran"] = True
             pages, maps = t.survey()
             report["pages"] = pages
@@ -1035,7 +1041,8 @@ def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=
             return _write(out_dir, {"ran": False, "detail": "there is no start script or index.html, so Bubs doesn't "
                                     "know how to open this build", "pages": [], "journeys": [], "problems": [],
                                     "notes": []})
-        return run(port, out_dir, plan_journeys=plan_journeys, should_stop=should_stop, found=found)
+        return run(port, out_dir, plan_journeys=plan_journeys, should_stop=should_stop, found=found,
+                   look=lookkit.load(workspace))
     finally:
         if runner is not None:
             runner.stop()

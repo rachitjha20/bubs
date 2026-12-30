@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased: app (version to come), the apps Bubs builds look finished: the look kit, part 1
+
+Aditya (30 Dec 2026): "the product created by bubs looks average". On the 0.15.1 yoga build the designer
+chose Cormorant Garamond and Hind; the page showed Georgia and the system font, opened on a bare timetable
+and had no picture, and nothing compared the page with the design.
+
+- **The design becomes files.** In a build, the designer ends design.md with a LOOK SHEET (two fonts from the
+  list Bubs ships, eight colours, radius, spacing, a drawing). Bubs checks it (text below 4.5:1 contrast is
+  moved until it passes, unknown fonts are swapped, each change said) and writes `look/` into the project:
+  the font files with their licences, `theme.css` (tokens, also under shadcn/ui and Tailwind names),
+  `kit.css` (header, hero, buttons, cards, list rows, forms, notices, empty states, footer), a drawing and
+  icons in the sheet's colours, a Tailwind theme and `LOOK.md`. The writes are in the request's change list,
+  so undo covers them. No sheet: the chosen look's starting values, said in the answer.
+- **Builders use it.** Developers, testers and reviewers get the kit and its guide with their task; a page
+  that doesn't link it or uses other fonts is a FIX. The designer is told that a site the public sees opens
+  with a hero, then its main job, then the details people look for.
+- **The browser test checks the look, free.** A font the page asks for that isn't loaded, short titles
+  squeezed over three lines or more, a kit that isn't linked, and a start page with no picture or drawing
+  become look notes for reviewers and Finish. They never fail the app.
+- 29 open-licence font families (SIL OFL 1.1, about 1.2 MB); sources in docs/skill-sources.md.
+
 ## Unreleased: app 2.0.0b40 and Bubs Desktop 0.17.0, see what a request changed and undo it
 
 Aditya chose "Undo and see changes" after the 30 Dec look at what people ask of AI builders: seeing what the
