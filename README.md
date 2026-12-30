@@ -702,6 +702,9 @@ reaches the network only to search and copy public GitHub skills you ask for (`g
 The Bubs app sends your requests only to the AI service you pick and to MCP servers you add, and its web app
 listens only on `127.0.0.1`. See [PRIVACY.md](PRIVACY.md).
 
+The website, bubs.getarq.in, counts anonymous visits (Cloudflare Web Analytics) and download clicks as
+daily totals, with no cookies, IP addresses or visitor ids. See the [website privacy page](https://bubs.getarq.in/privacy/).
+
 Questions and bugs go in [GitHub issues](https://github.com/rachitjha20/bubs/issues). Report security
 problems privately, as [SECURITY.md](SECURITY.md) describes.
 
