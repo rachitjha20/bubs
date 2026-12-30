@@ -103,6 +103,8 @@ Please read these before giving Bubs a big job.
 - **Run code runs what the team wrote on your computer.** It's off by default. Turn it on only in a folder you
   trust Bubs to work in.
 - The browser test needs Chrome, Chromium, Edge, Brave or Firefox on the computer, and Run code on.
+- On macOS, the browser test with Firefox can time out (our Mac tests fail there), so use Chrome, Chromium,
+  Edge or Brave on a Mac for now. Linux and Windows pass.
 - The Captain sometimes plans more roles than the team size allows, and a developer can still run out of tool
   steps on a big task.
 - On Ubuntu 22.04, Bubs Desktop started from a terminal prints a warning that `GLIBC_2.39` isn't found. It's
