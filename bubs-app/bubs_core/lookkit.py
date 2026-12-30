@@ -233,6 +233,11 @@ def check(sheet, style="custom"):
     sig = sheet.get("signature")
     if isinstance(sig, str) and sig.strip():
         out["signature"] = " ".join(sig.split())[:200]
+    if isinstance(sheet.get("photos"), list):
+        from . import photos as _ph
+        got = _ph.slots(sheet)
+        if got:
+            out["photos"] = got
     out["style"] = style if style in DEFAULTS else "custom"
     return out, notes
 
@@ -243,7 +248,11 @@ with one fenced block that starts with ```look and holds JSON with these fields:
 {"display": "<font id>", "body": "<font id>", "colors": {"background": "#RRGGBB", "surface": "#RRGGBB", \
 "text": "#RRGGBB", "muted": "#RRGGBB", "primary": "#RRGGBB", "on_primary": "#RRGGBB", "accent": "#RRGGBB", \
 "border": "#RRGGBB"}, "radius": 0-32, "density": "airy|regular|compact", "art": "arch|waves|hills|leaves|blobs|grid|none", \
-"signature": "<the one memorable touch, in a sentence>"}
+"signature": "<the one memorable touch, in a sentence>", \
+"photos": [{"for": "hero|card|section|about|gallery", "search": "<3 to 6 plain words a stock photo search \
+would find>", "alt": "<what it shows>"}]}
+Photos: up to 4 slots for a site people see (none for an internal tool); Bubs fills them from the person's \
+own photos, their stock photo key, AI pictures if they said yes, or the kit's drawings.
 Fonts: only ids from the font list below (the files ship with Bubs and go into the project). Colours: the \
 look the person chose; text and muted need 4.5:1 on background and surface, on_primary 4.5:1 on primary \
 (Bubs corrects and reports any that don't). Bubs writes look/theme.css, look/kit.css (header, hero, buttons, \

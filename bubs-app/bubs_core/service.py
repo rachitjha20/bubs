@@ -89,7 +89,8 @@ def load_env_file(path=None, environ=None, override=False):
         mode = os.stat(path).st_mode
         if mode & (stat.S_IRWXG | stat.S_IRWXO):
             raise BubsError(f"{path} can be read by other users; run: chmod 600 {path}")
-    allowed = {n for n in keys.ENV_NAMES.values() if n} | {"GOOGLE_API_KEY", "BUBS_HOME"} | {
+    from . import photos
+    allowed = {n for n in keys.ENV_NAMES.values() if n} | {"GOOGLE_API_KEY", "BUBS_HOME"} | set(photos.PHOTO_KEYS.values()) | {
         f"BUBS_{p.upper().replace('-', '_')}_BASE_URL" for p in keys.ENV_NAMES}
     done = []
     with open(path, encoding="utf-8") as f:

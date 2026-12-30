@@ -97,6 +97,7 @@ body.full { font-size: 14px; user-select: none; }
   font: 400 12px var(--sans); color: var(--ink-2); background: var(--ground-2); cursor: pointer; max-width: 260px; }
 .chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip.quiet { cursor: default; }
+.chip.on { border-color: var(--coral, currentColor); color: var(--coral-ink, inherit); font-weight: 600; }
 .chip svg { width: 13px; height: 13px; flex: none; }
 .box .btn { height: 30px; padding: 0 12px; border-radius: 8px; font: 500 12.5px var(--sans); }
 .box .btn.stop { margin-left: auto; }

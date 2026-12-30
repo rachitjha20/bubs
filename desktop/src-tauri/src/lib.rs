@@ -593,6 +593,12 @@ async fn save_key(app: AppHandle, provider: String, key: String) -> Result<Strin
     appsetup::save_key(&st.backend, &s, &provider, &key).await
 }
 
+/// Which stock photo keys are set: true/false per service, never a key.
+#[tauri::command]
+fn photo_keys() -> serde_json::Value {
+    appsetup::photo_keys()
+}
+
 #[tauri::command]
 async fn set_app_autostart(app: AppHandle, on: bool) -> Result<String, String> {
     let st = app.state::<AppState>();
@@ -846,7 +852,7 @@ pub fn run() {
             });
         })
         .invoke_handler(tauri::generate_handler![
-            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_create, files_rename, files_delete, files_open_folder, preview_open,
+            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, photo_keys, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_create, files_rename, files_delete, files_open_folder, preview_open,
             app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill, memory_offers, answer_memory, memory_kept, edit_memory, forget_memory, memory_setting, skills_page, skill_pack, skill_off, own_skill_save, own_skill_delete, skill_find, skill_find_ai_cost, skill_find_ai, skill_review, skill_install, skill_uninstall, skill_suggest,
             browser_report, browser_shot, finish_run, run_changes, change_diff, undo_run, redo_run, picture_support, picture_estimate, point_snapshot, point_where, run_pictures, run_picture,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel
