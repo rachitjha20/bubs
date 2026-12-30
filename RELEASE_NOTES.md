@@ -28,6 +28,7 @@ big job. Please tell us what breaks.
   style or Astryx), kept with the project; a request that names a look is the answer.
 - **Bubs Desktop 0.15.0 and app 2.0.0b36:** with Run code on, Bubs opens each build in a browser already on
   the computer and tries it itself, with screenshots; **Finish this** sends the team back for only the gaps.
+- **App 2.0.0b39:** Bubs' own local test server for a plain site starts at once on a Mac whose network name lookup is slow.
 - **App 2.0.0b38:** Bubs' own checks are trustworthy: no false alarm for an option such as `maxAge: '1h'`, long files are read in parts, the browser test sends the main form (such as booking a class), and tests run in a scratch copy so test data never reaches the build.
 - **App 2.0.0b37:** the Captain's first plan comes back readable, so builds don't pay for a repair call.
 

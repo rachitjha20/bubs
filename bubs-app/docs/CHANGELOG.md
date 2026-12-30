@@ -1,5 +1,11 @@
 # Changelog (Bubs app)
 
+## 2.0.0b39 (2026-12-30): no name lookup in the local test server
+
+- `browsertest._static_server()` binds without `socket.getfqdn()` (`HTTPServer.server_bind` calls it, and it
+  stalled the macOS CI runner). The booking app in `tests/test_app_trustworthy_checks.py` does the same, and
+  its tests check that the app answered before they book. Test: `LocalServerNeedsNoName`.
+
 ## 2.0.0b38 (2026-12-29): Bubs' own checks are trustworthy
 
 - `codecheck._first_arg()`: `express.static` and `sendFile` judge only the first argument (plus `root:` from

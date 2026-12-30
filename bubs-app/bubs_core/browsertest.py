@@ -979,11 +979,19 @@ def _static_server(folder_path):
     """A plain local server for a build with no start script but an index.html (a static site)."""
     import functools
     import http.server
+    import socketserver
 
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=folder_path))
+    class Server(http.server.ThreadingHTTPServer):
+        # HTTPServer.server_bind looks up this computer's full name (socket.getfqdn), which can take
+        # seconds to minutes where reverse DNS is slow (the macOS CI runners). A local test server needs
+        # no name.
+        def server_bind(self):
+            socketserver.TCPServer.server_bind(self)
+            self.server_name, self.server_port = "localhost", self.server_address[1]
+    srv = Server(("127.0.0.1", 0), functools.partial(Quiet, directory=folder_path))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
 

@@ -121,7 +121,7 @@ class LongFilesInParts(unittest.TestCase):
 # A tiny booking app: GET / shows the classes and a booking form, POST /book saves a booking in
 # data/studio.db (made on first start, with the timetable) and shows the confirmation.
 BOOKING = r'''
-import http.server, os, sqlite3, sys, urllib.parse
+import http.server, os, socketserver, sqlite3, sys, urllib.parse
 os.makedirs("data", exist_ok=True)
 db = sqlite3.connect("data/studio.db", check_same_thread=False)
 db.execute("CREATE TABLE IF NOT EXISTS classes (id INTEGER PRIMARY KEY, name TEXT, spots INTEGER)")
@@ -147,7 +147,11 @@ class H(http.server.BaseHTTPRequestHandler):
         f = urllib.parse.parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode())
         db.execute("INSERT INTO bookings(class_id, name) VALUES (?, ?)", (f["class_id"][0], f["name"][0])); db.commit()
         self.send(f"<h1>You're booked, {f['name'][0]}</h1>")
-http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+class Server(http.server.ThreadingHTTPServer):
+    def server_bind(self):      # no socket.getfqdn(): it can hang for a long time on the macOS CI runners
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "localhost", self.server_address[1]
+Server(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
 '''
 NPM = """#!/bin/sh
 case "$1" in
@@ -216,6 +220,7 @@ class TestDataStaysOut(BookingBase):
         path, before = self.own_data()
         st = self.runner.start(wait_seconds=10)
         self.assertTrue(st["started"], st)
+        self.assertIn("answered HTTP 200", st["detail"])
         page = self.runner.open_page("/book", "POST", {"class_id": "1", "name": "QA Xss"})
         self.assertIn("You're booked, QA Xss", page["body"])
         self.assertIn("Real Customer", "".join(bookings(os.path.join(self.runner.scratch.path, "data", "studio.db"))))
@@ -258,6 +263,22 @@ LOOKS = {"name": "Customer looks at the booking form", "steps": [{"go": "/"}, {"
 BOOKS = {"name": "Customer books a class", "steps": [
     {"go": "/"}, {"fill": "Your name", "with": "Test Person"}, {"choose": "Class", "with": "Morning Hatha"},
     {"click": "Book my spot"}, {"see": "You're booked, Test Person"}]}
+
+
+class LocalServerNeedsNoName(unittest.TestCase):
+    """http.server looks up the computer's full name when it binds, which hung the macOS CI runner long enough
+    for Firefox to give up on the page (main 0159814). Bubs' own static site server must not do it."""
+
+    def test_the_static_server_starts_without_a_name_lookup(self):
+        import socket
+        folder = tempfile.mkdtemp(prefix="bubs-static-")
+        write(folder, {"index.html": "<h1>Yoga</h1>"})
+        with mock.patch.object(socket, "getfqdn", side_effect=AssertionError("getfqdn was called")):
+            srv = B._static_server(folder)
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        with runcheck._local().open(f"http://127.0.0.1:{srv.server_address[1]}/", timeout=5) as r:
+            self.assertIn(b"Yoga", r.read())
 
 
 class MainJob(unittest.TestCase):
@@ -322,7 +343,8 @@ class TryInBrowser(BookingBase):
         B.register_team(reg, self.runner)
         call = lambda name, args: reg.call(name, args, ask_mode="never")  # noqa: E731
         self.assertIn("not running", call("try_in_browser", {"steps": BOOKS["steps"]})["result"]["detail"])
-        self.assertTrue(call("start_app_for_testing", {})["result"]["started"])
+        st = call("start_app_for_testing", {})["result"]
+        self.assertIn("answered HTTP 200", st["detail"])
         out = call("try_in_browser", {"steps": BOOKS["steps"], "name": BOOKS["name"]})["result"]
         self.assertTrue(out["ran"], out)
         self.assertTrue(out["ok"], out)
