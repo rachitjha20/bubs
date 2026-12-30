@@ -77,8 +77,21 @@ _STOP = {"a", "an", "the", "and", "or", "for", "with", "to", "of", "in", "on", "
          "build", "make", "app", "please", "want", "need", "that", "this", "it", "is", "be", "using", "use"}
 
 
+_KEEP_S = {"postgres", "redis", "kubernetes", "rails", "express", "aws", "ios", "macos", "windows", "news", "sass",
+           "less", "nextjs", "nodejs", "vuejs", "js", "css", "analytics", "ads", "sms", "dns", "https", "devops"}
+
+
+def _stem(w):
+    w = w.rstrip(".")
+    if w in _KEEP_S:
+        return w
+    return w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")) else w
+
+
 def words(text):
-    return [w for w in _WORD.findall((text or "").lower()) if w not in _STOP and len(w) > 1]
+    """Search words: lower case, no filler words, plural "s" dropped ("forms" matches "form")."""
+    out = [_stem(w) for w in _WORD.findall((text or "").lower())]
+    return [w for w in out if w not in _STOP and len(w) > 1]
 
 
 def clean_query(q):
@@ -412,7 +425,7 @@ def review(repo, path="", fetch=None, token=None, now=None):
     others = [x.rsplit("/", 1)[0] for x in skills[1:6]]
     return {**item, "sha": sha, "files": files, "left_out": left_out, "check": result, "score": s, "parts": parts,
             "signals": signals(item, now), "installable": result["verdict"] != "fail", "other_skills": others,
-            "words": sum(len(t.split()) for t in files.values())}
+            "words": sum(len(t.split()) for p, t in files.items() if not p.rsplit("/", 1)[-1].upper().startswith("LICEN"))}
 
 
 # ---------------------------------------------------------------- suggestions and AI search cost
@@ -427,7 +440,7 @@ def suggest(request, installed=(), limit=3):
             continue
         hits = match_part(item["words"], request)
         if hits > 0:
-            out.append(dict(item, why=[w for w in item["words"] if w in set(rw)][:4]))
+            out.append(dict(item, why=[w for w in item["words"] if _stem(w) in set(rw)][:4]))
     out.sort(key=lambda i: (-len(i["why"]), i["name"]))
     return [i for i in out if i["why"]][:limit]
 
@@ -515,12 +528,27 @@ def _slugify(t):
     return s or "skill"
 
 
+_COMMON = set("""about above after again against also always another anything around because been before being below
+between both cannot could does doing done down during each either else even ever every everything first from further
+have having here into itself just know like make makes making many more most much must need needs never only other
+over same should since some something such than that their them then there these they thing things this those through
+under until upon used uses using very want wants well were what whatever when whenever where whether which while who
+whom whose will with within without would your yours user users asks asked help helps task tasks work works skill
+skills file files includes include including also guide etc reading writing creating making working take
+takes apart multiple various""".split())
+
+
 def _load_words_of(name, description):
+    """The words that make the team read an installed skill: the parts of its name, then the less common
+    words of its description (at least 4 letters), at most 10."""
     ws = []
-    for w in words(f"{name.replace('-', ' ')} {description}"):
-        if len(w) >= 3 and w not in ws and w not in {"use", "when", "you", "your", "files", "file", "user", "work"}:
+    for w in words(name.replace("-", " ").replace("_", " ")):
+        if len(w) >= 2 and w not in ws:
             ws.append(w)
-    return ws[:12]
+    for w in words(description):
+        if len(w) >= 4 and w not in _COMMON and not w.endswith("ing") and w not in ws and not w.isdigit():
+            ws.append(w)
+    return ws[:10]
 
 
 def _write_json(path, data):
@@ -686,10 +714,11 @@ def for_task(project, said_words, off=()):
     """Installed skills to send with a task: those that apply to the run's project (or all), are not turned
     off, and whose load words the goal, task or technology names. Returns [(manifest, text)]."""
     out = []
+    said = {_stem(w) for w in said_words}
     for m in installed(project if project else "\x00no-project"):
         if m["id"] in off:
             continue
-        if m.get("words") and not set(m["words"]) & set(said_words):
+        if m.get("words") and not {_stem(w) for w in m["words"]} & said:
             continue
         try:
             files = installed_text(m["slug"])

@@ -317,6 +317,13 @@ class InstalledTest(_Home):
         self.assertEqual(ch["extra.md"]["change"], "added")
         self.assertEqual(sf.install(new, "all")["sha"], "b" * 40)
 
+    def test_load_words_match_plurals_and_skip_filler(self):
+        m = sf.install(self.rev("---\nname: pdf\ndescription: Use this whenever the user wants anything with PDF files and forms.\n---\nx\n"), "all")
+        self.assertNotIn("whenever", m["words"])
+        self.assertNotIn("anything", m["words"])
+        self.assertEqual([x[0]["slug"] for x in sf.for_task(None, {"fill", "pdfs"})], ["pdf"])
+        self.assertEqual(sf.for_task(None, {"fill", "the", "taxes"}), [])
+
     def test_uninstall_per_project_then_for_good(self):
         sf.install(self.rev(), "project", project="p1")
         sf.install(self.rev(), "project", project="p2")

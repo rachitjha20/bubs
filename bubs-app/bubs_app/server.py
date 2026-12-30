@@ -194,7 +194,7 @@ def create_app(bubs=None, token=None):
         with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
             return f.read().replace("__BUBS_TOKEN__", token)
 
-    VENDOR = ("codemirror.js", "fileshelp.js", "skillsview.js")
+    VENDOR = ("codemirror.js", "fileshelp.js", "skillsview.js", "skillfind.js")
 
     @app.get("/vendor/{name}")
     def vendor(name: str):

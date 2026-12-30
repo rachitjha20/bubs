@@ -534,3 +534,41 @@ body.skills .right { display: none; }
 .sk-form .err { color: var(--bad); margin: 0; font-size: 12.5px; }
 @media (max-width: 1080px) { .skills-view { grid-template-columns: minmax(0, 1fr); } .sk-reader { border-left: 0; border-top: 1px solid var(--line); } }
 .fbtns button { white-space: nowrap; font-size: 11.5px; gap: 5px; padding: 0 4px; }
+/* Find more skills (skillfind.js) */
+.sk-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 0 14px; }
+.sk-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; font: 500 13px var(--sans); color: var(--ink-2); cursor: pointer; margin-bottom: -1px; }
+.sk-tabs button.on { color: var(--ink); border-bottom-color: var(--coral); }
+.sk-tabs b { color: var(--coral-ink); }
+.sf-cost { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 0 0 12px; font-size: 12.5px; color: var(--ink-2); }
+.sf-free { color: var(--ok); background: var(--ok-wash); border-radius: 6px; padding: 2px 8px; font-weight: 600; }
+.sf-ai { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; border: 1px dashed var(--line-strong); border-radius: 8px; padding: 4px 10px; background: var(--ground); cursor: pointer; }
+.sf-ai.off { cursor: default; color: var(--ink-3); }
+.sf-confirm { border: 1px solid color-mix(in oklab, var(--coral) 40%, var(--line)); background: var(--coral-wash); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; font-size: 13px; line-height: 1.5; }
+.sf-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sf-res { border: 1px solid var(--line); background: var(--ground); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; }
+.sf-res.on { border-color: var(--shell); box-shadow: 0 0 0 1px var(--shell); }
+.sf-res.off { opacity: .7; }
+.sf-head b { font: 600 14px var(--sans); } .sf-head small { color: var(--ink-3); font-size: 12px; margin-left: 6px; overflow-wrap: anywhere; }
+.sf-btn { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.sf-btn .why { font-size: 11px; color: var(--ink-3); text-align: right; max-width: 150px; }
+.sf-res p { grid-column: 1; margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+.sf-sig { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sg { font: 500 11.5px var(--sans); border-radius: 6px; padding: 3px 7px; background: var(--ground-2); border: 1px solid var(--line); color: var(--ink-2); }
+.sg.ok { color: var(--ok); background: var(--ok-wash); border-color: transparent; }
+.sg.warn { color: #8a5300; background: #fff1d6; border-color: transparent; }
+.sg.bad { color: #b3261e; background: #fde7e5; border-color: transparent; }
+.sg.known { color: var(--shell-ink, #fff); background: var(--shell); border-color: var(--shell); }
+.sf-sugg .sf-sig .pk { cursor: pointer; }
+.sf-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 12.5px; background: var(--ground); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+.sf-facts dt { color: var(--ink-3); } .sf-facts dd { margin: 0; overflow-wrap: anywhere; } .sf-facts code { font: 500 11.5px var(--mono); }
+.sf-review h4 { font: 600 13px var(--sans); margin: 14px 0 4px; }
+.sf-chk { list-style: none; padding: 0; margin: 0; font-size: 12.5px; }
+.sf-chk li { display: flex; gap: 7px; margin: 4px 0; color: var(--ink-2); line-height: 1.45; } .sf-chk li b { width: 14px; flex: none; }
+.sf-chk .ok b { color: var(--ok); } .sf-chk .warn b { color: #8a5300; } .sf-chk .fail b, .sf-chk .fail { color: #b3261e; }
+.sf-chk small { color: var(--ink-3); }
+.sf-text { background: var(--ground); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; max-height: 360px; overflow: auto; }
+.sf-copy { font-size: 12.5px; color: var(--ink-2); margin: 10px 0 0; }
+.sf-upd { border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; margin: 0 0 10px; }
+.sf-diff { font: 400 11.5px/1.45 var(--mono); white-space: pre-wrap; max-height: 200px; overflow: auto; background: var(--ground); padding: 6px 8px; border-radius: 6px; }
+.sf-review .err, #sf-results .err { color: var(--bad, #b3261e); }
+.bad { color: #b3261e; }
