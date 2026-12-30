@@ -65,6 +65,9 @@
     changes: () => { const d = doneSquad(); d.goal = "Add online ordering to the cafe site";
       d.detail.final_output = "**Online ordering is in.** Customers pick drinks on the new Order page and pay at pickup. The menu links to it."; return { kind: "app", data: d }; },
     tech: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
+    // Pictures (app 2.0.0b49): an empty chat with Bubs ready, so pictures can be added and sent.
+    pics: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
+    seeless: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
   };
   const squad = (scenes[scene] || scenes.live)();
   const n = Number(q.get("projects") || 0);
@@ -81,7 +84,7 @@
 
   const listeners = {};
   let approvals = [{ id: "a1b2c3d4", kind: "task", summary: "t5 [marketer] Schedule the posts on Instagram", asked_at: now / 1000 - 30 }];
-  const settings = { ...(scene === "tech" ? { engine: "external" } : {}), theme: q.get("theme") || "light", animations: q.get("motion") || "full", backend_url: "http://127.0.0.1:8765", backend_kind: "auto",
+  const settings = { ...(["tech", "pics", "seeless"].includes(scene) ? { engine: "external" } : {}), theme: q.get("theme") || "light", animations: q.get("motion") || "full", backend_url: "http://127.0.0.1:8765", backend_kind: "auto",
     always_on_top: true, click_through: false, default_position: "bottom-right", widget_size: "regular", shortcut: "Ctrl+Alt+B", launch_on_startup: false, display_backend: "auto" };
   const conn = squad ? { state: "online", kind: squad.kind, live: scene === "live" || scene === "approval", url: "http://127.0.0.1:8765", version: "2.0.0b6" }
     : { state: "offline", message: "Nothing answered at http://127.0.0.1:8765", retry_in_ms: 4000, url: "http://127.0.0.1:8765" };
@@ -127,7 +130,7 @@
     snapshot: () => ({ settings, display: { session: "x11", desktop: "GNOME", backend: "x11", xwayland: false, composited: true, features: [] },
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
       connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects,
-      ...(scene === "tech" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
+      ...(["tech", "pics", "seeless"].includes(scene) ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
     list_projects: () => projects,
     list_approvals: () => (q.get("approvals") ? approvals : []),
     answer_approval: (a) => { approvals = approvals.filter((x) => x.id !== a.id); return null; },
@@ -135,12 +138,21 @@
     set_mode: (a) => { setTimeout(() => window.__preview.emit("bubs://mode", { mode: a.mode, anchor: { right: true, bottom: true } }), 10); return null; },
     select_project: (a) => { if (projects) { projects.selected = a.id; projects.auto = a.id == null; } return null; },
     // scene=tech: a build comes back with the technology question first (app 2.0.0b33).
-    start_run: (a) => (scene === "tech" && !(a.place && a.place.tech) ? { ask: TECH_ASK } : { id: "new-run" }),
+    pick_folder: () => (["pics", "seeless"].includes(scene) ? "/home/you/Projects/crumb-site" : null),
+    start_run: (a) => (window.__lastStart = a, 0) || (scene === "tech" && !(a.place && a.place.tech) ? { ask: TECH_ASK } : { id: "new-run" }),
     learned_skills: () => (scene === "tech" ? [{ id: "0123456789ab", label: "Next.js + PostgreSQL + Prisma", status: "pending",
       sources: ["https://nextjs.org/docs", "https://www.prisma.io/docs"], created_at: iso(60), run_id: "a41f0c22e9b1", chars: 900,
       body: "# Next.js\n## Version\n16\n## Set up\nnpx create-next-app@latest cafe" }] : []),
     // scene=build: the browser test and Finish this (app 2.0.0b36)
     browser_report: () => (scene === "build" ? BT : { browser: null, finish: null }),
+    // Pictures and Point at it (app 2.0.0b49). scene=seeless: the main AI can't look at pictures.
+    picture_support: () => ({ provider: scene === "seeless" ? "deepseek" : "anthropic", model: scene === "seeless" ? "DeepSeek V4 Flash" : "Claude Sonnet 5.6",
+      sees: scene !== "seeless", max_pictures: 4, max_bytes: 5242880, long_edge: 1568 }),
+    picture_estimate: (a) => ({ tokens: (a.sizes || []).reduce((n, s) => n + Math.max(1, Math.ceil(Math.min(1, 1568 / Math.max(s.w, s.h)) ** 2 * s.w * s.h / 750)), 0), usd_per_call: 0.0009 }),
+    preview_open: (a) => ({ kind: "local", url: /^(bubsfiles|http:\/\/bubsfiles)/.test(a.url) || !a.url ? `${location.origin}/__preview/site/index.html` : a.url }),
+    point_snapshot: async (a) => { const r = await fetch(`/__preview/point?address=${encodeURIComponent(a.address)}&w=${a.width}&h=${a.height}`); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; },
+    point_where: async (a) => (await fetch(`/__preview/where?info=${encodeURIComponent(JSON.stringify(a.info))}`)).json(),
+    run_pictures: () => ({ pictures: [] }),
     browser_shot: async (a) => { const r = await fetch(`/__preview/shots/${a.name}`); if (!r.ok) throw new Error("no shot");
       const b = await r.blob(); return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); },
     run_changes: () => (["build", "changes"].includes(scene) ? CH : null),

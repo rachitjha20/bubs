@@ -354,6 +354,11 @@ def create_app(bubs=None, token=None):
         # at once: exactly one gets the slot, the other a 409. Any failure before the worker starts
         # releases the slot.
         goal = None if body.get("plan") else _goal(body)
+        from bubs_core import pictures as pics_mod
+        try:   # checked before the run slot: a bad picture is the person's to fix, not a failed run
+            checked = pics_mod.check(body.get("pictures"))
+        except BubsError as e:
+            raise HTTPException(400, str(e))
         rid = uuid.uuid4().hex[:12]
         with run_lock:
             if state["running"]:
@@ -389,11 +394,18 @@ def create_app(bubs=None, token=None):
                 tech, learn = val, more[0]
                 if tech and proj and isinstance(body.get("tech"), dict) and body["tech"].get("remember") is True:
                     b.projects.set_tech(proj["id"], tech)
+            shown = pics_mod.save(rid, checked) if checked else None
             p = body.get("plan") or b.orch.plan(goal, team=body.get("team") or None,
                                                 size=body.get("size") or "auto", docs=docs or None,
                                                 workflow=body.get("workflow") or None,
                                                 after=body.get("after") or (reply and reply["run"]) or None,
-                                                tech=tech, learn=learn, finish=body.get("finish") is True)
+                                                tech=tech, learn=learn, finish=body.get("finish") is True,
+                                                pictures=shown, pictures_run=rid if shown else None)
+            if body.get("plan") and isinstance(p, dict):
+                p.pop("pictures", None)              # a client-sent plan names no pictures of its own:
+                p.pop("pictures_run", None)          # only the ones sent with this request, checked above
+                if shown:
+                    p["pictures"], p["pictures_run"] = shown, rid
             if isinstance(p, dict) and p.get("documents"):
                 from bubs_core import documents
                 p["documents"] = documents.check(p["documents"])
@@ -425,6 +437,8 @@ def create_app(bubs=None, token=None):
             started = True
         finally:
             if not started:
+                if checked:
+                    pics_mod.delete_run(rid)
                 with run_lock:
                     if state["running"] == rid:
                         state["running"] = None
@@ -597,6 +611,145 @@ def create_app(bubs=None, token=None):
         return {"id": rid, "retrying": True}
 
     # ---------------------------------------------------------------- browser test and Finish this (2.0.0b36)
+    # ------------------------------------------------------------ choosing a folder (web app)
+    # A browser never tells a page the real path of a folder the person picks, so the web app asks Bubs,
+    # which runs on this computer, for folder NAMES to click through. Names only: no files, no contents.
+    @app.get("/api/folders")
+    def folders(path: str = ""):
+        return _folder_list(path)
+
+    @app.post("/api/folders")
+    def new_folder(body: dict = Body(...)):
+        parent, name = body.get("parent"), str(body.get("name") or "").strip()
+        if not isinstance(parent, str) or not os.path.isabs(parent) or not os.path.isdir(parent):
+            raise HTTPException(400, "pick the folder to make it in first")
+        if not name or len(name) > 120 or name in (".", "..") or any(c in name for c in '/\\\0:*?"<>|') or name.startswith("."):
+            raise HTTPException(400, "a folder name can't be empty, start with a dot or hold / \\ : * ? \" < > |")
+        target = os.path.join(os.path.realpath(parent), name)
+        try:
+            os.mkdir(target)
+        except FileExistsError:
+            raise HTTPException(409, "a folder with that name is already there")
+        except OSError as e:
+            raise HTTPException(400, f"couldn't make the folder ({e.strerror or e})")
+        return _folder_list(target)
+
+    def _folder_list(path):
+        home = os.path.expanduser("~")
+        p = os.path.realpath(path) if isinstance(path, str) and path.strip() and os.path.isabs(path.strip()) else home
+        if not os.path.isdir(p):
+            raise HTTPException(404, "that folder isn't there")
+        names = []
+        try:
+            with os.scandir(p) as it:
+                for e in it:
+                    if e.name.startswith(".") or e.name in ("node_modules", "__pycache__"):
+                        continue
+                    try:
+                        if e.is_dir(follow_symlinks=False):
+                            names.append(e.name)
+                    except OSError:
+                        continue
+        except PermissionError:
+            raise HTTPException(403, "Bubs isn't allowed to look in that folder")
+        names.sort(key=str.lower)
+        crumbs, cur = [], p
+        while True:
+            crumbs.append({"name": os.path.basename(cur) or cur, "path": cur})
+            if cur == home or os.path.dirname(cur) == cur:
+                break
+            cur = os.path.dirname(cur)
+        crumbs.reverse()
+        if crumbs and crumbs[0]["path"] == home:
+            crumbs[0]["name"] = "Home"
+        parent = os.path.dirname(p)
+        return {"path": p, "home": home, "parent": parent if parent != p else None, "crumbs": crumbs,
+                "folders": names[:500], "more": max(0, len(names) - 500)}
+
+    # ------------------------------------------------------------ pictures (show what you mean)
+    @app.get("/api/pictures/support")
+    def picture_support():
+        """Can the main AI look at pictures? sees: true, false, or null (Bubs doesn't know; it sends them,
+        and a refusal means the words only). Plus the limits the pages keep to before sending."""
+        from bubs_core import pictures as pics_mod
+        prov = b.orch.provider
+        name, model = getattr(prov, "name", ""), getattr(prov, "model", "") or ""
+        if (name, model) in b.orch.pictures_refused:
+            sees = False
+        else:
+            sees = pics_mod.can_see(name, model)
+        return {"provider": name, "model": model, "sees": sees, "max_pictures": pics_mod.MAX_PICTURES,
+                "max_bytes": pics_mod.MAX_BYTES, "long_edge": pics_mod.LONG_EDGE}
+
+    @app.post("/api/pictures/estimate")
+    def picture_estimate(body: dict = Body(...)):
+        """About how many tokens pictures of these sizes cost the main AI: [{w, h}] -> tokens and dollars."""
+        from bubs_core import pictures as pics_mod, prices
+        sizes = body.get("sizes") if isinstance(body.get("sizes"), list) else []
+        prov = b.orch.provider
+        name, model = getattr(prov, "name", ""), getattr(prov, "model", "") or ""
+        toks = sum(pics_mod.tokens_for(int(x.get("w") or 0), int(x.get("h") or 0), name)
+                   for x in sizes[:pics_mod.MAX_PICTURES] if isinstance(x, dict))
+        usd = None
+        try:
+            pr, _ = prices.lookup(model, b.ledger.prices)
+            if pr and pr.get("input") is not None:
+                usd = round(toks * pr["input"] / 1_000_000, 5)
+        except Exception:
+            usd = None
+        return {"tokens": toks, "usd_per_call": usd, "provider": name, "model": model}
+
+    @app.get("/api/runs/{rid}/pictures")
+    def run_pictures(rid: str):
+        from bubs_core import pictures as pics_mod
+        try:
+            return {"pictures": pics_mod.listing(rid)}
+        except ValueError:
+            raise HTTPException(404, "no such run")
+
+    @app.get("/api/runs/{rid}/pictures/{name}")
+    def run_picture(rid: str, name: str):
+        from fastapi.responses import Response
+        from bubs_core import pictures as pics_mod
+        try:
+            got = pics_mod.read(rid, name)
+        except ValueError:
+            got = None
+        if not got:
+            raise HTTPException(404, "no such picture")
+        return Response(got[0], media_type=got[1], headers={"cache-control": "no-store", "x-content-type-options": "nosniff"})
+
+    @app.post("/api/point")
+    def point(body: dict = Body(...)):
+        """Open a page the team built (a file in the run's folder, or an app on 127.0.0.1) in a headless
+        browser and return a screenshot plus the visible parts' boxes, for the person to point at."""
+        from bubs_core import pointing
+        ws = _point_folder(body.get("run"))
+        try:
+            return pointing.snapshot(body.get("address") or "", ws, body.get("width"), body.get("height"))
+        except pointing.PointError as e:
+            raise HTTPException(400, str(e))
+
+    @app.post("/api/point/where")
+    def point_where(body: dict = Body(...)):
+        """The file (and line) a pointed-at part most likely comes from, found by its id, classes and words."""
+        from bubs_core import pointing
+        ws = _point_folder(body.get("run"))
+        return {"found": pointing.where(ws, body if isinstance(body, dict) else {})}
+
+    def _point_folder(run_id):
+        """The folder of the run the page belongs to, else the configured workspace."""
+        if run_id and isinstance(run_id, str) and run_id.isalnum() and len(run_id) <= 40:
+            row = b.db.q("SELECT plan_json FROM runs WHERE id=?", (run_id,))
+            if row:
+                try:
+                    ws = json.loads(row[0]["plan_json"] or "{}").get("workspace")
+                    if ws and os.path.isdir(ws):
+                        return ws
+                except (ValueError, TypeError, AttributeError):
+                    pass
+        return b.cfg.get("workspace")
+
     @app.get("/api/runs/{rid}/browser")
     def browser_report(rid: str):
         """The run's browser test: what Bubs opened and tried, each step's result, and screenshot names."""
