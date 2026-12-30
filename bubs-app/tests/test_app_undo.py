@@ -58,11 +58,11 @@ class Base(unittest.TestCase):
     def put(self, rel, text):
         p = os.path.join(self.ws, rel)
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "w", encoding="utf-8", newline="") as f:
+        with open(p, "w", encoding="utf-8") as f:      # line ends as write_file makes them (CRLF on Windows)
             f.write(text)
 
     def get(self, rel):
-        with open(os.path.join(self.ws, rel), encoding="utf-8", newline="") as f:
+        with open(os.path.join(self.ws, rel), encoding="utf-8") as f:
             return f.read()
 
     def has(self, rel):
