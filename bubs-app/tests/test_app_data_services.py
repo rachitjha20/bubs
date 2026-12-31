@@ -159,13 +159,15 @@ class WhatTheAppNeeds(Tmp):
             self.assertNotIn(k, env)
 
 
-SERVE = """import http.server, os, sys
+# socketserver.TCPServer, not http.server.HTTPServer: its server_bind() calls socket.getfqdn(), which stalls on
+# the macOS CI runner (the 2.0.0b39 lesson).
+SERVE = """import http.server, os, socketserver, sys
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         body = ("db=" + os.environ.get("DATABASE_URL", "none") + " cache=" + os.environ.get("REDIS_URL", "none")).encode()
         self.send_response(200); self.end_headers(); self.wfile.write(body)
     def log_message(self, *a): pass
-http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+socketserver.TCPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
 """
 NPM = """#!/bin/sh
 case "$1" in
