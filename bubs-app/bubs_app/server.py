@@ -5,6 +5,7 @@ docs/API.md. GET /health answers without a token and holds nothing private."""
 import hashlib
 import hmac
 import json
+import re
 import os
 import shutil
 import sys
@@ -20,6 +21,7 @@ from bubs_core import BubsError, __version__, context, keys, providers, security
 from bubs_core import tools as tools_mod
 from bubs_core import projects as projects_mod
 from bubs_core import voice as voice_mod
+from bubs_core import remember
 from bubs_core import config as cfgmod
 from bubs_core.app import Bubs, doctor
 from bubs_core.memory import CATEGORIES, extract
@@ -242,8 +244,9 @@ def create_app(bubs=None, token=None):
         resp = await call_next(request)
         resp.headers["cache-control"] = "no-store"
         resp.headers["x-content-type-options"] = "nosniff"
-        resp.headers["content-security-policy"] = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-                                                   "img-src 'self' blob:")   # blob: the browser test's screenshots
+        if "content-security-policy" not in resp.headers:    # a file from the Files tab brings a stricter one
+            resp.headers["content-security-policy"] = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                                                       "img-src 'self' blob:")   # blob: the browser test's screenshots and pictures
         return resp
 
     @app.exception_handler(BubsError)
@@ -283,6 +286,17 @@ def create_app(bubs=None, token=None):
         resp = JSONResponse({"ok": True})
         resp.delete_cookie(WEB_COOKIE, path="/", httponly=True, samesite="strict")
         return resp
+
+    VENDOR = ("codemirror.js", "fileshelp.js", "skillsview.js")
+
+    @app.get("/vendor/{name}")
+    def vendor(name: str):
+        """The Files tab's editor (CodeMirror 6, MIT) and the Files and Skills code Bubs Desktop uses too: the same
+        files as desktop/src (a test checks they are identical). Only these names; nothing else is served."""
+        from fastapi.responses import FileResponse
+        if name not in VENDOR:
+            raise HTTPException(404, "not here")
+        return FileResponse(os.path.join(STATIC, "vendor", name), media_type="text/javascript")
 
     @app.get("/health")
     def health():
@@ -495,6 +509,8 @@ def create_app(bubs=None, token=None):
             if proj:
                 p["project"] = proj["id"]
                 b.projects.touch(proj["id"])
+            # Memory (2.0.0b43): a project's chats use and offer that project's memories plus the ones for every chat.
+            b.orch.scope = f"project:{proj['id']}" if proj else "global"
             if perms:
                 p["permissions"] = perms
             if reply:
@@ -700,6 +716,19 @@ def create_app(bubs=None, token=None):
             raise HTTPException(404, "this run has no browser test")
         return rep
 
+    @app.get("/api/runs/{rid}/security")
+    def security_report(rid: str):
+        """The run's security check (2.0.0b44): what Bubs found in the files, what the fix round fixed, and what
+        the running app showed a visitor who never signed in. A check, not a guarantee."""
+        from bubs_core import seccheck
+        try:
+            rep = seccheck.load(rid)
+        except ValueError:
+            raise HTTPException(404, "no such run")
+        if rep is None:
+            raise HTTPException(404, "this run has no security check")
+        return rep | {"caveat": seccheck.CAVEAT}
+
     @app.get("/api/runs/{rid}/browser/{name}")
     def browser_shot(rid: str, name: str):
         from fastapi.responses import FileResponse
@@ -855,6 +884,120 @@ def create_app(bubs=None, token=None):
         b.orch.learned.remove(sid)
         return {"removed": sid}
 
+    # ---------------------------------------------------------------- Skills page (2.0.0b45)
+    from bubs_core import skills as skills_mod
+
+    def _skills_call(fn, *a):
+        try:
+            return fn(*a)
+        except BubsError as e:
+            raise HTTPException(400, str(e))
+
+    @app.get("/api/skills")
+    def skills_page(runs: str = ""):
+        """Every teammate's skills: core, topic packs with the words that load them, your own, which are off,
+        and which ones the given runs (comma separated; default the latest run) were sent."""
+        ids = [r for r in runs.split(",") if r and len(r) <= 64 and r.isalnum()][:20] if runs else []
+        if not ids and (last := _last_run(b)):
+            ids = [last]
+        learned = learned_list()
+        return skills_mod.page(b.catalog, b.db, learned, ids)
+
+    @app.get("/api/skills/packs/{pid}")
+    def skills_pack(pid: str):
+        try:
+            return skills_mod.pack_text(b.catalog, pid)
+        except BubsError as e:
+            raise HTTPException(404, str(e))
+
+    @app.put("/api/skills/off")
+    def skills_off(body: dict = Body(...)):
+        """Turn a topic pack or one of your own skills off for you ({"pack", "off"}), or on again."""
+        return _skills_call(skills_mod.set_off, body.get("pack"), bool(body.get("off")))
+
+    @app.post("/api/skills/own/{role}")
+    def skills_own_save(role: str, body: dict = Body(...)):
+        """Write (or, with "slug", replace) a skill of your own for one teammate: {"title", "text"}."""
+        if role not in b.catalog.roles():
+            raise HTTPException(404, "That isn't a teammate Bubs knows.")
+        slug = body.get("slug") if isinstance(body.get("slug"), str) else None
+        return _skills_call(skills_mod.save_own, role, body.get("title"), body.get("text"), slug)
+
+    @app.delete("/api/skills/own/{role}/{slug}")
+    def skills_own_delete(role: str, slug: str):
+        _skills_call(skills_mod.delete_own, role, slug)
+        return {"removed": slug}
+
+    # ---------------------------------------------------------------- Files tab (2.0.0b45)
+    from bubs_core import workfiles
+
+    def _files_root(run):
+        ws = None
+        if run:
+            row = b.db.q("SELECT json_extract(plan_json, '$.workspace') AS w FROM runs WHERE id = ?", (run,))
+            ws = row[0]["w"] if row and row[0]["w"] else None
+        try:
+            return workfiles.root_of(ws or b.cfg["workspace"])
+        except BubsError as e:
+            raise HTTPException(404, str(e))
+
+    def _files(fn, *a, **kw):
+        try:
+            return fn(*a, **kw)
+        except BubsError as e:
+            raise HTTPException(400, str(e))
+        except PermissionError:
+            raise HTTPException(403, "Bubs may not change that file.")
+        except FileNotFoundError:
+            raise HTTPException(404, "That isn't there any more.")
+
+    @app.get("/api/files")
+    def files_list(run: str = ""):
+        return _files(workfiles.listing, _files_root(run))
+
+    @app.get("/api/files/read")
+    def files_read(path: str, run: str = ""):
+        return _files(workfiles.read, _files_root(run), path)
+
+    @app.get("/api/files/raw")
+    def files_raw(path: str, run: str = ""):
+        from fastapi.responses import Response
+        data, ctype = _files(workfiles.raw, _files_root(run), path)
+        # A picture only, and never run as a page: an SVG with script stays inert.
+        return Response(data, media_type=ctype, headers={"content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+                                                          "x-content-type-options": "nosniff", "cache-control": "no-store"})
+
+    @app.put("/api/files")
+    def files_save(body: dict = Body(...)):
+        """Save a file the person edited: {"path", "text", "seen" (mtime it was read at), "force", "run"}."""
+        seen = body.get("seen") if isinstance(body.get("seen"), int) else 0
+        out = _files(workfiles.save, _files_root(body.get("run") or ""), body.get("path"), body.get("text"),
+                     seen, bool(body.get("force")))
+        if out.get("saved"):
+            b.tools.audit("user", "save_file", out["path"], "done", {})
+        return out
+
+    @app.post("/api/files")
+    def files_create(body: dict = Body(...)):
+        """A new empty file, or a folder with "folder": true. Never replaces anything."""
+        out = _files(workfiles.create, _files_root(body.get("run") or ""), body.get("path"), bool(body.get("folder")))
+        b.tools.audit("user", "create_file", out["path"], "done", {})
+        return out
+
+    @app.post("/api/files/rename")
+    def files_rename(body: dict = Body(...)):
+        out = _files(workfiles.rename, _files_root(body.get("run") or ""), body.get("path"), body.get("to"))
+        b.tools.audit("user", "rename_file", out["path"], "done", {"from": str(body.get("path"))[:300]})
+        return out
+
+    @app.post("/api/files/delete")
+    def files_delete(body: dict = Body(...)):
+        """Delete a file (a copy is kept in <BUBS_HOME>/deleted first) or an empty folder."""
+        from bubs_core.db import home
+        out = _files(workfiles.delete, _files_root(body.get("run") or ""), body.get("path"), os.path.join(home(), "deleted"))
+        b.tools.audit("user", "delete_file", out["deleted"], "done", {})
+        return out
+
     # ---------------------------------------------------------------- projects (2.0.0b30)
     @app.get("/api/projects")
     def project_list():
@@ -951,6 +1094,45 @@ def create_app(bubs=None, token=None):
     def delete_memory(mid: int):
         return {"deleted": mid, "checkpoint": b.store.delete(mid)}
 
+    # Memory that asks first (2.0.0b43): offers made at the end of a request, kept only on a yes.
+    @app.get("/api/memory-offers")
+    def memory_offers(run: str = ""):
+        return {"offers": remember.pending(b.store, run or None), "on": remember.enabled(b.store)}
+
+    @app.post("/api/memory-offers")
+    def answer_memory_offers(body: dict = Body(...)):
+        """{"keep": [{"id", "content"?, "scope"?}], "drop": [id], "add": [{"content", "scope"?}], "run"?}"""
+        if not isinstance(body, dict) or not all(isinstance(body.get(k, []), list) for k in ("keep", "drop", "add")):
+            raise HTTPException(400, 'send {"keep": [...], "drop": [...], "add": [...]}')
+        run = body.get("run") if isinstance(body.get("run"), str) and re.fullmatch(r"[0-9a-f]{12}", body.get("run") or "") else None
+        scope = "global"
+        if run:
+            rows = b.db.q("SELECT json_extract(plan_json, '$.project') AS project FROM runs WHERE id = ?", (run,))
+            if rows and rows[0]["project"]:
+                scope = f"project:{rows[0]['project']}"
+        try:
+            r = remember.answer(b.store, body.get("keep") or [], body.get("drop") or [], body.get("add") or [],
+                                run_id=run, scope=scope)
+        except (BubsError, TypeError, ValueError) as e:
+            raise HTTPException(400, str(e)) from None
+        b.orch.cache.bump("memory")
+        return r
+
+    @app.get("/api/memory-kept")
+    def memory_kept(scope: str = ""):
+        return {"memories": remember.kept(b.store, scope or None), "on": remember.enabled(b.store),
+                "offers_on": b.store.setting(remember.SETTING, "true") != "false",
+                "memory_on": b.store.enabled()}
+
+    @app.patch("/api/memory-kept/{mid}")
+    def memory_kept_edit(mid: int, body: dict = Body(...)):
+        try:
+            r = remember.edit(b.store, mid, body.get("content"), body.get("scope"))
+        except BubsError as e:
+            raise HTTPException(400, str(e)) from None
+        b.orch.cache.bump("memory")
+        return r
+
     @app.get("/api/memory-conflicts")
     def memory_conflicts(scope: str = ""):
         return {"conflicts": b.store.conflicts(scope or None), "health": b.store.health(scope or None)}
@@ -1013,7 +1195,7 @@ def create_app(bubs=None, token=None):
 
     @app.put("/api/memory-settings")
     def set_memory_settings(body: dict = Body(...)):
-        allowed = {"memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs"} | \
+        allowed = {"memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs", "memory_offers"} | \
             {f"retention_days.{c}" for c in CATEGORIES}
         for k, v in body.items():
             if k not in allowed:
