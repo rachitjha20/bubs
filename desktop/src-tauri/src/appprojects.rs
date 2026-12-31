@@ -67,6 +67,9 @@ pub const TECH_IDS: &[&str] = &["node-sqlite", "nextjs-postgres", "django", "fas
 /// An answer to the technology question: {"choice", "text"?, "learn"?, "remember"?}. The app checks it again.
 /// Looks the same card offers (app 2.0.0b35).
 pub const STYLE_IDS: &[&str] = &["custom", "material", "apple", "astryx"];
+/// Where a built app keeps its data (app 2.0.0b46): SQLite (the default) or PostgreSQL, and Redis as an optional cache.
+pub const DB_IDS: &[&str] = &["sqlite", "postgres"];
+pub const CACHE_IDS: &[&str] = &["none", "redis"];
 
 pub fn check_tech(t: &Value) -> Result<Value, String> {
     let choice = t["choice"].as_str().or_else(|| t["id"].as_str()).unwrap_or("");
@@ -92,6 +95,18 @@ pub fn check_tech(t: &Value) -> Result<Value, String> {
             return Err("Pick one of the looks Bubs offers.".into());
         }
         out["style"] = json!(s);
+    }
+    if let Some(d) = t["db"].as_str() {
+        if !DB_IDS.contains(&d) {
+            return Err("Pick SQLite or PostgreSQL for the data.".into());
+        }
+        out["db"] = json!(d);
+    }
+    if let Some(c) = t["cache"].as_str() {
+        if !CACHE_IDS.contains(&c) {
+            return Err("Pick no cache or Redis.".into());
+        }
+        out["cache"] = json!(c);
     }
     Ok(out)
 }
@@ -125,6 +140,30 @@ pub fn slim_ask(q: &Value) -> Value {
                 "why": clip(s["why"].as_str().unwrap_or(""), 200),
                 "recommended": s["recommended"].as_bool().unwrap_or(false),
             })).collect()).unwrap_or_default()),
+        "data": slim_data(&q["data"]),
+    })
+}
+
+/// The data part of the card (app 2.0.0b46): databases and caches, only the ids Bubs knows.
+fn slim_data(d: &Value) -> Value {
+    if !d.is_object() {
+        return Value::Null;
+    }
+    let pick = |k: &str, ids: &[&str]| Value::Array(d[k].as_array().map(|l| l.iter().take(6)
+        .filter(|o| ids.contains(&o["id"].as_str().unwrap_or("")))
+        .map(|o| json!({
+            "id": o["id"].as_str().unwrap_or(""),
+            "label": clip(o["label"].as_str().unwrap_or(""), 80),
+            "why": clip(o["why"].as_str().unwrap_or(""), 200),
+            "test_note": clip(o["test_note"].as_str().unwrap_or(""), 300),
+            "recommended": o["recommended"].as_bool().unwrap_or(false),
+        })).collect()).unwrap_or_default());
+    json!({
+        "question": clip(d["question"].as_str().unwrap_or("Where does it keep its data?"), 200),
+        "databases": pick("databases", DB_IDS),
+        "caches": pick("caches", CACHE_IDS),
+        "no_data_for": Value::Array(d["no_data_for"].as_array().map(|l| l.iter().take(10)
+            .filter_map(|v| v.as_str().filter(|v| TECH_IDS.contains(v)).map(|v| json!(v))).collect()).unwrap_or_default()),
     })
 }
 
@@ -440,6 +479,13 @@ mod tests {
         assert_eq!(check_tech(&json!({"choice": "other", "text": "  SvelteKit   + SQLite "})).unwrap()["text"], "SvelteKit + SQLite");
         assert_eq!(check_tech(&json!({"choice": "django", "style": "apple"})).unwrap()["style"], "apple");
         assert!(check_tech(&json!({"choice": "django", "style": "neon"})).is_err());
+        let d = check_tech(&json!({"choice": "django", "db": "postgres", "cache": "redis"})).unwrap();
+        assert_eq!((d["db"].as_str(), d["cache"].as_str()), (Some("postgres"), Some("redis")));
+        assert!(check_tech(&json!({"choice": "django", "db": "mongodb"})).is_err());
+        assert!(check_tech(&json!({"choice": "django", "cache": "memcached"})).is_err());
+        let q = slim_ask(&json!({"kind": "tech", "data": {"databases": [{"id": "postgres", "label": "PostgreSQL", "test_note": "n"}, {"id": "evil"}], "caches": [{"id": "redis", "label": "Redis"}], "no_data_for": ["static", "nope"]}}));
+        assert_eq!(q["data"]["databases"].as_array().unwrap().len(), 1);
+        assert_eq!(q["data"]["no_data_for"], json!(["static"]));
         let q = slim_ask(&json!({"kind": "tech", "styles": [{"id": "material", "label": "Material", "why": "w", "recommended": true}, {"id": "evil", "label": "x"}]}));
         assert_eq!(q["styles"].as_array().unwrap().len(), 1);
         for bad in [json!({"choice": "cobol"}), json!({"choice": "other", "text": " "}), json!("django"),

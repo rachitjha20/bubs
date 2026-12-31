@@ -464,6 +464,11 @@ function drawProjectForm() {
   if (!ssel.options.length) ssel.innerHTML = STYLES.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("");
   ssel.value = (f.tech && f.tech.style) || "custom";
   $("#pj-style-row").hidden = $("#pj-tech-row").hidden || !f.tech;
+  // Where builds keep their data (app 2.0.0b46), kept with the technology answer too.
+  const noData = !f.tech || ["static", "react-vite"].includes(f.tech.id);
+  $("#pj-db").value = (f.tech && f.tech.db) || "sqlite";
+  $("#pj-cache").value = (f.tech && f.tech.cache) || "none";
+  $("#pj-db-row").hidden = $("#pj-cache-row").hidden = $("#pj-tech-row").hidden || noData;
   $("#pj-delete").hidden = !f.id;
   $("#pj-delete-note").hidden = !f.id;
   $("#pj-save-btn").textContent = f.id ? "Save" : "Create project";
@@ -475,7 +480,7 @@ async function saveProject() {
   if (!f.name) { err.textContent = "Give the project a name."; err.hidden = false; return; }
   try {
     const body = { name: f.name, color: f.color, folder: f.folder || "", permissions: f.permissions };
-    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? { ...(f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }), ...(f.tech.style ? { style: f.tech.style } : {}) } : null;
+    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? { ...(f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }), ...(f.tech.style ? { style: f.tech.style } : {}), ...(f.tech.db ? { db: f.tech.db } : {}), ...(f.tech.cache ? { cache: f.tech.cache } : {}) } : null;
     const saved = await invoke("save_project", { id: f.id, project: body });
     await refreshProjects();
     if (!ui.appProjects.find((p) => p.id === saved.id)) ui.appProjects = [...ui.appProjects, saved];
@@ -509,11 +514,14 @@ $("#pj-run").onchange = (e) => { ui.pj.permissions.run_check = e.target.checked;
 $("#pj-run-ask").onchange = (e) => { ui.pj.permissions.run_check_ask = e.target.value; };
 $("#pj-tech").onchange = (e) => {
   const v = e.target.value, t = (ui.techs || []).find((x) => x.id === v);
-  const style = ui.pj.tech && ui.pj.tech.style;
-  ui.pj.tech = !v ? null : v === "other" ? ui.pj.tech : { id: v, label: t ? t.label : "Bubs chooses", ...(style ? { style } : {}) };
+  const prev = ui.pj.tech || {}, keep = {};
+  for (const k of ["style", "db", "cache"]) if (prev[k]) keep[k] = prev[k];
+  ui.pj.tech = !v ? null : v === "other" ? ui.pj.tech : { id: v, label: t ? t.label : "Bubs chooses", ...keep };
   drawProjectForm();
 };
 $("#pj-style").onchange = (e) => { if (ui.pj.tech) ui.pj.tech = { ...ui.pj.tech, style: e.target.value }; };
+$("#pj-db").onchange = (e) => { if (ui.pj.tech) ui.pj.tech = { ...ui.pj.tech, db: e.target.value }; };
+$("#pj-cache").onchange = (e) => { if (ui.pj.tech) ui.pj.tech = { ...ui.pj.tech, cache: e.target.value }; };
 $("#pj-save-btn").onclick = saveProject;
 $("#pj-cancel").onclick = () => { ui.pj = null; showView("chat"); };
 $("#pj-delete").onclick = deleteProject;
@@ -857,6 +865,10 @@ document.addEventListener("click", (e) => {
   if (pk) { st.pick = pk.dataset.techPick; ui.chatKey = ""; drawChat(); if (st.pick === "other") setTimeout(() => $("#tq-text")?.focus(), 20); return; }
   const sk = e.target.closest("[data-tech-style]");
   if (sk) { st.style = sk.dataset.techStyle; ui.chatKey = ""; drawChat(); return; }
+  const sd = e.target.closest("[data-tech-db]");
+  if (sd) { st.db = sd.dataset.techDb; ui.chatKey = ""; drawChat(); return; }
+  const sc = e.target.closest("[data-tech-cache]");
+  if (sc) { st.cache = sc.dataset.techCache; ui.chatKey = ""; drawChat(); return; }
   if (e.target.closest("[data-tech-more]")) { st.more = true; ui.chatKey = ""; drawChat(); return; }
   const go = e.target.closest("[data-tech]");
   if (go) answerTech(go.dataset.tech === "go" ? st.pick : go.dataset.tech);

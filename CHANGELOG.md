@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased: app 2.0.0b46 and Bubs Desktop 0.22.0, PostgreSQL and Redis for the apps Bubs builds
+
+Aditya chose PostgreSQL and Redis as a choice in the apps Bubs builds, with SQLite staying the default. Bubs'
+own storage stays on SQLite.
+
+- **Where it keeps its data.** The technology question also asks for SQLite (recommended, nothing to install) or
+  PostgreSQL, and no cache or Redis. Each choice says whether Bubs can test it on this computer. A request that
+  names PostgreSQL or Redis needs no question, and a project keeps the answer (changeable in its settings).
+- **Every role is told how:** the database address comes from `DATABASE_URL`, the app makes its own tables,
+  and it ships a `.env.example` and a `compose.yaml`. Redis is optional: the app must work fully without it.
+  Bubs fails a build that doesn't use the database or cache chosen.
+- **Testing, honestly.** With PostgreSQL or Redis installed (or a postgres or redis Docker image already on the
+  computer), Bubs starts a temporary one for the test, on this computer only, and deletes it with its data when
+  the run ends. It never installs a server or downloads an image, and never uses your own database. Without
+  PostgreSQL the app is reported as not tested; without Redis it is tested without Redis, and the answer says so.
+
 ## Unreleased: app 2.0.0b45 and Bubs Desktop 0.21.0, a better Files tab and editor, and a Skills page
 
 Aditya asked to improve the file system, the editor and the skills section, in Desktop and the web app, and

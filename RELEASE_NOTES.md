@@ -40,6 +40,9 @@ big job. Please tell us what breaks.
   with Ctrl+P, see only what this chat changed with the changed lines marked, edit in tabs that save by
   themselves, make, rename and delete files, and ask the team about selected lines. A new Skills page shows what
   each teammate knows and when it's read; you can add a skill of your own or turn one off.
+- **App 2.0.0b46 and Bubs Desktop 0.22.0:** choose PostgreSQL, and Redis as a cache, for the apps Bubs builds
+  (SQLite stays the default). Bubs tests them with a temporary PostgreSQL or Redis when one is installed, and
+  says "not tested" when it can't, instead of installing anything.
 
 ## Which download
 

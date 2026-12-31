@@ -14,7 +14,7 @@ import time
 import unicodedata
 import uuid
 
-from . import BubsError, board as _board, browsertest, codecheck, context, documents, planning, runcheck, scheduler, seccheck, security, tech as techs
+from . import BubsError, board as _board, browsertest, codecheck, context, documents, planning, runcheck, scheduler, seccheck, security, services, tech as techs
 from . import skills as _skills
 from .catalog import load_words
 from .events import EventBus
@@ -339,6 +339,7 @@ class Orchestrator:
                     s = techs.BY_ID[techs.recommend(goal)[0]]
                     chosen = {"id": s["id"], "label": s["label"], "parts": list(s["parts"])}
                 chosen["source"] = "captain"
+                chosen = techs.with_data(chosen, tech.get("db"), tech.get("cache"))
                 if tech.get("style"):
                     chosen["style"] = tech["style"]      # "You choose" is about the stack; the look stays the person's
             plan["tech"] = chosen
@@ -2027,6 +2028,11 @@ class Orchestrator:
                     runner.stop()          # an app a role started for testing never outlives its run
                 except Exception:
                     pass
+            if ws:
+                try:
+                    services.release(ws)   # the temporary PostgreSQL / Redis and their data go with the run
+                except Exception:
+                    pass
             self.run_ask_now = None
             self._cost_base.pop(run_id, None)
             self._live.pop(run_id, None)
@@ -2253,6 +2259,9 @@ class Orchestrator:
                 body += f"\nStart check not run: {st.get('detail', '')}."
             else:
                 body += "\nNothing was run (the run check setting is off)."
+            if st and st.get("services"):
+                body += ("\nDatabase and cache for the check (say which, and never call the app tested with a server "
+                         "it didn't have):\n" + "\n".join("- " + n for n in st["services"]))
             secs.append(context.Section("Code check", body, "task", required=True, compressible=False))
         tech = plan.get("tech")
         if tech:
