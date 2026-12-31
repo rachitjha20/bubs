@@ -19,6 +19,7 @@ use, without spending tokens, and ends with what to do next. Never paste a key i
 | DeepSeek | `deepseek` | `DEEPSEEK_API_KEY` | `https://api.deepseek.com/v1` | OpenAI-compatible `POST /chat/completions` |
 | xAI (Grok) | `xai` | `XAI_API_KEY` | `https://api.x.ai/v1` | OpenAI-compatible `POST /chat/completions` |
 | Groq | `groq` | `GROQ_API_KEY` | `https://api.groq.com/openai/v1` | OpenAI-compatible `POST /chat/completions` |
+| Qwen (Alibaba Cloud Model Studio) | `qwen` | `DASHSCOPE_API_KEY` | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` (Singapore) | OpenAI-compatible `POST /chat/completions` |
 | OpenRouter (many providers' models) | `openrouter` | `OPENROUTER_API_KEY` | `https://openrouter.ai/api/v1` | OpenAI-compatible `POST /chat/completions` |
 | Together | `together` | `TOGETHER_API_KEY` | `https://api.together.xyz/v1` | OpenAI-compatible `POST /chat/completions` |
 | Other compatible servers | `openai-compatible` | `BUBS_COMPAT_API_KEY` if needed | set `base_url` | `POST /chat/completions` |
@@ -30,9 +31,11 @@ Override a base URL with `BUBS_<PROVIDER>_BASE_URL` (for example `BUBS_OLLAMA_BA
 Models: with no `model` set, Anthropic uses `claude-opus-5-5`, OpenAI `gpt-6.2-sol` and Gemini
 `gemini-3.8-flash` (checked against their models pages on 2026-12-24). `model_tiers: "auto"` puts small
 roles on `claude-haiku-5-5`, `gpt-6-luna` or `gemini-3.5-flash-lite` (and medium ones on `claude-sonnet-5-6`
-or `gpt-6.1-terra`). For Mistral, DeepSeek, xAI, Groq, OpenRouter, Together and local servers, pick a
-model name your account or server has: model names there change too often to build in. All of these have
-built-in list prices except the OpenAI-compatible services, so set `prices` for those if you want costs; `doctor` or the Providers page lists them (it calls the provider's model-list endpoint, which
+or `gpt-6.1-terra`). For Mistral, DeepSeek, xAI, Groq, Qwen, OpenRouter, Together and local servers, pick a
+model name your account or server has: model names there change too often to build in. Built-in list prices
+(checked 2026-12-30): Claude, OpenAI, Gemini, DeepSeek (`deepseek-flash`, `deepseek-v4-pro`, at the peak-hour
+price at all hours), Qwen (Singapore prices for the Max and Plus models) and Groq's priced models. Set
+`prices` for any other model if you want costs or a cost limit; `doctor` or the Providers page lists them (it calls the provider's model-list endpoint, which
 uses no tokens).
 
 ### A different AI for each kind of task (2.0.0b19)
@@ -48,7 +51,27 @@ Kinds: `engineering` (developer, architect, database, devops, QA, security), `pr
 designer, design critic), `strategy` (strategist, analysts, discovery research), `growth` (marketing,
 content, sales, customer success), `operations` (finance, legal, people, support, forecasting), `core`
 (researcher, builder and other helpers) and `checking` (the Judge). Each provider needs its own key. Bubs
-Desktop sets this under Settings, More AI options.
+Desktop sets this under Settings, Who does the work.
+
+### One AI for everything, or different AIs for different jobs (2.0.0b47)
+
+`split_ai` is the switch: `false` (one AI for everything) leaves `team_ai` and `role_ai` saved but unused,
+`true` uses them. Left unset, they apply when either has an entry, so a setup saved before 2.0.0b47 keeps
+working. A new install has neither, which is one AI.
+
+`role_ai` gives one helper its own AI, which comes before its kind's in `team_ai`. For example, code on
+DeepSeek and only the security helper on Qwen:
+
+```json
+"split_ai": true,
+"team_ai": {"engineering": {"provider": "deepseek", "model": "deepseek-flash"}},
+"role_ai": {"security": {"provider": "qwen", "model": "qwen4-max"}}
+```
+
+Keys are role ids (Bubs Desktop and the web app show the helpers' names). The Captain always uses the main
+AI. With `run_cost_limit` set, every model a run can call needs a price (built in, or yours in `prices`):
+without one, the run refuses to start and names the model, its provider and the helper it is for. Desktop
+and the web app ask for the missing price next to the picks.
 
 ## Provider notes
 
@@ -117,7 +140,11 @@ The core is standard-library only and must speak to six providers the same way, 
 small mapping over `urllib`. If you prefer an official SDK for one provider, the adapter interface is
 four methods (`build`, `parse`, `stream_events`, `headers`).
 
-- **Mistral, DeepSeek, xAI, Groq, OpenRouter, Together**: Bubs knows each one's address and key name, and
+- **Qwen**: a Model Studio key works only in its own region. The default address is the international
+  (Singapore) one; for the US (Virginia), China (Beijing) or your workspace's own address
+  (`https://<WorkspaceId>.<region>.maas.aliyuncs.com/compatible-mode/v1`, which Alibaba now recommends), set
+  `BUBS_QWEN_BASE_URL` or `base_url`.
+- **Mistral, DeepSeek, xAI, Groq, Qwen, OpenRouter, Together**: Bubs knows each one's address and key name, and
   talks to them through the same Chat Completions adapter as `openai-compatible`: tools, streaming and usage
   as each service supports them. Tested against a local stand-in server only. `live-check --provider xai
   --model xai=<model>` tries one for real.
