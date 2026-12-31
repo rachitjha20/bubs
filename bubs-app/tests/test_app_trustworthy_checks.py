@@ -341,6 +341,9 @@ class TryInBrowser(BookingBase):
 
     def test_qa_books_a_class_in_the_browser_and_the_folder_has_no_booking(self):
         from bubs_core.db import Database
+        fp = mock.patch("bubs_core.fence.available", return_value=True)   # "never ask" as on a fenced computer
+        fp.start()
+        self.addCleanup(fp.stop)
         db = Database(os.path.join(self.tmp, "b.db"))
         self.addCleanup(db.close)
         reg = T.builtin(T.Registry(db, "full"), self.ws)

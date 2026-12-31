@@ -366,11 +366,11 @@ class TechApi(unittest.TestCase):
         while time.monotonic() < end:
             squad = self.call("get", "/api/squad")
             runs = self.call("get", "/api/runs")
-            if squad.get("running") in (None, False) and runs and \
+            if (squad.get("run") or {}).get("status") != "running" and runs and \
                     all(r.get("status") not in ("running", "starting") for r in runs):
                 return
             time.sleep(0.1)
-        self.fail(f"the run didn't finish within {seconds} s: squad running={squad and squad.get('running')!r}, "
+        self.fail(f"the run didn't finish within {seconds} s: squad run={squad and (squad.get('run') or {}).get('status')!r}, "
                   f"runs={[(r.get('id'), r.get('status')) for r in runs or []]}")
 
     def test_asked_once_per_project_and_changeable_later(self):
