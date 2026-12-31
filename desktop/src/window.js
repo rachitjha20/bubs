@@ -16,9 +16,11 @@ import { shrink, picNote, cantSee, MAX_PICTURES } from "./pictures.js";
 import { skillsPage } from "./skillsview.js";
 import { findSkills } from "./skillfind.js";
 import { TEAM_COLORS, hashColor } from "./squad.js";
-import { techCard, answerFor, firstPick, STYLES } from "./techask.js";
+import { techCard, answerFor, firstPick, STYLES, pickService } from "./techask.js";
+import { servicesPanel, keysPayload, liveReady } from "./services.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
 import { changesCard, undoNote } from "./changescard.js";
+import { publishCard, hostingPart, pressBody, fixGoal, isBusy } from "./publishcard.js";
 import { PROJECT_COLORS, RUN_ASK, defaultPermissions, permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, roleWords } from "./clubs.js";
 
 const T = window.__TAURI__;
@@ -35,6 +37,7 @@ const ui = {
   search: "", view: "chat", about: {},
   bt: {}, btShots: {}, btState: {}, btLoading: new Set(), btVer: 0,
   ch: {}, chDiff: {}, chOpen: {}, chState: {}, chLoading: new Set(),
+  pub: {}, pubRv: {}, pubForm: {}, pubLoading: new Set(), hosting: null, hostState: {},
   folderNew: "", folderFor: {}, picking: false,
   setup: { step: 1, provider: "", models: null, model: "", busy: false },
   appProjects: [], newIn: null, openProj: new Set(), pj: null, kn: null, replyTo: null, replySending: false,
@@ -490,7 +493,8 @@ ui.msgAfter = (m) => {
     const last = chat && (chat.last || chat.runs[chat.runs.length - 1]);
     if (ui.ch[brid] === undefined) loadChanges(brid);
     return browserCard(brid, ui.bt[brid], ui.btShots[brid], { ...(ui.btState[brid] || {}), canFinish: !chat || last === brid }, esc)
-      + changesCard(brid, ui.ch[brid], ui.chDiff[brid], ui.chOpen[brid], ui.chState[brid], esc);
+      + changesCard(brid, ui.ch[brid], ui.chDiff[brid], ui.chOpen[brid], ui.chState[brid], esc)
+      + pubPart(brid, chat, last);
   }
   if (!ui.replyTo || ui.replyTo.mid !== m.id) return "";
   const who = agentNameOf(m.from);
@@ -585,6 +589,7 @@ function drawProjectForm() {
   $("#pj-cache").value = (f.tech && f.tech.cache) || "none";
   $("#pj-db-row").hidden = $("#pj-cache-row").hidden = $("#pj-tech-row").hidden || noData;
   $("#pj-delete").hidden = !f.id;
+  $("#pj-services").hidden = !f.id;
   $("#pj-delete-note").hidden = !f.id;
   $("#pj-save-btn").textContent = f.id ? "Save" : "Create project";
 }
@@ -595,7 +600,7 @@ async function saveProject() {
   if (!f.name) { err.textContent = "Give the project a name."; err.hidden = false; return; }
   try {
     const body = { name: f.name, color: f.color, folder: f.folder || "", permissions: f.permissions };
-    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? { ...(f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }), ...(f.tech.style ? { style: f.tech.style } : {}), ...(f.tech.db ? { db: f.tech.db } : {}), ...(f.tech.cache ? { cache: f.tech.cache } : {}) } : null;
+    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? { ...(f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }), ...(f.tech.style ? { style: f.tech.style } : {}), ...(f.tech.db ? { db: f.tech.db } : {}), ...(f.tech.cache ? { cache: f.tech.cache } : {}), ...(f.tech.services ? { services: f.tech.services } : {}) } : null;
     const saved = await invoke("save_project", { id: f.id, project: body });
     await refreshProjects();
     if (!ui.appProjects.find((p) => p.id === saved.id)) ui.appProjects = [...ui.appProjects, saved];
@@ -630,7 +635,7 @@ $("#pj-run-ask").onchange = (e) => { ui.pj.permissions.run_check_ask = e.target.
 $("#pj-tech").onchange = (e) => {
   const v = e.target.value, t = (ui.techs || []).find((x) => x.id === v);
   const prev = ui.pj.tech || {}, keep = {};
-  for (const k of ["style", "db", "cache"]) if (prev[k]) keep[k] = prev[k];
+  for (const k of ["style", "db", "cache", "services"]) if (prev[k]) keep[k] = prev[k];
   ui.pj.tech = !v ? null : v === "other" ? ui.pj.tech : { id: v, label: t ? t.label : "Bubs chooses", ...keep };
   drawProjectForm();
 };
@@ -641,6 +646,71 @@ $("#pj-save-btn").onclick = saveProject;
 $("#pj-cancel").onclick = () => { ui.pj = null; showView("chat"); };
 $("#pj-delete").onclick = deleteProject;
 $("#project-form").addEventListener("submit", (e) => { e.preventDefault(); saveProject(); });
+
+// ------------------------------------------------------------------ a project's services (app 2.0.0b54)
+// Keys for the built app's payments, email and WhatsApp. Typed values live only in ui.svc.state.typed
+// until they are sent, and are cleared right after; the app answers with masked text only.
+async function openServices(id) {
+  const p = projectById(id);
+  ui.svc = { id, view: null, state: { typed: {}, edit: {}, open: {}, live: {} } };
+  $("#svc-lede").textContent = `Keys for the payments, email and WhatsApp of the app "${p ? p.name : "this project"}" builds.`;
+  showView("services");
+  drawServices();
+  try { ui.svc.view = await invoke("services_view", { id }); } catch (e) { ui.svc.state.error = plain(String(e)); }
+  drawServices();
+}
+function drawServices() {
+  if (!ui.svc) return;
+  $("#svc-body").innerHTML = servicesPanel(ui.svc.view, ui.svc.state, esc);
+}
+async function servicesDo(cmd, args) {
+  const st = ui.svc.state;
+  st.busy = true; st.error = ""; drawServices();
+  try { ui.svc.view = await invoke(cmd, { id: ui.svc.id, ...args }); return true; }
+  catch (e) { st.error = plain(String(e)); return false; }
+  finally { st.busy = false; drawServices(); }
+}
+$("#pj-services").onclick = () => { if (ui.pj && ui.pj.id) openServices(ui.pj.id); };
+$("#svc-close").onclick = () => { ui.svc = null; showView("chat"); };
+$("#services-view").addEventListener("input", (e) => {
+  if (!ui.svc) return;
+  const st = ui.svc.state, t = e.target;
+  if (t.dataset.svcKey) { const [p, n] = t.dataset.svcKey.split(":"); st.typed[p] = { ...(st.typed[p] || {}), [n]: t.value }; }
+  if (t.dataset.svcConfirm) { const p = t.dataset.svcConfirm; st.live[p] = { ...(st.live[p] || {}), confirm: t.value }; $(`[data-svc-golive="${p}"]`).disabled = !liveReady(st, p); }
+  if (t.id === "svc-address") st.address = t.value;
+});
+$("#services-view").addEventListener("change", (e) => {
+  if (!ui.svc || !e.target.dataset.svcTested) return;
+  const st = ui.svc.state, p = e.target.dataset.svcTested;
+  st.live[p] = { ...(st.live[p] || {}), tested: e.target.checked };
+  $(`[data-svc-golive="${p}"]`).disabled = !liveReady(st, p);
+});
+$("#services-view").addEventListener("click", async (e) => {
+  if (!ui.svc) return;
+  const st = ui.svc.state, b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.svcEdit) { const [p, m] = d.svcEdit.split(":"); st.edit[p] = m; st.typed[p] = {}; drawServices(); return; }
+  if (d.svcSave) {
+    const p = d.svcSave, prov = (ui.svc.view.providers || []).find((x) => x.id === p);
+    const mode = p === "link" ? "test" : (st.edit[p] || (prov && prov.mode === "live" ? "live" : "test"));
+    const body = keysPayload(p, mode, st.typed[p]);
+    if (!body) { st.error = "Type a key first."; drawServices(); return; }
+    st.typed[p] = {};                        // the page forgets typed keys as soon as they're sent
+    await servicesDo("services_keys", body);
+    return;
+  }
+  if (d.svcOpen) { st.open[d.svcOpen] = true; drawServices(); return; }
+  if (d.svcClose) { st.open[d.svcClose] = false; st.live[d.svcClose] = {}; drawServices(); return; }
+  if (d.svcGolive) {
+    const p = d.svcGolive, g = st.live[p] || {};
+    if (!liveReady(st, p)) return;
+    if (await servicesDo("services_live", { provider: p, confirm: g.confirm, tested: g.tested === true })) { st.open[p] = false; st.live[p] = {}; drawServices(); }
+    return;
+  }
+  if (d.svcTest) { await servicesDo("services_test", { provider: d.svcTest }); return; }
+  if (d.svcAddress) { await servicesDo("services_address", { url: (st.address ?? (ui.svc.view && ui.svc.view.public_url) ?? "").trim() }); }
+});
 
 // ------------------------------------------------------------------ a project's shared knowledge
 async function openKnowledge(id) {
@@ -944,6 +1014,126 @@ async function undoChanges(rid, paths, redo) {
   finally { st.busy = false; redrawChanges(); }
 }
 
+// ------------------------------------------------------------------ put it online (app 2.0.0b54)
+// Under the last answer of a project chat: one review, then the person's own press of Publish. The app does
+// the review, the security check and the deploy, on the person's own Cloudflare or Fly.io account.
+function pubPart(rid, chat, last) {
+  const proj = currentProject();
+  if (!proj || (chat && last !== rid)) return "";
+  if (ui.pub[proj.id] === undefined) loadPublish(proj.id);
+  return publishCard(rid, proj.id, ui.pub[proj.id], ui.pubRv[rid] || null, ui.pubForm[rid], esc);
+}
+function redrawPub() { ui.btVer++; ui.chatKey = ""; drawChat(); }
+async function loadPublish(pid) {
+  if (ui.pubLoading.has(pid)) return;
+  ui.pubLoading.add(pid);
+  try { ui.pub[pid] = await invoke("publish_state", { project: pid }); } catch { ui.pub[pid] = null; }
+  ui.pubLoading.delete(pid);
+  redrawPub();
+  if (isBusy(ui.pub[pid])) setTimeout(() => { delete ui.pub[pid]; loadPublish(pid); }, 2000);
+}
+async function pubOpen(rid, pid, opts) {
+  const form = ui.pubForm[rid] = { ...(ui.pubForm[rid] || {}), error: "", anyway: false };
+  const o = { ...((ui.pubRv[rid] && ui.pubRv[rid]._opts) || {}), ...(opts || {}) };
+  ui.chatScrolled = true;
+  try { ui.pubRv[rid] = { ...(await invoke("publish_review", { project: pid, opts: o })), _opts: o }; }
+  catch (e) { form.error = plain(String(e)); ui.pubRv[rid] = null; ui.pubForm[rid].note = form.error; }
+  redrawPub();
+}
+async function pubGo(rid, pid, anyway) {
+  const rv = ui.pubRv[rid], form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  if (!rv) return;
+  if (anyway && !form.anyway) { form.anyway = true; redrawPub(); return; }
+  form.busy = true; form.error = ""; redrawPub();
+  try {
+    await invoke("publish_go", { project: pid, press: pressBody(rv, form, anyway) });
+    ui.pubRv[rid] = null; ui.pubForm[rid] = {};
+    delete ui.pub[pid];
+    loadPublish(pid);
+  } catch (e) { form.error = plain(String(e)); }
+  finally { form.busy = false; form.secrets = {}; redrawPub(); }
+}
+async function pubOffline(rid, pid) {
+  const form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  if (!form.armOffline) { form.armOffline = true; form.note = "Click Take offline again: the address stops working now. Data on its disk is kept."; redrawPub(); return; }
+  try { const r = await invoke("publish_offline", { project: pid }); form.note = r.kept || ""; }
+  catch (e) { form.note = plain(String(e)); }
+  form.armOffline = false; delete ui.pub[pid]; loadPublish(pid);
+}
+async function pubDelete(rid, pid, name) {
+  const form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  if (!form.armDelete) { form.armDelete = true; redrawPub(); setTimeout(() => { form.armDelete = false; redrawPub(); }, 5000); return; }
+  try { await invoke("publish_delete", { project: pid, confirmName: name }); } catch (e) { form.note = plain(String(e)); }
+  form.armDelete = false; delete ui.pub[pid]; loadPublish(pid);
+}
+async function pubFix(rid) {
+  const rv = ui.pubRv[rid];
+  if (!rv) return;
+  const a = $("#ask"); a.value = fixGoal(rv); growAsk(); drawComposer(); a.focus();
+}
+async function loadHosting() {
+  try { ui.hosting = await invoke("hosting_list"); } catch { ui.hosting = null; }
+  drawHosting();
+}
+function drawHosting() { const el = $("#hosting-part"); if (el) el.innerHTML = hostingPart(ui.hosting, ui.hostState, esc); }
+async function saveHostToken(host) {
+  const box = document.querySelector(`[data-hosttoken="${host}"]`), acc = document.querySelector(`[data-hostacc="${host}"]`);
+  const token = box ? box.value.trim() : "";
+  if (box) box.value = "";
+  if (!token) { ui.hostState = { error: "Paste a token first." }; drawHosting(); return; }
+  ui.hostState = { busy: host }; drawHosting();
+  try {
+    const r = await invoke("hosting_save", { host, token, accountId: acc && acc.value.trim() ? acc.value.trim() : null });
+    ui.hostState = { note: `Connected as "${r.account || "your account"}". Saved in your ${r.token}.` };
+  } catch (e) { ui.hostState = { error: plain(String(e)) }; }
+  loadHosting();
+}
+async function forgetHost(host) {
+  try { await invoke("hosting_forget", { host }); ui.hostState = { note: "Disconnected. Apps already online stay online." }; }
+  catch (e) { ui.hostState = { error: plain(String(e)) }; }
+  loadHosting();
+}
+async function getFlyctl() {
+  ui.hostState = { busy: "flyctl" }; drawHosting();
+  try { const r = await invoke("hosting_get_flyctl"); ui.hostState = { note: `flyctl ${r.version || ""} is ready (checksum checked).` }; }
+  catch (e) { ui.hostState = { error: plain(String(e)) }; }
+  loadHosting();
+}
+document.addEventListener("click", (e) => {
+  const hs = e.target.closest("[data-hostsave]");
+  if (hs) { saveHostToken(hs.dataset.hostsave); return; }
+  const hf = e.target.closest("[data-hostforget]");
+  if (hf) { forgetHost(hf.dataset.hostforget); return; }
+  if (e.target.closest("[data-getflyctl]")) { getFlyctl(); return; }
+  const card = e.target.closest("[data-pubrun]");
+  if (!card) return;
+  const rid = card.dataset.pubrun, pid = card.dataset.pubpid;
+  if (e.target.closest("[data-pubopen]")) { pubOpen(rid, pid); return; }
+  if (e.target.closest("[data-pubgo]")) { pubGo(rid, pid, false); return; }
+  if (e.target.closest("[data-pubanyway]")) { pubGo(rid, pid, true); return; }
+  if (e.target.closest("[data-pubcancel]")) { ui.pubRv[rid] = null; ui.pubForm[rid] = {}; redrawPub(); return; }
+  if (e.target.closest("[data-pubfix]")) { pubFix(rid); return; }
+  if (e.target.closest("[data-puboffline]")) { pubOffline(rid, pid); return; }
+  const del = e.target.closest("[data-pubdelete]");
+  if (del) { pubDelete(rid, pid, del.dataset.pubdelete); return; }
+  const link = e.target.closest("[data-publink]");
+  if (link) { invoke("preview_open", { url: link.dataset.publink }).catch(() => {}); }
+});
+document.addEventListener("change", (e) => {
+  const card = e.target.closest("[data-pubrun]");
+  if (!card) return;
+  const rid = card.dataset.pubrun, pid = card.dataset.pubpid, form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  if (e.target.matches("[data-pubcost]")) { form.cost = e.target.checked; redrawPub(); return; }
+  if (e.target.matches("[data-pubdata]")) { pubOpen(rid, pid, { copy_data: e.target.checked }); return; }
+  if (e.target.matches("[data-pubname]")) { pubOpen(rid, pid, { name: e.target.value.trim() }); return; }
+});
+document.addEventListener("input", (e) => {
+  const sec = e.target.closest("[data-pubsecret]");
+  if (!sec) return;
+  const rid = e.target.closest("[data-pubrun]").dataset.pubrun, form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  (form.secrets = form.secrets || {})[sec.dataset.pubsecret] = sec.value;
+});
+
 // ------------------------------------------------------------------ which technology (app 2.0.0b33)
 // Starting a build may come back with a question instead of a run: Pip asks it in the chat, under your
 // message, and the same request goes again with the answer. Nothing has started or cost anything yet.
@@ -988,6 +1178,8 @@ document.addEventListener("click", (e) => {
   if (pk) { st.pick = pk.dataset.techPick; ui.chatKey = ""; drawChat(); if (st.pick === "other") setTimeout(() => $("#tq-text")?.focus(), 20); return; }
   const sk = e.target.closest("[data-tech-style]");
   if (sk) { st.style = sk.dataset.techStyle; ui.chatKey = ""; drawChat(); return; }
+  const sv = e.target.closest("[data-tech-svc]");
+  if (sv) { pickService(st, sv.dataset.techSvc); ui.chatKey = ""; drawChat(); return; }
   const sd = e.target.closest("[data-tech-db]");
   if (sd) { st.db = sd.dataset.techDb; ui.chatKey = ""; drawChat(); return; }
   const sc = e.target.closest("[data-tech-cache]");
@@ -1338,12 +1530,14 @@ function showView(v) {
   $("#project-view").hidden = v !== "project";
   document.body.classList.toggle("knowledge", v === "knowledge");
   $("#knowledge-view").hidden = v !== "knowledge";
+  document.body.classList.toggle("services", v === "services");
+  $("#services-view").hidden = v !== "services";
   document.body.classList.toggle("skills", v === "skills");
   $("#skills-view").hidden = v !== "skills";
   if (v === "skills") { sk.load(); sf.draw(); }
   if (v === "settings") { refreshSkills(); refreshMemory(); }
   drawSetup();
-  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); drawPhotoKeys(); }
+  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); drawPhotoKeys(); loadHosting(); }
   if (v === "project") drawProjectForm();
   drawAll();
 }

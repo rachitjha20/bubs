@@ -11,8 +11,10 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
-from .. import BubsError
+from .. import BubsError, __version__
 from ..context import estimate_tokens
+
+USER_AGENT = f"bubs-app/{__version__}"
 
 
 class ProviderError(BubsError):
@@ -156,7 +158,9 @@ class Provider:
 
     def _http(self, method, url, body=None, timeout=60, stream=False, extra_headers=None):
         data = json.dumps(body).encode() if body is not None else None
-        h = {"content-type": "application/json", **self.headers(), **(extra_headers or {})}
+        # A named client: Groq's front door (Cloudflare) answers Python's default User-Agent with 403 "error code:
+        # 1010" (found 31 Dec in a live test), which looked like a refused key.
+        h = {"content-type": "application/json", "user-agent": USER_AGENT, **self.headers(), **(extra_headers or {})}
         r = urllib.request.Request(url, data=data, headers=h, method=method)
         try:
             resp = self._open(r, timeout=timeout)
@@ -281,13 +285,21 @@ def _http_error(name, e):
         pass
     kind = ("auth" if status in (401, 403) else "rate_limit" if status == 429 else
             "server" if status >= 500 or status == 529 else "bad_request")
+    # A firewall in front of the service (Cloudflare's "error code: 1010" and friends) blocks the client, not
+    # the key: saying "refused the key" there sends people to replace a key that works.
+    blocked = status == 403 and re.search(r"error code:\s*10\d\d|cloudflare|access denied", body, re.I)
+    if blocked:
+        kind = "network"
     # Gemini answers a wrong key with HTTP 400 "API key not valid" (seen live): that is a setup problem, so
     # it must stop a run like a 401 does, not fall back to an offline plan as a bad request would.
     if kind == "bad_request" and re.search(r"API key not valid|API_KEY_INVALID|invalid api key", body, re.I):
         kind = "auth"
     from ..security import redact
     hint = ""
-    if kind == "auth":
+    if blocked:
+        hint = (" The service's firewall blocked the request before it looked at the key, so the key may be fine. "
+                "Try again later; if it keeps happening, tell the Bubs team.")
+    elif kind == "auth":
         hint = f" The service refused the key. {key_hint(name, refused=True)}"
     elif kind == "bad_request" and (status == 404 or MODEL_MISSING.search(body)):
         # A wrong model name (or a wrong address) fails every call the same way, so it is a setup problem:

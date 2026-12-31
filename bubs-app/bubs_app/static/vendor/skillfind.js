@@ -68,7 +68,7 @@ export function checkHtml(check) {
 export function reviewHtml(rev, project, busy, err) {
   if (!rev) return `<div class="sk-empty"><b>Pick a skill to read it before installing.</b><p>Bubs shows where it comes from, the exact version, its licence, what its safety check found and the whole text. Scripts are never copied or run.</p></div>`;
   if (rev.loading) return `<div class="sk-empty"><b>Reading ${esc(rev.repo)}…</b><p>Bubs is fetching the skill at its latest version and checking it.</p></div>`;
-  const lic = rev.licence ? esc(rev.licence) : `<b class="bad">No licence named</b>`;
+  const lic = rev.licence ? esc(rev.licence) : rev.own_terms ? `<b class="bad">Its own terms, not an open licence: read ${esc(rev.licence_file || "the licence file")}</b>` : `<b class="bad">No licence named</b>`;
   const files = Object.keys(rev.files || {});
   const text = Object.entries(rev.files || {}).map(([p, t]) => p.endsWith("SKILL.md") ? fenceFront(t) : `\n\n**${p}**\n\n${t}`).join("\n\n");
   const inst = rev.installed;
@@ -107,7 +107,7 @@ export function installedHtml(list, projects, armed) {
   return list.map((k) => `<article class="sf-res${k.off ? " off" : ""}"><div class="sf-head"><b>${esc(k.title)}</b><small>${esc(k.repo)} · ${esc(String(k.sha || "").slice(0, 7))}</small></div>
     <div class="sf-btn"><button type="button" class="btn" data-sf-read="${esc(k.id)}">Read</button><button type="button" class="btn" data-sf-toggle="${esc(k.id)}">${k.off ? "Turn on" : "Turn off"}</button><button type="button" class="btn quiet" data-sf-remove="${esc(k.slug)}">${armed === k.slug ? "Remove it? Click again" : "Remove"}</button></div>
     <p>${esc(String(k.summary || "").length > 220 ? String(k.summary).slice(0, 217) + "…" : k.summary || "")}</p>
-    <div class="sf-sig">${sig({ kind: "plain", text: k.scope === "all" ? "All my projects" : "For " + (k.scope || []).map(name).join(", ") })}${k.licence ? sig({ kind: "plain", text: k.licence }) : ""}${k.used ? sig({ kind: "ok", text: "✓ Used in your last chat" }) : ""}${k.off ? sig({ kind: "warn", text: "Turned off" }) : ""}${(k.words || []).length ? sig({ kind: "plain", text: "Read when a request mentions " + k.words.slice(0, 4).join(", ") }) : ""}</div></article>`).join("");
+    <div class="sf-sig">${sig({ kind: "plain", text: k.scope === "all" ? "All my projects" : "For " + (k.scope || []).map(name).join(", ") })}${k.licence ? sig({ kind: "plain", text: k.licence }) : k.own_terms ? sig({ kind: "warn", text: "Its own terms" }) : ""}${k.used ? sig({ kind: "ok", text: "✓ Used in your last chat" }) : ""}${k.off ? sig({ kind: "warn", text: "Turned off" }) : ""}${(k.words || []).length ? sig({ kind: "plain", text: "Read when a request mentions " + k.words.slice(0, 4).join(", ") }) : ""}</div></article>`).join("");
 }
 
 /** The banner with skills that may help the latest request. */
@@ -161,7 +161,7 @@ export function findSkills({ invoke, $, project, projects, lastGoal, pip, onErro
   async function open(key) {
     const [repo, path] = key.split("|");
     st.rev = { loading: true, repo }; st.revErr = ""; st.reading = null; draw();
-    try { st.rev = await invoke("skill_review", { repo, path: path || "" }); } catch (e) { st.rev = null; st.revErr = ""; onError(String(e)); }
+    try { st.rev = await invoke("skill_review", { repo, path: path || "", q: ($("#sf-q")?.value || "").trim().slice(0, 200) }); } catch (e) { st.rev = null; st.revErr = ""; onError(String(e)); }
     draw();
   }
   async function install(scope) {

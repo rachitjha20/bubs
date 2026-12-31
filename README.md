@@ -191,8 +191,8 @@ curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/inst
 irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
 ```
 
-Or download [`dist/bubs-app-2.0.0b51.zip`](dist/bubs-app-2.0.0b51.zip) and its
-[checksum](dist/bubs-app-2.0.0b51.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md).
+Or download [`dist/bubs-app-2.0.0b54.zip`](dist/bubs-app-2.0.0b54.zip) and its
+[checksum](dist/bubs-app-2.0.0b54.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md).
 Then:
 
 ```bash

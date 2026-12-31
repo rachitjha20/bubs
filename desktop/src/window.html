@@ -114,7 +114,7 @@
             <p class="hint">Bubs keeps a copy of any file it replaces. Deleting a file, and anything that goes outside this computer, always asks.</p>
           </fieldset>
           <p class="error" id="pj-error" role="alert" hidden></p>
-          <div class="row-btns end"><button type="button" class="danger" id="pj-delete" hidden>Delete project</button><button type="button" id="pj-cancel">Cancel</button><button type="button" class="primary" id="pj-save-btn">Create project</button></div>
+          <div class="row-btns end"><button type="button" class="danger" id="pj-delete" hidden>Delete project</button><button type="button" id="pj-services" hidden>Services…</button><button type="button" id="pj-cancel">Cancel</button><button type="button" class="primary" id="pj-save-btn">Create project</button></div>
           <p class="hint" id="pj-delete-note" hidden>Deleting a project removes its shared knowledge. Its chats stay, under Chats.</p>
         </form>
       </div>
@@ -133,6 +133,14 @@
       </div>
     </section>
 
+    <section class="knowledge-view services-view" id="services-view" hidden aria-labelledby="svc-title">
+      <div class="col">
+        <h2 id="svc-title">Services</h2>
+        <p class="lede" id="svc-lede">Keys for the payments, email and WhatsApp of the app this project builds.</p>
+        <div id="svc-body"></div>
+        <div class="row-btns end"><button type="button" id="svc-close">Done</button></div>
+      </div>
+    </section>
     <section class="skills-view" id="skills-view" hidden aria-label="Skills">
       <div class="sk-list">
         <h2>Skills</h2>
@@ -238,6 +246,11 @@
               <select id="run-ask"><option value="never">Never, only in the chat's folder</option><option value="run">Once per chat</option><option value="each">Before every command</option></select></label>
             <p class="hint">After a build, Bubs opens it in Chrome, Edge, Brave or Firefox on this computer (hidden, with an empty profile, only the app's own pages) and shows screenshots of what worked.</p>
             <p class="hint" id="run-note">A project's own choice wins over this one.</p>
+          </fieldset>
+          <fieldset id="hosting-set">
+            <legend>Hosting</legend>
+            <p class="hint">Your own accounts, for Put it online. A token is sent to the Bubs app once when you press Save, kept in your OS keyring or its private keys file, and never shown again or given to the AI.</p>
+            <div id="hosting-part"></div>
           </fieldset>
           <fieldset id="memory-set">
             <legend>What Bubs remembers</legend>

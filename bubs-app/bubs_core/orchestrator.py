@@ -15,7 +15,7 @@ import time
 import unicodedata
 import uuid
 
-from . import BubsError, board as _board, browsertest, codecheck, context, documents, lookkit, lookreview, photos, pictures as pics, planning, runcheck, scheduler, seccheck, security, services, tech as techs
+from . import BubsError, board as _board, browsertest, codecheck, context, documents, lookkit, lookreview, photos, pictures as pics, planning, runcheck, scheduler, seccheck, security, services, standins, tech as techs
 from . import skillfind as _skillfind, skills as _skills
 from .catalog import load_words
 from .events import EventBus
@@ -220,6 +220,7 @@ class Orchestrator:
         self._swept = {}              # run_id -> database files Bubs' own test runs made, moved out at the end
         self._look_report = {}        # run_id -> the look kit Bubs wrote after the designer (lookkit.apply)
         self._security_report = {}    # run_id -> the security check (seccheck.py), while its final answer is written
+        self._standins_report = {}    # run_id -> what the app did with the payment and message stand-ins
         self._look_review = {}        # run_id -> the look review of the screenshots (lookreview.py)
         self.look_review = True       # review the screenshots after the browser test, when the AI can see
         self.look_fix = True          # ... and give its fixes to one developer task when the limit allows
@@ -360,6 +361,8 @@ class Orchestrator:
                 chosen = techs.with_data(chosen, tech.get("db"), tech.get("cache"))
                 if tech.get("style"):
                     chosen["style"] = tech["style"]      # "You choose" is about the stack; the look stays the person's
+                if tech.get("services"):
+                    chosen["services"] = tech["services"]   # and so do payments, email and WhatsApp (2.0.0b54)
             plan["tech"] = chosen
             if learn and "researcher" in self.catalog.roles():
                 techs.add_learning(plan, chosen)
@@ -2329,9 +2332,13 @@ class Orchestrator:
                    {k[1] for k in self.abandoned if isinstance(k, tuple) and len(k) == 4}
             for k in [k for k in self._call_no if k[0] != run_id and k[0] not in late]:
                 del self._call_no[k]
+        boxes = self._start_standins(plan, ws)
         try:
             return self._execute_inner(plan, run_id, tasks, results, todo)
         finally:
+            if boxes:
+                self._standins_report[run_id] = boxes.report()
+                standins.unregister(ws)          # never outlive the run
             beat.set()
             self._spent_base.pop(run_id, None)
             for k in [k for k in self.written if k[0] == run_id]:
@@ -2356,6 +2363,21 @@ class Orchestrator:
             self.run_ask_now = None
             self._cost_base.pop(run_id, None)
             self._live.pop(run_id, None)
+
+    def _start_standins(self, plan, ws):
+        """Local stand-ins for the build's payments, email and WhatsApp (2.0.0b54), so the app's tests and the
+        browser test go through the whole flow and nothing real is charged or sent. None when the build has
+        none, or nothing will be run."""
+        tech = plan.get("tech") if isinstance(plan, dict) else None
+        services = tech.get("services") if isinstance(tech, dict) else None
+        if not services or not ws or self.run_ask_now is None:
+            return None
+        try:
+            box = standins.StandIns(services).start()
+        except Exception:
+            return None
+        standins.register(ws, box)
+        return box
 
     def _execute_inner(self, plan, run_id, tasks, results, todo):
         from .dispatch import Dispatcher

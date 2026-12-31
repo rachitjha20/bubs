@@ -104,7 +104,30 @@
       { id: "custom", label: "Its own look", why: "Designed for this subject: its colours, type and one memorable touch.", recommended: true },
       { id: "material", label: "Material (Google)", why: "Google's design system: colour roles from one seed colour, familiar Android-style parts.", recommended: false },
       { id: "apple", label: "Apple style", why: "Apple's Human Interface Guidelines: system fonts, Dynamic Type, glass bars over content.", recommended: false },
-      { id: "astryx", label: "Astryx (Meta)", why: "Meta's open-source React design system, themed through tokens.", recommended: false }] };
+      { id: "astryx", label: "Astryx (Meta)", why: "Meta's open-source React design system, themed through tokens.", recommended: false }],
+    // Payments, email and WhatsApp (app 2.0.0b54)
+    services: { question: "Which services should the app use?",
+      note: "Everything starts in test mode. Bubs never charges a card or messages a real customer while it builds or tests; you switch each one to live yourself, in Services.",
+      parts: [
+        { id: "payments", label: "Payments", options: [{ id: "none", label: "None", why: "No payments in this app." },
+          { id: "razorpay", label: "Razorpay", why: "UPI, cards and netbanking on Razorpay's own page. Test mode right after sign-up; for India.", recommended: true },
+          { id: "stripe", label: "Stripe", why: "Cards and wallets on Stripe Checkout. New Indian businesses need an invite from Stripe." },
+          { id: "both", label: "Both", why: "Razorpay for India, Stripe for other countries." }] },
+        { id: "email", label: "Email", options: [{ id: "none", label: "None", why: "The app sends no email." },
+          { id: "resend", label: "Resend", why: "Free for 3,000 emails a month (100 a day); one API key.", recommended: true },
+          { id: "smtp", label: "My own SMTP", why: "Any mail service you already use." }] },
+        { id: "whatsapp", label: "WhatsApp", options: [{ id: "none", label: "None", why: "No WhatsApp." },
+          { id: "link", label: "Chat link", why: "Free. A button opens the customer's WhatsApp with a ready message.", recommended: true },
+          { id: "cloud", label: "Order updates", why: "Through Meta's WhatsApp Cloud API; Meta charges per message." }] }] } };
+  let SVC = { where: "a file only you can read in Bubs' own folder", public_url: null, chosen: { payments: "razorpay", email: "resend", whatsapp: "link" },
+    providers: [
+      { id: "razorpay", part: "payments", mode: "test", keys: {
+        test: [{ name: "RAZORPAY_KEY_ID", set: true, shown: "rzp_test_\u2022\u2022\u2022\u20227Qa2" }, { name: "RAZORPAY_KEY_SECRET", set: true, shown: "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u202291cd" }, { name: "RAZORPAY_WEBHOOK_SECRET", set: false, shown: "" }],
+        live: [{ name: "RAZORPAY_KEY_ID", set: false, shown: "" }, { name: "RAZORPAY_KEY_SECRET", set: false, shown: "" }, { name: "RAZORPAY_WEBHOOK_SECRET", set: false, shown: "" }] },
+        missing_test: ["RAZORPAY_WEBHOOK_SECRET"], live_blockers: ["live keys missing: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET", "the app has no public address yet (Put it online gives it one)"], webhook: "/webhooks/razorpay" },
+      { id: "resend", part: "email", mode: "test", keys: { test: [{ name: "RESEND_API_KEY", set: false, shown: "" }, { name: "EMAIL_FROM", set: true, shown: "Chai Cafe <orders@chaicafe.in>" }], live: [{ name: "RESEND_API_KEY", set: false, shown: "" }, { name: "EMAIL_FROM", set: false, shown: "" }] },
+        missing_test: ["RESEND_API_KEY"], live_blockers: ["live keys missing: RESEND_API_KEY, EMAIL_FROM", "the app has no public address yet (Put it online gives it one)"], webhook: null },
+      { id: "link", part: "whatsapp", mode: "on", keys: { test: [{ name: "WHATSAPP_NUMBER", set: true, shown: "+91 98765 43210" }] }, missing_test: [], live_blockers: ["the chat link sends nothing, so it has no live mode"], webhook: null }] };
   const BT = { browser: { ran: true, ok: false, browser: "Google Chrome", passed: 1, journeys_note: "", detail: "",
       journeys: [{ name: "Customer orders chai", ok: true, screen: "phone", shot: "09-customer-orders-chai.png", failed_at: null, why: null },
         { name: "Owner signs in and sees today's orders", ok: false, screen: "phone", shot: "10-find-the-gallery.png", failed_at: "Tap “Sign in”", why: "nothing to click that says \"Sign in\"" }],
@@ -226,6 +249,10 @@
       return { files: 4, skipped: [{ path: "css/site.css", why: "it changed after this request (by you or a later request)" }], changes: CH }; },
     redo_run: () => { CH = { ...CH, state: "changes", can_undo: 4, redo: false, files: CHF }; return { files: 4, skipped: [], changes: CH }; },
     finish_run: () => ({ id: "b52e1d33f0c2", gaps: BT.finish.gaps.length }),
+    services_view: () => SVC,
+    services_keys: () => SVC, services_test: () => SVC,
+    services_address: (a) => { SVC = { ...SVC, public_url: a.url || null, providers: SVC.providers.map((p) => ({ ...p, webhook: p.webhook && a.url ? a.url + p.webhook.replace(/^https?:\/\/[^/]+/, "") : p.webhook, live_blockers: p.live_blockers.filter((b) => !/public address/.test(b)) })) }; return SVC; },
+    services_live: () => { SVC = { ...SVC, providers: SVC.providers.map((p) => (p.id === "razorpay" ? { ...p, mode: "live", live_blockers: [] } : p)) }; return SVC; },
     // scene=build or files: the Files tab lists a small cafe site (desktop 0.10.0 editor)
     list_runs: () => (scene === "files" ? [{ id: "a41f0c22e9b1", goal: "Build a chai cafe ordering site", status: "ok", started_at: now - 400000, ended_at: now - 30000, folder: "~/bubs-work/chai-cafe", workspace: "~/bubs-work/chai-cafe" }] : scene === "memory" ? [{ id: "a41f0c22e9b1", goal: squad.data.goal, status: "ok", started_at: iso(250), ended_at: iso(10), project: "0123456789ab" }] : null),
     files_list: () => ({ root: "~/bubs-work/chai-cafe", name: "chai-cafe", truncated: false, entries: FILES.map(([path, ago, dir]) => ({ path, dir: !!dir, size: dir ? 0 : 1200, mtime: now - ago * 1000 })) }),

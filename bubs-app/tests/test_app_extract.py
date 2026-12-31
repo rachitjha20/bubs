@@ -170,7 +170,7 @@ class WebUploadTest(unittest.TestCase):
         self.old = os.environ.get("BUBS_HOME")
         os.environ["BUBS_HOME"] = self.tmp
         from bubs_app.server import create_app
-        self.app = create_app(token="t")
+        self.app = create_app(token="t", person="p-t")
         self.c = TestClient(self.app)
 
     def tearDown(self):
@@ -182,7 +182,7 @@ class WebUploadTest(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def post(self, body):
-        return self.c.post("/api/documents/text", headers={"x-bubs-token": "t"}, json=body)
+        return self.c.post("/api/documents/text", headers={"x-bubs-token": "t", "x-bubs-person": "p-t"}, json=body)
 
     def test_text_of_an_upload(self):
         import base64

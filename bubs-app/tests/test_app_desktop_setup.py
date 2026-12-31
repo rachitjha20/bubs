@@ -68,9 +68,9 @@ class DesktopCalls(unittest.TestCase):
         self.env.start()
         os.environ.pop("ANTHROPIC_API_KEY", None)
         from bubs_app.server import create_app
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.c = TestClient(self.app, raise_server_exceptions=False)
-        self.h = {"x-bubs-token": "t0k"}
+        self.h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
 
     def tearDown(self):
         self.app.state.bubs.close()

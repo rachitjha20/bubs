@@ -224,6 +224,11 @@ class AtTheEndOfABuild(RunBase):
 
     def setUp(self):
         super().setUp()
+        # These runs test what happens with running code on and "never ask". On a computer with no fence
+        # (Windows CI) every command asks instead (2.0.0b54, test_app_fence_lock); here the fence is taken as set.
+        fp = mock.patch("bubs_core.fence.available", return_value=True)
+        fp.start()
+        self.addCleanup(fp.stop)
         p = mock.patch.dict(os.environ, {"BUBS_HOME": os.path.join(self.tmp, "home")})
         p.start()
         self.addCleanup(p.stop)
@@ -387,10 +392,10 @@ class WebApp(Home):
     def setUp(self):
         super().setUp()
         from bubs_app.server import create_app
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.addCleanup(self.app.state.bubs.close)
         self.c = TestClient(self.app)
-        self.h = {"x-bubs-token": "t0k"}
+        self.h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
 
     def wait(self, rid):
         for _ in range(300):

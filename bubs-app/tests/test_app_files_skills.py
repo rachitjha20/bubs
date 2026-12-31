@@ -204,11 +204,11 @@ class WebTest(HomeCase):
             f.write("<h1>Cafe</h1>\n")
         with open(os.path.join(self.ws, "pic.svg"), "w", newline="") as f:
             f.write("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>")
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.b = self.app.state.bubs
         self.b.cfg["workspace"] = self.ws
         self.c = TestClient(self.app)
-        self.h = {"x-bubs-token": "t0k"}
+        self.h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
 
     def tearDown(self):
         self.b.close()

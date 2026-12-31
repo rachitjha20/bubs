@@ -723,7 +723,7 @@ class BoardApiTest(unittest.TestCase):
         os.environ["BUBS_HOME"] = self.tmp
         from bubs_core.app import Bubs
         self.b = Bubs(cfg={"provider": "mock", "workspace": self.tmp}, db_path=os.path.join(self.tmp, "b.db"))
-        self.c = TestClient(create_app(self.b, token="t0k"))
+        self.c = TestClient(create_app(self.b, token="t0k", person="p-t0k"))
 
     def tearDown(self):
         self.b.db.close()
@@ -737,7 +737,7 @@ class BoardApiTest(unittest.TestCase):
         r = self.b.orch.run(plan({"id": "a", "role": "researcher", "task": "x"},
                                  {"id": "c", "role": "critic", "task": "check", "deps": ["a"]}))
         self.assertEqual(self.c.get(f"/api/runs/{r['id']}/board").status_code, 401)
-        h = {"x-bubs-token": "t0k"}
+        h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
         got = self.c.get(f"/api/runs/{r['id']}/board", headers=h).json()
         self.assertEqual(got["counts"]["done"], 2)
         self.assertEqual({t["task_id"] for t in got["tasks"]}, {"a", "c"})

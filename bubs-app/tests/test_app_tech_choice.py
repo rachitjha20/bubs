@@ -340,10 +340,10 @@ class TechApi(unittest.TestCase):
         self.old = os.environ.get("BUBS_HOME")
         os.environ["BUBS_HOME"] = os.path.join(self.tmp, "home")
         from bubs_app.server import create_app
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.b = self.app.state.bubs
         self.c = TestClient(self.app)
-        self.h = {"x-bubs-token": "t0k"}
+        self.h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
 
     def tearDown(self):
         self.b.close()
@@ -358,16 +358,20 @@ class TechApi(unittest.TestCase):
         self.assertEqual(r.status_code, status, r.text)
         return r.json()
 
-    def wait(self):
-        for _ in range(400):
-            if self.call("get", "/api/squad").get("running") in (None, False):
-                break
-            time.sleep(0.05)
-        for _ in range(100):
+    def wait(self, seconds=120):
+        """Until the server's run slot is free and no run is still going. A slow test machine (Windows CI) can
+        take longer than 20 s for a mocked run, so this waits up to two minutes and fails plainly if it can't."""
+        end = time.monotonic() + seconds
+        squad = runs = None
+        while time.monotonic() < end:
+            squad = self.call("get", "/api/squad")
             runs = self.call("get", "/api/runs")
-            if runs and all(r.get("status") not in ("running", "starting") for r in runs):
+            if (squad.get("run") or {}).get("status") != "running" and runs and \
+                    all(r.get("status") not in ("running", "starting") for r in runs):
                 return
-            time.sleep(0.05)
+            time.sleep(0.1)
+        self.fail(f"the run didn't finish within {seconds} s: squad run={squad and (squad.get('run') or {}).get('status')!r}, "
+                  f"runs={[(r.get('id'), r.get('status')) for r in runs or []]}")
 
     def test_asked_once_per_project_and_changeable_later(self):
         folder = os.path.join(self.tmp, "cafe")

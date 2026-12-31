@@ -122,8 +122,8 @@ class WebTest(unittest.TestCase):
         self.old = os.environ.get("BUBS_HOME")
         os.environ["BUBS_HOME"] = self.tmp
         from bubs_app.server import create_app
-        self.app = create_app(token="t")
-        self.c = TestClient(self.app, headers={"x-bubs-token": "t"})
+        self.app = create_app(token="t", person="p-t")
+        self.c = TestClient(self.app, headers={"x-bubs-token": "t", "x-bubs-person": "p-t"})
 
     def tearDown(self):
         self.app.state.bubs.close()

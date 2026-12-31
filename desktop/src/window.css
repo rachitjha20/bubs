@@ -408,7 +408,7 @@ body[data-ws="files"] .faces, body[data-ws="preview"] .faces { display: none; }
 .project-view, .knowledge-view { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 0 40px; }
 .project-view h2, .knowledge-view h2 { font: 600 20px/1.2 var(--sans); margin: 0 0 8px; }
 .project-view .lede, .knowledge-view .lede { color: var(--ink-2); line-height: 1.55; margin: 0 0 18px; max-width: 620px; }
-body.project .comp, body.project .conv, body.knowledge .comp, body.knowledge .conv { display: none; }
+body.project .comp, body.project .conv, body.knowledge .comp, body.knowledge .conv, body.services .comp, body.services .conv { display: none; }
 .swatches { display: flex; gap: 8px; }
 .sw { width: 24px; height: 24px; border-radius: 7px; border: 2px solid transparent; cursor: pointer; }
 .sw.on { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ground) inset; }
@@ -640,3 +640,29 @@ body.skills .right { display: none; }
 .sf-diff { font: 400 11.5px/1.45 var(--mono); white-space: pre-wrap; max-height: 200px; overflow: auto; background: var(--ground); padding: 6px 8px; border-radius: 6px; }
 .sf-review .err, #sf-results .err { color: var(--bad, #b3261e); }
 .bad { color: #b3261e; }
+
+/* Put it online (app 2.0.0b54): the review card under a project chat's last answer, and Settings, Hosting. */
+.pub-card { margin: 8px 0 2px; padding: 11px 13px; border-radius: 12px; background: var(--ground); border: 1px solid var(--line); }
+.pub-card.review { border: 1.5px solid var(--ink); }
+.pub-card.failed { border-color: var(--bad); }
+.pub-card .pub-head { margin: 0 0 2px; font-weight: 600; }
+.pub-card .muted { font-size: 12.5px; }
+.pub-f { display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.pub-f > .pub-k { flex: 0 0 104px; color: var(--ink-3); font-size: 12px; padding-top: 2px; }
+.pub-f > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pub-card .mono, .pub-addr { font-family: var(--mono); font-size: 12px; }
+.pub-card .small { font-size: 11.5px; line-height: 1.5; }
+.pub-name { width: 13em; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground-2); color: var(--ink); font: 12px var(--mono); }
+.pub-tick { display: flex; gap: 8px; align-items: flex-start; margin-top: 5px; font-size: 12.5px; }
+.pub-secret { display: flex; gap: 8px; align-items: center; margin: 3px 0; }
+.pub-secret .mono { flex: 0 0 12em; }
+.pub-secret input { flex: 1; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground-2); color: var(--ink); }
+.pub-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+.pub-tag.ok { background: var(--ok-wash); color: var(--ok); }
+.pub-tag.warn { background: var(--run-wash); color: var(--run); }
+.pub-tag.bad { background: var(--bad-wash); color: var(--bad); }
+.pub-finds { margin: 6px 0 0; padding-left: 18px; }
+.pub-log { font: 11.5px/1.45 var(--mono); background: var(--ground-2); border-radius: 8px; padding: 7px 10px; margin: 6px 0; white-space: pre-wrap; max-height: 160px; overflow: auto; }
+.pub-card details summary { cursor: pointer; font-size: 12px; margin-top: 3px; }
+.host-row { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+.host-row:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
