@@ -127,6 +127,7 @@ class Groq(_Hosted):
 class OpenRouter(_Hosted):
     name = "openrouter"
     default_base = "https://openrouter.ai/api/v1"
+    key_check = "/key"              # free; the model list answers any key
     # Many models from many makers: whether tools work depends on the model you pick.
     capabilities = dict(_Hosted.capabilities, tools="depends on the model")
 
@@ -173,6 +174,7 @@ class ZAI(_Hosted):
 class Nvidia(_Hosted):
     name = "nvidia"
     default_base = "https://integrate.api.nvidia.com/v1"
+    public_models = True            # the model list answers any key, and no free key check is documented
     # Many models from many makers: whether tools work depends on the model you pick.
     capabilities = dict(_Hosted.capabilities, tools="depends on the model")
 
@@ -180,6 +182,7 @@ class Nvidia(_Hosted):
 class HuggingFace(_Hosted):
     name = "huggingface"
     default_base = "https://router.huggingface.co/v1"
+    key_check = "https://huggingface.co/api/whoami-v2"     # free; the model list answers any key
     # Many models from many makers: whether tools work depends on the model you pick.
     capabilities = dict(_Hosted.capabilities, tools="depends on the model")
 

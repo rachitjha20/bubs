@@ -21,6 +21,9 @@ MODEL = {"openai": "gpt-6.2-sol", "anthropic": "claude-haiku-5-5", "gemini": "ge
          "zai": "glm-5.1", "nvidia": "openai/gpt-oss-20b", "huggingface": "openai/gpt-oss-20b", "deepinfra": "openai/gpt-oss-20b"}
 
 
+MODEL_FIXED = ("openrouter",)
+
+
 def short(e):
     return " ".join(str(e).replace(FAKE, "[FAKE]").split())[:170]
 
@@ -31,7 +34,10 @@ def probe(name):
     p.retries = 0
     rows = []
     h = p.health()
-    rows.append(("models", "ok?!" if h.get("ok") else h.get("kind", "?"), short(h.get("detail"))))
+    rows.append(("models", ("public" if h.get("key_checked") is False else "ok?!") if h.get("ok") else h.get("kind", "?"),
+                 short(h.get("detail"))))
+    if h.get("ok") and h.get("models") and name not in MODEL_FIXED:
+        p.model = h["models"][0]          # a public list: try a model the service still serves
     req = Request(messages=[{"role": "user", "content": "Say OK."}], max_tokens=5, timeout=20)
     for what, fn in (("reply", lambda: p.generate(req)), ("stream", lambda: list(p.stream(req)))):
         try:
@@ -49,7 +55,7 @@ def main(names):
     bad = 0
     for n in names:
         for what, kind, detail in probe(n):
-            good = kind == "auth"
+            good = kind == "auth" or kind == "public"
             bad += not good
             print(f"{'PASS' if good else 'LOOK'}  {n:11} {what:7} {kind:11} {detail}")
     print(f"\n{bad} call(s) did not end in 'key refused'." if bad else "\nEvery call reached its service and read the refusal.")
