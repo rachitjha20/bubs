@@ -324,6 +324,8 @@ pub struct RunPlace {
     pub reply_task: Option<String>,
     /// Pictures with the request (app 2.0.0b49): pasted screenshots and pointed-at parts of a page.
     pub pictures: Option<Value>,
+    /// The person's yes, for this request only, to AI pictures on their OpenAI key (app 2.0.0b51).
+    pub ai_pictures: Option<bool>,
 }
 
 pub fn check_task_id(raw: &str) -> Result<String, String> {
@@ -381,6 +383,9 @@ pub async fn start_run_in(sh: &Shared, s: &crate::settings::Settings, goal: &str
         if p.as_array().is_some_and(|l| !l.is_empty()) {
             body["pictures"] = p;
         }
+    }
+    if place.ai_pictures == Some(true) {
+        body["ai_pictures"] = json!(true);
     }
     let (code, v) = post_json(&base, "/api/runs", &token, body, Duration::from_secs(300)).await?;
     let out = explain_start_or_ask(code, &v)?;

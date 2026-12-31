@@ -16,7 +16,10 @@ ALLOWED = {".claude-plugin/icon.png", "directory-edition/.claude-plugin/icon.png
 SITE = "site/img/"   # the website's own pictures (Cloudflare Pages); never part of either plugin edition
 # Bubs Desktop's build inputs: its app and tray icons and the page's fonts. A separate program, built into
 # an AppImage or .deb; never part of either plugin edition.
-DESKTOP = ("desktop/src-tauri/icons/", "desktop/icons-src/", "desktop/src/fonts/")
+DESKTOP = ("desktop/src-tauri/icons/", "desktop/icons-src/", "desktop/src/fonts/",
+           # The Bubs app's look kit: open fonts (SIL OFL 1.1, licence beside each) it copies into the apps
+           # it builds (bubs_core/lookkit.py). Part of the app, never of either plugin edition.
+           "bubs-app/bubs_core/look/fonts/")
 
 
 class PluginMedia(unittest.TestCase):
