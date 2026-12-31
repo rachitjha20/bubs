@@ -40,8 +40,10 @@
     </div>
     <form class="comp" id="composer" autocomplete="off">
       <div class="col">
-        <div class="box">
+        <p class="cantnote" id="cant-note" hidden></p>
+        <div class="box" id="ask-box">
           <div class="wave" id="wave" hidden aria-hidden="true"></div>
+          <div class="atts" id="atts" hidden></div>
           <textarea id="ask" rows="1" placeholder="Ask the team…" aria-label="Your request"></textarea>
           <div class="row">
             <button type="button" class="chip folder" id="chip-folder" title="The folder where the team saves files for this chat. Click to change it."><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.8 5.5c0-.8.6-1.4 1.4-1.4h3.4l1.7 1.8h6.5c.8 0 1.4.6 1.4 1.4v7.3c0 .8-.6 1.4-1.4 1.4H4.2c-.8 0-1.4-.6-1.4-1.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="chip-folder-text">Choose a folder</span></button>
@@ -49,6 +51,7 @@
             <span class="chip quiet" id="chip-limit" hidden></span>
             <button type="button" class="btn act" id="ask-action" hidden>Set up</button>
             <button type="button" class="btn stop" id="stop" hidden>Stop</button>
+            <label class="clip" id="pic-btn" title="Add a picture (or paste one into the box)"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="7.5" cy="8.5" r="1.4" fill="currentColor"/><path d="m4 14 4-3.5 3 2.5 2-1.6 3 2.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="sr">Add a picture</span><input type="file" id="pic-file" multiple accept="image/png,image/jpeg,image/webp,image/gif"></label>
             <button type="button" class="mic" id="mic" title="Talk instead of typing" aria-label="Talk instead of typing" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7.2" y="2.8" width="5.6" height="9.4" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.6 9.6a5.4 5.4 0 0 0 10.8 0M10 15v2.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
             <button type="submit" class="send" id="send" aria-label="Send"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
@@ -344,7 +347,13 @@
       <button type="button" class="ws-icon" id="ws-reload-page" aria-label="Reload">↻</button>
       <input id="ws-url" type="text" spellcheck="false" placeholder="localhost:5173, or any web address" aria-label="Address">
       <button type="button" class="ws-mini" id="ws-files-page" title="Show the page the team built">Team's page</button>
+      <button type="button" class="ws-point" id="ws-point" title="Point at the part of this page you want changed"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l10 6-4.5 1.2L13 15l-2 1-2.5-4.6L5 14z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>Point at it</span></button>
     </form>
+    <p class="ws-pbanner" id="ws-pbanner" hidden>Click the part you want changed, or drag a box around it. <kbd>Esc</kbd> stops.<button type="button" id="ws-pstop">Stop pointing</button></p>
+    <div class="ws-pointing" id="ws-pointing" hidden><div class="ws-pwrap" id="ws-pwrap"><img id="ws-pimg" alt="" draggable="false"></div>
+      <form class="ws-pask" id="ws-pask" hidden autocomplete="off"><b id="ws-pwhat">What should change here?</b><textarea id="ws-ptext" rows="2" aria-label="What should change"></textarea>
+        <div class="r"><small id="ws-pwhere"></small><button type="button" class="btn quiet" id="ws-padd">Add to my message</button><button type="submit" class="btn act">Send</button></div></form>
+      <p class="ws-pmsg" id="ws-pmsg" hidden></p></div>
     <p class="ws-pnote" id="ws-pnote" hidden></p>
     <iframe class="ws-frame" id="ws-frame" title="Preview" sandbox="allow-scripts allow-forms allow-same-origin allow-modals allow-popups" referrerpolicy="no-referrer" hidden></iframe>
     <p class="ws-psafe">Shows the team's files and apps running on this computer. Other sites open in their own window. Neither can reach Bubs, your keys or your files.</p>

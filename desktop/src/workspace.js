@@ -6,6 +6,8 @@
 // (bubsfiles: address, served by Rust from the same folder) or an app running on this computer; any
 // other site opens in a separate preview window that can't reach Bubs.
 
+import { boxAt, dragBox, pickedLabel, pickName, pointedOf, pointAddress, kindOf, cropPick, dataUrl } from "./pictures.js";
+
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 import { changedSince, treeRows, langFor, langName, filesBase, previewStart, shownAddress, fileMark, viewFor, findFiles, onlyChanged, changedLines, askMessage, newTarget, mdHtml } from "./fileshelp.js";
 export { changedSince, treeRows, langFor, langName, filesBase, previewStart, shownAddress, fileMark, viewFor, findFiles, onlyChanged, changedLines, askMessage, newTarget, mdHtml };
@@ -17,7 +19,7 @@ export { changedSince, treeRows, langFor, langName, filesBase, previewStart, sho
  * line marks; `seeChanges(path)` opens the chat's change view on it; `ask(text)` sends text as the chat's
  * next message.
  */
-export function workspace({ invoke, $, since, run, onTab, dark, diffFor, seeChanges, ask, hasChanges }) {
+export function workspace({ invoke, $, since, run, onTab, dark, diffFor, seeChanges, ask, hasChanges, point }) {
   const windows = /Windows/i.test(navigator.userAgent);
   const pref = (k, d) => { try { const v = localStorage.getItem("bubs.files." + k); return v == null ? d : v === "1"; } catch { return d; } };
   const setPref = (k, v) => { try { localStorage.setItem("bubs.files." + k, v ? "1" : "0"); } catch { /* private mode */ } };
@@ -28,6 +30,7 @@ export function workspace({ invoke, $, since, run, onTab, dark, diffFor, seeChan
     autosave: pref("autosave", true), wrap: pref("wrap", true), wide: false,
     creating: null, renaming: null, menu: "", delArmed: { path: "", at: 0 }, asking: null,
     url: "", history: [], at: -1, previewNote: "",
+    pointing: null, // { snap, picked, where, busy, err } while "Point at it" is on
   };
   let cm = null, view = null, boxes = null, loadingCm = null, autoTimer = 0;
   const cur = () => st.tabs.find((t) => t.path === st.active) || null;
@@ -316,6 +319,7 @@ export function workspace({ invoke, $, since, run, onTab, dark, diffFor, seeChan
   async function go(raw, push = true) {
     if (!raw) return;
     st.previewNote = "";
+    if (st.pointing) { st.pointing = null; $("#ws-pask").hidden = true; }
     try {
       const r = await invoke("preview_open", { url: raw });
       if (r.kind === "web") {
@@ -467,8 +471,130 @@ export function workspace({ invoke, $, since, run, onTab, dark, diffFor, seeChan
     $("#ws-fwd").disabled = st.at >= st.history.length - 1;
     $("#ws-pnote").textContent = st.previewNote;
     $("#ws-pnote").hidden = !st.previewNote;
-    $("#ws-frame").hidden = !st.url;
+    const P = st.pointing;
+    $("#ws-frame").hidden = !st.url || !!P;
+    $("#ws-pbanner").hidden = !P;
+    $("#ws-pointing").hidden = !P;
+    const pb = $("#ws-point");
+    pb.classList.toggle("on", !!P);
+    pb.querySelector("span").textContent = P ? (P.busy ? "Opening…" : "Pointing…") : "Point at it";
+    pb.disabled = !P && !pointAddress(st.url);
+    pb.title = pointAddress(st.url) ? "Point at the part of this page you want changed"
+      : "Open the team's page or an app on this computer first, then point at the part you want changed";
+    if (P) {
+      $("#ws-pmsg").hidden = !(P.busy || P.err);
+      $("#ws-pmsg").textContent = P.busy ? "Taking a picture of the page…" : P.err || "";
+      $("#ws-pwrap").hidden = !P.snap;
+    }
   }
+
+  // ---------------------------------------------------------------- point at it (app 2.0.0b49)
+  // Bubs opens the page in a headless browser on this computer and sends back a picture of it with the
+  // boxes of what's on it; the person clicks or drags on that picture. Nothing runs in the live preview.
+  async function startPoint() {
+    const address = pointAddress(st.url);
+    if (!address) return;
+    const fr = $("#ws-frame"), w = Math.round(fr.clientWidth || 1000), h = Math.round(fr.clientHeight || 700);
+    st.pointing = { busy: true, snap: null, picked: null, where: null, err: "" };
+    draw();
+    try {
+      const snap = await invoke("point_snapshot", { address, runId: run() || null, width: Math.max(320, w), height: Math.max(320, h) });
+      if (!st.pointing) return;
+      st.pointing.snap = snap;
+      $("#ws-pimg").src = snap.image;
+    } catch (err) { if (st.pointing) st.pointing.err = String(err).replace(/^Error:\s*/, ""); }
+    if (st.pointing) st.pointing.busy = false;
+    marks();
+    draw();
+  }
+  function stopPoint() {
+    st.pointing = null;
+    $("#ws-pask").hidden = true;
+    marks();
+    draw();
+  }
+  const scale = () => { const img = $("#ws-pimg"), P = st.pointing; return img && P && P.snap && P.snap.width ? img.clientWidth / P.snap.width : 1; };
+  function mark(box, cls, label) {
+    const wrap = $("#ws-pwrap"), s = scale(), [x, y, w, h] = box;
+    const d = document.createElement("div");
+    d.className = cls;
+    Object.assign(d.style, { left: `${x * s - 4}px`, top: `${y * s - 4}px`, width: `${w * s + 8}px`, height: `${h * s + 8}px` });
+    wrap.appendChild(d);
+    if (label) {
+      const t = document.createElement("div");
+      t.className = "ws-ptag";
+      t.innerHTML = label;
+      wrap.appendChild(t);
+      // Beside the part when there's room (so it hides nothing above it), else above it, else below.
+      const right = (x + w) * s + 14, room = wrap.clientWidth - right;
+      if (room > 220) Object.assign(t.style, { left: `${right}px`, top: `${Math.max(0, y * s + (h * s - 24) / 2)}px`, maxWidth: `${room - 10}px` });
+      else { const top = y * s - 32; Object.assign(t.style, { left: `${Math.max(0, x * s)}px`, top: `${top < 0 ? (y + h) * s + 10 : top}px` }); }
+    }
+  }
+  function marks(hover) {
+    const wrap = $("#ws-pwrap");
+    wrap.querySelectorAll(".ws-phl, .ws-ptag").forEach((n) => n.remove());
+    const P = st.pointing;
+    if (!P || !P.snap) return;
+    if (hover && hover !== P.picked) mark(hover.box, "ws-phl hover");
+    if (P.picked) {
+      const b = P.picked;
+      mark(b.box, "ws-phl", `<em>${esc(kindOf(b))}</em> ${b.area ? "you dragged" : esc(b.text ? "“" + b.text.slice(0, 60) + "”" : "")}${P.where ? ` · ${esc(P.where.file)}${P.where.line ? ", line " + P.where.line : ""}` : ""}`);
+    }
+  }
+  async function pick(b) {
+    const P = st.pointing;
+    if (!P) return;
+    P.picked = b; P.where = null;
+    const ask = $("#ws-pask");
+    ask.hidden = !b;
+    marks();
+    if (!b) return;
+    const s = scale(), wrap = $("#ws-pwrap");
+    $("#ws-pwhat").textContent = `What should change in the ${pickedLabel(b)}?`;
+    $("#ws-pwhere").textContent = "Bubs sends a picture of this part, its words and where it is in the files.";
+    const left = Math.min(Math.max(0, b.box[0] * s), Math.max(0, wrap.clientWidth - 310));
+    Object.assign(ask.style, { left: `${left}px`, top: `${(b.box[1] + b.box[3]) * s + 16}px` });
+    setTimeout(() => $("#ws-ptext").focus(), 10);
+    if (b.area) return;
+    try {
+      const r = await invoke("point_where", { info: { ...b, page: P.snap.page }, runId: run() || null });
+      if (st.pointing === P && P.picked === b && r && r.found && r.found[0]) { P.where = r.found[0]; marks(); }
+    } catch { /* the file is a guess; without it the words and the picture still go */ }
+  }
+  async function usePick(send) {
+    const P = st.pointing;
+    if (!P || !P.picked || !point) return;
+    const b = P.picked, words = $("#ws-ptext").value.trim();
+    if (send && !words) { $("#ws-ptext").focus(); return; }
+    const blob = await cropPick($("#ws-pimg"), b.box);
+    const url = await dataUrl(blob);
+    const ok = await point({ blob, url, w: 0, h: 0, name: pickName(b, P.snap.page), pointed: pointedOf(b, P.snap.page, P.where) }, words, send);
+    if (ok === false) return;
+    $("#ws-ptext").value = "";
+    if (send) stopPoint(); else { P.picked = null; $("#ws-pask").hidden = true; marks(); }
+  }
+  (() => {
+    const wrap = $("#ws-pwrap");
+    let down = null;
+    const at = (e) => { const r = $("#ws-pimg").getBoundingClientRect(), s = scale(); return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; };
+    wrap.addEventListener("mousemove", (e) => {
+      const P = st.pointing;
+      if (!P || !P.snap) return;
+      const p = at(e);
+      if (down) { const d = dragBox(down, p, 2); marks(d); return; }
+      marks(boxAt(P.snap.boxes, p[0], p[1]));
+    });
+    wrap.addEventListener("mouseleave", () => { if (!down) marks(); });
+    wrap.addEventListener("mousedown", (e) => { if (e.button !== 0 || !st.pointing || !st.pointing.snap) return; e.preventDefault(); down = at(e); });
+    window.addEventListener("mouseup", (e) => {
+      if (!down || !st.pointing || !st.pointing.snap) { down = null; return; }
+      const p = at(e), d = dragBox(down, p);
+      const first = down;
+      down = null;
+      pick(d || boxAt(st.pointing.snap.boxes, first[0], first[1]));
+    });
+  })();
 
   // ---------------------------------------------------------------- events
   document.addEventListener("click", (e) => {
@@ -563,6 +689,12 @@ export function workspace({ invoke, $, since, run, onTab, dark, diffFor, seeChan
   $("#ws-fwd").addEventListener("click", () => step(1));
   $("#ws-reload-page").addEventListener("click", () => { if (st.url) go(st.url, false); });
   $("#ws-files-page").addEventListener("click", () => go(previewStart(st.entries, windows).url || filesBase(windows)));
+  $("#ws-point").addEventListener("click", () => (st.pointing ? stopPoint() : startPoint()));
+  $("#ws-pstop").addEventListener("click", stopPoint);
+  $("#ws-pask").addEventListener("submit", (e) => { e.preventDefault(); usePick(true); });
+  $("#ws-padd").addEventListener("click", () => usePick(false));
+  $("#ws-ptext").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); usePick(true); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && st.pointing) { e.preventDefault(); stopPoint(); } });
 
   return {
     setTab,

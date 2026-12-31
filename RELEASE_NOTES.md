@@ -49,6 +49,9 @@ big job. Please tell us what breaks.
 - **App 2.0.0b48 and Bubs Desktop 0.25.0:** find published skills from the Skills page and install one for this
   project or for all projects, after reading its text, licence and a safety check. The search is free; the
   optional AI search shows its cost first.
+- **App 2.0.0b49 and Bubs Desktop 0.26.0:** show what you mean: paste a screenshot with a request, or point at
+  part of the preview, and Bubs sends that part with the file it lives in. The web app's New run screen is
+  cleaner and has a Choose folder button.
 
 ## Which download
 

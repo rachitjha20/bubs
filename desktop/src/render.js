@@ -99,7 +99,7 @@ export function makeRender(ui) {
 
   function msgBody(m) {
     switch (m.kind) {
-      case "request": return `<div class="bubble">${esc(m.text)}</div>`;
+      case "request": return `${typeof ui.msgPics === "function" ? ui.msgPics(m) : ""}<div class="bubble">${esc(m.text)}</div>`;
       case "plan": return planBody(m);
       case "start": return `<p class="event">Started <span class="task-ref">${esc(taskTitle(m.task))}</span>${/attempt/.test(m.text) ? `, ${esc(m.text.match(/attempt \d+/)[0])}` : ""}</p>`;
       case "progress": return `${m.tool ? `<p class="tool">${esc(toolWords(m.tool).replace(/^./, (c) => c.toUpperCase()))}…</p>` : ""}
