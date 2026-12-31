@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bubs: open-source multi-agent team for Claude Code, ChatGPT, Gemini</title>
-<meta name="description" content="Bubs turns one AI assistant into a team of 31 specialist roles, led by a Captain that plans, delegates and verifies. Free and open source for Claude Code, ChatGPT, Gemini and local models.">
+<meta name="description" content="Bubs turns one AI assistant into a team of 31 specialist roles led by a Captain that plans, delegates and verifies. Free for Claude Code, ChatGPT and Gemini.">
 <link rel="canonical" href="https://bubs.getarq.in/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#F5F0E6">
@@ -21,6 +21,8 @@
 <script>document.documentElement.classList.add("has-js")</script>
 <link rel="stylesheet" href="style.css?v=e67bf8bd">
 <script src="script.js?v=e67bf8bd" defer></script>
+<script src="count.js" defer></script>
+<script src="os-pick.js" defer></script>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bubs">
@@ -162,7 +164,7 @@
           "name": "Is my data sent anywhere?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the privacy note."
+            "text": "Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the privacy note. This website counts anonymous visits and download clicks, with no cookies or IP addresses: see the website privacy page."
           }
         },
         {
@@ -697,6 +699,7 @@
         <li><b>Shares with the web app.</b> Settings, keys and chat history live in <code>~/.bubs</code>, so the Bubs app's web dashboard sees the same work. It also shows Claude Code jobs from the plugin.</li>
       </ul>
 
+      <div class="os-pick" data-os-pick data-base="" hidden style="border:1px solid var(--rule);border-radius:6px;padding:20px 22px;margin:0 0 28px"></div>
       <h3 class="desk-sub">Install on Linux</h3>
       <p class="desk-note">On Ubuntu and other Linux systems with snap, install it from the Snap Store (version 0.12.1, a beta): <code>sudo snap install bubs-desktop</code></p>
       <iframe src="https://snapcraft.io/bubs-desktop/embedded?button=black" title="Bubs Desktop in the Snap Store" loading="lazy" frameborder="0" width="100%" height="380px" style="border: 1px solid #CCC; border-radius: 2px; margin: 12px 0; display: block;"></iframe>
@@ -734,7 +737,7 @@
       </div>
       <div class="qa">
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a5" id="q5">Is my data sent anywhere?</button></h3>
-        <div class="a" id="a5" role="region" aria-labelledby="q5"><p>Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">privacy note</a>.</p></div>
+        <div class="a" id="a5" role="region" aria-labelledby="q5"><p>Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">privacy note</a>. This website counts anonymous visits and download clicks, with no cookies or IP addresses: see the <a href="privacy/">website privacy page</a>.</p></div>
       </div>
       <div class="qa">
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a6" id="q6">How is Bubs different from Claude Code subagents?</button></h3>
@@ -768,7 +771,7 @@
       <a href="https://getarq.in/">GetARQ</a>
       <a href="https://github.com/rachitjha20/bubs">GitHub</a>
       <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
-      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="privacy/">Privacy</a>
       <a href="https://github.com/rachitjha20/bubs/blob/main/SECURITY.md">Security</a>
       <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
       <a href="guides/">Guides</a>
@@ -781,5 +784,6 @@
     <p class="colophon mono">© 2026 <a href="https://getarq.in/">GetARQ</a>.</p>
   </div>
 </footer>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "2e128731400d4eb88495d83a6d5a27fe"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

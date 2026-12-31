@@ -625,7 +625,7 @@ def security(root, files, checker=None):
     found = []
     for i, f in enumerate(rep.get("findings") or []):
         found.append({"id": f"f{i + 1}", "level": f.get("level"), "title": mask(f.get("title", "")),
-                      "where": f.get("where"), "line": f.get("line"), "evidence": mask(f.get("evidence", "")),
+                      "where": f.get("where") or f.get("file"), "line": f.get("line"), "evidence": mask(f.get("evidence", "")),
                       "fix": mask(f.get("fix", ""))})
     fix = sum(1 for f in found if f["level"] == "fix")
     return {"available": True, "fix": fix, "note": len(found) - fix, "findings": found,

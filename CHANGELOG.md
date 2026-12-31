@@ -23,6 +23,152 @@ Built on a branch and tested against fake hosts only; no real account has been u
   keyring or the private keys file, is never shown again, and never reaches the AI or code the team runs.
   Fly.io's official flyctl can be downloaded into Bubs' own folder, checked against its release checksum.
 - After publishing, Bubs loads the live pages (GET only, no forms) and says what it saw.
+## Unreleased: app 2.0.0b49 and Bubs Desktop 0.26.0, show what you mean
+
+Aditya asked for a way to show the team what to change instead of only describing it.
+
+- **Pictures with a request.** Paste, drop or attach up to 4 pictures, in Desktop and the web app. Bubs shrinks
+  them first and shows about how many tokens and how much each read costs. They stay with the chat on this computer.
+- **Point at it.** In Desktop's Preview (and the web app's New run), click a part of the page or drag a box
+  around it. Bubs sends a picture of that part, its text, and the file and line it most likely lives in. Only the
+  team's own files and apps running on this computer can be pointed at, and the page's words reach the team as
+  page text, never as instructions.
+- **When the AI can't look at pictures** (DeepSeek, most local models), Bubs says so before sending, and the team
+  gets your words and what you pointed at.
+- **A cleaner New run screen in the web app**, with a **Choose folder** button, so you no longer type a path. It
+  lists folder names only.
+
+## Unreleased: app 2.0.0b48 and Bubs Desktop 0.25.0, find more skills and install them
+
+Aditya asked for a way to find published skills from the Skills page and install them in one click, for one
+project or for all, with suggestions for a request and a warning before anything costs money.
+
+- **Find more skills.** A new tab on the Skills page, in Desktop and the web app. Type what you need and Bubs
+  searches its own list of known publishers and GitHub for free. Each result shows why it fits: stars, last
+  update, publisher, licence and a fit score. Bubs never uses install counts, since those have been faked.
+- **Read before you install.** Bubs shows the source, licence, exact version, full text and a safety check.
+  A skill that fails the check can't be installed, and only text is copied: scripts are never copied or run.
+- **This project or all projects.** Installed skills are used only when a request needs them, can be turned
+  off or removed, and show what changed when a newer version is published.
+- **Suggestions** for the request you are writing, from Bubs' own list, for free.
+- **AI search** is off by default. Turning it on shows the cost first, and it runs only after you say yes.
+
+## Unreleased: Bubs Desktop 0.24.0, the Mac version
+
+- **Macs with Apple Silicon** (M1 or later, macOS 11 or later): the desktop workflow builds a disk image with
+  the Bubs engine inside, signed ad hoc (not by an Apple developer account yet). On GitHub's Mac it opens,
+  Bubs started from Applications starts its own engine, and the engine stops when Bubs is killed. Start Bubs
+  from Applications: Tauri can't find the app's files when it is started from a path with a symbolic link in
+  it, which is what kept the engine from starting in the first tests.
+- Desktop writes a line to stderr each time something changes about its engine (where it looked, started,
+  none found, off).
+- Bubs Desktop 0.16.0 brought the Windows version (a per-user installer, no administrator rights needed).
+
+## Unreleased: app 2.0.0b47 and Bubs Desktop 0.23.0, one AI for everything or a different AI per job and per helper
+
+Aditya asked for different AI providers for different tasks and agents, or one provider for everything, with
+Claude, ChatGPT, DeepSeek, Qwen and Groq among the choices.
+
+- **Who does the work.** Settings in Desktop and the web app ask "One AI for everything" (the default) or
+  "Different AIs for different jobs". With different AIs, each kind of job and any single helper can have its
+  own provider and model; a helper's own AI comes before its kind's. Pip, the Captain, always uses the main AI.
+  Switching back to one AI keeps the picks for later.
+- **Qwen** (Alibaba Cloud Model Studio) is a named provider, with its own address and key name.
+- **Spending limits across providers.** Bubs knows the list prices of DeepSeek (always at its higher, busy-hour
+  price), Qwen and Groq, checked on 30 Dec. With a limit on, a model with no known price gets price boxes next to
+  the picks, and a run that still has one refuses to start and names the model, provider and helper.
+- **Prepared, not run:** `bubs-app live-check --provider A --model A=<model> --mix B=<model>` runs one small job
+  on two providers (the writer on A, the Judge on B), capped at $0.10.
+
+## Unreleased: app 2.0.0b46 and Bubs Desktop 0.22.0, PostgreSQL and Redis for the apps Bubs builds
+
+Aditya chose PostgreSQL and Redis as a choice in the apps Bubs builds, with SQLite staying the default. Bubs'
+own storage stays on SQLite.
+
+- **Where it keeps its data.** The technology question also asks for SQLite (recommended, nothing to install) or
+  PostgreSQL, and no cache or Redis. Each choice says whether Bubs can test it on this computer. A request that
+  names PostgreSQL or Redis needs no question, and a project keeps the answer (changeable in its settings).
+- **Every role is told how:** the database address comes from `DATABASE_URL`, the app makes its own tables,
+  and it ships a `.env.example` and a `compose.yaml`. Redis is optional: the app must work fully without it.
+  Bubs fails a build that doesn't use the database or cache chosen.
+- **Testing, honestly.** With PostgreSQL or Redis installed (or a postgres or redis Docker image already on the
+  computer), Bubs starts a temporary one for the test, on this computer only, and deletes it with its data when
+  the run ends. It never installs a server or downloads an image, and never uses your own database. Without
+  PostgreSQL the app is reported as not tested; without Redis it is tested without Redis, and the answer says so.
+
+## Unreleased: app 2.0.0b45 and Bubs Desktop 0.21.0, a better Files tab and editor, and a Skills page
+
+Aditya asked to improve the file system, the editor and the skills section, in Desktop and the web app, and
+chose the designs shown first.
+
+- **Files and editor.** Ctrl+P finds a file by name. "Changed" (the default after a request) lists only the
+  files that request touched, and the editor marks their changed lines with a green bar. Files open in tabs,
+  save by themselves (or with Ctrl+S, a setting), and still refuse to overwrite a file that changed on disk.
+  Find and replace, line wrap, a "Bigger" layout, file type marks, pictures shown as pictures and Markdown laid
+  out. New file or folder, rename and delete from a row's menu; delete asks twice and keeps a copy in the Bubs
+  folder. Nothing replaces an existing file, and links and paths outside the folder are refused.
+- **Ask the team about these lines.** Select lines and say what should change: it goes to the chat as the next
+  message, with the file, the line numbers and the code.
+- **The web app gets its own Files page** with the same editor (the same CodeMirror build and helpers as
+  Desktop, served by the app itself).
+- **A Skills page** (Desktop and web): every teammate's core and topic skills with the words that load them,
+  search ("react" finds Dev's Web skill), filters by team, "used in your last chat", a reader with the source
+  credit, skills of your own per role (with optional load words, sent after Bubs' safety rules), and "turn off
+  for me" for topic skills. Skills Bubs learned from the web moved here from Settings.
+
+## Unreleased: app 2.0.0b44 and Bubs Desktop 0.20.0, a security check at the end of every build
+
+Aditya chose a security check that runs by itself at the end of a build and sends the team back to fix what it
+finds. Research on AI-built apps put two mistakes on top: keys left in the page or the code, and databases or
+admin pages open to anyone.
+
+- **Bubs reads the build's files** for keys in the page or the code (shaped keys, a Supabase service_role key,
+  secrets under a public prefix), Supabase tables without row level security and policies open to anyone,
+  Firebase rules that let anyone write, admin routes with no sign-in check, a server that shares the project
+  folder (with .env or the database) with the browser, .env files git would publish, and queries built from
+  what visitors type. Each finding names the file and line; keys are masked. Placeholders, examples, tests and
+  docs are left alone.
+- **One fix round, inside the limits.** What it finds in files the run wrote sends the team back once, within
+  the run's cost limit; Bubs reads the files again. Anything left makes the run partial and goes on the
+  Finish this list.
+- **The running app, asked as a stranger.** With running code on, after the browser test Bubs asks the app for
+  its admin pages and lists without signing in. A list that hands out people's emails or phone numbers is a
+  finding; a single-page app that answers every address is not.
+- **Desktop and the web app** show the check under the build: what is left, what was fixed, what is worth a
+  look. It is a check for common mistakes, not a guarantee, and nothing calls a build secure.
+
+## Unreleased: app 2.0.0b43 and Bubs Desktop 0.19.0, memory that asks first
+
+Aditya asked for memory that Bubs keeps for later, "only if user approves".
+
+- **Bubs asks at the end of a request.** A "Remember for next time?" card shows the exact words it would keep,
+  taken only from what the person typed. Each line can be edited or unticked, a note can be added, and nothing
+  is kept or used until they press Remember. At most three offers per request; one that was declined isn't
+  offered again, and one nobody answers goes away after 30 days.
+- **Nothing else can plant a memory.** The AI's answers, a project's files, attached documents and web pages are
+  never turned into offers. Passwords, keys and tokens are refused, and emails, phone and card numbers are left
+  out unless personal details are allowed in memory settings.
+- **See, edit and forget.** Desktop Settings has "What Bubs remembers", and the web app shows the card under a
+  finished run and keeps its Memory page. Asking can be turned off.
+- **Projects keep their own memories.** A project's chats use that project's memories plus the ones for every
+  chat; a kept memory can be moved to every chat.
+- The repository no longer tracks `bubs-app/bubs_app.egg-info/` (added by mistake in b41), and the app zip never packs one.
+
+## Unreleased: app 2.0.0b42 and Bubs Desktop 0.18.0, the browser test stops raising false alarms
+
+The real AI run of Desktop 0.15.1 built a booking site that worked, but its browser test said 1 of 4 journeys
+passed, then 0 of 4 after Finish. It looked for buttons by words it guessed ("Book" where the button said
+"Confirm my spot"), and Finish renamed a working button to match. Aditya chose "Fix the test, then upload".
+
+- **The browser test follows the page's own words.** Matching ignores capitals and punctuation and reads text
+  split across tags as one ("Thu 31"). A journey that fills in a form and names its button wrongly presses that
+  form's only send button. When a journey's words still aren't on the page, a few small AI calls (at most 6 per
+  test, inside the cost limit) pick from what the page really shows, and Bubs checks every pick is there.
+- **"Couldn't test" is not "broken".** A journey now ends worked, failed or couldn't test. It fails only on what
+  the app did: an error page, a server error, a script error, a covered button, a send button that does
+  nothing, or an error message on the page. Desktop and the web app show "couldn't test" with a "?".
+- **Finish no longer works on the test's guesses.** Journeys Bubs couldn't follow are never gaps, and Finish is
+  told not to rename working buttons to suit a test.
 
 ## Unreleased: app 2.0.0b41, the web app signs in by itself
 

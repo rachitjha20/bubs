@@ -83,6 +83,11 @@ class Anthropic(Provider):
                 content += [{"type": "tool_use", "id": c["id"], "name": c["name"], "input": c["arguments"]}
                             for c in m["tool_calls"]]
                 msgs.append({"role": "assistant", "content": content})
+            elif m.get("images") and m["role"] == "user":
+                # Pictures first, then the words (Anthropic's advice for pictures with a question).
+                msgs.append({"role": "user", "content": [
+                    {"type": "image", "source": {"type": "base64", "media_type": i["media_type"], "data": i["data"]}}
+                    for i in m["images"]] + ([{"type": "text", "text": m["content"]}] if m.get("content") else [])})
             elif isinstance(m["content"], str):
                 # Always as a list of blocks, never sometimes a plain string: thinking blocks are bound to the
                 # exact content before them, so a message must look the same in every request that sends it.

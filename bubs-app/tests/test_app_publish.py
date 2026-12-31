@@ -278,6 +278,17 @@ class ReviewTest(Base):
         self.assertEqual(publish.state("p1")["history"][0]["publish_anyway"], ["f1"])
         self.assertTrue(job["publish_anyway"])
 
+    def test_the_real_security_check_finds_a_key_in_page_code(self):
+        self.put("index.html", "<h1>Shop</h1><script src='app.js'></script>")
+        self.put("app.js", "const stripe = 'sk_" + "live_" + "4eC39HqLyjWDarjtT1zdp7dc9Qx" + "';\n")
+        self.connect_cf()
+        rv = publish.review(self.project())
+        self.assertTrue(rv["security"]["available"])
+        self.assertGreaterEqual(rv["security"]["fix"], 1, rv["security"])
+        self.assertEqual(rv["security"]["findings"][0]["where"], "app.js")
+        self.assertFalse(rv["can_publish"])
+        self.assertNotIn("4eC39HqLyjWDarjtT1zdp7dc9Qx", json.dumps(rv))
+
     def test_no_security_check_means_publish_anyway_is_needed(self):
         self.static_site()
         self.connect_cf()

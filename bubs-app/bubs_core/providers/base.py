@@ -263,7 +263,8 @@ def _fill_estimate(res, req):
     if res.usage.kind == "actual":
         return res
     prompt = req.full_system() + "".join(m.get("content") or "" for m in req.messages)
-    res.usage = Usage("estimated", estimate_tokens(prompt), estimate_tokens(res.text))
+    pics = sum(m.get("image_tokens") or 0 for m in req.messages)
+    res.usage = Usage("estimated", estimate_tokens(prompt) + pics, estimate_tokens(res.text))
     return res
 
 
@@ -311,6 +312,7 @@ KEY_PAGES = {
     "deepseek": "https://platform.deepseek.com",
     "xai": "https://console.x.ai",
     "groq": "https://console.groq.com/keys",
+    "qwen": "https://www.alibabacloud.com/help/en/model-studio/get-api-key",
     "openrouter": "https://openrouter.ai/keys",
     "together": "https://docs.together.ai/docs/api-keys-authentication",
 }

@@ -12,6 +12,10 @@ import { chatGroups, chatLine, teamRows, aiLabel, progressOf } from "./fullwin.j
 import { folderName } from "./approvals.js";
 import { START_PROVIDERS, moreProviders, needsSetup, chatModels, pickModel, modelNote } from "./firstrun.js";
 import { workspace } from "./workspace.js";
+import { shrink, picNote, cantSee, MAX_PICTURES } from "./pictures.js";
+import { skillsPage } from "./skillsview.js";
+import { findSkills } from "./skillfind.js";
+import { TEAM_COLORS, hashColor } from "./squad.js";
 import { techCard, answerFor, firstPick, STYLES } from "./techask.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
 import { changesCard, undoNote } from "./changescard.js";
@@ -37,7 +41,7 @@ const ui = {
   setup: { step: 1, provider: "", models: null, model: "", busy: false },
   appProjects: [], newIn: null, openProj: new Set(), pj: null, kn: null, replyTo: null, replySending: false,
   voice: null, rec: false, voiceBusy: false, voiceNote: "", kept: new Set(),
-  techAsk: null, skills: [],
+  techAsk: null, skills: [], memOffers: [], memDraft: {}, memKept: null,
 };
 const R = makeRender(ui);
 const { loadAppConfig, drawAppSetup } = aiSetup({ ui, $, invoke, redraw: () => drawAll() });
@@ -49,6 +53,150 @@ const ws = workspace({
   run: () => { const rs = chatRuns(); return rs.length ? rs[rs.length - 1].id : null; },
   onTab: () => {},
   dark: () => document.documentElement.dataset.theme === "dark",
+  // A part picked in the preview: its picture goes on the message box; with words and "Send", it goes now.
+  point: async (pic, words, send) => {
+    if (!addPicture(pic)) return false;
+    if (words) { const a = $("#ask"); a.value = (a.value.trim() ? a.value.trimEnd() + "\n" : "") + words; growAsk(); }
+    if (send) await sendAsk(); else $("#ask").focus();
+    return true;
+  },
+  // The green marks: what the newest of this chat's requests that changed the file did to it (the undo view's diff).
+  diffFor: async (path) => {
+    for (const r of [...chatRuns()].reverse()) {
+      if (!(r.id in ui.ch)) { try { ui.ch[r.id] = await invoke("run_changes", { runId: r.id }); } catch { ui.ch[r.id] = null; } }
+      const f = ui.ch[r.id] && (ui.ch[r.id].files || []).find((x) => x.path === path);
+      if (f && f.text && !f.undone && f.change !== "deleted") {
+        const d = await invoke("change_diff", { runId: r.id, path });
+        return d && d.text ? d.diff || "" : null;
+      }
+    }
+    return null;
+  },
+  hasChanges: (path) => chatRuns().some((r) => ui.ch[r.id] && (ui.ch[r.id].files || []).some((x) => x.path === path)),
+  // "See changes": the chat's change view, opened on that file, scrolled into sight.
+  seeChanges: (path) => {
+    const r = [...chatRuns()].reverse().find((x) => ui.ch[x.id] && (ui.ch[x.id].files || []).some((f) => f.path === path));
+    if (!r) return;
+    if (!(ui.chOpen[r.id] && ui.chOpen[r.id].has(path))) toggleChangedFile(r.id, path);
+    setTimeout(() => document.querySelector(`[data-chrun="${CSS.escape(r.id)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
+  },
+  // "Ask the team": the words go into the box and are sent as this chat's next message.
+  ask: (text) => { const a = $("#ask"); a.value = text; growAsk(); drawComposer(); sendAsk(); },
+});
+
+// The Skills page (app 2.0.0b45): every teammate's skills, which ones this chat used, your own.
+const sk = skillsPage({
+  invoke, $,
+  avatar: (r) => bot(TEAM_COLORS[r.team] || hashColor(r.id), "idle", { size: 30 }),
+  pip: pip("awake", { size: 34 }),
+  chatRuns: () => chatRuns().map((r) => r.id),
+  onError: (m) => { ui.askError = plain(m); drawComposer(); },
+});
+// Find more skills (tabs on the Skills page): suggestions come from the current chat's latest request.
+const sf = findSkills({
+  invoke, $,
+  project: () => { const p = currentProject(); return p ? { id: p.id, name: p.name } : null; },
+  projects: () => ui.appProjects,
+  lastGoal: () => { const r = chatRuns(), c = currentChat(); return (r.length && r[r.length - 1].goal) || (c && c.title) || ""; },
+  pip: pip("awake", { size: 30 }),
+  onError: (m) => { ui.askError = plain(m); drawComposer(); },
+});
+
+// ------------------------------------------------------------------ pictures with a request (app 2.0.0b49)
+// Pasted, dropped or picked pictures, and parts pointed at in the preview. Shown as data: URLs (the
+// window's CSP), sent with the request; the chat keeps them with the run.
+ui.pics = [];
+ui.picSup = null;
+ui.picEst = null;
+ui.runPics = {};          // run id -> [{file, label, pointed, url}] once loaded, or "loading"
+function addPicture(p) {
+  if (ui.pics.length >= MAX_PICTURES) { ui.askError = `Up to ${MAX_PICTURES} pictures go with one message.`; drawComposer(); return false; }
+  ui.pics.push(p);
+  picsChanged();
+  return true;
+}
+async function addFiles(files) {
+  for (const f of [...files || []]) {
+    if (!f.type.startsWith("image/")) { ui.askError = `${f.name} isn't a picture.`; continue; }
+    try { const p = await shrink(f); addPicture({ ...p, name: "Picture", pointed: null }); }
+    catch (e) { ui.askError = plain(String(e.message || e)); }
+  }
+  drawComposer();
+}
+async function picsChanged() {
+  drawPics();
+  if (!ui.pics.length) return;
+  try { if (!ui.picSup) ui.picSup = await invoke("picture_support"); } catch { ui.picSup = null; }
+  try {
+    const sizes = ui.pics.filter((p) => p.w).map((p) => ({ w: p.w, h: p.h }));
+    ui.picEst = sizes.length ? await invoke("picture_estimate", { sizes }) : null;
+  } catch { ui.picEst = null; }
+  drawPics();
+}
+function drawPics() {
+  const box = $("#atts");
+  box.hidden = !ui.pics.length;
+  box.innerHTML = ui.pics.map((p, i) => {
+    const pt = p.pointed;
+    const sub = pt ? (pt.file ? `${pt.file}${pt.line ? `, line ${pt.line}` : ""}` : pt.page || "Pointed at") : p.w ? `${p.w} × ${p.h}` : "Picture";
+    return `<div class="att${pt ? " pt" : ""}"><img src="${esc(p.url)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(sub)}</small></div><button type="button" class="x" data-unpic="${i}" aria-label="Remove ${esc(p.name)}" title="Remove">×</button></div>`;
+  }).join("");
+  const warn = cantSee(ui.picSup, ui.pics.length);
+  const cn = $("#cant-note");
+  cn.hidden = !warn;
+  cn.innerHTML = warn ? `<span>${esc(warn)}</span><button type="button" data-open-settings="ai">Change AI</button>` : "";
+  drawComposer();
+}
+function picsBody() {
+  return ui.pics.map((p) => ({ data: String(p.url).split(",")[1] || "", name: p.name, ...(p.pointed ? { pointed: p.pointed } : {}) }));
+}
+$("#pic-file").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+$("#atts").addEventListener("click", (e) => { const b = e.target.closest("[data-unpic]"); if (b) { ui.pics.splice(Number(b.dataset.unpic), 1); picsChanged(); } });
+$("#ask").addEventListener("paste", (e) => {
+  const items = [...((e.clipboardData && e.clipboardData.items) || [])].filter((i) => i.kind === "file" && i.type.startsWith("image/"));
+  if (!items.length) return;
+  e.preventDefault();
+  (async () => { for (const i of items) { try { const p = await shrink(i.getAsFile()); addPicture({ ...p, name: "Screenshot", pointed: null }); } catch (err) { ui.askError = plain(String(err.message || err)); drawComposer(); } } })();
+});
+{
+  const box = $("#ask-box");
+  box.addEventListener("dragover", (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); box.classList.add("drop"); } });
+  box.addEventListener("dragleave", () => box.classList.remove("drop"));
+  box.addEventListener("drop", (e) => { box.classList.remove("drop"); const fs = [...e.dataTransfer.files]; if (!fs.length) return; e.preventDefault(); addFiles(fs.filter((f) => f.type.startsWith("image/"))); });
+}
+// A run's pictures above its message in the chat: loaded once per run, as data: URLs from Rust.
+function runOfMsg(m) {
+  const h = /^h-([0-9a-f]{12})-goal$/.exec(m.id || "");
+  if (h) return h[1];
+  if (m.id === "goal") { const rs = chatRuns(); return rs.length ? rs[rs.length - 1].id : null; }
+  return null;
+}
+async function loadRunPics(rid) {
+  ui.runPics[rid] = "loading";
+  let list = [];
+  try { list = ((await invoke("run_pictures", { runId: rid })) || {}).pictures || []; } catch { list = []; }
+  const out = [];
+  for (const m of list.slice(0, MAX_PICTURES)) {
+    try { out.push({ ...m, url: await invoke("run_picture", { runId: rid, name: m.file }) }); } catch { /* gone: left out */ }
+  }
+  ui.runPics[rid] = out;
+  if (out.length) { ui.chatKey = ""; drawChat(); }
+}
+ui.msgPics = (m) => {
+  if (m.id === "pending-goal") {
+    const p = ui.pending && ui.pending.pics;
+    return p && p.length ? `<div class="pics">${p.map((x) => `<img src="${esc(x.url)}" alt="${esc(x.name)}" class="${x.pointed ? "pt" : ""}">`).join("")}</div>` : "";
+  }
+  const rid = runOfMsg(m);
+  if (!rid) return "";
+  const got = ui.runPics[rid];
+  if (got === undefined) { loadRunPics(rid); return ""; }
+  if (!Array.isArray(got) || !got.length) return "";
+  return `<div class="pics">${got.map((x) => `<img src="${esc(x.url)}" alt="${esc(x.label || "Picture")}" title="${esc(x.label || "Picture")}${x.pointed && x.pointed.file ? " · " + esc(x.pointed.file) : ""}" class="${x.pointed ? "pt" : ""}" data-zoompic="1">`).join("")}</div>`;
+};
+document.addEventListener("click", (e) => {
+  const z = e.target.closest("[data-zoompic]");
+  if (z) document.body.insertAdjacentHTML("beforeend", `<div class="bt-zoom" role="dialog" aria-label="Picture"><img alt="" src="${esc(z.src)}"></div>`);
 });
 
 // ------------------------------------------------------------------ look
@@ -188,6 +336,7 @@ function drawSide() {
   $("#ai-limit").textContent = ai.limit;
   $("#chip-model-text").textContent = ai.short;
   $("#btn-settings").classList.toggle("on", ui.view === "settings");
+  $("#btn-skills").classList.toggle("on", ui.view === "skills");
 }
 
 // ------------------------------------------------------------------ drawing: the conversation
@@ -249,7 +398,7 @@ function drawChat() {
     ui.chatKey = "";
     return;
   }
-  const key = JSON.stringify([ui.btVer, ui.replyTo && ui.replyTo.mid, ui.replySending, [...ui.kept], asking && ui.techAsk.state, ui.skills.map((k) => k.id + k.status)]) + JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
+  const key = JSON.stringify([ui.btVer, ui.replyTo && ui.replyTo.mid, ui.replySending, [...ui.kept], asking && ui.techAsk.state, ui.skills.map((k) => k.id + k.status), ui.memOffers.map((o) => o.id), Object.entries(ui.memDraft).map(([r, d]) => [r, d.busy, d.error, d.off, d.every])]) + JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
   if (key === ui.chatKey) return;
   ui.chatKey = key;
   list.dataset.html = "";
@@ -258,7 +407,7 @@ function drawChat() {
   const fresh = shown.filter((m) => !ui.seen.has(m.id));
   list.innerHTML = shown.map((m, i) => R.msgHTML(m, shown[i - 1])).join("")
     + (asking ? `<li class="msg captain tq-li" data-id="tech-ask"><span class="m-av">${pip("awake", { size: 28 })}</span><div class="m-main"><div class="m-head"><b class="m-name">Pip</b><span class="m-role">before the team starts</span></div>${techCard(ui.techAsk.q, ui.techAsk.state, esc)}</div></li>` : "")
-    + learnedCards(chat, liveId);
+    + learnedCards(chat, liveId) + memoryCards(chat, liveId);
   for (const m of shown) if (m.history) list.querySelector(`[data-id="${CSS.escape(m.id)}"]`)?.classList.add("history");
   // A reply stays with the message it's about: drawn indented, saying whose part it changes.
   const reps = repliesIn(chat, ui.runs);
@@ -433,6 +582,11 @@ function drawProjectForm() {
   if (!ssel.options.length) ssel.innerHTML = STYLES.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("");
   ssel.value = (f.tech && f.tech.style) || "custom";
   $("#pj-style-row").hidden = $("#pj-tech-row").hidden || !f.tech;
+  // Where builds keep their data (app 2.0.0b46), kept with the technology answer too.
+  const noData = !f.tech || ["static", "react-vite"].includes(f.tech.id);
+  $("#pj-db").value = (f.tech && f.tech.db) || "sqlite";
+  $("#pj-cache").value = (f.tech && f.tech.cache) || "none";
+  $("#pj-db-row").hidden = $("#pj-cache-row").hidden = $("#pj-tech-row").hidden || noData;
   $("#pj-delete").hidden = !f.id;
   $("#pj-delete-note").hidden = !f.id;
   $("#pj-save-btn").textContent = f.id ? "Save" : "Create project";
@@ -444,7 +598,7 @@ async function saveProject() {
   if (!f.name) { err.textContent = "Give the project a name."; err.hidden = false; return; }
   try {
     const body = { name: f.name, color: f.color, folder: f.folder || "", permissions: f.permissions };
-    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? { ...(f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }), ...(f.tech.style ? { style: f.tech.style } : {}) } : null;
+    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? { ...(f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }), ...(f.tech.style ? { style: f.tech.style } : {}), ...(f.tech.db ? { db: f.tech.db } : {}), ...(f.tech.cache ? { cache: f.tech.cache } : {}) } : null;
     const saved = await invoke("save_project", { id: f.id, project: body });
     await refreshProjects();
     if (!ui.appProjects.find((p) => p.id === saved.id)) ui.appProjects = [...ui.appProjects, saved];
@@ -478,11 +632,14 @@ $("#pj-run").onchange = (e) => { ui.pj.permissions.run_check = e.target.checked;
 $("#pj-run-ask").onchange = (e) => { ui.pj.permissions.run_check_ask = e.target.value; };
 $("#pj-tech").onchange = (e) => {
   const v = e.target.value, t = (ui.techs || []).find((x) => x.id === v);
-  const style = ui.pj.tech && ui.pj.tech.style;
-  ui.pj.tech = !v ? null : v === "other" ? ui.pj.tech : { id: v, label: t ? t.label : "Bubs chooses", ...(style ? { style } : {}) };
+  const prev = ui.pj.tech || {}, keep = {};
+  for (const k of ["style", "db", "cache"]) if (prev[k]) keep[k] = prev[k];
+  ui.pj.tech = !v ? null : v === "other" ? ui.pj.tech : { id: v, label: t ? t.label : "Bubs chooses", ...keep };
   drawProjectForm();
 };
 $("#pj-style").onchange = (e) => { if (ui.pj.tech) ui.pj.tech = { ...ui.pj.tech, style: e.target.value }; };
+$("#pj-db").onchange = (e) => { if (ui.pj.tech) ui.pj.tech = { ...ui.pj.tech, db: e.target.value }; };
+$("#pj-cache").onchange = (e) => { if (ui.pj.tech) ui.pj.tech = { ...ui.pj.tech, cache: e.target.value }; };
 $("#pj-save-btn").onclick = saveProject;
 $("#pj-cancel").onclick = () => { ui.pj = null; showView("chat"); };
 $("#pj-delete").onclick = deleteProject;
@@ -643,7 +800,8 @@ function drawComposer() {
   ask.placeholder = plain(c.placeholder);
   $("#send").disabled = !c.enabled || !ask.value.trim();
   const note = $("#ask-note");
-  note.textContent = ui.askError || ui.voiceNote || plain(c.mode === "ready" && !c.action ? "Enter sends it to the Captain. Shift+Enter starts a new line." : c.note);
+  note.textContent = ui.askError || ui.voiceNote || (ui.pics.length && c.enabled ? picNote(ui.pics.length, ui.picEst, ui.picSup)
+    : plain(c.mode === "ready" && !c.action ? "Enter sends it to the Captain. Shift+Enter starts a new line. Paste a screenshot to show what you mean." : c.note));
   note.classList.toggle("err", !!ui.askError);
   const stop = $("#stop");
   stop.hidden = !c.canStop;
@@ -677,20 +835,25 @@ async function sendAsk() {
     if (!folder) { ui.askError = "Pick a folder where the team can save this chat's work, then send again."; drawComposer(); return; }
   }
   ui.sending = true; ui.askError = "";
-  ui.pending = { goal, at: Date.now(), id: null, chatId };
+  const pics = ui.pics;
+  ui.pending = { goal, at: Date.now(), id: null, chatId, pics };
   ui.chatScrolled = false;
   ask.value = ""; growAsk();
+  ui.pics = []; drawPics();
   drawAll();
   followApp();
   try {
     const proj = currentProject();
     // In a project, its own folder and permissions apply; a folder is sent only if the chat picked another.
     const own = proj && proj.folder && folder === proj.folder;
-    const args = { goal, after, folder: own ? null : folder, place: proj ? { project: proj.id } : null };
+    const place = proj ? { project: proj.id } : {};
+    if (pics.length) place.pictures = pics.map((p) => ({ data: String(p.url).split(",")[1] || "", name: p.name, ...(p.pointed ? { pointed: p.pointed } : {}) }));
+    const args = { goal, after, folder: own ? null : folder, place };
     const id = await launch(args, { kind: "ask", chatId, folder, project: proj });
     if (id) started(id, chatId, folder);
   } catch (e) {
     ui.pending = null;
+    ui.pics = pics; drawPics();        // give the pictures back too
     ask.value = goal; growAsk();       // give the words back, so nothing typed is lost
     ui.askError = plain(String(e));
   } finally {
@@ -946,6 +1109,10 @@ document.addEventListener("click", (e) => {
   if (pk) { st.pick = pk.dataset.techPick; ui.chatKey = ""; drawChat(); if (st.pick === "other") setTimeout(() => $("#tq-text")?.focus(), 20); return; }
   const sk = e.target.closest("[data-tech-style]");
   if (sk) { st.style = sk.dataset.techStyle; ui.chatKey = ""; drawChat(); return; }
+  const sd = e.target.closest("[data-tech-db]");
+  if (sd) { st.db = sd.dataset.techDb; ui.chatKey = ""; drawChat(); return; }
+  const sc = e.target.closest("[data-tech-cache]");
+  if (sc) { st.cache = sc.dataset.techCache; ui.chatKey = ""; drawChat(); return; }
   if (e.target.closest("[data-tech-more]")) { st.more = true; ui.chatKey = ""; drawChat(); return; }
   const go = e.target.closest("[data-tech]");
   if (go) answerTech(go.dataset.tech === "go" ? st.pick : go.dataset.tech);
@@ -966,11 +1133,19 @@ document.addEventListener("input", (e) => {
 // or removed. Kept skills, and removing them, are also in Settings.
 async function refreshSkills() {
   try { ui.skills = await invoke("learned_skills"); } catch { ui.skills = []; }
+  try { ui.memOffers = await invoke("memory_offers"); } catch { ui.memOffers = []; }
   ui.chatKey = ""; drawChat(); drawSkills();
+  if (ui.view === "settings") refreshMemory();
+}
+/** The chat's runs that have ended. The squad's run stays "live" on screen after it ends, so it counts once it has. */
+function endedRuns(chat, liveId) {
+  const sq = appSquad();
+  const going = liveId && sq && sq.run && sq.run.id === liveId && !sq.run.ended_at;
+  return chat.runs.filter((id) => !(going && id === liveId));
 }
 function learnedCards(chat, liveId) {
   if (!chat) return "";
-  const runs = chat.runs.filter((id) => id !== liveId);
+  const runs = endedRuns(chat, liveId);
   return ui.skills.filter((k) => k.status === "pending" && runs.includes(k.run_id || "")).map((k) =>
     `<li class="msg captain tq-li" data-id="skill-${esc(k.id)}"><span class="m-av">${pip("awake", { size: 28 })}</span><div class="m-main"><div class="tq"><div class="tq-head"><b>Keep the ${esc(k.label)} skill?</b><span>Pip read ${k.sources.length} web page${k.sources.length === 1 ? "" : "s"} for this</span></div>
       <p class="tq-note">The team used these notes for this request. Later requests use them only if you keep them. Web pages wrote them, so have a look first.</p>
@@ -982,11 +1157,119 @@ async function keepSkill(id, keep) {
   refreshSkills();
 }
 document.addEventListener("click", (e) => {
+  if (e.target.closest("#skills-view")) return;      // the Skills page handles its own (skillsview.js)
   const k = e.target.closest("[data-skill-keep]");
   if (k) { keepSkill(k.dataset.skillKeep, true); return; }
   const d = e.target.closest("[data-skill-drop]");
   if (d) keepSkill(d.dataset.skillDrop, false);
 });
+// Memory that asks first (app 2.0.0b43): one card under a finished request, with the exact words Bubs
+// would keep, taken only from what the person typed. Each line can be edited or unticked; nothing is
+// kept until "Remember". Unanswered offers change nothing and go away by themselves.
+function memoryCards(chat, liveId) {
+  if (!chat) return "";
+  const runs = endedRuns(chat, liveId);
+  const byRun = new Map();
+  for (const o of ui.memOffers) if (runs.includes(o.run || "")) (byRun.get(o.run) || byRun.set(o.run, []).get(o.run)).push(o);
+  return [...byRun].map(([run, list]) => {
+    const d = ui.memDraft[run] || (ui.memDraft[run] = { off: {}, text: {}, every: {}, note: "", busy: false, error: "" });
+    const rows = list.map((o) => `<li class="mem-row${d.off[o.id] ? " off" : ""}"><label class="mem-tick"><input type="checkbox" data-mem-tick="${run}:${o.id}" ${d.off[o.id] ? "" : "checked"}><span class="sr">Remember this</span></label>
+      <div class="mem-text"><input type="text" maxlength="300" data-mem-text="${run}:${o.id}" value="${esc(d.text[o.id] ?? o.content)}" aria-label="What Bubs would remember">
+      <small>${esc(kindWord(o.category))}${o.scope.startsWith("project:") ? ` · <label><input type="checkbox" data-mem-every="${run}:${o.id}" ${d.every[o.id] ? "checked" : ""}> for every chat, not just this project</label>` : " · for every chat"}</small></div></li>`).join("");
+    return `<li class="msg captain tq-li" data-id="mem-${esc(run)}"><span class="m-av">${pip("awake", { size: 28 })}</span><div class="m-main"><div class="tq mem-card"><div class="tq-head"><b>Remember for next time?</b><span>From what you wrote</span></div>
+      <p class="tq-note">Later requests use what you keep. Change the words if you like. You can see and delete these in Settings.</p>
+      <ul class="mem-rows">${rows}</ul>
+      <input type="text" class="mem-note" maxlength="300" data-mem-note="${run}" value="${esc(d.note)}" placeholder="Something else to remember (optional)">
+      ${d.error ? `<p class="tq-err">${esc(d.error)}</p>` : ""}
+      <div class="acts"><button type="button" class="btn primary" data-mem-keep="${run}" ${d.busy ? "disabled" : ""}>Remember</button><button type="button" class="btn" data-mem-skip="${run}" ${d.busy ? "disabled" : ""}>No thanks</button></div></div></div></li>`;
+  }).join("");
+}
+function kindWord(c) {
+  return ({ preference: "How you like things", decision: "A decision", procedure: "How to do something", project: "About the project", fact: "About you", summary: "A summary" })[c] || "A note";
+}
+async function answerMemory(run, keepAny) {
+  const d = ui.memDraft[run], list = ui.memOffers.filter((o) => o.run === run);
+  if (!d || d.busy) return;
+  const keep = [], drop = [];
+  for (const o of list) {
+    if (!keepAny || d.off[o.id]) { drop.push(o.id); continue; }
+    const k = { id: o.id };
+    const t = (d.text[o.id] ?? o.content).trim();
+    if (t !== o.content) k.content = t;
+    if (d.every[o.id]) k.scope = "global";
+    keep.push(k);
+  }
+  const add = keepAny && d.note.trim() ? [{ content: d.note.trim() }] : [];
+  d.busy = true; d.error = ""; ui.chatKey = ""; drawChat();
+  try {
+    const r = await invoke("answer_memory", { run, answer: { keep, drop, add } });
+    if (r.refused && r.refused.length) { d.error = "Not kept: " + r.refused.join(" "); d.busy = false; }
+    else delete ui.memDraft[run];
+  } catch (e) { d.error = plain(String(e)); d.busy = false; }
+  await refreshSkills();
+}
+document.addEventListener("click", (e) => {
+  const k = e.target.closest("[data-mem-keep]");
+  if (k) { answerMemory(k.dataset.memKeep, true); return; }
+  const s = e.target.closest("[data-mem-skip]");
+  if (s) answerMemory(s.dataset.memSkip, false);
+});
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  const [run, id] = (t.dataset.memTick || t.dataset.memEvery || "").split(":");
+  if (!run || !ui.memDraft[run]) return;
+  if (t.dataset.memTick) ui.memDraft[run].off[id] = !t.checked;
+  else ui.memDraft[run].every[id] = t.checked;
+  t.closest(".mem-row")?.classList.toggle("off", !!ui.memDraft[run].off[id]);
+});
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.dataset.memText) { const [run, id] = t.dataset.memText.split(":"); if (ui.memDraft[run]) ui.memDraft[run].text[id] = t.value; }
+  else if (t.dataset.memNote && ui.memDraft[t.dataset.memNote]) ui.memDraft[t.dataset.memNote].note = t.value;
+});
+
+// Settings: what Bubs remembers. Edit the words, move one between a project and every chat, or forget it.
+async function refreshMemory() {
+  try { ui.memKept = await invoke("memory_kept"); } catch (e) { ui.memKept = { memories: [], error: plain(String(e)) }; }
+  drawMemory();
+}
+function scopeName(scope) {
+  if (!scope.startsWith("project:")) return "Every chat";
+  const p = (ui.appProjects || []).find((x) => "project:" + x.id === scope);
+  return p ? `Project: ${p.name}` : "One project";
+}
+function drawMemory() {
+  const box = $("#mem-list");
+  if (!box || !ui.memKept) return;
+  const k = ui.memKept;
+  $("#mem-offers").checked = k.offers_on !== false;
+  $("#mem-on").checked = k.memory_on !== false;
+  const html = k.memories.length ? k.memories.map((m) => `<li data-mem="${m.id}"><input type="text" maxlength="300" value="${esc(m.content)}" data-mem-edit="${m.id}" aria-label="Memory">
+      <div class="mem-meta"><small>${esc(kindWord(m.category))} · ${esc(scopeName(m.scope))}${m.used ? ` · used ${m.used} time${m.used === 1 ? "" : "s"}` : ""}</small>
+      <span class="acts">${m.scope.startsWith("project:") ? `<button type="button" class="btn small quiet" data-mem-global="${m.id}">Use in every chat</button>` : ""}<button type="button" class="btn small quiet" data-mem-forget="${m.id}">Forget</button></span></div></li>`).join("")
+    : `<li class="quiet">Nothing yet. At the end of a request Bubs may ask to remember something you said, like how you like things done.</li>`;
+  if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+  $("#mem-error").hidden = !k.error; $("#mem-error").textContent = k.error || "";
+}
+async function memoryDo(fn) {
+  try { await fn(); } catch (e) { ui.memKept = { ...(ui.memKept || { memories: [] }), error: plain(String(e)) }; drawMemory(); return; }
+  refreshMemory();
+}
+document.addEventListener("click", (e) => {
+  const f = e.target.closest("[data-mem-forget]");
+  if (f) { memoryDo(() => invoke("forget_memory", { id: Number(f.dataset.memForget) })); return; }
+  const g = e.target.closest("[data-mem-global]");
+  if (g) memoryDo(() => invoke("edit_memory", { id: Number(g.dataset.memGlobal), content: null, scope: "global" }));
+});
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.memEdit) {
+    const m = (ui.memKept?.memories || []).find((x) => String(x.id) === t.dataset.memEdit);
+    if (m && t.value.trim() && t.value.trim() !== m.content) memoryDo(() => invoke("edit_memory", { id: m.id, content: t.value.trim(), scope: null }));
+  } else if (t.id === "mem-offers") memoryDo(() => invoke("memory_setting", { what: "offers", on: t.checked }));
+  else if (t.id === "mem-on") memoryDo(() => invoke("memory_setting", { what: "memory", on: t.checked }));
+});
+
 function drawSkills() {
   const box = $("#skills-list");
   if (!box) return;
@@ -1176,7 +1459,10 @@ function showView(v) {
   $("#project-view").hidden = v !== "project";
   document.body.classList.toggle("knowledge", v === "knowledge");
   $("#knowledge-view").hidden = v !== "knowledge";
-  if (v === "settings") refreshSkills();
+  document.body.classList.toggle("skills", v === "skills");
+  $("#skills-view").hidden = v !== "skills";
+  if (v === "skills") { sk.load(); sf.draw(); }
+  if (v === "settings") { refreshSkills(); refreshMemory(); }
   drawSetup();
   if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); loadHosting(); }
   if (v === "project") drawProjectForm();
@@ -1219,9 +1505,12 @@ $("#chats").addEventListener("click", (e) => {
 });
 $("#search").addEventListener("input", (e) => { ui.search = e.target.value; drawSide(); });
 $("#btn-settings").onclick = () => showView(ui.view === "settings" ? "chat" : "settings");
+$("#btn-skills").onclick = () => showView(ui.view === "skills" ? "chat" : "skills");
+$("#btn-open-skills").onclick = () => showView("skills");
 $("#btn-close-settings").onclick = () => showView("chat");
 $("#ai-chip").onclick = () => showView("settings");
 $("#chip-model").onclick = () => showView("settings");
+$("#cant-note").addEventListener("click", (e) => { if (e.target.closest("[data-open-settings]")) showView("settings"); });
 $("#ask-action").onclick = () => openSetup();
 $("#chip-folder").onclick = () => pickFolder();
 $("#btn-pip").onclick = () => invoke("show_pip");

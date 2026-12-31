@@ -13,6 +13,7 @@ ENV_NAMES = {
     "deepseek": "DEEPSEEK_API_KEY",
     "xai": "XAI_API_KEY",
     "groq": "GROQ_API_KEY",
+    "qwen": "DASHSCOPE_API_KEY",    # Alibaba Cloud Model Studio's own name for it
     "openrouter": "OPENROUTER_API_KEY",
     "together": "TOGETHER_API_KEY",
     "ollama": None,

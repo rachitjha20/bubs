@@ -18,6 +18,7 @@
     <div class="foot">
       <button type="button" class="ai" id="ai-chip" title="The AI the team uses. Click to change it."><i></i><span id="ai-name">Checking…</span><small id="ai-limit"></small></button>
       <div class="fbtns">
+        <button type="button" id="btn-skills" title="What each teammate knows, and your own skills"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l2 4.2 4.5.6-3.3 3.1.8 4.6L10 13.3 6 15.5l.8-4.6L3.5 7.8 8 7.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Skills</button>
         <button type="button" id="btn-settings"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.5 1.5M13.8 13.8l1.5 1.5M4.7 15.3l1.5-1.5M13.8 6.2l1.5-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Settings</button>
         <button type="button" id="btn-pip" title="Close this window and keep Pip in the corner"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="4" width="13" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="10" width="4.5" height="4" rx="1.2" fill="currentColor"/></svg>Pip mode</button>
       </div>
@@ -39,8 +40,10 @@
     </div>
     <form class="comp" id="composer" autocomplete="off">
       <div class="col">
-        <div class="box">
+        <p class="cantnote" id="cant-note" hidden></p>
+        <div class="box" id="ask-box">
           <div class="wave" id="wave" hidden aria-hidden="true"></div>
+          <div class="atts" id="atts" hidden></div>
           <textarea id="ask" rows="1" placeholder="Ask the team…" aria-label="Your request"></textarea>
           <div class="row">
             <button type="button" class="chip folder" id="chip-folder" title="The folder where the team saves files for this chat. Click to change it."><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.8 5.5c0-.8.6-1.4 1.4-1.4h3.4l1.7 1.8h6.5c.8 0 1.4.6 1.4 1.4v7.3c0 .8-.6 1.4-1.4 1.4H4.2c-.8 0-1.4-.6-1.4-1.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="chip-folder-text">Choose a folder</span></button>
@@ -48,6 +51,7 @@
             <span class="chip quiet" id="chip-limit" hidden></span>
             <button type="button" class="btn act" id="ask-action" hidden>Set up</button>
             <button type="button" class="btn stop" id="stop" hidden>Stop</button>
+            <label class="clip" id="pic-btn" title="Add a picture (or paste one into the box)"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="7.5" cy="8.5" r="1.4" fill="currentColor"/><path d="m4 14 4-3.5 3 2.5 2-1.6 3 2.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="sr">Add a picture</span><input type="file" id="pic-file" multiple accept="image/png,image/jpeg,image/webp,image/gif"></label>
             <button type="button" class="mic" id="mic" title="Talk instead of typing" aria-label="Talk instead of typing" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7.2" y="2.8" width="5.6" height="9.4" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.6 9.6a5.4 5.4 0 0 0 10.8 0M10 15v2.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
             <button type="submit" class="send" id="send" aria-label="Send"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
@@ -103,6 +107,8 @@
             <label class="field" id="pj-run-ask-row"><span>Before running code</span><select id="pj-run-ask"></select></label>
             <label class="field" id="pj-tech-row"><span>Technology for builds</span><select id="pj-tech"></select></label>
             <label class="field" id="pj-style-row"><span>Look for builds</span><select id="pj-style"></select></label>
+            <label class="field" id="pj-db-row"><span>Data for builds</span><select id="pj-db"><option value="sqlite">SQLite (nothing to install)</option><option value="postgres">PostgreSQL</option></select></label>
+            <label class="field" id="pj-cache-row"><span>Cache for builds</span><select id="pj-cache"><option value="none">No cache</option><option value="redis">Redis (optional)</option></select></label>
             <p class="hint" id="pj-tech-note">Bubs asks once, on the project's first build, and every role sticks to the answer.</p>
             <p class="hint">Bubs keeps a copy of any file it replaces. Deleting a file, and anything that goes outside this computer, always asks.</p>
           </fieldset>
@@ -126,6 +132,34 @@
       </div>
     </section>
 
+    <section class="skills-view" id="skills-view" hidden aria-label="Skills">
+      <div class="sk-list">
+        <h2>Skills</h2>
+        <p class="lede">What each teammate knows, and when it's read. Click a skill to read it, or add one of your own.</p>
+        <div class="sk-tabs" role="tablist" aria-label="Skills"><button type="button" role="tab" class="on" data-sk-tab="team">Your team's skills</button><button type="button" role="tab" data-sk-tab="find">Find more skills</button><button type="button" role="tab" data-sk-tab="installed">Installed <b id="sf-count"></b></button></div>
+        <div id="sk-team">
+        <div id="sk-learned"></div>
+        <div class="sk-top"><label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13.2 13.2 3.3 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input id="sk-q" type="search" placeholder="Search teammates, skills or a technology (try react)" autocomplete="off" spellcheck="false" aria-label="Search skills"></label></div>
+        <div class="sk-chips" id="sk-chips" role="group" aria-label="Show"></div>
+        <div id="sk-cards"></div>
+        </div>
+        <div id="sf-pane" hidden>
+          <div id="sf-find">
+            <div id="sf-sugg"></div>
+            <div class="sk-top"><label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13.2 13.2 3.3 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <input id="sf-q" type="search" placeholder="What skill do you need? (try stripe payments)" autocomplete="off" spellcheck="false" aria-label="Find skills"></label></div>
+            <div class="sf-cost" id="sf-cost"></div>
+            <div id="sf-confirm"></div>
+            <div id="sf-results" aria-live="polite"></div>
+          </div>
+          <div id="sf-inst" hidden></div>
+        </div>
+      </div>
+      <aside class="sk-reader" id="sk-reader" aria-live="polite"></aside>
+      <aside class="sk-reader" id="sf-reader" aria-live="polite" hidden></aside>
+    </section>
+
     <section class="settings-view" id="settings-view" hidden>
       <div class="col">
         <h2>Settings</h2>
@@ -142,7 +176,29 @@
               <p class="hint" id="app-model-note"></p>
               <label class="field"><span>Limit per request, US$</span><input id="app-limit" type="number" min="0" max="1000" step="0.05" inputmode="decimal"></label>
               <p class="hint">The most one request may spend at your prices. 0 means no limit.</p>
-              <label class="field"><span>Key for</span><select id="app-key-for"></select></label>
+              <div class="ai-split" id="app-split-wrap">
+                <p class="sub-h">Who does the work</p>
+                <div class="ai-split-pick" role="radiogroup" aria-label="One AI or different AIs">
+                  <label class="choice"><input type="radio" name="app-split" id="app-split-one" value="one"><span><b>One AI for everything</b><small>The simplest. Every helper uses the AI above.</small></span></label>
+                  <label class="choice"><input type="radio" name="app-split" id="app-split-many" value="many"><span><b>Different AIs for different jobs</b><small>Pick an AI for a kind of job, or for one helper. The rest use the AI above.</small></span></label>
+                </div>
+                <div id="app-split-box" hidden>
+                  <p class="hint">Pip, the Captain, always plans and answers with the AI above. An AI from another provider needs its own key: pick it under Key for.</p>
+                  <p class="sub-h">By kind of job</p>
+                  <div id="app-team-ai" class="team-ai"></div>
+                  <div id="app-role-wrap">
+                    <p class="sub-h">For one helper</p>
+                    <p class="hint">A helper's own AI comes before its kind's.</p>
+                    <div id="app-role-ai" class="team-ai"></div>
+                    <label class="field"><span>Add a helper</span><select id="app-role-add" aria-label="Give one helper an AI of its own"></select></label>
+                  </div>
+                </div>
+                <div id="app-price-box" hidden>
+                  <p class="hint err" id="app-price-note"></p>
+                  <div id="app-price-rows"></div>
+                </div>
+              </div>
+                            <label class="field"><span>Key for</span><select id="app-key-for"></select></label>
               <label class="field key-field"><span>API key</span><input id="app-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the key"></label>
               <p class="hint" id="app-key-state"></p>
               <div class="row-btns"><button type="button" id="btn-key-save">Save key</button></div>
@@ -157,9 +213,6 @@
                 <label class="field"><span>Small tasks</span><input id="app-tier-small" type="text" spellcheck="false" autocomplete="off"></label>
                 <label class="field"><span>Medium tasks</span><input id="app-tier-medium" type="text" spellcheck="false" autocomplete="off"></label>
                 <label class="field"><span>Large tasks</span><input id="app-tier-large" type="text" spellcheck="false" autocomplete="off"></label>
-                <p class="sub-h">A different AI for each kind of task (optional)</p>
-                <p class="hint">Leave a kind on the main AI, or give it its own. Pip, the Captain, always uses the main AI. An AI from another provider needs its own key: pick it under Key for.</p>
-                <div id="app-team-ai" class="team-ai"></div>
                 <p class="sub-h">Backup AI (optional)</p>
                 <p class="hint">Used when the main one is busy, down or refuses. It needs its own key.</p>
                 <label class="field"><span>Provider</span><select id="app-fb-provider"></select></label>
@@ -190,10 +243,18 @@
             <p class="hint">Your own accounts, for Put it online. A token is sent to the Bubs app once when you press Save, kept in your OS keyring or its private keys file, and never shown again or given to the AI.</p>
             <div id="hosting-part"></div>
           </fieldset>
+          <fieldset id="memory-set">
+            <legend>What Bubs remembers</legend>
+            <p class="hint">Only what you said yes to. Every request uses the ones that fit it. Passwords and keys are never kept.</p>
+            <label class="switch"><input id="mem-offers" type="checkbox" checked><span>Ask at the end of a request if Bubs should remember something</span></label>
+            <label class="switch"><input id="mem-on" type="checkbox" checked><span>Use what Bubs remembers</span></label>
+            <ul class="skills-list mem-list" id="mem-list"></ul>
+            <p class="error" id="mem-error" role="alert" hidden></p>
+          </fieldset>
           <fieldset id="skills-set">
-            <legend>Skills Bubs learned</legend>
-            <p class="hint">Notes Bubs read from official docs on the web for a technology it didn't know. The team uses one again only after you keep it.</p>
-            <ul class="skills-list" id="skills-list"></ul>
+            <legend>Skills</legend>
+            <p class="hint">What each teammate knows, the skills Bubs learned from the web, and skills of your own are on the Skills page.</p>
+            <div class="row-btns"><button type="button" id="btn-open-skills">Open Skills</button></div>
           </fieldset>
           <fieldset id="voice-set">
             <legend>Voice</legend>
@@ -234,6 +295,7 @@
     <button type="button" role="tab" class="ws-tab on" data-ws-tab="team">Team</button>
     <button type="button" role="tab" class="ws-tab" data-ws-tab="files">Files<small data-ws-count></small></button>
     <button type="button" role="tab" class="ws-tab" data-ws-tab="preview">Preview</button>
+    <button type="button" class="ws-wide" id="ws-wide" aria-pressed="false" title="Give the files the whole window (the chat folds to the side)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4h4v4M8 16H4v-4M16 4l-5 5M4 16l5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Bigger</span></button>
   </nav>
   <aside class="team" id="team" aria-label="This request">
     <h2>This request</h2>
@@ -247,17 +309,36 @@
   <section class="ws-files" id="ws-files" aria-label="Files">
     <div class="ws-list">
       <div class="ws-lhead"><b id="ws-folder">Team's folder</b>
+        <button type="button" class="ws-icon" id="ws-new" title="New file or folder" aria-label="New file or folder"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
         <button type="button" class="ws-icon" id="ws-refresh" title="Read the folder again" aria-label="Read the folder again"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9M15.5 4v3.2h-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <label class="ws-find"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13.2 13.2 3.3 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input id="ws-q" type="search" placeholder="Find a file" autocomplete="off" spellcheck="false" aria-label="Find a file by name"><kbd>Ctrl P</kbd></label>
+      <div class="ws-seg" role="group" aria-label="Which files"><button type="button" data-ws-only="all">All files</button><button type="button" data-ws-only="changed">Changed <b id="ws-nchanged"></b></button></div>
       <div class="ws-tree" id="ws-tree"></div>
-      <button type="button" class="ws-ext" id="ws-ext" title="Open the folder with the program this computer uses for folders">Open in my editor ↗</button>
+      <button type="button" class="ws-ext" id="ws-ext" title="Open the folder with the program this computer uses for folders">Open the folder ↗</button>
     </div>
     <div class="ws-ed">
+      <div class="ws-etabs" id="ws-etabs" role="tablist" aria-label="Open files"></div>
       <div class="ws-ehead"><span class="ws-path" id="ws-path">No file open</span>
         <span class="ws-chip" id="ws-state"></span>
+        <span class="ws-tools" id="ws-tools">
+          <button type="button" class="ws-tool" id="ws-mdview" hidden>Show as text</button>
+          <button type="button" class="ws-tool" id="ws-findin" title="Find and replace in this file (Ctrl+F)">Find</button>
+          <button type="button" class="ws-tool" id="ws-wrap" aria-pressed="true" title="Wrap long lines">Wrap</button>
+          <button type="button" class="ws-tool" id="ws-seech" title="See what this chat changed in this file, and undo it" hidden>See changes</button>
+          <button type="button" class="ws-tool ask" id="ws-ask" title="Ask the team about the lines you picked">Ask the team</button>
+        </span>
         <button type="button" class="ws-save" id="ws-save" disabled>Save</button></div>
       <p class="ws-why" id="ws-why"></p>
+      <div class="ws-view" id="ws-view" hidden></div>
       <div class="ws-editor" id="ws-editor"></div>
+      <form class="ws-askpop" id="ws-askpop" hidden autocomplete="off">
+        <b id="ws-askwhat">Ask the team</b>
+        <textarea id="ws-asktext" rows="2" placeholder="What should change? For example: also refuse a table number above 40"></textarea>
+        <span class="ws-askrow"><small>Goes into this chat as your next message.</small><button type="button" class="ws-mini" id="ws-askno">Cancel</button><button type="submit" class="ws-save" id="ws-askgo">Send</button></span>
+      </form>
       <div class="ws-foot"><span id="ws-lang"></span><span id="ws-pos"></span>
+        <button type="button" class="ws-auto" id="ws-auto" aria-pressed="true" title="Save a moment after you stop typing">Saves by itself</button>
         <span class="ws-note" id="ws-note" aria-live="polite"></span>
         <button type="button" class="ws-mini" id="ws-reload" hidden>Load theirs</button>
         <button type="button" class="ws-mini warn" id="ws-overwrite" hidden>Save mine anyway</button></div>
@@ -271,7 +352,13 @@
       <button type="button" class="ws-icon" id="ws-reload-page" aria-label="Reload">↻</button>
       <input id="ws-url" type="text" spellcheck="false" placeholder="localhost:5173, or any web address" aria-label="Address">
       <button type="button" class="ws-mini" id="ws-files-page" title="Show the page the team built">Team's page</button>
+      <button type="button" class="ws-point" id="ws-point" title="Point at the part of this page you want changed"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l10 6-4.5 1.2L13 15l-2 1-2.5-4.6L5 14z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>Point at it</span></button>
     </form>
+    <p class="ws-pbanner" id="ws-pbanner" hidden>Click the part you want changed, or drag a box around it. <kbd>Esc</kbd> stops.<button type="button" id="ws-pstop">Stop pointing</button></p>
+    <div class="ws-pointing" id="ws-pointing" hidden><div class="ws-pwrap" id="ws-pwrap"><img id="ws-pimg" alt="" draggable="false"></div>
+      <form class="ws-pask" id="ws-pask" hidden autocomplete="off"><b id="ws-pwhat">What should change here?</b><textarea id="ws-ptext" rows="2" aria-label="What should change"></textarea>
+        <div class="r"><small id="ws-pwhere"></small><button type="button" class="btn quiet" id="ws-padd">Add to my message</button><button type="submit" class="btn act">Send</button></div></form>
+      <p class="ws-pmsg" id="ws-pmsg" hidden></p></div>
     <p class="ws-pnote" id="ws-pnote" hidden></p>
     <iframe class="ws-frame" id="ws-frame" title="Preview" sandbox="allow-scripts allow-forms allow-same-origin allow-modals allow-popups" referrerpolicy="no-referrer" hidden></iframe>
     <p class="ws-psafe">Shows the team's files and apps running on this computer. Other sites open in their own window. Neither can reach Bubs, your keys or your files.</p>

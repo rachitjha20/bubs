@@ -95,3 +95,24 @@ test("an AI per kind of task: only kinds off the main AI are saved, and missing 
   assert.deepEqual(missingKeys(cfg), ["groq", "openai"].sort((a, b) => ["anthropic", "groq", "openai"].indexOf(a) - ["anthropic", "groq", "openai"].indexOf(b)));
   assert.deepEqual(missingKeys(null), []);
 });
+
+test("one AI or different AIs: a helper's own AI, keys only while split, and models without a price (b47)", async () => {
+  const { roleAiPatch, kindOf, unpricedModels, missingKeys } = await import("../src/aisetup.js");
+  assert.deepEqual(roleAiPatch({ security: { provider: "qwen", model: " qwen4-max " }, critic: { provider: "" }, captain: { provider: "openai" } }),
+    { security: { provider: "qwen", model: "qwen4-max" } });
+  assert.equal(kindOf({ id: "critic", team: "core" }), "checking");
+  assert.equal(kindOf({ id: "developer", team: "engineering" }), "engineering");
+  assert.equal(kindOf({ id: "mine", team: "custom" }), "");
+  const provs = [{ name: "anthropic", needs_key: true, key: "environment variable", default_model: "claude-opus-5-5" },
+    { name: "qwen", needs_key: true, key: "missing" }, { name: "deepseek", needs_key: true, key: "missing" }];
+  const cfg = { providers: provs, provider: "anthropic", role_ai: { security: { provider: "qwen" } }, team_ai: { growth: { provider: "deepseek" } },
+    priced: ["claude-opus-5-5", "deepseek-flash"], prices_yours: { "my-qwen": { input: 1, output: 2 } }, roles: [{ id: "security", name: "Shield" }] };
+  assert.deepEqual(missingKeys({ ...cfg, split_ai: true }), ["deepseek", "qwen"]);
+  assert.deepEqual(missingKeys({ ...cfg, split_ai: false }), []);     // one AI: the other picks are kept but unused
+  const pick = { provider: "anthropic", model: "", split_ai: true, team_ai: { growth: { provider: "deepseek", model: "deepseek-flash" } },
+    role_ai: { security: { provider: "qwen", model: "qwen-unknown" }, critic: { provider: "qwen", model: "my-qwen" } } };
+  assert.deepEqual(unpricedModels(cfg, pick), [{ model: "qwen-unknown", provider: "qwen", for: ["Shield"] }]);
+  assert.deepEqual(unpricedModels(cfg, { ...pick, split_ai: false }), []);
+  // A provider with no default model and no model picked can't be priced: it's named so a model gets picked.
+  assert.deepEqual(unpricedModels(cfg, { provider: "qwen", model: "" }), [{ model: "", provider: "qwen", for: ["main AI"] }]);
+});
