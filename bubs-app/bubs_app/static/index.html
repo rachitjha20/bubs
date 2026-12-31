@@ -320,6 +320,44 @@ nav h1 .mascot{--ms:46px;margin:-10px -6px -8px -8px}nav h1 .mascot svg{width:10
 .fx-auto{border:0;background:transparent;height:auto;padding:2px 6px;font-size:11.5px;font-weight:400;color:var(--mute)}.fx-auto.on::before{content:"● ";color:var(--ok)}
 .skills-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); }
 .skills-view[hidden] { display: none; }
+/* Find more skills (skillfind.js) */
+.sk-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 0 14px; }
+.sk-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; font: 500 13px var(--sans); color: var(--ink-2); cursor: pointer; margin-bottom: -1px; }
+.sk-tabs button.on { color: var(--ink); border-bottom-color: var(--acc); }
+.sk-tabs b { color: var(--acc); }
+.sf-cost { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 0 0 12px; font-size: 12.5px; color: var(--ink-2); }
+.sf-free { color: var(--ok); background: var(--ok-wash); border-radius: 6px; padding: 2px 8px; font-weight: 600; }
+.sf-ai { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; border: 1px dashed var(--line); border-radius: 8px; padding: 4px 10px; background: var(--bg); cursor: pointer; }
+.sf-ai.off { cursor: default; color: var(--mute); }
+.sf-confirm { border: 1px solid color-mix(in oklab, var(--acc) 40%, var(--line)); background: var(--acc-wash); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; font-size: 13px; line-height: 1.5; }
+.sf-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sf-res { border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; }
+.sf-res.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.sf-res.off { opacity: .7; }
+.sf-head b { font: 600 14px var(--sans); } .sf-head small { color: var(--mute); font-size: 12px; margin-left: 6px; overflow-wrap: anywhere; }
+.sf-btn { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.sf-btn .why { font-size: 11px; color: var(--mute); text-align: right; max-width: 150px; }
+.sf-res p { grid-column: 1; margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+.sf-sig { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sg { font: 500 11.5px var(--sans); border-radius: 6px; padding: 3px 7px; background: var(--bg-2); border: 1px solid var(--line); color: var(--ink-2); }
+.sg.ok { color: var(--ok); background: var(--ok-wash); border-color: transparent; }
+.sg.warn { color: var(--warn); background: var(--warn-wash); border-color: transparent; }
+.sg.bad { color: var(--bad); background: var(--bad-wash); border-color: transparent; }
+.sg.known { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+.sf-sugg .sf-sig .pk { cursor: pointer; }
+.sf-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+.sf-facts dt { color: var(--mute); } .sf-facts dd { margin: 0; overflow-wrap: anywhere; } .sf-facts code { font: 500 11.5px var(--mono); }
+.sf-review h4 { font: 600 13px var(--sans); margin: 14px 0 4px; }
+.sf-chk { list-style: none; padding: 0; margin: 0; font-size: 12.5px; }
+.sf-chk li { display: flex; gap: 7px; margin: 4px 0; color: var(--ink-2); line-height: 1.45; } .sf-chk li b { width: 14px; flex: none; }
+.sf-chk .ok b { color: var(--ok); } .sf-chk .warn b { color: var(--warn); } .sf-chk .fail b, .sf-chk .fail { color: var(--bad); }
+.sf-chk small { color: var(--mute); }
+.sf-text { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; max-height: 360px; overflow: auto; }
+.sf-copy { font-size: 12.5px; color: var(--ink-2); margin: 10px 0 0; }
+.sf-upd { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; margin: 0 0 10px; }
+.sf-diff { font: 400 11.5px/1.45 var(--mono); white-space: pre-wrap; max-height: 200px; overflow: auto; background: var(--bg); padding: 6px 8px; border-radius: 6px; }
+.sf-review .err, #sf-results .err { color: var(--bad); }
+.bad { color: var(--bad); }
 .sk-list { overflow-y: auto; padding: 24px 28px 40px; min-height: 0; }
 .sk-list h2 { font: 600 20px/1.2 var(--sans); margin: 0 0 6px; }
 .sk-list .lede { color: var(--ink-2); margin: 0 0 16px; line-height: 1.5; }
@@ -440,8 +478,10 @@ nav h1 .mascot{--ms:46px;margin:-10px -6px -8px -8px}nav h1 .mascot svg{width:10
 <form class="fx-ask" id="fxAsk" hidden autocomplete="off"><b id="fxAskWhat">Ask the team</b><textarea id="fxAskText" rows="2" placeholder="What should change? For example: also refuse a table number above 40"></textarea><span class="r"><small>Goes to the team as a follow-up of this run.</small><button type="button" class="ghost" id="fxAskNo">Cancel</button><button type="submit">Send</button></span></form>
 <div class="fx-foot"><span id="fxLang"></span><span id="fxPos"></span><button type="button" class="fx-auto" id="fxAuto">Saves by itself</button><span class="fx-note" id="fxNote"></span><button type="button" class="ghost" id="fxTheirs" hidden>Load theirs</button><button type="button" class="bad" id="fxOver" hidden>Save mine anyway</button></div></div></div></section>
 <section id="skills"><div class="skills-view" id="skills-view"><div><h2>Skills</h2><p class="k">What each teammate knows, and when it's read. Click a skill to read it, or add one of your own. Open a run first to see which skills it used.</p>
-<div id="sk-learned"></div><input id="sk-q" type="search" placeholder="Search teammates, skills or a technology (try react)" autocomplete="off" aria-label="Search skills"><div class="sk-chips" id="sk-chips"></div><div id="sk-cards"></div></div>
-<aside class="card sk-reader" id="sk-reader" aria-live="polite"></aside></div></section>
+<div class="sk-tabs" role="tablist" aria-label="Skills"><button type="button" role="tab" class="on" data-sk-tab="team">Your team's skills</button><button type="button" role="tab" data-sk-tab="find">Find more skills</button><button type="button" role="tab" data-sk-tab="installed">Installed <b id="sf-count"></b></button></div>
+<div id="sk-team"><div id="sk-learned"></div><input id="sk-q" type="search" placeholder="Search teammates, skills or a technology (try react)" autocomplete="off" aria-label="Search skills"><div class="sk-chips" id="sk-chips"></div><div id="sk-cards"></div></div>
+<div id="sf-pane" hidden><div id="sf-find"><div id="sf-sugg"></div><input id="sf-q" type="search" placeholder="What skill do you need? (try stripe payments)" autocomplete="off" aria-label="Find skills"><div class="sf-cost" id="sf-cost"></div><div id="sf-confirm"></div><div id="sf-results" aria-live="polite"></div></div><div id="sf-inst" hidden></div></div></div>
+<aside class="card sk-reader" id="sk-reader" aria-live="polite"></aside><aside class="card sk-reader" id="sf-reader" aria-live="polite" hidden></aside></div></section>
 </main>
 <script>
 // Signing in (2.0.0b41): the page holds no secret. `bubs-app open` opens it with a one-time code after #,
@@ -802,7 +842,7 @@ return `<div class="board" id="board-${esc(r.id)}"><h3>Task board</h3><div class
 <details><summary>Workers</summary><table><tr><th>Worker</th><th>Roles</th><th>State</th><th>Active</th><th>Load</th><th>Done</th><th>Failed</th><th>Avg time</th></tr>${workers}</table></details>
 <details><summary>Critic decisions</summary>${revs?`<table><tr><th>Task</th><th>Reviewed by</th><th>Decision</th><th>Verdict</th><th>Why</th></tr>${revs}</table>`:'<div class="k">None yet.</div>'}</details>
 <details><summary>Assignment history</summary><pre>${esc(hist||"No assignments yet.")}</pre></details></div>`}
-let POLL=null,SEEN={};async function openRun(id){clearTimeout(POLL);if(CURRENT&&CURRENT!==id)stopLive(CURRENT);CURRENT=id;$("runs").classList.add("room");const r=await api("/runs/"+id);
+let POLL=null,SEEN={};async function openRun(id){clearTimeout(POLL);if(CURRENT&&CURRENT!==id)stopLive(CURRENT);CURRENT=id;$("runs").classList.add("room");const r=await api("/runs/"+id);window.LAST_GOAL=r.goal||(r.plan&&r.plan.goal)||"";
 if(CURRENT!==id)return;
 if(SEEN[id]!==r.status){const first=!(id in SEEN);SEEN[id]=r.status;if(!first){loadRuns(true);navStatus()}}
 let note="",after=null,plan=[],replyTo=null,proj=null;try{const pj=JSON.parse(r.plan_json||"{}");note=pj.note||"";after=pj.after||null;plan=pj.tasks||[];replyTo=pj.reply_to||null;proj=pj.project||null}catch(_){}
@@ -1020,6 +1060,7 @@ wakeMascots();pulse();setInterval(pulse,4000)});
 // Skills page code (/vendor/skillsview.js), with the app's own API in place of Desktop's Rust commands.
 import { changedSince, treeRows, langFor, langName, fileMark, viewFor, findFiles, onlyChanged, changedLines, askMessage, newTarget, mdHtml } from "/vendor/fileshelp.js";
 import { skillsPage } from "/vendor/skillsview.js";
+import { findSkills } from "/vendor/skillfind.js";
 const H=()=>({"x-bubs-web":"1"});
 const F={runs:[],run:"",entries:[],root:"",name:"",open:new Set(),only:"",q:"",tabs:[],active:"",note:"",err:false,conflict:false,
   autosave:localStorage.getItem("bubs.files.autosave")!=="0",wrap:localStorage.getItem("bubs.files.wrap")!=="0",creating:null,renaming:null,menu:"",del:{path:"",at:0},asking:null,big:false};
@@ -1141,11 +1182,22 @@ const webInvoke=async(cmd,a={})=>{switch(cmd){
   case "own_skill_delete":return api(`/skills/own/${encodeURIComponent(a.role)}/${encodeURIComponent(a.slug)}`,{method:"DELETE"});
   case "learned_skill":{const k=await api("/skills/learned/"+encodeURIComponent(a.id));return k}
   case "keep_skill":return api("/skills/learned/"+encodeURIComponent(a.id)+(a.keep?"/keep":""),{method:a.keep?"POST":"DELETE"});
+  case "skill_find":return api("/skills/find?q="+encodeURIComponent(a.q));
+  case "skill_find_ai_cost":return api("/skills/find/ai-cost");
+  case "skill_find_ai":return api("/skills/find/ai",{method:"POST",body:{q:a.q,yes:a.yes===true}});
+  case "skill_review":return api(`/skills/find/review?repo=${encodeURIComponent(a.repo)}&path=${encodeURIComponent(a.path||"")}`);
+  case "skill_install":return api("/skills/installed",{method:"POST",body:{repo:a.repo,path:a.path||"",sha:a.sha,scope:a.scope,project:a.project||null}});
+  case "skill_uninstall":return api("/skills/installed/"+encodeURIComponent(a.slug)+(a.project?"?project="+encodeURIComponent(a.project):""),{method:"DELETE"});
+  case "skill_suggest":return api(`/skills/suggest?goal=${encodeURIComponent(a.goal||"")}&project=${encodeURIComponent(a.project||"")}`);
   default:throw new Error("unknown "+cmd)}};
 const TEAMC={engineering:"#287C78",growth:"#F2946F",operations:"#7E96C4",strategy:"#5B7BB6",product:"#C26A8A",core:"#6B7385",custom:"#8E7CC3"};
 const sk=skillsPage({invoke:async(c,a)=>{try{return await webInvoke(c,a)}catch(e){throw new Error((e&&e.detail)||String(e))}},$:s=>document.querySelector(s),
   avatar:r=>`<span class="sk-av" style="background:${TEAMC[r.team]||"#6B7385"}">${esc((r.name||"?")[0])}</span>`,pip:mascotHTML(),chatRuns:()=>CURRENT?[CURRENT]:[],onError:m=>{$("flash").textContent=m}});
-window.SKP={load:sk.load};
+// Find more skills: the same code as Desktop. The web page has no project picker on this page, so installs
+// here are for all projects; a chat's own request drives the suggestions.
+const sf=findSkills({invoke:async(c,a)=>{try{return await webInvoke(c,a)}catch(e){throw new Error((e&&e.detail)||String(e))}},$:s=>document.querySelector(s),
+  project:()=>null,projects:()=>[],lastGoal:()=>(window.LAST_GOAL||""),pip:mascotHTML(),onError:m=>{$("flash").textContent=m}});
+window.SKP={load:()=>{sk.load();sf.draw()}};
 if(location.hash==="#files")loadFiles();if(location.hash==="#skills")sk.load();
 </script>
 </body>

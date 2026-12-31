@@ -23,7 +23,7 @@ OWN_LIMIT = 20          # own skills per role
 TITLE_MAX = 80
 _SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,47}$")
 _ROLE = re.compile(r"^[a-z][a-z0-9-]{1,39}$")
-_PACK = re.compile(r"^(own:)?[a-z][a-z0-9-]{1,90}$")
+_PACK = re.compile(r"^(own:[a-z][a-z0-9-]{1,90}|inst:[a-z0-9][a-z0-9-]{0,47}|[a-z][a-z0-9-]{1,90})$")
 _CREDIT = re.compile(r"^\s*(.*\b(?:adapted|Written from|Adapted)\b.*)$", re.M)
 SECTION_PREFIX = "Expertise: expertise/"
 OWN_PREFIX = "Your own skill: "
@@ -60,7 +60,7 @@ def set_off(pack, off):
     """Turn a topic pack or an own skill off (or on again) for this person. Core packs always stay on."""
     if not isinstance(pack, str) or not _PACK.match(pack):
         raise BubsError("That isn't a skill Bubs knows.")
-    if not pack.startswith("own:") and "-" not in pack:
+    if not pack.startswith(("own:", "inst:")) and "-" not in pack:
         raise BubsError("A teammate's core skill can't be turned off: it is what the role is.")
     p = prefs()
     s = set(p["off"])
@@ -231,13 +231,29 @@ def page(catalog, db, learned=None, run_ids=None):
         roles.append({"id": rid, "name": r.get("name", rid), "emoji": r.get("emoji", ""), "team": r.get("team") or "custom",
                       "does": r.get("does", ""), "custom": bool(r.get("custom")), "packs": packs,
                       "used": used.get(rid, [])})
-    return {"roles": roles, "learned": learned or [], "off": sorted(off), "used_runs": list(run_ids or [])[:20]}
+    from . import skillfind
+    inst = [{"id": m["id"], "kind": "installed", "title": m.get("name", m["slug"]), "slug": m["slug"],
+             "summary": m.get("description", ""), "words": m.get("words") or [], "repo": m.get("repo", ""),
+             "sha": m.get("sha", ""), "licence": m.get("licence"), "scope": m.get("scope"), "off": m["id"] in off,
+             "installed_at": m.get("installed_at", ""),
+             "used": any(m["id"] in v for v in used.values())} for m in skillfind.installed()]
+    return {"roles": roles, "learned": learned or [], "installed": inst, "off": sorted(off),
+            "used_runs": list(run_ids or [])[:20]}
 
 
 def pack_text(catalog, pid):
     """The words of one pack, for the reader."""
     if not isinstance(pid, str) or not _PACK.match(pid):
         raise BubsError("That isn't a skill Bubs knows.")
+    if pid.startswith("inst:"):
+        from . import skillfind
+        m = skillfind.get_installed(pid[5:])
+        files = skillfind.installed_text(m["slug"])
+        text = "\n\n".join(t if p.endswith("SKILL.md") else f"--- {p} ---\n{t}" for p, t in files.items())
+        lic = m.get("licence") or "no licence named"
+        return {"id": pid, "role": "", "kind": "installed", "title": m.get("name", m["slug"]), "text": text,
+                "words": m.get("words") or [], "credit": f"From {m.get('repo')} at {m.get('sha', '')[:7]} ({lic}).",
+                "repo": m.get("repo"), "sha": m.get("sha"), "scope": m.get("scope"), "url": m.get("url", "")}
     if pid.startswith("own:"):
         rest = pid[4:]
         for rid in catalog.roles():

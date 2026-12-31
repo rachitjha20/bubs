@@ -287,7 +287,7 @@ def create_app(bubs=None, token=None):
         resp.delete_cookie(WEB_COOKIE, path="/", httponly=True, samesite="strict")
         return resp
 
-    VENDOR = ("codemirror.js", "fileshelp.js", "skillsview.js")
+    VENDOR = ("codemirror.js", "fileshelp.js", "skillsview.js", "skillfind.js")
 
     @app.get("/vendor/{name}")
     def vendor(name: str):
@@ -927,6 +927,109 @@ def create_app(bubs=None, token=None):
     def skills_own_delete(role: str, slug: str):
         _skills_call(skills_mod.delete_own, role, slug)
         return {"removed": slug}
+
+    # ---------------------------------------------------------------- Find more skills
+    # The free search (Bubs' own list + GitHub's public search), the review a person reads before installing,
+    # install for one project or all, and suggestions for a request. The paid AI search runs only with
+    # "yes": true after the cost was shown (GET /api/skills/find/ai-cost). Reviews are kept here for 30
+    # minutes, and an install uses the kept copy, so what is installed is exactly what was read.
+    from bubs_core import prices as prices_mod, skillfind
+    reviews = {}
+
+    def _find(fn, *a, **kw):
+        try:
+            return fn(*a, **kw)
+        except BubsError as e:
+            raise HTTPException(400, str(e))
+
+    def _ai_cost():
+        name = b.provider.name
+        model = b.provider.model or ""
+
+        def price_of(m):
+            p, _ = prices_mod.lookup(m, b.ledger.prices)
+            return (p["input"], p["output"]) if p and "input" in p and "output" in p else None
+        if not (getattr(b.provider, "capabilities", {}) or {}).get("web_search"):
+            return None
+        return skillfind.ai_cost(name, model, price_of)
+
+    @app.get("/api/skills/find")
+    def skills_find(q: str = ""):
+        return _find(skillfind.search, q, token=skillfind.github_token())
+
+    @app.get("/api/skills/find/ai-cost")
+    def skills_find_ai_cost():
+        c = _ai_cost()
+        return c or {"usd": None, "why": "The AI you use here can't search the web, so only the free search is on."}
+
+    @app.post("/api/skills/find/ai")
+    def skills_find_ai(body: dict = Body(...)):
+        """The paid search. Needs {"q", "yes": true}; the yes is the person's answer to the cost shown."""
+        if body.get("yes") is not True:
+            raise HTTPException(400, "Bubs asks before an AI search because it costs money.")
+        c = _ai_cost()
+        if not c:
+            raise HTTPException(400, "The AI you use here can't search the web.")
+        out, res = _find(skillfind.ai_search, body.get("q") or "", b.provider, b.provider.model,
+                         token=skillfind.github_token())
+        try:
+            b.ledger.record(res)
+        except Exception:
+            pass
+        out["cost"] = c
+        return out
+
+    @app.get("/api/skills/find/review")
+    def skills_find_review(repo: str = "", path: str = ""):
+        r = _find(skillfind.review, repo, path, token=skillfind.github_token())
+        now_ = time.time()
+        for k in [k for k, v in reviews.items() if now_ - v[0] > 1800]:
+            reviews.pop(k, None)
+        reviews[(r["repo"].lower(), r["path"], r["sha"])] = (now_, r)
+        while len(reviews) > 50:
+            reviews.pop(next(iter(reviews)))
+        cur = next((m for m in skillfind.installed() if m.get("repo", "").lower() == r["repo"].lower()
+                    and m.get("path", "") == r["path"]), None)
+        if cur:
+            r["installed"] = {"slug": cur["slug"], "sha": cur.get("sha"), "scope": cur.get("scope")}
+            if cur.get("sha") != r["sha"]:
+                r["changes"] = skillfind.changes(cur["slug"], r)
+        return r
+
+    @app.post("/api/skills/installed")
+    def skills_install(body: dict = Body(...)):
+        """{"repo", "path", "sha", "scope": "project"|"all", "project"}: install the copy that was reviewed."""
+        key = (str(body.get("repo") or "").lower(), str(body.get("path") or ""), str(body.get("sha") or ""))
+        kept = reviews.get(key)
+        if not kept:
+            raise HTTPException(409, "Read the skill again before installing it: the review is gone or out of date.")
+        project = body.get("project") if isinstance(body.get("project"), str) else None
+        if body.get("scope") == "project":
+            if not project:
+                raise HTTPException(400, "Pick a project to install it for, or install it for all projects.")
+            try:
+                b.projects.get(project)
+            except Exception:
+                raise HTTPException(404, "That project isn't there any more.")
+        return _find(skillfind.install, kept[1], body.get("scope"), project)
+
+    @app.get("/api/skills/installed")
+    def skills_installed(project: str = ""):
+        return {"installed": skillfind.installed(project or None)}
+
+    @app.put("/api/skills/installed/{slug}/scope")
+    def skills_installed_scope(slug: str, body: dict = Body(...)):
+        return _find(skillfind.set_scope, slug, body.get("scope"), body.get("project"))
+
+    @app.delete("/api/skills/installed/{slug}")
+    def skills_uninstall(slug: str, project: str = ""):
+        _find(skillfind.uninstall, slug, project or None)
+        return {"removed": slug}
+
+    @app.get("/api/skills/suggest")
+    def skills_suggest(goal: str = "", project: str = ""):
+        """Free and local: skills on Bubs' own list that a request's words name, minus those installed."""
+        return {"suggestions": skillfind.suggest(goal[:2000], skillfind.installed(project or None))}
 
     # ---------------------------------------------------------------- Files tab (2.0.0b45)
     from bubs_core import workfiles

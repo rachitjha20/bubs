@@ -1,5 +1,27 @@
 # Changelog (Bubs app)
 
+## 2.0.0b48 (2026-12-31): find more skills and install them
+
+- Aditya asked (30 Dec) for a skill finder on the Skills page: type what you need, see related published
+  skills, install one for this project or for all projects, get suggestions for a request, and be told before
+  a search costs money.
+- `skillfind.py`: free search of Bubs' own list of known publishers plus GitHub's public repository search
+  (no key needed; `BUBS_GITHUB_TOKEN` or the keyring entry `github` raises the limit). Fit score 0 to 100 from
+  the match, stars, recent updates, known publisher, licence, the safety check and a valid skill file; young
+  repositories with many stars lose points. No install counts are used.
+- Review before install: source, licence, the commit it is pinned to, the full text, the files copied and the
+  ones left out. A local safety check fails on download-and-run lines, hiding things from the person, asking
+  for secrets and hidden characters, and warns on long encoded text, turning safety off and package installs.
+  A failed check blocks the install. Only text files are copied; scripts are never copied or run. File names
+  must be plain on Linux, Mac and Windows.
+- Installed skills live in `BUBS_HOME/skills/installed/<slug>/` (pack id `inst:<slug>`), for one project or
+  all. They reach the team, marked as published text, only when a request names their load words, and can be
+  turned off or removed on the Skills page. Opening one again shows what changed upstream.
+- Optional AI web search, off by default: the cost estimate is shown first, and it runs only after a yes.
+- API: `/api/skills/find`, `/api/skills/find/review`, `/api/skills/find/ai-cost`, `/api/skills/find/ai`,
+  `/api/skills/installed`, `/api/skills/suggest`. Desktop 0.25.0 has the same in its own Skills page.
+- Test: `tests/test_app_skillfind.py`.
+
 ## 2.0.0b47 (2026-12-31): one AI for everything, or a different AI per job and per helper
 
 - Aditya asked (30 Dec) for different providers for different tasks and agents, or one for everything.
