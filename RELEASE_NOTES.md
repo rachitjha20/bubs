@@ -52,6 +52,10 @@ big job. Please tell us what breaks.
 - **App 2.0.0b49 and Bubs Desktop 0.26.0:** show what you mean: paste a screenshot with a request, or point at
   part of the preview, and Bubs sends that part with the file it lives in. The web app's New run screen is
   cleaner and has a Choose folder button.
+- **App 2.0.0b51 and Bubs Desktop 0.27.0:** the apps Bubs builds look finished: the design becomes real fonts,
+  colours and parts in the project, an AI that can see reviews the screenshots and fixes what looks off once,
+  and sites get pictures: your photos, AI pictures when you switch them on, your free Pexels or Unsplash key,
+  or drawings.
 
 ## Which download
 

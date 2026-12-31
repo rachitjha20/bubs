@@ -48,6 +48,53 @@ Built on a branch and tested against fake hosts only; no real account has been u
   keyring or the private keys file, is never shown again, and never reaches the AI or code the team runs.
   Fly.io's official flyctl can be downloaded into Bubs' own folder, checked against its release checksum.
 - After publishing, Bubs loads the live pages (GET only, no forms) and says what it saw.
+
+## Unreleased: app 2.0.0b51 and Bubs Desktop 0.27.0, the apps Bubs builds look finished
+
+Three parts in one version: the look kit (part 1, below), a look review of the screenshots and pictures.
+
+- **An AI looks at the screenshots.** After the browser test of a build, the design critic (or the critic)
+  gets Bubs' screenshots of the start page and the next page, on a phone and a desktop screen, with the
+  request and the chosen look, and answers good or up to five concrete fixes. When the cost limit allows,
+  one developer task makes them (markup and CSS only, routes, labels and behaviour unchanged) and the
+  browser test runs again; a fix that breaks something makes the request partial. Once only, no loop. An
+  AI that can't look at pictures, or whose service refuses them, means no review, said in the answer.
+  Fixes not made go to Finish this. About one review call and, when needed, one fix task per build.
+- **Pictures in what Bubs builds.** The look sheet names up to four picture slots (hero, cards, sections).
+  Bubs fills them with the person's own photos first (the project's `photos/` folder, or pictures sent
+  with "use these photos"), then AI pictures only when switched on for that one request (up to 3 on
+  their OpenAI key, counted as calls of unknown price), then free stock photos on their own Pexels or
+  Unsplash key, otherwise the kit's drawings. Pexels photos are downloaded and credited with a link to
+  Pexels; Unsplash photos stay at Unsplash's address, its download address is called and the
+  photographer and Unsplash are credited, as its API rules ask. Each download is checked to be a real
+  picture from the service's own hosts. `look/photos.json`, `look/CREDITS.md` and LOOK.md tell the
+  builders where each picture goes.
+- **Desktop:** Settings has "Pictures in what Bubs builds" (save a Pexels or Unsplash key, kept with the
+  AI keys; a switch that shows "AI pictures" next to the message box, which turns off after each message).
+  **Web app:** an "AI pictures for this request" switch under Where and how, and `GET /api/look/pictures`
+  (which photo keys are set, true or false only).
+
+### Part 1: the look kit
+
+Aditya (30 Dec 2026): "the product created by bubs looks average". On the 0.15.1 yoga build the designer
+chose Cormorant Garamond and Hind; the page showed Georgia and the system font, opened on a bare timetable
+and had no picture, and nothing compared the page with the design.
+
+- **The design becomes files.** In a build, the designer ends design.md with a LOOK SHEET (two fonts from the
+  list Bubs ships, eight colours, radius, spacing, a drawing). Bubs checks it (text below 4.5:1 contrast is
+  moved until it passes, unknown fonts are swapped, each change said) and writes `look/` into the project:
+  the font files with their licences, `theme.css` (tokens, also under shadcn/ui and Tailwind names),
+  `kit.css` (header, hero, buttons, cards, list rows, forms, notices, empty states, footer), a drawing and
+  icons in the sheet's colours, a Tailwind theme and `LOOK.md`. The writes are in the request's change list,
+  so undo covers them. No sheet: the chosen look's starting values, said in the answer.
+- **Builders use it.** Developers, testers and reviewers get the kit and its guide with their task; a page
+  that doesn't link it or uses other fonts is a FIX. The designer is told that a site the public sees opens
+  with a hero, then its main job, then the details people look for.
+- **The browser test checks the look, free.** A font the page asks for that isn't loaded, short titles
+  squeezed over three lines or more, a kit that isn't linked, and a start page with no picture or drawing
+  become look notes for reviewers and Finish. They never fail the app.
+- 29 open-licence font families (SIL OFL 1.1, about 1.2 MB); sources in docs/skill-sources.md.
+
 ## Unreleased: app 2.0.0b49 and Bubs Desktop 0.26.0, show what you mean
 
 Aditya asked for a way to show the team what to change instead of only describing it.

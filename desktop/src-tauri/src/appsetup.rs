@@ -30,8 +30,31 @@ pub const KEY_NAMES: &[(&str, &str)] = &[
     ("together", "TOGETHER_API_KEY"),
 ];
 
+/// Free stock photo services whose key, the person's own, gives the apps Bubs builds real photos
+/// (app 2.0.0b51, bubs_core/photos.py PHOTO_KEYS). Saved in the same keys file; never an AI provider.
+pub const PHOTO_KEY_NAMES: &[(&str, &str)] = &[("pexels", "PEXELS_API_KEY"), ("unsplash", "UNSPLASH_ACCESS_KEY")];
+
 pub fn key_name(provider: &str) -> Option<&'static str> {
-    KEY_NAMES.iter().find(|(p, _)| *p == provider).map(|(_, n)| *n)
+    KEY_NAMES.iter().chain(PHOTO_KEY_NAMES.iter()).find(|(p, _)| *p == provider).map(|(_, n)| *n)
+}
+
+pub fn is_photo_key(provider: &str) -> bool {
+    PHOTO_KEY_NAMES.iter().any(|(p, _)| *p == provider)
+}
+
+/// Which photo keys are set (in the environment or the keys file): names and true/false, never a value.
+pub fn photo_keys() -> Value {
+    let file = std::fs::read_to_string(env_file()).unwrap_or_default();
+    let mut out = serde_json::Map::new();
+    for (p, name) in PHOTO_KEY_NAMES {
+        let in_env = std::env::var(name).map(|v| !v.trim().is_empty()).unwrap_or(false);
+        let in_file = file.lines().any(|l| {
+            let l = l.trim().trim_start_matches("export ").trim();
+            l.split_once('=').is_some_and(|(k, v)| k.trim() == *name && !v.trim().trim_matches(['"', '\'']).is_empty())
+        });
+        out.insert((*p).to_string(), json!(in_env || in_file));
+    }
+    json!({"keys": out, "file": env_file().display().to_string()})
 }
 
 /// The Bubs app's home folder: BUBS_HOME, else ~/.bubs (where the app keeps its token and keys file).
@@ -128,6 +151,14 @@ pub async fn save_key(sh: &Shared, s: &Settings, provider: &str, key: &str) -> R
     let old = std::fs::read_to_string(&path).unwrap_or_default();
     write_private(&path, &merge_env(&old, name, &key))?;
     drop(key);
+    if is_photo_key(provider) {
+        if sh.app_online.load(Ordering::SeqCst) {
+            if let (Ok(base), Ok(token)) = (app_base(&s), read_token(&s.token_file)) {
+                let _ = post_json(&base, "/api/keys/reload", &token, json!({}), Duration::from_secs(15)).await;
+            }
+        }
+        return Ok("Saved. Only you can read it. The next build that needs photos uses it.".into());
+    }
     if !sh.app_online.load(Ordering::SeqCst) {
         return Ok(format!("Saved. Only you can read it ({}). The Bubs app reads it when it starts.", path.display()));
     }
@@ -587,6 +618,8 @@ mod tests {
         assert_eq!(key_name("anthropic"), Some("ANTHROPIC_API_KEY"));
         assert_eq!(key_name("mock"), None);
         assert_eq!(key_name("ollama"), None);
+        assert_eq!(key_name("pexels"), Some("PEXELS_API_KEY"));
+        assert!(is_photo_key("unsplash") && !is_photo_key("openai"));
     }
 
     #[test]

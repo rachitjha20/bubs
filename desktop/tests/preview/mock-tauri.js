@@ -190,6 +190,8 @@
   const SF = (() => { const x = new XMLHttpRequest(); x.open("GET", "/__preview/skill-find.json", false); x.send(); return JSON.parse(x.responseText); })();
   let INSTALLED = [];
   const answers = {
+    photo_keys: () => ({ keys: { pexels: true, unsplash: false }, file: "~/.bubs/service.env" }),
+    save_key: () => "Saved. Only you can read it. The next build that needs photos uses it.",
     ...(scene === "ai" ? {
       app_config: () => AI,
       provider_models: (a) => ({ ok: !!MODELS[a.provider], models: MODELS[a.provider] || [], detail: MODELS[a.provider] ? "" : "No key saved for it yet." }),

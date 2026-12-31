@@ -1,5 +1,22 @@
 # Changelog (Bubs app)
 
+## 2.0.0b51 (2026-12-31): the apps Bubs builds look finished (look kit, look review, pictures)
+
+- Aditya (30 Dec): what Bubs builds "looks average". He chose all three parts of the fix, in order; they ship
+  together (b50 was skipped so later numbers stay the same).
+- `lookkit.py` and `bubs_core/look/fonts/` (29 open font families, SIL OFL 1.1, licence beside each): the
+  designer's LOOK SHEET becomes `look/` in the project (fonts, theme.css, kit.css, drawings, icons, Tailwind
+  theme, LOOK.md), contrast corrected and said; code roles and reviewers get the kit; the browser test notes
+  fonts that didn't load, squeezed titles, an unlinked kit and a start page with no picture.
+- `lookreview.py`: after the browser test, an AI that can see pictures reviews four screenshots; one developer
+  fix round (markup and CSS only) when the cost limit allows, then the browser test runs again. Unmade fixes go
+  to Finish this. No review when the AI can't see pictures.
+- `photos.py`: picture slots filled from the person's photos, AI pictures on a yes for that request (OpenAI,
+  up to 3), their Pexels or Unsplash key, else drawings. Keys `PEXELS_API_KEY`, `UNSPLASH_ACCESS_KEY`.
+- API: `ai_pictures` on `POST /api/runs` (that request only); `GET /api/look/pictures`.
+- Bubs Desktop 0.27.0: Settings, Pictures in what Bubs builds (photo keys, AI pictures switch).
+- Tests: `tests/test_app_look_kit.py`, `test_app_look_review.py`, `test_app_look_photos.py`.
+
 ## 2.0.0b49 (2026-12-31): show what you mean (pictures and pointing at a page)
 
 - Aditya asked (30 Dec) to paste a screenshot or click part of the preview and say "change this".
