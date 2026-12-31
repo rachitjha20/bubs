@@ -862,6 +862,18 @@ h3, h4, .ev-sub { text-wrap: balance; }
 .ev-rounds tbody th { white-space: nowrap; }
 .guide-part .guide-list + p, .guide-part .ev-table-wrap + p { margin-top: 18px; }
 
+/* Guides (/guides/): a ruled list of guides, and quoted requests */
+.guide-index { list-style: none; padding: 0; margin-top: clamp(40px, 5vw, 64px); max-width: 820px; border-top: 1px solid var(--rule); }
+.guide-index li { padding: 26px 0 24px; border-bottom: 1px solid var(--rule); }
+.guide-index a { text-decoration: none; color: var(--navy); }
+.gi-title { font: 400 clamp(28px, 3vw, 40px)/1.1 var(--serif); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+.guide-index a:hover .gi-title, .guide-index a:focus-visible .gi-title { text-decoration-color: var(--coral); }
+.guide-index p { margin-top: 10px; max-width: 62ch; color: var(--muted); }
+.guide-index-note { margin-top: 28px; }
+.guide-quote { margin: 18px 0 0; padding: 18px 22px; max-width: 64ch; background: var(--paper); border-radius: 6px; box-shadow: 0 0 0 1px var(--rule); }
+.guide-quote p { font-size: 17px; }
+.guide-part .guide-quote + p { margin-top: 18px; }
+
 /* Evaluation rounds on their own pages */
 .ev-r2.ev-solo { margin-top: 0; padding-top: 0; border-top: 0; }
 .ev-r2-head h1 { font: 400 clamp(42px, 6.4vw, 88px)/1 var(--serif); letter-spacing: -.02em; color: var(--navy); text-wrap: balance; }

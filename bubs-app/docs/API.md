@@ -28,6 +28,14 @@ curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/status
 
 `GET /health` needs no token and returns only `{"ok", "version", "running"}`, for a service monitor.
 
+### The web page (2.0.0b41)
+
+The page holds no token. `bubs-app open` opens it with a one-time sign-in code after `#` (from
+`POST /api/web/code`, which needs the token; a code works once, within 2 minutes). The page trades it at
+`POST /web/session` for a cookie that only that browser keeps (HttpOnly, SameSite=Strict, 30 days; rotating
+the token ends it). Page calls send that cookie plus an `X-Bubs-Web` header. Opened another way, the page
+asks once for the token. `serve` run in a terminal also prints a sign-in link that works once, for 15 minutes.
+
 ## Common calls
 
 | Call | What it does |

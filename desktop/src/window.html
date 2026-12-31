@@ -199,6 +199,14 @@
             <p class="hint">After a build, Bubs opens it in Chrome, Edge, Brave or Firefox on this computer (hidden, with an empty profile, only the app's own pages) and shows screenshots of what worked.</p>
             <p class="hint" id="run-note">A project's own choice wins over this one.</p>
           </fieldset>
+          <fieldset id="memory-set">
+            <legend>What Bubs remembers</legend>
+            <p class="hint">Only what you said yes to. Every request uses the ones that fit it. Passwords and keys are never kept.</p>
+            <label class="switch"><input id="mem-offers" type="checkbox" checked><span>Ask at the end of a request if Bubs should remember something</span></label>
+            <label class="switch"><input id="mem-on" type="checkbox" checked><span>Use what Bubs remembers</span></label>
+            <ul class="skills-list mem-list" id="mem-list"></ul>
+            <p class="error" id="mem-error" role="alert" hidden></p>
+          </fieldset>
           <fieldset id="skills-set">
             <legend>Skills</legend>
             <p class="hint">What each teammate knows, the skills Bubs learned from the web, and skills of your own are on the Skills page.</p>
