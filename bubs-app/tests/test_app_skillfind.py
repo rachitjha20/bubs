@@ -460,7 +460,6 @@ except (ImportError, RuntimeError):
     HAVE_WEB = False
 
 
-@unittest.skipUnless(HAVE_WEB, "web extra not installed")
 def big_repo_tree(n_skills=17, files_each=60):
     """A file tree the size of a real skills repository (~150 KB of JSON): many skills, each with scripts."""
     tree = ["README.md", "spec/agent-skills-spec.md", "template/SKILL.md"]
@@ -601,6 +600,7 @@ class RealRepoShapeTest(unittest.TestCase):
         self.assertEqual(next(i for i in off["results"] if i["path"] == "skills/pdf")["parts"]["stars"], 0)
 
 
+@unittest.skipUnless(HAVE_WEB, "web extra not installed")
 class WebTest(_Home):
     def setUp(self):
         super().setUp()
