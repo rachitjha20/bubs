@@ -14,7 +14,7 @@ import time
 import unicodedata
 import uuid
 
-from . import BubsError, board as _board, browsertest, codecheck, context, documents, lookkit, planning, runcheck, scheduler, seccheck, security, services, tech as techs
+from . import BubsError, board as _board, browsertest, codecheck, context, documents, lookkit, pictures as pics, planning, runcheck, scheduler, seccheck, security, services, tech as techs
 from . import skillfind as _skillfind, skills as _skills
 from .catalog import load_words
 from .events import EventBus
@@ -232,6 +232,8 @@ class Orchestrator:
         self.active_run = None
         self.pending_cancel = None            # a cancel for a run that has been reserved but not started yet
         self.last_context = {}
+        # (provider name, model) whose API refused pictures in this process: they get the words only.
+        self.pictures_refused = set()
         self._windows = {}                    # (provider, model, budget, max_tokens) -> plan_window result
         # Who runs what, and when (scheduler.py): workers, weights, resource limits, correction rounds.
         # An empty object keeps the defaults, which match how Bubs ran before the board existed.
@@ -322,7 +324,7 @@ class Orchestrator:
             plan["documents"] = documents.check(plan["documents"])
 
     def plan(self, goal, team=None, size="auto", docs=None, workflow=None, after=None, tech=None, learn=False,
-             finish=False):
+             finish=False, pictures=None, pictures_run=None):
         """Plan a goal (see _plan). docs: attached documents, kept on the plan for every task. after: an
         earlier run this one follows up on; every task, and the Captain, see that run's goal and answer.
         tech (2.0.0b33): the build's technology (tech.py), held for every task; "auto" lets the Captain pick.
@@ -332,11 +334,14 @@ class Orchestrator:
         prev = self.earlier(after, empty_ok=finish) if after else None     # Finish this works on any run
         self._planning.ids = []
         self._planning.tech = tech
+        # Pictures with the request (pictures.py): the Captain sees them when its AI can look at pictures.
+        self._planning.pictures = (pictures_run, list(pictures or [])) if pictures else None
         try:
             plan = self._plan(goal, team, size, docs, workflow, prev)
         finally:
             ids, self._planning.ids = self._planning.ids, []
             self._planning.tech = None
+            self._planning.pictures = None
         if tech:
             chosen = tech
             if tech.get("id") == techs.AUTO:
@@ -363,6 +368,9 @@ class Orchestrator:
             plan["documents"] = docs
         if prev:
             plan["after"] = prev
+        if pictures:
+            plan["pictures"] = list(pictures)
+            plan["pictures_run"] = pictures_run
         return plan
 
     def _plan(self, goal, team, size, docs, workflow=None, prev=None):
@@ -464,6 +472,11 @@ class Orchestrator:
                                    security.untrusted("EARLIER RUN", f"GOAL: {prev['goal']}\n{prev['answer'][:3000]}"))
         # The last word of the request: the planning call carries the whole skill as the Captain's text, and
         # its own plan layout (T1 lines, cards, a question) is what a model fell back on in the b31 cafe run.
+        shown = self._picture_parts(getattr(self._planning, "pictures", None), self.provider)
+        if shown:
+            msgs[0]["content"] += "\n\n" + shown["note"]
+            if shown.get("images"):
+                msgs[0]["images"], msgs[0]["image_tokens"] = shown["images"], shown["tokens"]
         msgs[0]["content"] += "\n\n" + planning.PLAN_LAST
         tech = getattr(self._planning, "tech", None)
         self._planning.schema_note = None
@@ -490,6 +503,9 @@ class Orchestrator:
                     res = self._bounded(lambda: self.provider.generate(req), deadline, "planning")
                 except ProviderError as e:
                     self._count_failed(e, None, tag, planning=True)
+                    if self._drop_refused_pictures(req, e, self.provider):
+                        msgs[0] = req.messages[0]
+                        continue
                     if req.json_schema and self._schema_refused(e):
                         schema = req.json_schema = None
                         self._planning.schema_note = f"structured output refused ({e.kind}), planned without it"
@@ -661,6 +677,10 @@ class Orchestrator:
         req_sec = self.request_section(plan)
         if req_sec:
             secs.append(req_sec)
+        if plan.get("pictures"):
+            seen = self._sees(self.provider_for(rid))
+            secs.append(context.Section("Pictures from the person", pics.note(plan["pictures"], seen), "task",
+                                        required=True, compressible=False))
         if rid in REVIEW_ROLES or rid == "qa-tester":     # evidence, not opinion: does the code fit together?
             code = self.code_section()
             if code:
@@ -1022,6 +1042,48 @@ class Orchestrator:
             specs = [t for t in specs if t.get("name") not in TEAM_TOOLS]
         return specs
 
+    def _sees(self, prov):
+        """Whether pictures go to this AI: not when Bubs knows it can't, or its API refused them before."""
+        if prov is None:
+            return False
+        if (getattr(prov, "name", ""), getattr(prov, "model", "") or "") in self.pictures_refused:
+            return False
+        return pics.provider_sees(prov) is not False
+
+    def _picture_parts(self, held, prov):
+        """{note, images?, tokens} for (run id, picture metadata), as this AI gets them; None without pictures."""
+        if not held or not held[1]:
+            return None
+        run, metas = held
+        seen = self._sees(prov)
+        out = {"note": pics.note(metas, seen)}
+        if seen and run:
+            imgs = pics.load(run, metas)
+            if imgs:
+                out["images"] = imgs
+                out["tokens"] = sum(pics.tokens_for(m.get("w"), m.get("h"), getattr(prov, "name", "")) for m in metas)
+            else:
+                out["note"] = pics.note(metas, False)
+        return out
+
+    def _drop_refused_pictures(self, req, e, prov, run_id=None, task=None):
+        """A provider that refused the pictures (bad request naming an image): remember it, take them off
+        the request and say so in it. True when the call should be made again."""
+        first = req.messages[0] if req.messages else {}
+        if not first.get("images") or e.kind != "bad_request":
+            return False
+        if not re.search(r"image|vision|multimodal|picture|input_image|image_url|inline_?data|content type", str(e), re.I):
+            return False
+        self.pictures_refused.add((getattr(prov, "name", ""), getattr(prov, "model", "") or ""))
+        first.pop("images", None)
+        first.pop("image_tokens", None)
+        first["content"] = str(first.get("content") or "") + ("\n\nThe AI's service refused the pictures, so only "
+                                                                 "the words about them came with this message.")
+        if run_id:
+            self.trace(run_id, "pictures_refused", {"task": task and task.get("id"), "provider": getattr(prov, "name", ""),
+                                                    "error": security.redact(str(e))[:300]})
+        return True
+
     def request_for(self, task, plan, results, run_id=None):
         tools = self.visible_specs()
         # The budget is an ESTIMATE of input content. Tool definitions are sent too, so they come off it first.
@@ -1059,7 +1121,12 @@ class Orchestrator:
             # Code roles start with more reply room (output is paid only when used): the b30 cafe run had 11
             # cut-off replies at 8,192, each one thrown away and paid for.
             room = max(room, min(self.CODE_REPLY, self.reply_ceiling()))
-        return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=room,
+        first = {"role": "user", "content": suffix}
+        if plan.get("pictures"):
+            shown = self._picture_parts((plan.get("pictures_run") or run_id, plan["pictures"]), self.provider_for(task["role"]))
+            if shown and shown.get("images"):
+                first["images"], first["image_tokens"] = shown["images"], shown["tokens"]
+        return Request([first], cache_prefix=prefix, max_tokens=room,
                        tools=tools, timeout=self.task_timeout, context_window=w["window"],
                        web_search=self.web_search_on(task["role"]) or self.learn_search_on(task), model=model,
                        cache_shared=context.shared_len(kept), cache_rest=again)
@@ -1854,6 +1921,12 @@ class Orchestrator:
             r["attempts"] = attempt + 1
             try:
                 req = self.request_for(task, plan, results, run_id)
+                try:
+                    return self._call(run_id, task, req)
+                except ProviderError as e:
+                    if not self._drop_refused_pictures(req, e, self.provider_for(task["role"]), run_id, task):
+                        raise
+                req = self.request_for(task, plan, results, run_id)       # the same task, words only
                 return self._call(run_id, task, req)
             except ProviderError as e:
                 last = e

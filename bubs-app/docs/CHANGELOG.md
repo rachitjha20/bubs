@@ -1,5 +1,21 @@
 # Changelog (Bubs app)
 
+## 2.0.0b49 (2026-12-31): show what you mean (pictures and pointing at a page)
+
+- Aditya asked (30 Dec) to paste a screenshot or click part of the preview and say "change this".
+- `pictures.py`: up to 4 pictures a request (PNG, JPEG, WebP, GIF; type checked from the bytes; 5 MB each),
+  kept in `BUBS_HOME/pictures/<run>/`. Which providers and models can look at pictures, and a token estimate
+  per provider. Every adapter (Anthropic, OpenAI, OpenAI-compatible, Gemini, Ollama) sends them with the first
+  message; an AI that can't see, or refuses them, gets the words only, and the run goes on.
+- `pointing.py`: opens the team's files or an app on 127.0.0.1 in a local headless browser (the browser test's
+  machinery), returns a screenshot and the visible parts' boxes, and guesses the file and line of a picked part.
+  Other sites are refused. What was pointed at reaches the AI wrapped as untrusted page text.
+- API: `pictures` on `POST /api/runs`, `/api/pictures/support`, `/api/pictures/estimate`,
+  `/api/runs/{id}/pictures`, `/api/point`, `/api/point/where`, `/api/folders` (folder names only).
+- Web app: a new New run screen (one box like Desktop's, pictures, Point at a page, Choose folder).
+- Bubs Desktop 0.26.0: picture button, paste and drop, Point at it in Preview; Rust checks every picture again.
+- Test: `tests/test_app_pictures.py`, `desktop/tests/pictures.test.js`.
+
 ## 2.0.0b48 (2026-12-31): find more skills and install them
 
 - Aditya asked (30 Dec) for a skill finder on the Skills page: type what you need, see related published

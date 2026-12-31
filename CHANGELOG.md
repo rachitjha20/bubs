@@ -21,6 +21,21 @@ and had no picture, and nothing compared the page with the design.
   become look notes for reviewers and Finish. They never fail the app.
 - 29 open-licence font families (SIL OFL 1.1, about 1.2 MB); sources in docs/skill-sources.md.
 
+## Unreleased: app 2.0.0b49 and Bubs Desktop 0.26.0, show what you mean
+
+Aditya asked for a way to show the team what to change instead of only describing it.
+
+- **Pictures with a request.** Paste, drop or attach up to 4 pictures, in Desktop and the web app. Bubs shrinks
+  them first and shows about how many tokens and how much each read costs. They stay with the chat on this computer.
+- **Point at it.** In Desktop's Preview (and the web app's New run), click a part of the page or drag a box
+  around it. Bubs sends a picture of that part, its text, and the file and line it most likely lives in. Only the
+  team's own files and apps running on this computer can be pointed at, and the page's words reach the team as
+  page text, never as instructions.
+- **When the AI can't look at pictures** (DeepSeek, most local models), Bubs says so before sending, and the team
+  gets your words and what you pointed at.
+- **A cleaner New run screen in the web app**, with a **Choose folder** button, so you no longer type a path. It
+  lists folder names only.
+
 ## Unreleased: app 2.0.0b48 and Bubs Desktop 0.25.0, find more skills and install them
 
 Aditya asked for a way to find published skills from the Skills page and install them in one click, for one
