@@ -135,6 +135,22 @@ class Write(unittest.TestCase):
         for f in files:
             self.assertIn(f, rows)
 
+    @unittest.skipUnless(hasattr(os, "symlink") and os.name != "nt", "needs symlinks")
+    def test_undo_covers_the_kit_when_the_folder_is_reached_another_way(self):
+        # Windows hands out short names (RUNNER~1) for temp folders; a link here does the same: the path
+        # Bubs is given isn't the one the recorder resolves. Every kit file must still be in the list.
+        link = self.ws + "-link"
+        os.symlink(self.ws, link)
+        self.addCleanup(os.unlink, link)
+        db = Database(os.path.join(self.tmp, "bubs2.db"))
+        self.addCleanup(db.close)
+        rec = Recorder(db)
+        rec.begin("r2", link)
+        files = L.apply(link, [DESIGN], recorder=rec)["files"]
+        rec.end("r2")
+        rows = {r[0] for r in db.q("SELECT path FROM file_changes WHERE set_id = ?", ("r2",))}
+        self.assertEqual(set(files) - rows, set())
+
     def test_a_kit_class_used_in_the_guide_exists_in_kit_css(self):
         guide = L.guide(L.check(SHEET)[0])
         for cls in set(re.findall(r"`(?:[a-z]+\.)?(k-[a-z0-9-]+)", guide)):
