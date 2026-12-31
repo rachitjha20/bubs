@@ -164,6 +164,28 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(r["verdict"], "warn")
 
 
+class SafePathTest(unittest.TestCase):
+    def test_plain_names_pass(self):
+        for p in ("SKILL.md", "pdf/SKILL.md", "skills/web-testing/reference_1.md", "notes v2.txt"):
+            self.assertTrue(sf._safe_path(p), p)
+
+    def test_names_that_could_leave_the_folder_or_break_on_windows_are_refused(self):
+        bad = ["", "/abs.md", "../x.md", "a/../x.md", "a\\x.md", "D:x.md", "a/C:/x.md", "x.md:stream", "a//x.md",
+               "./x.md", "CON", "nul.md", "a/com1.txt", "LPT9.md", "Aux .md", "x.md.", "x.md ", "a?.md", "a*.md",
+               "a<b>.md", 'a"b.md', "a|b.md", "a\x00.md", "tab\tname.md", ".hidden.md", "-x.md", "a" * 301]
+        for p in bad:
+            self.assertFalse(sf._safe_path(p), repr(p))
+
+    def test_review_never_copies_a_drive_or_device_name(self):
+        tree = ["SKILL.md", "D:evil.md", "notes/CON.md", "ok.md"]
+        gh = FakeGitHub(trees={GOOD["full_name"]: tree}, files={GOOD["full_name"] + ":SKILL.md": SKILL_OK, GOOD["full_name"] + ":ok.md": "fine\n"})
+        r = sf.review(GOOD["full_name"], "", fetch=gh, now=NOW)
+        self.assertEqual(sorted(r["files"]), ["SKILL.md", "ok.md"])
+        self.assertFalse(any(":" in p or "CON" in p for p in list(r["files"]) + r["left_out"]))
+        with self.assertRaises(BubsError):
+            sf.review(GOOD["full_name"], "D:x", fetch=gh, now=NOW)
+
+
 class ReviewTest(unittest.TestCase):
     def gh(self, tree, files):
         return FakeGitHub(trees={GOOD["full_name"]: tree}, files={GOOD["full_name"] + ":" + k: v for k, v in files.items()})

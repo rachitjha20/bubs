@@ -373,8 +373,20 @@ def check(files, left_out=()):
 
 # ---------------------------------------------------------------- review before install
 
+# A path inside a skill is copied to disk as-is, so every part of it must be a plain name on Linux, Mac and
+# Windows: no drive or stream colon, no characters Windows refuses, no device names (CON, NUL, COM1...), no
+# trailing dot or space, and no "." or ".." parts.
+_PART = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_. -]{0,99}")
+_DEVICE = re.compile(r"con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³]", re.I)
+
+
 def _safe_path(p):
-    return bool(p) and not p.startswith("/") and ".." not in p.split("/") and "\\" not in p
+    if not isinstance(p, str) or not p or len(p) > 300:
+        return False
+    parts = p.split("/")
+    return len(parts) <= 8 and all(
+        _PART.fullmatch(x) and not x.endswith((".", " ")) and not _DEVICE.fullmatch(x.split(".", 1)[0].rstrip(" "))
+        for x in parts)
 
 
 def review(repo, path="", fetch=None, token=None, now=None):

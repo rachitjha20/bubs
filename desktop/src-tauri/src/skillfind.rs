@@ -29,7 +29,7 @@ pub fn check_repo(raw: &str) -> Result<String, String> {
 /// A folder inside a repository: relative, no "..", no backslashes.
 pub fn check_path(raw: &str) -> Result<String, String> {
     let p = raw.trim_matches('/');
-    if p.len() > 300 || p.contains('\\') || p.split('/').any(|x| x == ".." || (x.is_empty() && !p.is_empty())) {
+    if p.len() > 300 || p.contains(|c: char| c == '\\' || c == ':' || c.is_control()) || p.split('/').any(|x| x == ".." || (x.is_empty() && !p.is_empty())) {
         return Err("That isn't a folder in the repository.".into());
     }
     Ok(p.to_string())
