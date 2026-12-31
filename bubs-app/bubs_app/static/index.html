@@ -1420,7 +1420,7 @@ const webInvoke=async(cmd,a={})=>{switch(cmd){
   case "skill_find":return api("/skills/find?q="+encodeURIComponent(a.q));
   case "skill_find_ai_cost":return api("/skills/find/ai-cost");
   case "skill_find_ai":return api("/skills/find/ai",{method:"POST",body:{q:a.q,yes:a.yes===true}});
-  case "skill_review":return api(`/skills/find/review?repo=${encodeURIComponent(a.repo)}&path=${encodeURIComponent(a.path||"")}`);
+  case "skill_review":return api(`/skills/find/review?repo=${encodeURIComponent(a.repo)}&path=${encodeURIComponent(a.path||"")}&q=${encodeURIComponent(a.q||"")}`);
   case "skill_install":return api("/skills/installed",{method:"POST",body:{repo:a.repo,path:a.path||"",sha:a.sha,scope:a.scope,project:a.project||null}});
   case "skill_uninstall":return api("/skills/installed/"+encodeURIComponent(a.slug)+(a.project?"?project="+encodeURIComponent(a.project):""),{method:"DELETE"});
   case "skill_suggest":return api(`/skills/suggest?goal=${encodeURIComponent(a.goal||"")}&project=${encodeURIComponent(a.project||"")}`);
