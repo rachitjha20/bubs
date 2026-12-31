@@ -16,6 +16,13 @@ ENV_NAMES = {
     "qwen": "DASHSCOPE_API_KEY",    # Alibaba Cloud Model Studio's own name for it
     "openrouter": "OPENROUTER_API_KEY",
     "together": "TOGETHER_API_KEY",
+    "fireworks": "FIREWORKS_API_KEY",
+    "cerebras": "CEREBRAS_API_KEY",
+    "moonshot": "MOONSHOT_API_KEY",
+    "zai": "ZAI_API_KEY",
+    "nvidia": "NVIDIA_API_KEY",
+    "huggingface": "HF_TOKEN",
+    "deepinfra": "DEEPINFRA_API_KEY",
     "ollama": None,
     "lmstudio": None,
 }

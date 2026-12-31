@@ -327,6 +327,13 @@ KEY_PAGES = {
     "qwen": "https://www.alibabacloud.com/help/en/model-studio/get-api-key",
     "openrouter": "https://openrouter.ai/keys",
     "together": "https://docs.together.ai/docs/api-keys-authentication",
+    "fireworks": "https://docs.fireworks.ai/getting-started/quickstart",
+    "cerebras": "https://inference-docs.cerebras.ai/introduction",
+    "moonshot": "https://platform.kimi.ai/docs/api/overview",
+    "zai": "https://docs.z.ai/guides/develop/openai/python",
+    "nvidia": "https://build.nvidia.com",
+    "huggingface": "https://huggingface.co/settings/tokens",
+    "deepinfra": "https://docs.deepinfra.com/chat/overview",
 }
 
 

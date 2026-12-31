@@ -116,3 +116,11 @@ test("one AI or different AIs: a helper's own AI, keys only while split, and mod
   // A provider with no default model and no model picked can't be priced: it's named so a model gets picked.
   assert.deepEqual(unpricedModels(cfg, { provider: "qwen", model: "" }), [{ model: "", provider: "qwen", for: ["main AI"] }]);
 });
+
+test("the server address box shows for any other OpenAI-compatible server, and while an address is set", async () => {
+  const { baseShown } = await import("../src/aisetup.js");
+  assert.equal(baseShown("openai-compatible", {}), true);
+  assert.equal(baseShown("anthropic", {}), false);
+  assert.equal(baseShown("anthropic", { provider: "anthropic", base_url: "https://proxy.example/v1" }), true);
+  assert.equal(baseShown("groq", { provider: "anthropic", base_url: "https://proxy.example/v1" }), false);
+});

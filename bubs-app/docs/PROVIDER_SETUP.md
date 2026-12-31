@@ -22,6 +22,13 @@ use, without spending tokens, and ends with what to do next. Never paste a key i
 | Qwen (Alibaba Cloud Model Studio) | `qwen` | `DASHSCOPE_API_KEY` | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` (Singapore) | OpenAI-compatible `POST /chat/completions` |
 | OpenRouter (many providers' models) | `openrouter` | `OPENROUTER_API_KEY` | `https://openrouter.ai/api/v1` | OpenAI-compatible `POST /chat/completions` |
 | Together | `together` | `TOGETHER_API_KEY` | `https://api.together.xyz/v1` | OpenAI-compatible `POST /chat/completions` |
+| Fireworks AI | `fireworks` | `FIREWORKS_API_KEY` | `https://api.fireworks.ai/inference/v1` | OpenAI-compatible `POST /chat/completions` |
+| Cerebras | `cerebras` | `CEREBRAS_API_KEY` | `https://api.cerebras.ai/v1` | OpenAI-compatible `POST /chat/completions` |
+| Moonshot AI (Kimi) | `moonshot` | `MOONSHOT_API_KEY` | `https://api.moonshot.ai/v1` | OpenAI-compatible `POST /chat/completions` |
+| Z.ai (GLM) | `zai` | `ZAI_API_KEY` | `https://api.z.ai/api/paas/v4` | OpenAI-compatible `POST /chat/completions` |
+| NVIDIA (build.nvidia.com) | `nvidia` | `NVIDIA_API_KEY` | `https://integrate.api.nvidia.com/v1` | OpenAI-compatible `POST /chat/completions` |
+| Hugging Face Inference Providers | `huggingface` | `HF_TOKEN` | `https://router.huggingface.co/v1` | OpenAI-compatible `POST /chat/completions` |
+| DeepInfra | `deepinfra` | `DEEPINFRA_API_KEY` | `https://api.deepinfra.com/v1/openai` | OpenAI-compatible `POST /chat/completions` |
 | Other compatible servers | `openai-compatible` | `BUBS_COMPAT_API_KEY` if needed | set `base_url` | `POST /chat/completions` |
 | Offline demo | `mock` | none | none | no model; usage is labelled estimated |
 

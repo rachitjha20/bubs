@@ -5,6 +5,12 @@ import { esc } from "./render.js";
 import { chatModels, modelNote } from "./firstrun.js";
 
 /** The kinds of task that may each have an AI of their own (the app's team_ai, 2.0.0b19), in plain words. */
+/** Whether the server address box shows: for "any other OpenAI-compatible server", or while the provider in
+ *  use has an address of its own set (so it can be cleared). Switching provider clears it. */
+export function baseShown(provider, cfg) {
+  return provider === "openai-compatible" || (!!cfg.base_url && provider === cfg.provider);
+}
+
 export const TEAM_KINDS = [
   ["engineering", "Code, data and security"], ["product", "Product and design"], ["strategy", "Strategy and research"],
   ["growth", "Marketing and sales"], ["operations", "Money, legal and people"], ["core", "Helpers (search, building)"],
@@ -143,6 +149,10 @@ export function aiSetup({ ui, $, invoke, redraw }) {
     $("#app-model-note").textContent = sel.value === "mock" ? "" : modelNote(res && res.ok ? { ...res, models: list } : res, want);
     $("#app-model-note").classList.toggle("err", !!(res && res.ok && want && !list.includes(want)));
     const put = (id, v) => { const el = $("#" + id); if (document.activeElement !== el && !el.dataset.touched) el.value = v; };
+    // Any other OpenAI-compatible server: its address (the app's base_url). Shown for that choice, or while an
+    // address is set for the provider in use, so it can be changed or cleared.
+    $("#app-base-wrap").hidden = !baseShown(sel.value, c);
+    put("app-base", sel.value === c.provider ? (c.base_url || "") : "");
     put("app-limit", String(c.run_cost_limit ?? 0));
     put("app-max-tokens", c.max_tokens ? String(c.max_tokens) : "");
     put("app-max-ceiling", c.max_tokens_ceiling ? String(c.max_tokens_ceiling) : "");
@@ -301,7 +311,7 @@ export function aiSetup({ ui, $, invoke, redraw }) {
     }
     return Object.keys(out).length ? out : null;
   }
-  const AI_FIELDS = ["app-provider", "app-model", "app-limit", "app-max-tokens", "app-max-ceiling", "app-tier-small", "app-tier-medium", "app-tier-large", "app-fb-provider", "app-fb-model"];
+  const AI_FIELDS = ["app-provider", "app-model", "app-base", "app-limit", "app-max-tokens", "app-max-ceiling", "app-tier-small", "app-tier-medium", "app-tier-large", "app-fb-provider", "app-fb-model"];
   for (const id of AI_FIELDS) $("#" + id).addEventListener("input", (e) => { e.target.dataset.touched = "1"; if (id === "app-provider" || id === "app-limit" || id.startsWith("app-tier") || id.startsWith("app-fb") || id === "app-model") drawAppSetup(); });
   for (const id of ["app-split-one", "app-split-many"]) $("#" + id).addEventListener("change", () => { $("#app-split-one").dataset.touched = $("#app-split-many").dataset.touched = "1"; drawAppSetup(); });
   $("#app-role-add").addEventListener("change", (e) => {
@@ -335,6 +345,8 @@ export function aiSetup({ ui, $, invoke, redraw }) {
     const patch = { provider: v("app-provider"), model: v("app-model"), run_cost_limit: Number(v("app-limit") || 0),
       model_tiers: { small: v("app-tier-small"), medium: v("app-tier-medium"), large: v("app-tier-large") },
       fallbacks: v("app-fb-provider") ? [{ provider: v("app-fb-provider"), model: v("app-fb-model") }] : [] };
+    patch.base_url = baseShown(patch.provider, ui.appCfg || {}) ? (v("app-base") || null) : null;
+    if (patch.provider === "openai-compatible" && !patch.base_url) throw "Give the server's address, like https://your-server.example/v1.";
     if (v("app-max-tokens")) patch.max_tokens = Math.round(Number(v("app-max-tokens")));
     if (v("app-max-ceiling") && ui.appCfg && ui.appCfg.max_tokens_ceiling) patch.max_tokens_ceiling = Math.round(Number(v("app-max-ceiling")));
     const cfg = ui.appCfg || {};
