@@ -43,6 +43,9 @@ big job. Please tell us what breaks.
 - **App 2.0.0b46 and Bubs Desktop 0.22.0:** choose PostgreSQL, and Redis as a cache, for the apps Bubs builds
   (SQLite stays the default). Bubs tests them with a temporary PostgreSQL or Redis when one is installed, and
   says "not tested" when it can't, instead of installing anything.
+- **App 2.0.0b47 and Bubs Desktop 0.23.0:** use one AI for everything, or a different AI per kind of job and per
+  helper (Claude, ChatGPT, Gemini, DeepSeek, Qwen, Groq and more). Qwen is a new choice, and spending limits keep
+  working when you mix providers.
 
 ## Which download
 

@@ -12,8 +12,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test:
-    # A normal Linux run took about 30 minutes on 30 Dec 2026 (the suite runs four times: core, web, repository
-    # and from the release zip). This still stops a hung test from holding a machine for hours.
+    # The app suite runs in the core, web and release zip steps below (the zip test inside a suite run runs it
+    # once more). The repository step used to run it again too, an exact repeat of the web step's run with the
+    # same Python and packages; BUBS_CI_APP_SUITE_DONE leaves that repeat out. A Linux run took about 48 minutes
+    # before that. The limit stops a hung test from holding a machine for hours.
     timeout-minutes: 55
     strategy:
       fail-fast: false
@@ -45,6 +47,9 @@ jobs:
       - name: Repository tests (plugin, docs, media, both editions)
         if: runner.os == 'Linux'
         run: python -m unittest discover -s tests
+        env:
+          # tests/test_app_suite.py would run the app suite again: "Web app tests" just ran it here.
+          BUBS_CI_APP_SUITE_DONE: "1"
       - name: Build the release zip and verify it from the zip
         run: python tools/verify_bubs_app.py
       - name: Install from the release zip with the installer, then run it

@@ -26,10 +26,10 @@ from . import BubsError, __version__, keys, prices, security
 from .memory import now
 from .providers import ProviderError, Request, make
 
-CLOUD = ("anthropic", "openai", "gemini", "mistral", "deepseek", "xai", "groq", "openrouter", "together")
+CLOUD = ("anthropic", "openai", "gemini", "mistral", "deepseek", "xai", "groq", "qwen", "openrouter", "together")
 # Cheap models to try when you don't name one. The OpenAI-compatible services have none: name it with --model.
 CHEAP = {"anthropic": "claude-haiku-5-5", "openai": "gpt-6-luna", "gemini": "gemini-3.8-flash"}
-STAGES = ("models", "reply", "stream", "tools", "tools-stream", "run", "web")
+STAGES = ("models", "reply", "stream", "tools", "tools-stream", "run", "web", "mixed")
 REPLY_TOKENS = 600          # room for a thinking model's reasoning before its one-word answer
 RUN_TOKEN_CAP = 40000       # the run stage's cap when the model has no price
 RUN_COST_CAP = 0.10         # the run stage's cap, in dollars, when it has one
@@ -207,9 +207,55 @@ class Check:
         finally:
             shutil.rmtree(home, ignore_errors=True)
 
+    def mixed(self, other, other_model):
+        """One small run on two providers (app 2.0.0b47): the writer on this check's provider, the Judge on
+        `other` through role_ai, capped like the run stage. Passes when each task's calls went to its own
+        provider and both tasks finished."""
+        from . import config as cfgmod
+        from .app import Bubs
+        home = tempfile.mkdtemp(prefix="bubs-live-mixed-")
+        try:
+            mine = (self.ledger.prices if self.ledger is not None else None) or {}
+            priced = all(prices.lookup(m, mine)[0] is not None for m in (self.model, other_model))
+            cfg = dict(cfgmod.DEFAULTS, provider=self.provider, model=self.model, workspace=os.path.join(home, "ws"),
+                       revise=False, max_tokens=1500, prices=mine, mcp_servers={}, split_ai=True,
+                       role_ai={"critic": {"provider": other, "model": other_model}},
+                       run_cost_limit=RUN_COST_CAP if priced else 0, run_token_limit=0 if priced else RUN_TOKEN_CAP)
+            b = Bubs(cfg=cfg, db_path=os.path.join(home, "bubs.db"))
+            try:
+                r = b.orch.run({"goal": "A two-line tagline for a neighbourhood bakery that bakes sourdough.", "tasks": [
+                    {"id": "write", "role": "content-writer", "task": "Write a two-line tagline for a neighbourhood bakery that bakes sourdough."},
+                    {"id": "check", "role": "critic", "task": "Check the tagline: two lines, about sourdough, no made-up facts.",
+                     "deps": ["write"]}]})
+                rows = b.db.q("SELECT task_id, provider, model, kind, input_tokens, output_tokens, cache_read_tokens,"
+                              " cache_write_tokens FROM usage WHERE run_id=?", (r["id"],))
+                s = b.ledger.summary(r["id"])
+                for g in s["groups"]:
+                    if self.ledger is not None:
+                        self.ledger.db.x("INSERT INTO usage(run_id, provider, model, kind, input_tokens, output_tokens,"
+                                         " cache_read_tokens, cache_write_tokens, at) VALUES (?,?,?,?,?,?,?,?,?)",
+                                         ("live-" + self.provider, g["provider"], g["model"], g["kind"],
+                                          g["input_tokens"], g["output_tokens"], g["cache_read_tokens"],
+                                          g["cache_write_tokens"], now()))
+            finally:
+                b.close()
+            went = {}
+            for row in rows:
+                if row["task_id"]:
+                    went.setdefault(row["task_id"], set()).add(f"{row['provider']} · {row['model']}")
+            want = {"write": f"{self.provider} · {self.model}", "check": f"{other} · {other_model}"}
+            right = all(went.get(t) == {w} for t, w in want.items())
+            notes = [f"status {r['status']}"] + [f"{t} on {', '.join(sorted(went.get(t) or {'nothing'}))}" for t in want]
+            notes += [f"{i}: {t['status']} ({security.redact(t.get('reason') or '')[:100]})"
+                      for i, t in r["tasks"].items() if t["status"] not in ("done", "verified")]
+            status = "ok" if r["status"] == "ok" and right else "fail"
+            return status, "; ".join(notes), {"cap": f"${RUN_COST_CAP}" if priced else f"{RUN_TOKEN_CAP} tokens"}
+        finally:
+            shutil.rmtree(home, ignore_errors=True)
+
     def all(self, stop_on_auth=True):
         if self.stage("models", self.models) == "fail" and stop_on_auth:
-            for s in [x for x in STAGES[1:] if x != "web" or self.web]:
+            for s in [x for x in STAGES[1:] if x != "mixed" and (x != "web" or self.web)]:
                 self.results.append({"stage": s, "status": "skipped", "detail": "models failed: check the key first",
                                      "seconds": 0})
             return self.results

@@ -1,5 +1,26 @@
 # Changelog (Bubs app)
 
+## 2.0.0b47 (2026-12-31): one AI for everything, or a different AI per job and per helper
+
+- Aditya asked (30 Dec) for different providers for different tasks and agents, or one for everything.
+- `config`: `split_ai` (false = one AI; true = use `team_ai` and `role_ai`; unset = on when either has a pick,
+  so earlier setups keep working; off keeps the picks saved). `role_ai` {role id: {provider, model?}} gives one
+  helper its own AI, before its kind's `team_ai`; `captain` is refused (the Captain is the main AI).
+  `app.role_providers()`, `Orchestrator.role_providers`; `team_provider()` checks the helper first.
+  `ai_by_role` in status. `mcp_server.spend_check` counts `role_ai` only while split.
+- Provider `qwen` (Alibaba Cloud Model Studio, international address, `DASHSCOPE_API_KEY`; other regions or a
+  workspace address via `BUBS_QWEN_BASE_URL`).
+- `prices`: built-in list prices for DeepSeek (`deepseek-flash`, `deepseek-v4-pro`, peak rate at all hours),
+  Qwen (Singapore, Max and Plus models) and Groq's priced models, checked 2026-12-30. Hosted OpenAI-compatible
+  services count cached tokens inside the input. `check_cost_limit` names each unpriced model with its provider
+  and what it is for (team and helper backups included).
+- Web app and Desktop 0.23.0: Settings, "Who does the work": one AI or different AIs, by kind of job, for one
+  helper, and price boxes for models with no price while a limit is set. Rust `check_config` takes `role_ai`,
+  `split_ai` and `prices`; `app_config` adds the helpers (from `/api/catalog`) and the priced models.
+- `live-check --mix PROVIDER=MODEL`: one small job on two providers (writer on the first `--provider`, the Judge
+  on the other), capped at $0.10; passes only when each task's calls went to its own provider.
+- Test: `tests/test_app_role_ai.py`.
+
 ## 2.0.0b46 (2026-12-31): PostgreSQL and Redis for the apps Bubs builds
 
 - Aditya chose (30 Dec) "In the apps Bubs builds": SQLite stays the default; a person can choose PostgreSQL,

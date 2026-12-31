@@ -312,6 +312,7 @@ KEY_PAGES = {
     "deepseek": "https://platform.deepseek.com",
     "xai": "https://console.x.ai",
     "groq": "https://console.groq.com/keys",
+    "qwen": "https://www.alibabacloud.com/help/en/model-studio/get-api-key",
     "openrouter": "https://openrouter.ai/keys",
     "together": "https://docs.together.ai/docs/api-keys-authentication",
 }

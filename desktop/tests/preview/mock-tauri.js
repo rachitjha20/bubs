@@ -146,7 +146,29 @@
   const SK = (() => { const x = new XMLHttpRequest(); x.open("GET", "/__preview/skills-page.json", false); x.send(); return JSON.parse(x.responseText); })();
   const LEARNED = [{ id: "0123456789ab", label: "Next.js + PostgreSQL + Prisma", status: "pending", sources: ["https://nextjs.org/docs", "https://www.prisma.io/docs"],
     created_at: iso(60), run_id: "a41f0c22e9b1", chars: 900, body: "# Next.js\n## Version\n16\n## Set up\nnpx create-next-app@latest cafe" }];
+  // scene=ai: Settings with different AIs for different jobs (app 2.0.0b47): DeepSeek for code, Qwen for the
+  // security helper, and a spending limit with one model Bubs has no price for.
+  const PROV = (name, key, def) => ({ name, needs_key: name !== "ollama", key, default_model: def || null, active: name === "anthropic" });
+  let AI = { online: true, engine: "builtin", engine_info: { state: "running" }, installed: true, autostart: { state: "off" },
+    providers: [PROV("anthropic", "environment variable ANTHROPIC_API_KEY", "claude-opus-5-5"), PROV("openai", "missing", "gpt-6.2-sol"),
+      PROV("gemini", "missing", "gemini-3.8-flash"), PROV("deepseek", "keys file", null), PROV("qwen", "missing", null), PROV("groq", "missing", null),
+      PROV("mistral", "missing", null), PROV("ollama", "not needed (local)", null)],
+    provider: "anthropic", model: "claude-opus-5-5", run_cost_limit: 0.5, max_tokens: 8192, max_tokens_ceiling: 16384, model_tiers: {}, fallbacks: [],
+    team_ai_supported: true, role_ai_supported: true, split_ai: q.get("split") !== "one",
+    team_ai: { engineering: { provider: "deepseek", model: "deepseek-flash" } },
+    role_ai: { security: { provider: "qwen", model: "qwen4-max" }, critic: { provider: "openai", model: "gpt-6.3-astra" }, designer: { provider: "qwen", model: "qwen3.9-coder" } },
+    roles: [["security", "Shield", "engineering"], ["critic", "Judge", "core"], ["developer", "Forge", "engineering"], ["designer", "Palette", "product"],
+      ["marketer", "Spark", "growth"], ["researcher", "Scout", "core"], ["legal", "Counsel", "operations"], ["strategist", "Compass", "strategy"]]
+      .map(([id, name, team]) => ({ id, name, team, does: "" })),
+    prices_known: true, priced: ["claude-opus-5-5", "gpt-6.3-astra", "deepseek-flash", "qwen4-max"], prices_yours: {}, keys_file: "~/.bubs/service.env" };
+  const MODELS = { deepseek: ["deepseek-flash", "deepseek-v4-pro"], qwen: ["qwen4-max", "qwen3.8-max", "qwen3.7-plus", "qwen3.9-coder"],
+    anthropic: ["claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6", "claude-haiku-5-5"], openai: ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6-luna"] };
   const answers = {
+    ...(scene === "ai" ? {
+      app_config: () => AI,
+      provider_models: (a) => ({ ok: !!MODELS[a.provider], models: MODELS[a.provider] || [], detail: MODELS[a.provider] ? "" : "No key saved for it yet." }),
+      set_app_config: (a) => (AI = { ...AI, ...a.patch }),
+    } : {}),
     skills_page: () => ({ roles: SK.page.roles, learned: LEARNED }),
     skill_pack: (a) => { const p = SK.packs[a.id]; if (!p) throw new Error("That isn't a skill Bubs knows."); return p; },
     skill_off: (a) => { for (const r of SK.page.roles) for (const p of r.packs) if (p.id === a.id) p.off = a.off; return null; },
@@ -158,6 +180,7 @@
     snapshot: () => ({ settings, display: { session: "x11", desktop: "GNOME", backend: "x11", xwayland: false, composited: true, features: [] },
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
       connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects,
+      ...(scene === "ai" ? { app_online: true, app_setup: { provider: "anthropic", model: "claude-opus-5-5", key_missing: false } } : {}),
       ...(scene === "tech" || scene === "files" || scene === "memory" || scene === "pics" || scene === "seeless" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
     list_projects: () => projects,
     list_approvals: () => (q.get("approvals") ? approvals : []),

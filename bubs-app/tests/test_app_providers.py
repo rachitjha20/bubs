@@ -407,7 +407,7 @@ class CompatTest(Base):
 class RegistryTest(unittest.TestCase):
     def test_all_six_providers_and_mock(self):
         self.assertEqual(set(REGISTRY), {"openai", "anthropic", "gemini", "ollama", "lmstudio", "openai-compatible", "mock",
-                                         "mistral", "deepseek", "xai", "groq", "openrouter", "together"})
+                                         "mistral", "deepseek", "xai", "groq", "qwen", "openrouter", "together"})
         for cls in REGISTRY.values():
             self.assertIn("streaming", cls.capabilities)
         with self.assertRaises(ProviderError):

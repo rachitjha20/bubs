@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.24.0, the Mac version
+
+- **Macs with Apple Silicon** (M1 or later, macOS 11 or later): the desktop workflow builds a disk image with
+  the Bubs engine inside, signed ad hoc (not by an Apple developer account yet). On GitHub's Mac it opens,
+  Bubs started from Applications starts its own engine, and the engine stops when Bubs is killed. Start Bubs
+  from Applications: Tauri can't find the app's files when it is started from a path with a symbolic link in
+  it, which is what kept the engine from starting in the first tests.
+- Desktop writes a line to stderr each time something changes about its engine (where it looked, started,
+  none found, off).
+- Bubs Desktop 0.16.0 brought the Windows version (a per-user installer, no administrator rights needed).
+
+## Unreleased: app 2.0.0b47 and Bubs Desktop 0.23.0, one AI for everything or a different AI per job and per helper
+
+Aditya asked for different AI providers for different tasks and agents, or one provider for everything, with
+Claude, ChatGPT, DeepSeek, Qwen and Groq among the choices.
+
+- **Who does the work.** Settings in Desktop and the web app ask "One AI for everything" (the default) or
+  "Different AIs for different jobs". With different AIs, each kind of job and any single helper can have its
+  own provider and model; a helper's own AI comes before its kind's. Pip, the Captain, always uses the main AI.
+  Switching back to one AI keeps the picks for later.
+- **Qwen** (Alibaba Cloud Model Studio) is a named provider, with its own address and key name.
+- **Spending limits across providers.** Bubs knows the list prices of DeepSeek (always at its higher, busy-hour
+  price), Qwen and Groq, checked on 30 Dec. With a limit on, a model with no known price gets price boxes next to
+  the picks, and a run that still has one refuses to start and names the model, provider and helper.
+- **Prepared, not run:** `bubs-app live-check --provider A --model A=<model> --mix B=<model>` runs one small job
+  on two providers (the writer on A, the Judge on B), capped at $0.10.
+
 ## Unreleased: app 2.0.0b46 and Bubs Desktop 0.22.0, PostgreSQL and Redis for the apps Bubs builds
 
 Aditya chose PostgreSQL and Redis as a choice in the apps Bubs builds, with SQLite staying the default. Bubs'
