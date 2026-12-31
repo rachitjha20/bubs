@@ -18,6 +18,13 @@ Aditya chose both parts after a misuse and safety check of Bubs.
   saved stays as it is.
 - The web page signed in with a pasted API token can look but not change things; `bubs-app token --person`
   shows the key that signs it in fully.
+- **Skill finder fixes.** A skill's licence is read from the licence text in its own folder, and a skill with
+  terms of its own is shown as such, never as open. Bubs pins the version from the branch, reads large GitHub
+  answers whole, opens the skill that was searched for inside a bigger repository, checks the project when its
+  scope changes, and warns when a skill's text uses scripts that were left out.
+- **A key in the wrong box is refused.** An AI provider key typed into a model name or another plain setting is
+  refused with a pointer to the key box, and one saved there before is never used.
+- Pictures in the web page's chat load again with the page's own sign-in.
 
 ## Unreleased: app 2.0.0b53, payments, email and WhatsApp in the apps Bubs builds
 
