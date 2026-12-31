@@ -60,7 +60,7 @@ class SiteDiscovery(unittest.TestCase):
             title = re.search(r"<title>(.*?)</title>", src).group(1)
             desc = re.search(r'<meta name="description" content="(.*?)">', src).group(1)
             self.assertLessEqual(len(html.unescape(title)), 70, f"{page}: title over 70 characters")
-            self.assertTrue(70 <= len(html.unescape(desc)) <= 240, f"{page}: description should be 70 to 240 characters")
+            self.assertTrue(70 <= len(html.unescape(desc)) <= 160, f"{page}: description should be 70 to 160 characters, so search results show it whole")
 
     def test_structured_data_parses_and_faq_answers_are_visible(self):
         for page in pages():

@@ -67,6 +67,9 @@ pub const TECH_IDS: &[&str] = &["node-sqlite", "nextjs-postgres", "django", "fas
 /// An answer to the technology question: {"choice", "text"?, "learn"?, "remember"?}. The app checks it again.
 /// Looks the same card offers (app 2.0.0b35).
 pub const STYLE_IDS: &[&str] = &["custom", "material", "apple", "astryx"];
+/// Where a built app keeps its data (app 2.0.0b46): SQLite (the default) or PostgreSQL, and Redis as an optional cache.
+pub const DB_IDS: &[&str] = &["sqlite", "postgres"];
+pub const CACHE_IDS: &[&str] = &["none", "redis"];
 
 pub fn check_tech(t: &Value) -> Result<Value, String> {
     let choice = t["choice"].as_str().or_else(|| t["id"].as_str()).unwrap_or("");
@@ -92,6 +95,18 @@ pub fn check_tech(t: &Value) -> Result<Value, String> {
             return Err("Pick one of the looks Bubs offers.".into());
         }
         out["style"] = json!(s);
+    }
+    if let Some(d) = t["db"].as_str() {
+        if !DB_IDS.contains(&d) {
+            return Err("Pick SQLite or PostgreSQL for the data.".into());
+        }
+        out["db"] = json!(d);
+    }
+    if let Some(c) = t["cache"].as_str() {
+        if !CACHE_IDS.contains(&c) {
+            return Err("Pick no cache or Redis.".into());
+        }
+        out["cache"] = json!(c);
     }
     Ok(out)
 }
@@ -125,6 +140,30 @@ pub fn slim_ask(q: &Value) -> Value {
                 "why": clip(s["why"].as_str().unwrap_or(""), 200),
                 "recommended": s["recommended"].as_bool().unwrap_or(false),
             })).collect()).unwrap_or_default()),
+        "data": slim_data(&q["data"]),
+    })
+}
+
+/// The data part of the card (app 2.0.0b46): databases and caches, only the ids Bubs knows.
+fn slim_data(d: &Value) -> Value {
+    if !d.is_object() {
+        return Value::Null;
+    }
+    let pick = |k: &str, ids: &[&str]| Value::Array(d[k].as_array().map(|l| l.iter().take(6)
+        .filter(|o| ids.contains(&o["id"].as_str().unwrap_or("")))
+        .map(|o| json!({
+            "id": o["id"].as_str().unwrap_or(""),
+            "label": clip(o["label"].as_str().unwrap_or(""), 80),
+            "why": clip(o["why"].as_str().unwrap_or(""), 200),
+            "test_note": clip(o["test_note"].as_str().unwrap_or(""), 300),
+            "recommended": o["recommended"].as_bool().unwrap_or(false),
+        })).collect()).unwrap_or_default());
+    json!({
+        "question": clip(d["question"].as_str().unwrap_or("Where does it keep its data?"), 200),
+        "databases": pick("databases", DB_IDS),
+        "caches": pick("caches", CACHE_IDS),
+        "no_data_for": Value::Array(d["no_data_for"].as_array().map(|l| l.iter().take(10)
+            .filter_map(|v| v.as_str().filter(|v| TECH_IDS.contains(v)).map(|v| json!(v))).collect()).unwrap_or_default()),
     })
 }
 
@@ -176,6 +215,103 @@ pub async fn keep_skill(s: &Settings, id: &str, keep: bool) -> Result<(), String
     Ok(())
 }
 
+// ---------------------------------------------------------------- the Skills page (app 2.0.0b45)
+// What the app sends is checked and trimmed here like everything else from it: names, words and ids only.
+
+/// A pack or role id from the page or the app: `own:` and lower-case words with dashes.
+pub fn check_pack_id(raw: &str) -> Result<String, String> {
+    if let Some(slug) = raw.strip_prefix("inst:") {
+        // An installed skill (Find more skills): its folder name, which may start with a digit.
+        return crate::skillfind::check_slug(slug).map(|_| raw.to_string()).map_err(|_| "That isn't a skill Bubs knows.".into());
+    }
+    let body = raw.strip_prefix("own:").unwrap_or(raw);
+    let ok = !body.is_empty() && body.len() <= 90 && body.starts_with(|c: char| c.is_ascii_lowercase())
+        && body.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    if ok { Ok(raw.to_string()) } else { Err("That isn't a skill Bubs knows.".into()) }
+}
+
+fn slim_pack(k: &Value) -> Option<Value> {
+    let id = check_pack_id(k["id"].as_str().unwrap_or("")).ok()?;
+    let kind = k["kind"].as_str().filter(|x| ["core", "topic", "own", "installed"].contains(x))?;
+    Some(json!({
+        "id": id, "kind": kind,
+        "title": clip(k["title"].as_str().unwrap_or(""), 80),
+        "words": Value::Array(k["words"].as_array().map(|w| w.iter().take(40).filter_map(Value::as_str).map(|w| json!(clip(w, 30)))
+            .collect()).unwrap_or_default()),
+        "summary": clip(k["summary"].as_str().unwrap_or(""), 300),
+        "credit": clip(k["credit"].as_str().unwrap_or(""), 300),
+        "chars": k["chars"].as_u64().unwrap_or(0),
+        "off": k["off"].as_bool().unwrap_or(false),
+        "slug": k["slug"].as_str().map(|x| clip(x, 48)),
+    }))
+}
+
+pub async fn skills_page(s: &Settings, runs: &[String]) -> Result<Value, String> {
+    let ids: Vec<String> = runs.iter().filter(|r| r.len() <= 64 && r.chars().all(|c| c.is_ascii_alphanumeric())).take(20).cloned().collect();
+    let v = call(s, "GET", &format!("/api/skills?runs={}", ids.join(",")), None, 10).await?;
+    let roles = v["roles"].as_array().map(|l| l.iter().take(80).filter_map(|r| {
+        let id = check_pack_id(r["id"].as_str().unwrap_or("")).ok()?;
+        Some(json!({
+            "id": id,
+            "name": clip(r["name"].as_str().unwrap_or(""), 60),
+            "team": clip(r["team"].as_str().unwrap_or(""), 30),
+            "does": clip(r["does"].as_str().unwrap_or(""), 300),
+            "custom": r["custom"].as_bool().unwrap_or(false),
+            "packs": Value::Array(r["packs"].as_array().map(|p| p.iter().take(40).filter_map(slim_pack).collect()).unwrap_or_default()),
+            "used": Value::Array(r["used"].as_array().map(|u| u.iter().take(40).filter_map(Value::as_str)
+                .filter_map(|x| check_pack_id(x).ok()).map(Value::from).collect()).unwrap_or_default()),
+        }))
+    }).collect::<Vec<_>>()).unwrap_or_default();
+    let learned = v["learned"].as_array().map(|l| l.iter().take(100).map(slim_skill).collect::<Vec<_>>()).unwrap_or_default();
+    // Skills the person installed from Find more skills: the same slim pack, plus where it came from.
+    let installed = v["installed"].as_array().map(|l| l.iter().take(60).filter_map(|k| {
+        let mut p = slim_pack(k)?;
+        p["repo"] = json!(clip(k["repo"].as_str().unwrap_or(""), 201));
+        p["sha"] = json!(clip(k["sha"].as_str().unwrap_or(""), 40));
+        p["licence"] = json!(k["licence"].as_str().map(|x| clip(x, 40)));
+        p["scope"] = if k["scope"].is_string() { json!("all") } else {
+            Value::Array(k["scope"].as_array().map(|a| a.iter().take(50).filter_map(Value::as_str).map(|x| json!(clip(x, 64))).collect()).unwrap_or_default())
+        };
+        p["used"] = json!(k["used"].as_bool().unwrap_or(false));
+        Some(p)
+    }).collect::<Vec<_>>()).unwrap_or_default();
+    Ok(json!({"roles": roles, "learned": learned, "installed": installed}))
+}
+
+pub async fn skill_pack(s: &Settings, id: &str) -> Result<Value, String> {
+    let id = check_pack_id(id)?;
+    let v = call(s, "GET", &format!("/api/skills/packs/{id}"), None, 10).await?;
+    let mut out = slim_pack(&json!({"id": id, "kind": v["kind"], "title": v["title"], "words": v["words"], "credit": v["credit"]}))
+        .ok_or("That isn't a skill Bubs knows.")?;
+    out["text"] = json!(clip(v["text"].as_str().unwrap_or(""), 20_000));
+    out["role"] = json!(check_pack_id(v["role"].as_str().unwrap_or("")).unwrap_or_default());
+    Ok(out)
+}
+
+pub async fn skill_off(s: &Settings, id: &str, off: bool) -> Result<(), String> {
+    let id = check_pack_id(id)?;
+    call(s, "PUT", "/api/skills/off", Some(json!({"pack": id, "off": off})), 10).await?;
+    Ok(())
+}
+
+pub async fn own_skill_save(s: &Settings, role: &str, title: &str, text: &str, slug: Option<&str>) -> Result<Value, String> {
+    let role = check_pack_id(role)?;
+    if role.starts_with("own:") { return Err("That isn't a teammate Bubs knows.".into()); }
+    if title.chars().count() > 80 || text.chars().count() > 4000 {
+        return Err("Keep a skill under 4000 characters: it is sent with every task of that teammate.".into());
+    }
+    let slug = slug.map(check_pack_id).transpose()?;
+    let v = call(s, "POST", &format!("/api/skills/own/{role}"), Some(json!({"title": title, "text": text, "slug": slug})), 10).await?;
+    Ok(json!({"id": check_pack_id(v["id"].as_str().unwrap_or(""))?}))
+}
+
+pub async fn own_skill_delete(s: &Settings, role: &str, slug: &str) -> Result<(), String> {
+    let role = check_pack_id(role)?;
+    let slug = check_pack_id(slug)?;
+    call(s, "DELETE", &format!("/api/skills/own/{role}/{slug}"), None, 10).await?;
+    Ok(())
+}
+
 pub fn check_knowledge(body: &Value) -> Result<Value, String> {
     let kind = body["kind"].as_str().unwrap_or("");
     if !["note", "message", "file"].contains(&kind) {
@@ -216,6 +352,7 @@ pub async fn call(s: &Settings, method: &str, path: &str, body: Option<Value>, s
         "GET" => c.get(&url),
         "POST" => c.post(&url),
         "PATCH" => c.patch(&url),
+        "PUT" => c.put(&url),
         "DELETE" => c.delete(&url),
         _ => return Err("unknown method".into()),
     };
@@ -358,6 +495,13 @@ mod tests {
         assert_eq!(check_tech(&json!({"choice": "other", "text": "  SvelteKit   + SQLite "})).unwrap()["text"], "SvelteKit + SQLite");
         assert_eq!(check_tech(&json!({"choice": "django", "style": "apple"})).unwrap()["style"], "apple");
         assert!(check_tech(&json!({"choice": "django", "style": "neon"})).is_err());
+        let d = check_tech(&json!({"choice": "django", "db": "postgres", "cache": "redis"})).unwrap();
+        assert_eq!((d["db"].as_str(), d["cache"].as_str()), (Some("postgres"), Some("redis")));
+        assert!(check_tech(&json!({"choice": "django", "db": "mongodb"})).is_err());
+        assert!(check_tech(&json!({"choice": "django", "cache": "memcached"})).is_err());
+        let q = slim_ask(&json!({"kind": "tech", "data": {"databases": [{"id": "postgres", "label": "PostgreSQL", "test_note": "n"}, {"id": "evil"}], "caches": [{"id": "redis", "label": "Redis"}], "no_data_for": ["static", "nope"]}}));
+        assert_eq!(q["data"]["databases"].as_array().unwrap().len(), 1);
+        assert_eq!(q["data"]["no_data_for"], json!(["static"]));
         let q = slim_ask(&json!({"kind": "tech", "styles": [{"id": "material", "label": "Material", "why": "w", "recommended": true}, {"id": "evil", "label": "x"}]}));
         assert_eq!(q["styles"].as_array().unwrap().len(), 1);
         for bad in [json!({"choice": "cobol"}), json!({"choice": "other", "text": " "}), json!("django"),

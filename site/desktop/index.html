@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bubs Desktop: a floating window for your AI agent team (Linux beta)</title>
-<meta name="description" content="Bubs Desktop 0.15.1 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.">
+<meta name="description" content="Bubs Desktop 0.15.1 is a free Linux beta: its own app with the Bubs engine inside, a window for your chats and team, and Pip as an always-on-top companion.">
 <link rel="canonical" href="https://bubs.getarq.in/desktop/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#F5F0E6">
@@ -16,19 +16,21 @@
 <link rel="preload" href="../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.classList.add("has-js")</script>
-<link rel="stylesheet" href="../style.css?v=63a80031">
-<script src="../script.js?v=63a80031" defer></script>
+<link rel="stylesheet" href="../style.css?v=e67bf8bd">
+<script src="../script.js?v=e67bf8bd" defer></script>
+<script src="../count.js" defer></script>
+<script src="../os-pick.js" defer></script>
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Bubs">
 <meta property="og:title" content="Bubs Desktop: a floating window for your AI agent team (Linux beta)">
-<meta property="og:description" content="Bubs Desktop 0.15.1 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.">
+<meta property="og:description" content="Bubs Desktop 0.15.1 is a free Linux beta: its own app with the Bubs engine inside, a window for your chats and team, and Pip as an always-on-top companion.">
 <meta property="og:url" content="https://bubs.getarq.in/desktop/">
 <meta property="og:image" content="https://bubs.getarq.in/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Bubs Desktop: a floating window for your AI agent team (Linux beta)">
-<meta name="twitter:description" content="Bubs Desktop 0.15.1 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.">
+<meta name="twitter:description" content="Bubs Desktop 0.15.1 is a free Linux beta: its own app with the Bubs engine inside, a window for your chats and team, and Pip as an always-on-top companion.">
 <meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
 <script type="application/ld+json">
 {
@@ -114,7 +116,7 @@
     <a class="brand" href="../" aria-label="Bubs home"><svg class="brand-bot" viewBox="12 16 96 96" aria-hidden="true" focusable="false"><g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g></svg><span class="brand-word">Bubs</span></a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
     <nav class="nav-menu" id="nav-menu" aria-label="Main">
-      <a href="../#how">How it works</a><a href="../team/">The team</a><a href="../skills/">Skills</a><a href="../evals/">Evals</a><a href="../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="../#how">How it works</a><a href="../team/">The team</a><a href="../skills/">Skills</a><a href="../evals/">Evals</a><a href="../guides/">Guides</a><a href="../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
       <a class="btn btn-sm nav-cta" href="../install/">Install</a>
     </nav>
   </div>
@@ -170,6 +172,7 @@
     </section>
     <section class="guide-part" aria-labelledby="install">
       <h2 id="install">Install</h2>
+      <div class="os-pick" data-os-pick data-base="../" hidden style="border:1px solid var(--rule);border-radius:6px;padding:20px 22px;margin:0 0 28px"></div>
       <p>The easiest way on Ubuntu and other Linux systems with snap is the Snap Store, which also keeps it up to date:</p>
       <div class="cmd"><pre><code>sudo snap install bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo snap install bubs-desktop" aria-label="Copy the snap command">Copy</button></div>
       <iframe src="https://snapcraft.io/bubs-desktop/embedded?button=black" title="Bubs Desktop in the Snap Store" loading="lazy" frameborder="0" width="100%" height="380px" style="border: 1px solid #CCC; border-radius: 2px; margin: 12px 0; display: block;"></iframe>
@@ -222,13 +225,15 @@ bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div></li></ol>
   <div class="wrap">
     <nav class="foot-links" aria-label="Footer">
       <a href="../">Home</a>
+      <a href="../guides/">Guides</a>
       <a href="https://github.com/rachitjha20/bubs">GitHub</a>
       <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
-      <a href="https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md">Privacy</a>
+      <a href="../privacy/">Privacy</a>
       <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
     </nav>
     <p class="colophon mono">Bubs is a product of <a href="https://getarq.in/">GetARQ</a>.</p>
   </div>
 </footer>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "2e128731400d4eb88495d83a6d5a27fe"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

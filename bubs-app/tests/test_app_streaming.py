@@ -382,7 +382,7 @@ class SSETest(unittest.TestCase):
 
     def test_page_has_the_live_view_and_a_polling_fallback(self):
         page = self.c.get("/").text
-        for marker in ("function streamRun", "x-bubs-token", "text_reset", "Working now", "setTimeout(()=>openRun(id)"):
+        for marker in ("function streamRun", "x-bubs-web", "text_reset", "Working now", "setTimeout(()=>openRun(id)"):
             self.assertIn(marker, page)
 
 

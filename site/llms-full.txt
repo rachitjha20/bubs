@@ -250,7 +250,7 @@ No. Bubs is free under the Apache 2.0 license. You pay only for the AI service y
 
 Yes, compared with the same model working alone. In every evaluation round so far Bubs used more tokens, from about 8% to 57% more depending on the task. When it does build a team it keeps the cost down: in our Claude Code runs each new agent started with about 69k tokens of tool definitions and system prompt before doing any work, so small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens.
 
-Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the [privacy note](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md).
+Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the [privacy note](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md). This website counts anonymous visits and download clicks, with no cookies or IP addresses: see the [website privacy page](https://bubs.getarq.in/privacy/).
 
 Bubs builds on them: it uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done. [The full comparison, agent teams included](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/).
 
@@ -2495,3 +2495,355 @@ No. Our evaluations compare an assistant with and without Bubs. We haven't run t
 Yes, through the Bubs app, with Ollama, LM Studio or any OpenAI-compatible server. A run with a real local model hasn't been tested yet.
 
 Guides: [Claude Code](https://bubs.getarq.in/../claude-code/), [ChatGPT](https://bubs.getarq.in/../chatgpt/), [Gemini](https://bubs.getarq.in/../gemini/), [Cursor](https://bubs.getarq.in/../cursor/), [GitHub Copilot](https://bubs.getarq.in/../copilot/), [Codex](https://bubs.getarq.in/../codex/), [Windsurf](https://bubs.getarq.in/../windsurf/), [Cline](https://bubs.getarq.in/../cline/), [Local AI app](https://bubs.getarq.in/../local-ai/), [Bubs Desktop](https://bubs.getarq.in/../desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/../compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/../compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/../evals/).
+
+---
+
+Source: https://bubs.getarq.in/guides/
+
+# Guides
+
+How to use Bubs, what it really gives you, and how to get more out of it. Written from our own test builds, including the ones that went badly, for Bubs Desktop 0.15.1 and the web app in the current beta (v2.0.0b38).
+
+- [Your first build in Bubs Desktop](https://bubs.getarq.in/guides/first-build/)
+
+From a fresh install to a finished folder: the AI and its key, a spending limit, a project, the request, the questions Bubs asks, and what to look at when it ends.
+
+- [What results to expect](https://bubs.getarq.in/guides/what-to-expect/)
+
+Four real builds with their times, costs and results, the things you will usually fix by hand, when Bubs' own checks are wrong, and where one assistant does just as well.
+
+- [Getting better results](https://bubs.getarq.in/guides/better-requests/)
+
+What to put in a request, which questions to answer, how much to let it spend, and how to read the checks before you send the team back.
+
+- [Using Bubs to its limit](https://bubs.getarq.in/guides/go-further/)
+
+Projects and shared knowledge, a different AI for each kind of task, running and testing what it builds, replies, Finish this, voice and local models, with what we have and haven't tried.
+
+New guides and notes from our test runs will be added here. Something unclear or wrong? [Tell us on GitHub](https://github.com/rachitjha20/bubs/issues).
+
+---
+
+Source: https://bubs.getarq.in/guides/first-build/
+
+# Your first build in Bubs Desktop
+
+This takes you from a fresh install to a folder with a working first version in it. A small web app took about 20 minutes and 26 to 30 US cents in our runs on Claude Haiku 5.5. You can leave it running and come back.
+
+Written for Bubs Desktop 0.15.1 (app 2.0.0b38, the current beta) on Linux. The web app has the same steps in your browser; where it differs is at the end of this page.
+
+## Before you start
+
+- Install Bubs Desktop: `sudo snap install bubs-desktop`, or the AppImage or .deb from [the Desktop page](https://bubs.getarq.in/../desktop/#install).
+
+- Have a key for an AI service: Claude, OpenAI, Google Gemini or OpenRouter. Or run a model on your own computer with Ollama or LM Studio, which needs no key.
+
+- Make an empty folder for the build. Bubs saves everything there, and nothing outside it without asking.
+
+## 1. Pick the AI, its key and a model
+
+On first start Bubs asks which AI to use, then its key, then a model from the list that key can use, so there is nothing to type from memory. The key stays on your computer and is sent only to that AI service.
+
+Every real build on this page used Claude Haiku 5.5, the smallest Claude model. A larger model will cost more for each build; we haven't measured how much more in Desktop.
+
+First start: the AI, its key, then a model
+
+## 2. Set a spending limit
+
+In Settings, Limit per request, US$ is the most one request may spend at your AI's prices; 0 means no limit. Bubs checks it before every call to the AI and keeps a fifth of it back for the final reviews, so a build that runs short still gets checked and still ends with a summary.
+
+Our booking site builds cost $0.26 and $0.29 against a $0.50 limit. An older build with a $0.25 limit ran out before its security and final reviews, which is why the reviews now get their share kept back.
+
+## 3. Make a project
+
+A project is a folder and a set of permissions, chosen once. Every chat in it saves to that folder and starts with the project's shared knowledge, such as the business name or the colours you want.
+
+- Folder: the empty folder you made.
+
+- File saves: ask before each one, or let one yes cover a build. A copy of every file Bubs replaces is kept, and deleting a file or writing outside the folder still asks.
+
+- Running code: off by default. Turn it on if you want the team to install, test and start what it builds, and Bubs to try it in a browser. Without it nobody runs the build: in one early test the team wrote a backend nobody had started, and its missing pages went unnoticed until we ran it ourselves.
+
+## 4. Write the request
+
+Write it as you would brief a person: who uses it, what they must be able to do, and any rules with numbers. This is the request we typed for our booking site tests, word for word:
+
+make a booking website for a yoga studio in Jaipur. people should see the weekly class timetable, book a spot in a class (each class has limited spots), get a confirmation, and cancel up to 2 hours before. the studio owner needs an admin page to add classes and teachers, see who booked and mark attendance. it should work well on phones
+
+Both builds from it did every one of those things when we tried them. More on what helps in [getting better results](https://bubs.getarq.in/../guides/better-requests/).
+
+## 5. Answer the technology and look card
+
+Before anything is spent, Pip asks which technology to build with and which look to use, with one option of each marked as recommended. Asking costs nothing. Pick the recommended ones if you aren't sure, choose You choose to leave it to the team, or Something else to name your own. The project keeps your answer for later chats.
+
+The card before a build, shown here with a scripted demo model
+
+## 6. While it works
+
+The chat shows the Captain's plan, then each teammate's progress as it happens: which task is running, for how long, and the tokens so far. Our booking site plan had 6 tasks for 5 teammates: an architect, a designer, a developer, a tester and Judge, the critic.
+
+When Bubs needs a yes, it says in words what it wants to do and where, with Allow once and Allow all saves in this folder, and a system notification tells you something is waiting. The time limit on a task pauses while it waits for you.
+
+## 7. When it ends
+
+- The answer: what was built, how to start it, and a list of gaps, things it didn't check and choices it made without asking you. Read that list first.
+
+- The browser test (with Running code on): the things a customer would do, each marked as worked or failed, with phone-sized screenshots and look warnings such as low text contrast.
+
+- Files and Preview: the files it wrote, in a small editor, and the page it made.
+
+- Finish this: sends the team back for only the gaps, in the same folder, inside your limit. Ours cost $0.09 and took 8 minutes.
+
+Before you press Finish this, try a failed step yourself in Preview. In our run on this version every failure the browser test reported was a false alarm: it looked for a button called "Book" when the real one said "Confirm my spot". [Why, and what to do](https://bubs.getarq.in/../guides/what-to-expect/#checks).
+
+The browser test and Finish this, on a site a scripted demo model wrote
+
+## In the web app
+
+The Bubs app runs the same engine in your browser. Install it with one command from [the install page](https://bubs.getarq.in/../install/), run `bubs-app setup` to pick the AI, then `bubs-app open`. Projects, the technology card, approvals, the browser test, Finish this and replies work there too. What it doesn't have is Pip's small window that stays above your other apps, and setup happens in your terminal.
+
+All guides: [your first build](https://bubs.getarq.in/../guides/first-build/), [what results to expect](https://bubs.getarq.in/../guides/what-to-expect/), [getting better results](https://bubs.getarq.in/../guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/../guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/../evals/).
+
+---
+
+Source: https://bubs.getarq.in/guides/what-to-expect/
+
+# What results to expect from Bubs
+
+For a small web app, expect about 20 minutes and 26 to 30 US cents on Claude Haiku 5.5, a first version that does what you asked, and an honest list of what's left. Expect to fix a few things by hand, and to check Bubs' own test results before you act on them.
+
+These are our own test builds, four of them, each checked by hand on a copy: we installed it, ran its tests, and tried every part of the request in a browser at phone size. Four builds are a small sample, all on one model, so treat the numbers as a guide, not a promise.
+
+## Four real builds
+
+| Date and version | Job | Time | Cost | Result
+
+| 29 Dec, Desktop 0.11.0 | Cafe system: QR menu, orders, admin, WhatsApp, payments, offers | 37.5 min, 20 of them waiting for a yes nobody saw | about $0.19 | The backend worked. No pages were made, and paying led to an error page.
+
+| 29 Dec, Desktop 0.12.0 | The same cafe request | 20 min | $0.30, over its $0.25 limit | Customer and admin pages worked end to end. The security and final reviews were cut by the limit.
+
+| 29 Dec, app 2.0.0b36 | Yoga studio booking site | 21 min | $0.29 of $0.50 | Everything asked for worked.
+
+| 30 Dec, Desktop 0.15.1 (current beta) | The same booking site | 21 min, plus 8 min for Finish this | $0.26, plus $0.09 | Everything asked for worked. The browser test reported false failures.
+
+All four used Claude Haiku 5.5. The problems in the first two led to fixes that are in the current beta: a build that may save files no longer stops to ask before replacing one, the spending limit is checked before every AI call with a fifth kept for the reviews, and test data the team made is moved out of the finished folder.
+
+## What usually works
+
+- Installing, testing and starting the build worked the first time in the last three runs, and the team's own tests passed (43 of 43, 30 of 30, 40 of 40).
+
+- The main jobs did what was asked. On the booking sites, a class with 8 or 12 spots took exactly that many bookings and refused the next one, cancelling freed the spot, and the owner could add classes and teachers and mark attendance. On the cafe, the bill with a 15% offer and 5% GST added up correctly.
+
+- Sensible guards without being asked: a wrong admin password refused, bad phone numbers rejected, forms protected against posts from other sites, one booking per person per class.
+
+- A look of its own that suits the business, readable on a phone.
+
+- An honest final answer. Each one said what it hadn't checked, and the claims we tested were mostly right.
+
+## What you'll usually fix by hand
+
+- Anything that leaves the app. Confirmations were shown on screen only, with no SMS or email sent. Payments were a mock page, and WhatsApp was a link that opens a chat. Connecting a real service with your account is your job.
+
+- Placeholders. The studio's address and phone number, and sometimes its name, were left as placeholders. Bubs said so in its answer.
+
+- Small wording mistakes. The cafe checkout said "Prices include 5% GST" and then added GST on top. Bubs reported it and didn't fix it.
+
+- Choices you might make differently. One booking site made people cancel with a 32-character code shown only once; the other used a secret link. Both work, but you may want something easier.
+
+- Things it said it couldn't do. The cafe's QR sheet listed each table's link as text instead of making QR images.
+
+- The team's notes. A `qa/` folder of test notes ends up in the build. It's harmless; delete it before you hand the build on.
+
+## When Bubs' own checks are wrong
+
+Bubs checks its own work with a critic, a code check and, with Running code on, a browser test. Those checks catch real problems, and they also raise false alarms that cost money if you act on them.
+
+- The browser test guesses button names. In our run on the current beta it passed 1 of 4 customer steps, then 0 of 4 after Finish this. Every failure was false: it looked for "Book" and "Book my spot" when the button said "Confirm my spot". Worse, Finish this renamed a working button to match the first guess, and the next test guessed a different name. A fix is being worked on and isn't in the current beta.
+
+- Its look checks were real. The same test flagged text with a contrast of 4.41 to 1, under the 4.5 to 1 minimum, and Finish this fixed it.
+
+- Older false alarms are fixed. In an earlier run (app 2.0.0b36) the code check read a cache setting as a missing folder, and the critic called a working page possibly missing because a long file was cut off when read. Both were fixed for the current beta, and the code check raised no false alarm in the latest run.
+
+So when a check says something failed, open Preview and try that step yourself before you press Finish this. If it works, there's nothing to fix.
+
+## Bubs and a single assistant
+
+Our tests haven't shown that a Bubs team writes better work than one good assistant on its own.
+
+- On fresh one-agent tasks (round five), every run scored the same with and without Bubs, and Bubs used about 11% more tokens.
+
+- On nine big jobs graded by script (round seven), one assistant already scored 9.8 to 10, so the full team had nothing to improve. The team used 12 to 17 times the tokens.
+
+- In a test of checking work, Bubs' critic caught as many planted mistakes as a plain fresh review, not more.
+
+What Bubs adds is the process around a build: it asks the technology and look first, stays inside a spending limit, runs and tests the code, says plainly what is unfinished, and sends the team back for only the gaps. If you already work well with one assistant, you may not need it. The methods and every score are in [the evaluation](https://bubs.getarq.in/../evals/).
+
+## Questions
+
+### How long does a Bubs build take?
+
+In our tests a small web app such as a booking site took about 20 minutes on Claude Haiku 5.5, and a Finish this run for the gaps took 8 more minutes.
+
+### How much does a Bubs build cost?
+
+Our last three builds cost $0.26 to $0.30 on Claude Haiku 5.5, plus $0.09 for one Finish this run. You pay your AI provider directly; Bubs itself is free. Larger models cost more.
+
+### Is the result ready to put online?
+
+Not as it comes. Expect placeholders, messages and payments that are mocked, and a few choices to review. Bubs lists these in its answer, and its builds have not had an outside security review.
+
+All guides: [your first build](https://bubs.getarq.in/../guides/first-build/), [what results to expect](https://bubs.getarq.in/../guides/what-to-expect/), [getting better results](https://bubs.getarq.in/../guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/../guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/../evals/).
+
+---
+
+Source: https://bubs.getarq.in/guides/better-requests/
+
+# Getting better results from Bubs
+
+Most of what makes a build good is decided before it starts: what you ask for, the answers on the first card and how much room you give it. The rest is how you read the checks at the end.
+
+Each tip comes from something we saw in a real build. We haven't run controlled tests of one way of asking against another, so these are lessons, not measured gains.
+
+## Say who uses it and what they must be able to do
+
+List the actions, one per person. Our booking request named each thing a customer does (see the timetable, book a spot, get a confirmation, cancel) and each thing the owner does (add classes and teachers, see who booked, mark attendance). The team planned a task for each, and both builds did every one.
+
+A long list of systems in one sentence is harder to build and to check. Our cafe request asked for "all the necessary pages including whatsapp, order system payment gateway (of user choice)" in one line. Its best run made the customer and admin pages, but no QR images and no real payments. Naming the pages and steps you want gives the team, and you, something to check against.
+
+## Give rules as numbers
+
+"Each class has limited spots" and "cancel up to 2 hours before" became a seat count kept safe in a database transaction and a cut-off the site states on the confirmation. Write limits, prices, discounts and times as numbers, and say what should happen at the edge, for example at exactly 2 hours.
+
+## Say where the business is
+
+"A yoga studio in Jaipur" was enough for the team to use Indian time and +91 phone numbers. The cafe in Alwar got prices in rupees with 5% GST. If you sell elsewhere, or in several places, say so.
+
+## Say what to do about outside services
+
+Payments, SMS, email and WhatsApp need accounts and keys the team doesn't have, so it builds a mock. Say which service you'll use, and that a mock is fine for now, or the team has to guess. Put the business's name, address, phone and colours in the project's shared knowledge so they aren't left as placeholders.
+
+## Answer the first card
+
+The technology and look card costs nothing. Before it existed, the architect designed one stack and the developers built another. Since then, every role in our runs kept to the choice, and the final check confirmed it. If you need a particular stack because of where you'll host it, say so here with Something else.
+
+## Give it enough room
+
+- Spending limit: $0.50 was enough for a booking site on Claude Haiku 5.5 in our runs, with about half left. A limit set too low used to cut the reviews; now a fifth is kept for them, but a small limit still means less work.
+
+- Running code on: with it on, the developers ran their own tests and started the app, and Bubs tried it in a browser. With it off, nobody runs anything, and problems such as pages that don't exist stay hidden.
+
+- Folder saves allowed: in one early run, 20 of 37 minutes went to waiting for a yes nobody saw. Allowing saves for the folder avoids that; deleting files still asks.
+
+## Read the end before you send it back
+
+- Read the list of gaps and things it didn't check. That's where placeholders, mocks and open choices are.
+
+- Try the main job yourself in Preview: make a booking, place an order. The browser test in the current beta doesn't complete a booking and guesses button names.
+
+- Press Finish this only for gaps you've confirmed. In our run, Finish this chasing a false alarm renamed a working button.
+
+- To change one part, reply to that teammate's message. Only that part is redone, which costs less than a new request.
+
+All guides: [your first build](https://bubs.getarq.in/../guides/first-build/), [what results to expect](https://bubs.getarq.in/../guides/what-to-expect/), [getting better results](https://bubs.getarq.in/../guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/../guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/../evals/).
+
+---
+
+Source: https://bubs.getarq.in/guides/go-further/
+
+# Using Bubs to its limit
+
+Bubs Desktop has more settings than a first build needs. These are the ones that change what the team can do, with what we've tried for real and what we haven't.
+
+For Bubs Desktop 0.15.1 (app 2.0.0b38). Our real builds all used one AI, Claude Haiku 5.5, so the settings for mixing AIs, local models and voice haven't been through a real build yet.
+
+## Projects and shared knowledge
+
+Keep related chats in one project. They share a folder and permissions, and every chat starts with the project's shared knowledge. Put there what the team would otherwise guess: the business name, address and phone, brand colours, who the customers are, and the technology you settled on. The technology and look you pick on the first card are kept with the project too.
+
+## The right AI for each job
+
+Under Settings, More AI options:
+
+- A different model by task size: small tasks (checks, short copy), medium ones and large ones (plans, code) can each use their own model from the same provider, for example a small model for checks and a larger one for code.
+
+- A different AI for each kind of task: code, data and security; product and design; strategy and research; marketing and sales; money, legal and people; helpers; and checking the work. An AI from another provider needs its own key. Pip, the Captain, always uses the main AI.
+
+- Backup AI: used when the main one is busy, down or refuses.
+
+- Reply length: when a reply is cut off, Bubs asks again with twice the room, up to Longest reply. In one build a designer's reply was cut off three times before it fitted, so a larger first reply length can save calls.
+
+We haven't measured whether mixing AIs gives better or cheaper builds.
+
+## Let it run and test what it builds
+
+With Let the team run the code it builds on, developers can install, run the tests and start the app, and Bubs then opens it in a browser already on your computer (Chrome, Chromium, Edge, Brave or Firefox), tries it at phone and desktop sizes, and keeps screenshots. Ask before running can be never (only in the chat's folder), once per chat, or before every command. Tests and test starts run in a temporary copy, so test data stays out of your folder.
+
+Only the project's own scripts run, and only on your computer. Turn it on per project, for builds you'd be happy to run yourself.
+
+## Replies and Finish this
+
+- Reply to one message of a finished chat, and only that part is redone. Use it to change the copy, one page or the look without paying for the whole build again.
+
+- Finish this sends the team back for only the gaps Bubs' own checks found, in the same folder, keeping the technology and the look. Ours cost $0.09 and 8 minutes. Check each gap yourself first; [some are false alarms](https://bubs.getarq.in/../guides/what-to-expect/#checks).
+
+## Technologies Bubs doesn't know
+
+If you pick a technology the team has no skill for, the card offers to read its official documentation first. That needs web search from your AI provider. A researcher reads it before the build, and the notes are kept as a learned skill that Bubs uses in later builds only after you keep it with one tap. You'll find them under Settings, Skills Bubs learned.
+
+## Voice
+
+Press Ctrl+Space or the microphone and speak. By default speech is turned into words on your computer, for free, after a one-time download of the speech model; or it can go through your OpenAI or Gemini key. We haven't tried voice with a real microphone yet.
+
+## Local models
+
+Pick Ollama or LM Studio on first start to run everything on your computer, with no key and no bill. With Ollama, Bubs sets the context window from the model's own limit. We haven't run a full build on a local model, and small local models are likely to struggle with a whole app; try a small job first.
+
+## What it doesn't do yet
+
+- Put the build online. It builds on your computer; hosting it is up to you.
+
+- Send real messages or take real payments. It builds mocks until you connect your own accounts.
+
+- Promise better work than one good assistant. [What our tests found](https://bubs.getarq.in/../guides/what-to-expect/#one-assistant).
+
+All guides: [your first build](https://bubs.getarq.in/../guides/first-build/), [what results to expect](https://bubs.getarq.in/../guides/what-to-expect/), [getting better results](https://bubs.getarq.in/../guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/../guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/../evals/).
+
+---
+
+Source: https://bubs.getarq.in/privacy/
+
+# Privacy on this website
+
+This website counts how many people visit and how often the download links are clicked, as totals. It sets no cookies and stores no IP address, visitor id or browser string. The Bubs apps, plugin and skills send nothing to us at all.
+
+Last updated 30 December 2026. This page covers bubs.getarq.in only. What the Bubs plugin, app and Desktop do with your data is in the [Bubs privacy policy](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md): they have no server, account, analytics or telemetry.
+
+## Visits: Cloudflare Web Analytics
+
+The site is hosted on Cloudflare Pages. Each page loads a small script from Cloudflare Web Analytics that reports the page address, where the visitor came from (the referring site), the country, the kind of device and browser, and how fast the page loaded. Cloudflare says it does not use cookies or local storage for this, and does not collect or use visitors' personal data. We see only totals, such as visits per page per day.
+
+Cloudflare keeps this data under its own terms. Read [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) and the [Cloudflare privacy policy](https://www.cloudflare.com/privacypolicy/). Like any web host, Cloudflare also sees each request's IP address to deliver the page; we don't receive or store it.
+
+## Download clicks: our own counter
+
+When you click a download link, the page sends three things to this site: the system (Linux, Windows, Mac or any), the kind of file (for example AppImage, .deb, installer or checksums) and its version number. The counter adds one to that day's total for that combination. A row looks like `2026-12-30, linux, deb, 0.15.1, 12`.
+
+- No IP address, cookie, visitor id, browser string or referring site is read or stored with the count.
+
+- The link goes straight to GitHub, so a blocked or broken counter never stops a download.
+
+- If your browser sends Global Privacy Control or Do Not Track, the click isn't counted.
+
+- Each day's total for one combination stops at 2,000, so nobody can run the numbers up without limit.
+
+- The totals are kept in a database in the maintainer's Cloudflare account, are seen only by the maintainer, and are kept for up to two years, then deleted.
+
+GitHub also counts how many times each release file is downloaded. That count belongs to GitHub, which hosts the files under the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+## What is never collected
+
+No names, email addresses, accounts, advertising or tracking across other sites. There is nothing to sign up for on this website. The Bubs apps don't report any use, clicks or errors back to us.
+
+## Questions
+
+Ask on [GitHub issues](https://github.com/rachitjha20/bubs/issues), or report a security problem privately as the [security policy](https://github.com/rachitjha20/bubs/blob/main/SECURITY.md) explains.

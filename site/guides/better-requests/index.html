@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting better results from Bubs: requests, settings and checks</title>
+<meta name="description" content="How to write a Bubs request that gets a better build, which first-card answers and settings matter, and how to read the checks before you press Finish this.">
+<link rel="canonical" href="https://bubs.getarq.in/guides/better-requests/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#F5F0E6">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="32x32" href="../../img/favicon-32.png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="Bubs for AI assistants">
+<link rel="preload" href="../../img/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../img/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add("has-js")</script>
+<link rel="stylesheet" href="../../style.css?v=e67bf8bd">
+<script src="../../script.js?v=e67bf8bd" defer></script>
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Bubs">
+<meta property="og:title" content="Getting better results from Bubs: requests, settings and checks">
+<meta property="og:description" content="How to write a Bubs request that gets a better build, which first-card answers and settings matter, and how to read the checks before you press Finish this.">
+<meta property="og:url" content="https://bubs.getarq.in/guides/better-requests/">
+<meta property="og:image" content="https://bubs.getarq.in/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Getting better results from Bubs: requests, settings and checks">
+<meta name="twitter:description" content="How to write a Bubs request that gets a better build, which first-card answers and settings matter, and how to read the checks before you press Finish this.">
+<meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Article",
+   "@id": "https://bubs.getarq.in/guides/better-requests/#page",
+   "url": "https://bubs.getarq.in/guides/better-requests/",
+   "name": "Getting better results from Bubs: requests, settings and checks",
+   "description": "How to write a Bubs request that gets a better build, which first-card answers and settings matter, and how to read the checks before you press Finish this.",
+   "inLanguage": "en",
+   "dateModified": "2026-12-30",
+   "isPartOf": {
+    "@id": "https://bubs.getarq.in/#site"
+   },
+   "about": {
+    "@id": "https://bubs.getarq.in/#app"
+   },
+   "publisher": {
+    "@id": "https://getarq.in/#org"
+   },
+   "breadcrumb": {
+    "@id": "https://bubs.getarq.in/guides/better-requests/#crumbs"
+   },
+   "headline": "Getting better results from Bubs: requests, settings and checks",
+   "datePublished": "2026-12-30",
+   "author": {
+    "@type": "Person",
+    "name": "rachitjha20",
+    "url": "https://github.com/rachitjha20"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://bubs.getarq.in/guides/better-requests/#crumbs",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Bubs",
+     "item": "https://bubs.getarq.in/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Guides",
+     "item": "https://bubs.getarq.in/guides/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Getting better results",
+     "item": "https://bubs.getarq.in/guides/better-requests/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="../../" aria-label="Bubs home"><svg class="brand-bot" viewBox="12 16 96 96" aria-hidden="true" focusable="false"><g stroke="none"> <path d="M50 99 v6 m-4 0 h8 M70 99 v6 m-4 0 h8" stroke="#D7A63A" stroke-width="3" stroke-linecap="round" fill="none"/> <path d="M28 62 q-16 6 -12 26 q10 -2 18 -12 z M92 62 q16 6 12 26 q-10 -2 -18 -12 z" fill="#E85A30"/> <ellipse cx="60" cy="70" rx="35" ry="32" fill="#FF7043"/> <ellipse cx="60" cy="82" rx="22" ry="17" fill="#FFE3D3"/> <ellipse cx="38" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="82" cy="76" rx="6" ry="3.5" fill="#D93C4A" opacity=".25"/> <ellipse cx="47" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="49" cy="60" r="2.2" fill="#fff"/> <ellipse cx="73" cy="63" rx="5.5" ry="7" fill="#172B4D"/><circle cx="75" cy="60" r="2.2" fill="#fff"/> <path d="M53 70 q7 -3 14 0 q-7 9 -14 0z" fill="#E7B94C"/> <path d="M33 44 q2 -20 27 -21 q25 1 27 21z" fill="#172B4D"/> <rect x="33" y="38" width="54" height="6" fill="#FBF8F2"/> <path d="M30 44 h60 q-2 7 -30 7 q-28 0 -30 -7z" fill="#0E1C36"/> <circle cx="60" cy="31" r="3.4" fill="#E7B94C"/> </g></svg><span class="brand-word">Bubs</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav class="nav-menu" id="nav-menu" aria-label="Main">
+      <a href="../../#how">How it works</a><a href="../../team/">The team</a><a href="../../skills/">Skills</a><a href="../../evals/">Evals</a><a href="../../guides/">Guides</a><a href="../../#faq">FAQ</a><a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a class="btn btn-sm nav-cta" href="../../install/">Install</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<article class="sec guide">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Bubs</a> <span aria-hidden="true">/</span> <a href="../../guides/">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">Getting better results</span></nav>
+    <header class="sec-head">
+      <h1>Getting better results from Bubs</h1>
+      <p class="sec-lede">Most of what makes a build good is decided before it starts: what you ask for, the answers on the first card and how much room you give it. The rest is how you read the checks at the end.</p>
+    </header>
+    <p class="honest guide-status">Each tip comes from something we saw in a real build. We haven't run controlled tests of one way of asking against another, so these are lessons, not measured gains.</p>
+    <section class="guide-part" aria-labelledby="who-what">
+      <h2 id="who-what">Say who uses it and what they must be able to do</h2>
+      <p>List the actions, one per person. Our booking request named each thing a customer does (see the timetable, book a spot, get a confirmation, cancel) and each thing the owner does (add classes and teachers, see who booked, mark attendance). The team planned a task for each, and both builds did every one.</p>
+      <p>A long list of systems in one sentence is harder to build and to check. Our cafe request asked for "all the necessary pages including whatsapp, order system payment gateway (of user choice)" in one line. Its best run made the customer and admin pages, but no QR images and no real payments. Naming the pages and steps you want gives the team, and you, something to check against.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="numbers">
+      <h2 id="numbers">Give rules as numbers</h2>
+      <p>"Each class has limited spots" and "cancel up to 2 hours before" became a seat count kept safe in a database transaction and a cut-off the site states on the confirmation. Write limits, prices, discounts and times as numbers, and say what should happen at the edge, for example at exactly 2 hours.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="where">
+      <h2 id="where">Say where the business is</h2>
+      <p>"A yoga studio in Jaipur" was enough for the team to use Indian time and +91 phone numbers. The cafe in Alwar got prices in rupees with 5% GST. If you sell elsewhere, or in several places, say so.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="outside">
+      <h2 id="outside">Say what to do about outside services</h2>
+      <p>Payments, SMS, email and WhatsApp need accounts and keys the team doesn't have, so it builds a mock. Say which service you'll use, and that a mock is fine for now, or the team has to guess. Put the business's name, address, phone and colours in the project's shared knowledge so they aren't left as placeholders.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="card">
+      <h2 id="card">Answer the first card</h2>
+      <p>The technology and look card costs nothing. Before it existed, the architect designed one stack and the developers built another. Since then, every role in our runs kept to the choice, and the final check confirmed it. If you need a particular stack because of where you'll host it, say so here with <em>Something else</em>.</p>
+    </section>
+    <section class="guide-part" aria-labelledby="room">
+      <h2 id="room">Give it enough room</h2>
+      <ul class="guide-list">
+        <li><strong>Spending limit:</strong> $0.50 was enough for a booking site on Claude Haiku 5.5 in our runs, with about half left. A limit set too low used to cut the reviews; now a fifth is kept for them, but a small limit still means less work.</li>
+        <li><strong>Running code on:</strong> with it on, the developers ran their own tests and started the app, and Bubs tried it in a browser. With it off, nobody runs anything, and problems such as pages that don't exist stay hidden.</li>
+        <li><strong>Folder saves allowed:</strong> in one early run, 20 of 37 minutes went to waiting for a yes nobody saw. Allowing saves for the folder avoids that; deleting files still asks.</li>
+      </ul>
+    </section>
+    <section class="guide-part" aria-labelledby="read">
+      <h2 id="read">Read the end before you send it back</h2>
+      <ul class="guide-list">
+        <li>Read the list of gaps and things it didn't check. That's where placeholders, mocks and open choices are.</li>
+        <li>Try the main job yourself in Preview: make a booking, place an order. The browser test in the current beta doesn't complete a booking and guesses button names.</li>
+        <li>Press Finish this only for gaps you've confirmed. In our run, Finish this chasing a false alarm renamed a working button.</li>
+        <li>To change one part, reply to that teammate's message. Only that part is redone, which costs less than a new request.</li>
+      </ul>
+    </section>
+        <p class="guide-more">All guides: <a href="../../guides/first-build/">your first build</a>, <a href="../../guides/what-to-expect/">what results to expect</a>, <a href="../../guides/better-requests/">getting better results</a>, <a href="../../guides/go-further/">using Bubs to its limit</a>. Every test result, including the bad ones, is in <a href="../../evals/">the evaluation</a>.</p>
+  </div>
+</article>
+</main>
+<footer class="foot dark">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="../../">Home</a>
+      <a href="../../guides/">Guides</a>
+      <a href="https://github.com/rachitjha20/bubs">GitHub</a>
+      <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
+      <a href="../../privacy/">Privacy</a>
+      <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
+    </nav>
+    <p class="colophon mono">Bubs is a product of <a href="https://getarq.in/">GetARQ</a>.</p>
+  </div>
+</footer>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "2e128731400d4eb88495d83a6d5a27fe"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

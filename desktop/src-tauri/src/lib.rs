@@ -12,8 +12,10 @@ pub mod changes;
 pub mod display;
 pub mod engine;
 pub mod files;
+pub mod memory;
 pub mod projects;
 pub mod settings;
+pub mod skillfind;
 pub mod snaphome;
 pub mod tray;
 pub mod voice;
@@ -343,6 +345,100 @@ async fn keep_skill(app: AppHandle, id: String, keep: bool) -> Result<(), String
     appprojects::keep_skill(&cfg(&app), &id, keep).await
 }
 
+/// The Skills page (app 2.0.0b45): every teammate's skills, which ones the given runs used, your own.
+#[tauri::command]
+async fn skills_page(app: AppHandle, runs: Option<Vec<String>>) -> Result<Value, String> {
+    appprojects::skills_page(&cfg(&app), &runs.unwrap_or_default()).await
+}
+
+#[tauri::command]
+async fn skill_pack(app: AppHandle, id: String) -> Result<Value, String> {
+    appprojects::skill_pack(&cfg(&app), &id).await
+}
+
+#[tauri::command]
+async fn skill_off(app: AppHandle, id: String, off: bool) -> Result<(), String> {
+    appprojects::skill_off(&cfg(&app), &id, off).await
+}
+
+#[tauri::command]
+async fn own_skill_save(app: AppHandle, role: String, title: String, text: String, slug: Option<String>) -> Result<Value, String> {
+    appprojects::own_skill_save(&cfg(&app), &role, &title, &text, slug.as_deref()).await
+}
+
+#[tauri::command]
+async fn own_skill_delete(app: AppHandle, role: String, slug: String) -> Result<(), String> {
+    appprojects::own_skill_delete(&cfg(&app), &role, &slug).await
+}
+
+/// Memory that asks first (app 2.0.0b43): offers under finished requests, and what's kept, in Settings.
+#[tauri::command]
+async fn memory_offers(app: AppHandle) -> Result<Value, String> {
+    memory::offers(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn answer_memory(app: AppHandle, run: Option<String>, answer: Value) -> Result<Value, String> {
+    memory::answer(&cfg(&app), run.as_deref(), &answer).await
+}
+
+#[tauri::command]
+async fn memory_kept(app: AppHandle) -> Result<Value, String> {
+    memory::kept(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn edit_memory(app: AppHandle, id: u64, content: Option<Value>, scope: Option<String>) -> Result<Value, String> {
+    memory::edit(&cfg(&app), id, content, scope).await
+}
+
+#[tauri::command]
+async fn forget_memory(app: AppHandle, id: u64) -> Result<(), String> {
+    memory::forget(&cfg(&app), id).await
+}
+
+#[tauri::command]
+async fn memory_setting(app: AppHandle, what: String, on: bool) -> Result<Value, String> {
+    memory::set(&cfg(&app), &what, on).await
+}
+
+/// Find more skills: the free search, the review before install, install, removal, suggestions, and the
+/// AI search that runs only with the person's yes to the cost shown.
+#[tauri::command]
+async fn skill_find(app: AppHandle, q: String) -> Result<Value, String> {
+    skillfind::find(&cfg(&app), &q).await
+}
+
+#[tauri::command]
+async fn skill_find_ai_cost(app: AppHandle) -> Result<Value, String> {
+    skillfind::ai_cost(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn skill_find_ai(app: AppHandle, q: String, yes: bool) -> Result<Value, String> {
+    skillfind::find_ai(&cfg(&app), &q, yes).await
+}
+
+#[tauri::command]
+async fn skill_review(app: AppHandle, repo: String, path: Option<String>) -> Result<Value, String> {
+    skillfind::review(&cfg(&app), &repo, path.as_deref().unwrap_or("")).await
+}
+
+#[tauri::command]
+async fn skill_install(app: AppHandle, repo: String, path: Option<String>, sha: String, scope: String, project: Option<String>) -> Result<Value, String> {
+    skillfind::install(&cfg(&app), &repo, path.as_deref().unwrap_or(""), &sha, &scope, project.as_deref()).await
+}
+
+#[tauri::command]
+async fn skill_uninstall(app: AppHandle, slug: String, project: Option<String>) -> Result<(), String> {
+    skillfind::uninstall(&cfg(&app), &slug, project.as_deref()).await
+}
+
+#[tauri::command]
+async fn skill_suggest(app: AppHandle, goal: String, project: Option<String>) -> Result<Value, String> {
+    skillfind::suggest(&cfg(&app), &goal, project.as_deref()).await
+}
+
 #[tauri::command]
 async fn remove_knowledge(app: AppHandle, id: String, kid: String) -> Result<(), String> {
     appprojects::remove_knowledge(&cfg(&app), &id, &kid).await
@@ -591,6 +687,27 @@ async fn files_save(app: AppHandle, path: String, text: String, seen: u64, force
     tauri::async_runtime::spawn_blocking(move || files::write(&root, &path, &text, seen, force)).await.map_err(|e| e.to_string())?
 }
 
+/// A new empty file or folder in the team's folder (never replaces anything).
+#[tauri::command]
+async fn files_create(app: AppHandle, path: String, folder: bool) -> Result<Value, String> {
+    let root = files::root(&app.state::<files::FilesState>())?;
+    tauri::async_runtime::spawn_blocking(move || files::create(&root, &path, folder)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn files_rename(app: AppHandle, path: String, to: String) -> Result<Value, String> {
+    let root = files::root(&app.state::<files::FilesState>())?;
+    tauri::async_runtime::spawn_blocking(move || files::rename(&root, &path, &to)).await.map_err(|e| e.to_string())?
+}
+
+/// Delete a file (a copy is kept in the Bubs home's "deleted" folder first) or an empty folder.
+#[tauri::command]
+async fn files_delete(app: AppHandle, path: String) -> Result<Value, String> {
+    let root = files::root(&app.state::<files::FilesState>())?;
+    let keep = appsetup::bubs_home().join("deleted");
+    tauri::async_runtime::spawn_blocking(move || files::delete(&root, &path, &keep)).await.map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 fn files_open_folder(app: AppHandle) -> Result<(), String> {
     let root = files::root(&app.state::<files::FilesState>())?;
@@ -697,8 +814,8 @@ pub fn run() {
             });
         })
         .invoke_handler(tauri::generate_handler![
-            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_open_folder, preview_open,
-            app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill,
+            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_create, files_rename, files_delete, files_open_folder, preview_open,
+            app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill, memory_offers, answer_memory, memory_kept, edit_memory, forget_memory, memory_setting, skills_page, skill_pack, skill_off, own_skill_save, own_skill_delete, skill_find, skill_find_ai_cost, skill_find_ai, skill_review, skill_install, skill_uninstall, skill_suggest,
             browser_report, browser_shot, finish_run, run_changes, change_diff, undo_run, redo_run,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel
         ])

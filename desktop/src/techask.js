@@ -7,6 +7,10 @@
 // The same card asks the look (app 2.0.0b35): its own look (recommended), Material, Apple style or Astryx.
 // A request that already names a look comes with that one preselected.
 //
+// And where the app keeps its data (app 2.0.0b46): SQLite (recommended, nothing to install) or PostgreSQL, and
+// no cache or Redis (optional: the app must work without it). Each says whether Bubs can test it on this
+// computer. Not shown for a stack with no server (React only, plain HTML).
+//
 // Pure functions: the page keeps the state (window.js, app.js) and calls these to draw and to answer.
 
 /** The looks, for a project's settings (the card gets them from the app). */
@@ -23,6 +27,19 @@ export function firstStyle(q) {
   return r ? r.id : null;
 }
 
+/** The database and cache shown picked at first: the recommended ones. */
+export function firstData(q) {
+  const d = q.data || {};
+  const rec = (l) => { const r = (l || []).find((o) => o.recommended) || (l || [])[0]; return r ? r.id : null; };
+  return { db: rec(d.databases), cache: rec(d.caches) };
+}
+
+/** Whether the data question applies to the current pick. */
+export function dataOffered(q, pick) {
+  const d = q.data;
+  return !!(d && (d.databases || []).length && pick && !(d.no_data_for || []).includes(pick));
+}
+
 /** The answer to send for a picked option. */
 export function answerFor(q, pick, state = {}) {
   if (q.kind === "learn") {
@@ -35,6 +52,12 @@ export function answerFor(q, pick, state = {}) {
   out.learn = offered && state.learn !== false;
   const style = state.style || firstStyle(q);
   if (style) out.style = style;
+  if (dataOffered(q, pick)) {
+    const f = firstData(q);
+    const db = state.db || f.db, cache = state.cache || f.cache;
+    if (db) out.db = db;
+    if (cache) out.cache = cache;
+  }
   if (state.project) out.remember = state.remember !== false;
   return out;
 }
@@ -72,11 +95,17 @@ export function techCard(q, state, esc) {
   const looks = (q.styles || []).length ? `<div class="tq-head tq-sub"><b>${esc(q.style_question || "And which look?")}</b></div>
     <div class="tq-opts tq-looks">${q.styles.map((s) => `<button type="button" class="tq-opt${s.recommended ? " rec" : ""}${curStyle === s.id ? " on" : ""}" data-tech-style="${esc(s.id)}" aria-pressed="${curStyle === s.id}" ${busy}>
       <b>${esc(s.label)}</b>${s.recommended ? `<span class="tq-tag">Recommended</span>` : ""}<small>${esc(s.why)}</small></button>`).join("")}</div>` : "";
+  const fd = firstData(q), curDb = state.db || fd.db, curCache = state.cache || fd.cache;
+  const dataRow = (o, cur, attr) => `<button type="button" class="tq-opt${o.recommended ? " rec" : ""}${cur === o.id ? " on" : ""}" ${attr}="${esc(o.id)}" aria-pressed="${cur === o.id}" ${busy}>
+      <b>${esc(o.label)}</b>${o.recommended ? `<span class="tq-tag">Recommended</span>` : ""}<small>${esc(o.why)}</small>${o.test_note && cur === o.id ? `<small class="tq-test">${esc(o.test_note)}</small>` : ""}</button>`;
+  const data = dataOffered(q, state.pick) ? `<div class="tq-head tq-sub"><b>${esc(q.data.question || "Where does it keep its data?")}</b></div>
+    <div class="tq-opts tq-data">${q.data.databases.map((o) => dataRow(o, curDb, "data-tech-db")).join("")}</div>
+    <div class="tq-opts tq-data">${(q.data.caches || []).map((o) => dataRow(o, curCache, "data-tech-cache")).join("")}</div>` : "";
   const ready = state.pick && (state.pick !== "other" || (state.text || "").trim());
   return `<div class="tq" data-tq="1"><div class="tq-head"><b>${esc(q.question)}</b><span>Nothing has started yet, and asking costs nothing.</span></div>
     <div class="tq-opts">${opts}${more}${auto}${other}</div>
     ${!state.more && (q.more || []).length ? `<button type="button" class="linkish" data-tech-more="1">More choices</button>` : ""}
-    ${typed}${looks}${learn}${remember}
+    ${typed}${data}${looks}${learn}${remember}
     <div class="acts"><button type="button" class="btn primary" data-tech="go" ${ready && !state.busy ? "" : "disabled"}>Start with this</button>
     <button type="button" class="btn quiet" data-tech="cancel" ${busy}>Cancel</button></div></div>`;
 }

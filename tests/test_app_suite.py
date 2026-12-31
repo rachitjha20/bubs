@@ -7,6 +7,10 @@ APP_TESTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 
 
 def load_tests(loader, standard_tests, pattern):
+    if os.environ.get("BUBS_CI_APP_SUITE_DONE") == "1":
+        # Set only by CI's "Repository tests" step: the "Web app tests" step of the same job has just run this
+        # exact suite with the same Python and packages, so running it here again only repeats it.
+        return standard_tests
     if APP_TESTS not in sys.path:
         sys.path.insert(0, APP_TESTS)
     # A fresh loader: on Python 3.10, discover() on the loader we were given keeps APP_TESTS as its top

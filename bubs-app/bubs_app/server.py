@@ -1,10 +1,14 @@
 """Local web app: JSON API + one static page. Binds to 127.0.0.1; every API call needs the API token (the
-X-Bubs-Token header) and a localhost Host header (blocks other sites in your browser and DNS-rebinding).
+X-Bubs-Token header), or, from the web page, its sign-in cookie and a localhost Host header (blocks other sites in your browser and DNS-rebinding).
 `serve` uses the persistent token in BUBS_HOME/api-token, so scripts can call the API across restarts; see
 docs/API.md. GET /health answers without a token and holds nothing private."""
+import hashlib
+import hmac
 import json
+import re
 import os
 import shutil
+import sys
 import secrets as pysecrets
 import threading
 import time
@@ -17,6 +21,7 @@ from bubs_core import BubsError, __version__, context, keys, providers, security
 from bubs_core import tools as tools_mod
 from bubs_core import projects as projects_mod
 from bubs_core import voice as voice_mod
+from bubs_core import remember
 from bubs_core import config as cfgmod
 from bubs_core.app import Bubs, doctor
 from bubs_core.memory import CATEGORIES, extract
@@ -28,6 +33,58 @@ STREAM_KEEPALIVE = 15.0     # seconds between keepalive comments on an idle even
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "testserver"}
 MAX_GOAL_CHARS = 20_000   # a goal is a request in words; long material goes in as a document
+
+# How the web page signs in (2.0.0b41). The page itself holds no secret. `bubs-app open` (or the link `serve`
+# prints) opens it with a one-time sign-in code in the address's #fragment, which never reaches a server log;
+# the page trades the code for a cookie that only this browser keeps (HttpOnly, SameSite=Strict). The cookie is
+# signed with the API token, so it lasts across restarts and ends when the token is rotated. A page call that
+# signs in with the cookie must also send X-Bubs-Web: a form or link from another site can't add that header.
+WEB_COOKIE = "bubs_web"
+WEB_COOKIE_DAYS = 30
+WEB_CODE_SECONDS = 120          # a code from `bubs-app open` is used within seconds
+WEB_PRINTED_CODE_SECONDS = 900  # the link `serve` prints waits for the person to click it
+WEB_HEADER = "x-bubs-web"
+
+
+def web_cookie(token, issued=None):
+    issued = str(int(issued if issued is not None else time.time()))
+    sig = hmac.new(token.encode(), b"bubs-web-session:" + issued.encode(), hashlib.sha256).hexdigest()
+    return f"{issued}.{sig}"
+
+
+def web_cookie_ok(token, value, now=None):
+    issued, _, sig = (value or "").partition(".")
+    if not issued.isdigit() or not sig:
+        return False
+    now = time.time() if now is None else now
+    if not (-60 <= now - int(issued) <= WEB_COOKIE_DAYS * 86400):
+        return False
+    return pysecrets.compare_digest(web_cookie(token, int(issued)).encode(), value.encode())
+
+
+class WebCodes:
+    """One-time sign-in codes for the web page. Each works once, and only for a short time."""
+
+    def __init__(self):
+        self.codes, self.lock = {}, threading.Lock()
+
+    def mint(self, seconds=WEB_CODE_SECONDS):
+        code = pysecrets.token_urlsafe(32)
+        with self.lock:
+            now = time.time()
+            for c in [c for c, t in self.codes.items() if t < now]:
+                del self.codes[c]
+            if len(self.codes) > 50:            # nobody needs 50 open sign-ins: drop the oldest
+                del self.codes[min(self.codes, key=self.codes.get)]
+            self.codes[code] = now + seconds
+        return code
+
+    def use(self, code):
+        if not isinstance(code, str) or not code:
+            return False
+        with self.lock:
+            until = self.codes.pop(code, None)
+        return until is not None and until >= time.time()
 
 
 class Approvals:
@@ -168,20 +225,28 @@ def create_app(bubs=None, token=None):
     # The OpenAPI schema is under /api/, so it needs the token like every other API call.
     app = FastAPI(title="Bubs", version=__version__, docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
     app.state.bubs, app.state.token, app.state.approvals, app.state.run_state = b, token, approvals, state
+    codes = app.state.web_codes = WebCodes()
+
+    def signed_in(request):
+        """The token in its header (scripts, Desktop, the MCP server), or the page's cookie plus X-Bubs-Web."""
+        sent = (request.headers.get("x-bubs-token") or "").encode()
+        if sent and pysecrets.compare_digest(sent, token.encode()):
+            return True
+        return bool(request.headers.get(WEB_HEADER)) and web_cookie_ok(token, request.cookies.get(WEB_COOKIE))
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
         host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
         if host not in ALLOWED_HOSTS:
             return JSONResponse({"detail": "Bubs only answers on localhost"}, status_code=403)
-        sent = (request.headers.get("x-bubs-token") or "").encode()
-        if request.url.path.startswith("/api/") and not pysecrets.compare_digest(sent, token.encode()):
+        if request.url.path.startswith("/api/") and not signed_in(request):
             return JSONResponse({"detail": "missing or wrong token"}, status_code=401)
         resp = await call_next(request)
         resp.headers["cache-control"] = "no-store"
         resp.headers["x-content-type-options"] = "nosniff"
-        resp.headers["content-security-policy"] = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-                                                   "img-src 'self' blob:")   # blob: the browser test's screenshots
+        if "content-security-policy" not in resp.headers:    # a file from the Files tab brings a stricter one
+            resp.headers["content-security-policy"] = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                                                       "img-src 'self' blob:")   # blob: the browser test's screenshots and pictures
         return resp
 
     @app.exception_handler(BubsError)
@@ -191,7 +256,47 @@ def create_app(bubs=None, token=None):
     @app.get("/", response_class=HTMLResponse)
     def index():
         with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
-            return f.read().replace("__BUBS_TOKEN__", token)
+            return f.read()
+
+    @app.post("/api/web/code")
+    def web_code():
+        """A one-time code that signs a browser in to the web page (for `bubs-app open`)."""
+        return {"code": codes.mint(), "seconds": WEB_CODE_SECONDS}
+
+    @app.post("/web/session")
+    def web_session(request: Request, body: dict = Body(default={})):
+        """Trade a one-time code (or the API token, pasted by hand) for this browser's sign-in cookie."""
+        if not request.headers.get(WEB_HEADER):
+            raise HTTPException(400, "sign in from the Bubs page")
+        code, pasted = body.get("code"), body.get("token")
+        ok = codes.use(code) or (isinstance(pasted, str) and bool(pasted)
+                                and pysecrets.compare_digest(pasted.strip().encode(), token.encode()))
+        if not ok:
+            return JSONResponse({"detail": "That sign-in link or token didn't work. Run `bubs-app open` for a new link."},
+                                status_code=401)
+        resp = JSONResponse({"ok": True})
+        resp.set_cookie(WEB_COOKIE, web_cookie(token), max_age=WEB_COOKIE_DAYS * 86400, httponly=True,
+                        samesite="strict", path="/")
+        return resp
+
+    @app.post("/web/signout")
+    def web_signout(request: Request):
+        if not request.headers.get(WEB_HEADER):
+            raise HTTPException(400, "sign out from the Bubs page")
+        resp = JSONResponse({"ok": True})
+        resp.delete_cookie(WEB_COOKIE, path="/", httponly=True, samesite="strict")
+        return resp
+
+    VENDOR = ("codemirror.js", "fileshelp.js", "skillsview.js", "skillfind.js")
+
+    @app.get("/vendor/{name}")
+    def vendor(name: str):
+        """The Files tab's editor (CodeMirror 6, MIT) and the Files and Skills code Bubs Desktop uses too: the same
+        files as desktop/src (a test checks they are identical). Only these names; nothing else is served."""
+        from fastapi.responses import FileResponse
+        if name not in VENDOR:
+            raise HTTPException(404, "not here")
+        return FileResponse(os.path.join(STATIC, "vendor", name), media_type="text/javascript")
 
     @app.get("/health")
     def health():
@@ -404,6 +509,8 @@ def create_app(bubs=None, token=None):
             if proj:
                 p["project"] = proj["id"]
                 b.projects.touch(proj["id"])
+            # Memory (2.0.0b43): a project's chats use and offer that project's memories plus the ones for every chat.
+            b.orch.scope = f"project:{proj['id']}" if proj else "global"
             if perms:
                 p["permissions"] = perms
             if reply:
@@ -609,6 +716,19 @@ def create_app(bubs=None, token=None):
             raise HTTPException(404, "this run has no browser test")
         return rep
 
+    @app.get("/api/runs/{rid}/security")
+    def security_report(rid: str):
+        """The run's security check (2.0.0b44): what Bubs found in the files, what the fix round fixed, and what
+        the running app showed a visitor who never signed in. A check, not a guarantee."""
+        from bubs_core import seccheck
+        try:
+            rep = seccheck.load(rid)
+        except ValueError:
+            raise HTTPException(404, "no such run")
+        if rep is None:
+            raise HTTPException(404, "this run has no security check")
+        return rep | {"caveat": seccheck.CAVEAT}
+
     @app.get("/api/runs/{rid}/browser/{name}")
     def browser_shot(rid: str, name: str):
         from fastapi.responses import FileResponse
@@ -764,6 +884,223 @@ def create_app(bubs=None, token=None):
         b.orch.learned.remove(sid)
         return {"removed": sid}
 
+    # ---------------------------------------------------------------- Skills page (2.0.0b45)
+    from bubs_core import skills as skills_mod
+
+    def _skills_call(fn, *a):
+        try:
+            return fn(*a)
+        except BubsError as e:
+            raise HTTPException(400, str(e))
+
+    @app.get("/api/skills")
+    def skills_page(runs: str = ""):
+        """Every teammate's skills: core, topic packs with the words that load them, your own, which are off,
+        and which ones the given runs (comma separated; default the latest run) were sent."""
+        ids = [r for r in runs.split(",") if r and len(r) <= 64 and r.isalnum()][:20] if runs else []
+        if not ids and (last := _last_run(b)):
+            ids = [last]
+        learned = learned_list()
+        return skills_mod.page(b.catalog, b.db, learned, ids)
+
+    @app.get("/api/skills/packs/{pid}")
+    def skills_pack(pid: str):
+        try:
+            return skills_mod.pack_text(b.catalog, pid)
+        except BubsError as e:
+            raise HTTPException(404, str(e))
+
+    @app.put("/api/skills/off")
+    def skills_off(body: dict = Body(...)):
+        """Turn a topic pack or one of your own skills off for you ({"pack", "off"}), or on again."""
+        return _skills_call(skills_mod.set_off, body.get("pack"), bool(body.get("off")))
+
+    @app.post("/api/skills/own/{role}")
+    def skills_own_save(role: str, body: dict = Body(...)):
+        """Write (or, with "slug", replace) a skill of your own for one teammate: {"title", "text"}."""
+        if role not in b.catalog.roles():
+            raise HTTPException(404, "That isn't a teammate Bubs knows.")
+        slug = body.get("slug") if isinstance(body.get("slug"), str) else None
+        return _skills_call(skills_mod.save_own, role, body.get("title"), body.get("text"), slug)
+
+    @app.delete("/api/skills/own/{role}/{slug}")
+    def skills_own_delete(role: str, slug: str):
+        _skills_call(skills_mod.delete_own, role, slug)
+        return {"removed": slug}
+
+    # ---------------------------------------------------------------- Find more skills
+    # The free search (Bubs' own list + GitHub's public search), the review a person reads before installing,
+    # install for one project or all, and suggestions for a request. The paid AI search runs only with
+    # "yes": true after the cost was shown (GET /api/skills/find/ai-cost). Reviews are kept here for 30
+    # minutes, and an install uses the kept copy, so what is installed is exactly what was read.
+    from bubs_core import prices as prices_mod, skillfind
+    reviews = {}
+
+    def _find(fn, *a, **kw):
+        try:
+            return fn(*a, **kw)
+        except BubsError as e:
+            raise HTTPException(400, str(e))
+
+    def _ai_cost():
+        name = b.provider.name
+        model = b.provider.model or ""
+
+        def price_of(m):
+            p, _ = prices_mod.lookup(m, b.ledger.prices)
+            return (p["input"], p["output"]) if p and "input" in p and "output" in p else None
+        if not (getattr(b.provider, "capabilities", {}) or {}).get("web_search"):
+            return None
+        return skillfind.ai_cost(name, model, price_of)
+
+    @app.get("/api/skills/find")
+    def skills_find(q: str = ""):
+        return _find(skillfind.search, q, token=skillfind.github_token())
+
+    @app.get("/api/skills/find/ai-cost")
+    def skills_find_ai_cost():
+        c = _ai_cost()
+        return c or {"usd": None, "why": "The AI you use here can't search the web, so only the free search is on."}
+
+    @app.post("/api/skills/find/ai")
+    def skills_find_ai(body: dict = Body(...)):
+        """The paid search. Needs {"q", "yes": true}; the yes is the person's answer to the cost shown."""
+        if body.get("yes") is not True:
+            raise HTTPException(400, "Bubs asks before an AI search because it costs money.")
+        c = _ai_cost()
+        if not c:
+            raise HTTPException(400, "The AI you use here can't search the web.")
+        out, res = _find(skillfind.ai_search, body.get("q") or "", b.provider, b.provider.model,
+                         token=skillfind.github_token())
+        try:
+            b.ledger.record(res)
+        except Exception:
+            pass
+        out["cost"] = c
+        return out
+
+    @app.get("/api/skills/find/review")
+    def skills_find_review(repo: str = "", path: str = ""):
+        r = _find(skillfind.review, repo, path, token=skillfind.github_token())
+        now_ = time.time()
+        for k in [k for k, v in reviews.items() if now_ - v[0] > 1800]:
+            reviews.pop(k, None)
+        reviews[(r["repo"].lower(), r["path"], r["sha"])] = (now_, r)
+        while len(reviews) > 50:
+            reviews.pop(next(iter(reviews)))
+        cur = next((m for m in skillfind.installed() if m.get("repo", "").lower() == r["repo"].lower()
+                    and m.get("path", "") == r["path"]), None)
+        if cur:
+            r["installed"] = {"slug": cur["slug"], "sha": cur.get("sha"), "scope": cur.get("scope")}
+            if cur.get("sha") != r["sha"]:
+                r["changes"] = skillfind.changes(cur["slug"], r)
+        return r
+
+    @app.post("/api/skills/installed")
+    def skills_install(body: dict = Body(...)):
+        """{"repo", "path", "sha", "scope": "project"|"all", "project"}: install the copy that was reviewed."""
+        key = (str(body.get("repo") or "").lower(), str(body.get("path") or ""), str(body.get("sha") or ""))
+        kept = reviews.get(key)
+        if not kept:
+            raise HTTPException(409, "Read the skill again before installing it: the review is gone or out of date.")
+        project = body.get("project") if isinstance(body.get("project"), str) else None
+        if body.get("scope") == "project":
+            if not project:
+                raise HTTPException(400, "Pick a project to install it for, or install it for all projects.")
+            try:
+                b.projects.get(project)
+            except Exception:
+                raise HTTPException(404, "That project isn't there any more.")
+        return _find(skillfind.install, kept[1], body.get("scope"), project)
+
+    @app.get("/api/skills/installed")
+    def skills_installed(project: str = ""):
+        return {"installed": skillfind.installed(project or None)}
+
+    @app.put("/api/skills/installed/{slug}/scope")
+    def skills_installed_scope(slug: str, body: dict = Body(...)):
+        return _find(skillfind.set_scope, slug, body.get("scope"), body.get("project"))
+
+    @app.delete("/api/skills/installed/{slug}")
+    def skills_uninstall(slug: str, project: str = ""):
+        _find(skillfind.uninstall, slug, project or None)
+        return {"removed": slug}
+
+    @app.get("/api/skills/suggest")
+    def skills_suggest(goal: str = "", project: str = ""):
+        """Free and local: skills on Bubs' own list that a request's words name, minus those installed."""
+        return {"suggestions": skillfind.suggest(goal[:2000], skillfind.installed(project or None))}
+
+    # ---------------------------------------------------------------- Files tab (2.0.0b45)
+    from bubs_core import workfiles
+
+    def _files_root(run):
+        ws = None
+        if run:
+            row = b.db.q("SELECT json_extract(plan_json, '$.workspace') AS w FROM runs WHERE id = ?", (run,))
+            ws = row[0]["w"] if row and row[0]["w"] else None
+        try:
+            return workfiles.root_of(ws or b.cfg["workspace"])
+        except BubsError as e:
+            raise HTTPException(404, str(e))
+
+    def _files(fn, *a, **kw):
+        try:
+            return fn(*a, **kw)
+        except BubsError as e:
+            raise HTTPException(400, str(e))
+        except PermissionError:
+            raise HTTPException(403, "Bubs may not change that file.")
+        except FileNotFoundError:
+            raise HTTPException(404, "That isn't there any more.")
+
+    @app.get("/api/files")
+    def files_list(run: str = ""):
+        return _files(workfiles.listing, _files_root(run))
+
+    @app.get("/api/files/read")
+    def files_read(path: str, run: str = ""):
+        return _files(workfiles.read, _files_root(run), path)
+
+    @app.get("/api/files/raw")
+    def files_raw(path: str, run: str = ""):
+        from fastapi.responses import Response
+        data, ctype = _files(workfiles.raw, _files_root(run), path)
+        # A picture only, and never run as a page: an SVG with script stays inert.
+        return Response(data, media_type=ctype, headers={"content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+                                                          "x-content-type-options": "nosniff", "cache-control": "no-store"})
+
+    @app.put("/api/files")
+    def files_save(body: dict = Body(...)):
+        """Save a file the person edited: {"path", "text", "seen" (mtime it was read at), "force", "run"}."""
+        seen = body.get("seen") if isinstance(body.get("seen"), int) else 0
+        out = _files(workfiles.save, _files_root(body.get("run") or ""), body.get("path"), body.get("text"),
+                     seen, bool(body.get("force")))
+        if out.get("saved"):
+            b.tools.audit("user", "save_file", out["path"], "done", {})
+        return out
+
+    @app.post("/api/files")
+    def files_create(body: dict = Body(...)):
+        """A new empty file, or a folder with "folder": true. Never replaces anything."""
+        out = _files(workfiles.create, _files_root(body.get("run") or ""), body.get("path"), bool(body.get("folder")))
+        b.tools.audit("user", "create_file", out["path"], "done", {})
+        return out
+
+    @app.post("/api/files/rename")
+    def files_rename(body: dict = Body(...)):
+        out = _files(workfiles.rename, _files_root(body.get("run") or ""), body.get("path"), body.get("to"))
+        b.tools.audit("user", "rename_file", out["path"], "done", {"from": str(body.get("path"))[:300]})
+        return out
+
+    @app.post("/api/files/delete")
+    def files_delete(body: dict = Body(...)):
+        """Delete a file (a copy is kept in <BUBS_HOME>/deleted first) or an empty folder."""
+        from bubs_core.db import home
+        out = _files(workfiles.delete, _files_root(body.get("run") or ""), body.get("path"), os.path.join(home(), "deleted"))
+        b.tools.audit("user", "delete_file", out["deleted"], "done", {})
+        return out
+
     # ---------------------------------------------------------------- projects (2.0.0b30)
     @app.get("/api/projects")
     def project_list():
@@ -860,6 +1197,45 @@ def create_app(bubs=None, token=None):
     def delete_memory(mid: int):
         return {"deleted": mid, "checkpoint": b.store.delete(mid)}
 
+    # Memory that asks first (2.0.0b43): offers made at the end of a request, kept only on a yes.
+    @app.get("/api/memory-offers")
+    def memory_offers(run: str = ""):
+        return {"offers": remember.pending(b.store, run or None), "on": remember.enabled(b.store)}
+
+    @app.post("/api/memory-offers")
+    def answer_memory_offers(body: dict = Body(...)):
+        """{"keep": [{"id", "content"?, "scope"?}], "drop": [id], "add": [{"content", "scope"?}], "run"?}"""
+        if not isinstance(body, dict) or not all(isinstance(body.get(k, []), list) for k in ("keep", "drop", "add")):
+            raise HTTPException(400, 'send {"keep": [...], "drop": [...], "add": [...]}')
+        run = body.get("run") if isinstance(body.get("run"), str) and re.fullmatch(r"[0-9a-f]{12}", body.get("run") or "") else None
+        scope = "global"
+        if run:
+            rows = b.db.q("SELECT json_extract(plan_json, '$.project') AS project FROM runs WHERE id = ?", (run,))
+            if rows and rows[0]["project"]:
+                scope = f"project:{rows[0]['project']}"
+        try:
+            r = remember.answer(b.store, body.get("keep") or [], body.get("drop") or [], body.get("add") or [],
+                                run_id=run, scope=scope)
+        except (BubsError, TypeError, ValueError) as e:
+            raise HTTPException(400, str(e)) from None
+        b.orch.cache.bump("memory")
+        return r
+
+    @app.get("/api/memory-kept")
+    def memory_kept(scope: str = ""):
+        return {"memories": remember.kept(b.store, scope or None), "on": remember.enabled(b.store),
+                "offers_on": b.store.setting(remember.SETTING, "true") != "false",
+                "memory_on": b.store.enabled()}
+
+    @app.patch("/api/memory-kept/{mid}")
+    def memory_kept_edit(mid: int, body: dict = Body(...)):
+        try:
+            r = remember.edit(b.store, mid, body.get("content"), body.get("scope"))
+        except BubsError as e:
+            raise HTTPException(400, str(e)) from None
+        b.orch.cache.bump("memory")
+        return r
+
     @app.get("/api/memory-conflicts")
     def memory_conflicts(scope: str = ""):
         return {"conflicts": b.store.conflicts(scope or None), "health": b.store.health(scope or None)}
@@ -922,7 +1298,7 @@ def create_app(bubs=None, token=None):
 
     @app.put("/api/memory-settings")
     def set_memory_settings(body: dict = Body(...)):
-        allowed = {"memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs"} | \
+        allowed = {"memory_enabled", "auto_extract", "allow_sensitive", "summarize_runs", "memory_offers"} | \
             {f"retention_days.{c}" for c in CATEGORIES}
         for k, v in body.items():
             if k not in allowed:
@@ -1055,6 +1431,11 @@ def serve(port=None, host=None, service=False):
     app = create_app(token=svc.api_token())
     port = port or int(cfg.get("port") or 8765)
     print(f"Bubs {__version__} is running at http://127.0.0.1:{port}/  (Ctrl+C to stop)", flush=True)
+    # Only to a person at a terminal: Bubs Desktop's engine and services write this to a log file.
+    if not service and os.environ.get("BUBS_CONTAINER") != "1" and sys.stdout.isatty():
+        code = app.state.web_codes.mint(WEB_PRINTED_CODE_SECONDS)
+        print(f"Open it signed in (link works once, for 15 minutes): http://127.0.0.1:{port}/#code={code}"
+              f"  or run `bubs-app open` any time", flush=True)
     print(f"API: send the token in {svc.token_path()} as the X-Bubs-Token header (see docs/API.md)")
     if loaded:
         print(f"Read {', '.join(loaded)} from {svc.env_file()}")

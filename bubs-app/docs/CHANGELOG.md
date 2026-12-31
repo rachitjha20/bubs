@@ -1,5 +1,147 @@
 # Changelog (Bubs app)
 
+## 2.0.0b48 (2026-12-31): find more skills and install them
+
+- Aditya asked (30 Dec) for a skill finder on the Skills page: type what you need, see related published
+  skills, install one for this project or for all projects, get suggestions for a request, and be told before
+  a search costs money.
+- `skillfind.py`: free search of Bubs' own list of known publishers plus GitHub's public repository search
+  (no key needed; `BUBS_GITHUB_TOKEN` or the keyring entry `github` raises the limit). Fit score 0 to 100 from
+  the match, stars, recent updates, known publisher, licence, the safety check and a valid skill file; young
+  repositories with many stars lose points. No install counts are used.
+- Review before install: source, licence, the commit it is pinned to, the full text, the files copied and the
+  ones left out. A local safety check fails on download-and-run lines, hiding things from the person, asking
+  for secrets and hidden characters, and warns on long encoded text, turning safety off and package installs.
+  A failed check blocks the install. Only text files are copied; scripts are never copied or run. File names
+  must be plain on Linux, Mac and Windows.
+- Installed skills live in `BUBS_HOME/skills/installed/<slug>/` (pack id `inst:<slug>`), for one project or
+  all. They reach the team, marked as published text, only when a request names their load words, and can be
+  turned off or removed on the Skills page. Opening one again shows what changed upstream.
+- Optional AI web search, off by default: the cost estimate is shown first, and it runs only after a yes.
+- API: `/api/skills/find`, `/api/skills/find/review`, `/api/skills/find/ai-cost`, `/api/skills/find/ai`,
+  `/api/skills/installed`, `/api/skills/suggest`. Desktop 0.25.0 has the same in its own Skills page.
+- Test: `tests/test_app_skillfind.py`.
+
+## 2.0.0b47 (2026-12-31): one AI for everything, or a different AI per job and per helper
+
+- Aditya asked (30 Dec) for different providers for different tasks and agents, or one for everything.
+- `config`: `split_ai` (false = one AI; true = use `team_ai` and `role_ai`; unset = on when either has a pick,
+  so earlier setups keep working; off keeps the picks saved). `role_ai` {role id: {provider, model?}} gives one
+  helper its own AI, before its kind's `team_ai`; `captain` is refused (the Captain is the main AI).
+  `app.role_providers()`, `Orchestrator.role_providers`; `team_provider()` checks the helper first.
+  `ai_by_role` in status. `mcp_server.spend_check` counts `role_ai` only while split.
+- Provider `qwen` (Alibaba Cloud Model Studio, international address, `DASHSCOPE_API_KEY`; other regions or a
+  workspace address via `BUBS_QWEN_BASE_URL`).
+- `prices`: built-in list prices for DeepSeek (`deepseek-flash`, `deepseek-v4-pro`, peak rate at all hours),
+  Qwen (Singapore, Max and Plus models) and Groq's priced models, checked 2026-12-30. Hosted OpenAI-compatible
+  services count cached tokens inside the input. `check_cost_limit` names each unpriced model with its provider
+  and what it is for (team and helper backups included).
+- Web app and Desktop 0.23.0: Settings, "Who does the work": one AI or different AIs, by kind of job, for one
+  helper, and price boxes for models with no price while a limit is set. Rust `check_config` takes `role_ai`,
+  `split_ai` and `prices`; `app_config` adds the helpers (from `/api/catalog`) and the priced models.
+- `live-check --mix PROVIDER=MODEL`: one small job on two providers (writer on the first `--provider`, the Judge
+  on the other), capped at $0.10; passes only when each task's calls went to its own provider.
+- Test: `tests/test_app_role_ai.py`.
+
+## 2.0.0b46 (2026-12-31): PostgreSQL and Redis for the apps Bubs builds
+
+- Aditya chose (30 Dec) "In the apps Bubs builds": SQLite stays the default; a person can choose PostgreSQL,
+  and Redis as an optional cache, for an app. Bubs' own storage stays on SQLite.
+- `tech.py`: `DATABASES`, `CACHES`, `data_named()`, `with_data()`, `data_brief()`, `data_question()`. The
+  technology question has a `data` part (SQLite recommended, each option says whether Bubs can test it on
+  this computer); answers and project settings carry `db` and `cache`; a request naming PostgreSQL or Redis
+  is the answer (PostgreSQL is no longer a technology of its own in `_OTHER_NAMES`). Every role gets the DATA
+  rule (`DATABASE_URL`, its own migrations, `.env.example`, `compose.yaml`, no SQLite fallback) and the CACHE
+  rule (`REDIS_URL`; the app must work fully without Redis). `check()` fails a build that doesn't use the
+  database or cache chosen. "You choose" keeps the data choice for the stack the Captain picks.
+- `services.py` (new): what an app needs is read from its own files; a temporary PostgreSQL (`initdb` +
+  `pg_ctl`, trust auth, 127.0.0.1) or Redis (`redis-server`, no saving) from programs already installed,
+  else a Docker container from an image already present (`--pull=never`); `release()` at the end of a run
+  deletes them. Nothing is installed or downloaded. `runcheck`: `safe_env()` drops `DATABASE_URL`,
+  `REDIS_URL` and `PG*`; `Runner.start()`, `run_script()` and `start_check()` get the servers and report
+  `services`; without PostgreSQL they return "Not tested" (`started: None`), and the browser test reports
+  "not run" with no problem found. Without Redis the app runs with no `REDIS_URL`, and the answer says so.
+- Desktop 0.22.0 and the web app: the card asks "Where does it keep its data?"; project settings have "Data for builds"
+  and "Cache for builds". Rust `check_tech` accepts `db` / `cache`; `slim_ask` passes `data`.
+- Test: `tests/test_app_data_services.py` (the real-server test runs where PostgreSQL and Redis are installed
+  and the user isn't root).
+
+## 2.0.0b45 (2026-12-31): Files and editor in the web app, and a Skills page
+
+- `bubs_core/workfiles.py`: list, read, raw (pictures only, 16 MB), save (mtime conflict, fresh hidden temp +
+  `os.replace`), create (never replaces), rename (never replaces, not into itself), delete (a copy first in
+  `BUBS_HOME/deleted/<stamp>/`; folders only when empty). Relative paths only, no `..`, no links.
+  API: `GET /api/files?run=`, `GET /api/files/read`, `GET /api/files/raw` (sandboxed CSP), `PUT /api/files`,
+  `POST /api/files`, `POST /api/files/rename`, `POST /api/files/delete`. Root: the run's workspace, else the
+  `workspace` setting. User actions are audited.
+- `bubs_core/skills.py`: `page()` (31 roles, packs with kind core/topic/own, load words, credit, off, `used` from
+  the run trace), own skills in `BUBS_HOME/skills/own/<role>/<slug>.md` (4000 bytes, 20 per role, optional
+  "Load words:" line), turned-off topic packs in `BUBS_HOME/skills/settings.json`. API: `GET /api/skills?runs=`,
+  `GET /api/skills/packs/{id}`, `PUT /api/skills/off`, `POST /api/skills/own/{role}`,
+  `DELETE /api/skills/own/{role}/{slug}`. The orchestrator skips off packs, adds own skills after the safety
+  policy, and traces `skills` (packs sent) per task.
+- `GET /vendor/{name}` serves `codemirror.js`, `fileshelp.js` and `skillsview.js`, byte-identical copies of
+  Desktop's (test). Web UI: Files and Skills sections. The run page's change card now signs in like the rest of
+  the page.
+- Desktop 0.21.0: `files_create/rename/delete`, `skills_*` commands, `fileshelp.js`, `skillsview.js`, CodeMirror
+  bundle adds search and gutter markers. Tests: `tests/test_app_files_skills.py`, `desktop/tests/skillsview.test.js`.
+
+## 2.0.0b44 (2026-12-30): a security check at the end of every build
+
+- `bubs_core/seccheck.py`: `check(root)` reads files only (no model, nothing run) and returns findings
+  `{level fix|note, kind, title, file, line, evidence (keys masked), fix}`: secret-in-page, secret-in-code,
+  env-not-ignored, env-served, files-served, open-admin, open-database (Supabase RLS / `using (true)`,
+  Firebase rules), sql-injection, debug-on (note). `probe_paths()` and `probe(port, paths)`: plain GETs with no
+  cookies to admin and `/api` routes from the build's own code (no parameters or data-changing words), judged by
+  `judge()`; a page equal to the app's answer for an unknown address is no evidence.
+- `orchestrator._security_check`: after the code and start checks, before the browser test, on runs that saved
+  files. Findings in files this run wrote (`ours`) get one `security-fix` task (the last builder role,
+  `fix_only`, inside `over_limit`), then the folder is read again; left findings make the run partial. The
+  browser test runs the probes after its journeys (`report["security"]`). Report in
+  `BUBS_HOME/security-checks/<run>.json`; `GET /api/runs/{id}/security`; `finish.gaps` kind `security`; the
+  Captain's answer gets a "Security check" section that never calls the build secure.
+- Desktop 0.20.0: `browsertest.rs` `slim_security`, `browsercard.js` `securityPart`. Web UI: `secBox`.
+  Tests: `tests/test_app_security_check.py`.
+
+## 2.0.0b43 (2026-12-30): memory that asks first
+
+- `bubs_core/remember.py`: `offer()` runs at the end of a run (before `run_end`, never on cancel) on the
+  person's words only (`plan["request"]`, else `plan["goal"]`; nothing for `finish` or `workflow` runs). Up to
+  `MAX_OFFERS` = 3 memories with status `candidate`, source `offer`, `source_ref` `run:<id>`, 30-day expiry.
+  Candidates are never retrieved into prompts. `ok_to_keep()` refuses secrets and, unless `allow_sensitive`,
+  personal details; a declined offer is recorded as `memory_declined.<hash>` and not offered again.
+- API: `GET/POST /api/memory-offers` (keep with edits and scope, drop, add a note), `GET /api/memory-kept`,
+  `PATCH /api/memory-kept/{id}`; setting `memory_offers` (default on). Project runs set the memory scope to
+  `project:<id>`.
+- Desktop 0.19.0: `src-tauri/src/memory.rs`, the card under a finished request and Settings' "What Bubs
+  remembers". Web UI: the card under a finished run. Tests: `tests/test_app_memory_offers.py`.
+
+## 2.0.0b42 (2026-12-30): the browser test's false alarms
+
+- `browsertest.py` HELPER: `words`/`squash`/`spaced` matching (case, punctuation, text split across tags);
+  `sender(form)`: a click whose words aren't found after a fill presses the form's one send button; `changed()`
+  (a send that changes nothing fails); `signals()` (script errors, 5xx requests); `map()` lists `forms[].send`.
+- `Tester`: `repair(ask)` callback, at most `MAX_REPAIRS` = 6 per test (`orchestrator._journey_repair`,
+  `REPAIR_PROMPT`, page text fenced as untrusted); every pick and quote is checked on the page. Journeys get
+  `result` passed/failed/unsure and steps a `cause` app/test; a guessed address that 404s is unsure; a
+  surveyed page's own load errors stay in the page checks. Survey opens one page per address shape.
+- Report: `unsure` list and `failed` count; only failed journeys are `problems` (so partial status and Finish
+  gaps). `result_of()` reads older reports. `finish.brief` says not to rename working buttons.
+- Desktop 0.18.0 and the web UI: "?" couldn't test. Tests: `tests/test_app_browser_false_alarms.py`.
+
+## 2.0.0b41 (2026-12-30): web page sign-in
+
+- `GET /` serves the page with no token in it. `POST /api/web/code` (token required) gives a one-time code
+  (`WebCodes`, 2 minutes, single use, at most 50 open). `POST /web/session` trades a code, or the token pasted
+  by hand, for the `bubs_web` cookie (HttpOnly, SameSite=Strict, 30 days), signed with HMAC-SHA256 of the
+  token, so it survives restarts and a rotated token ends it. `POST /web/signout` clears it.
+- `/api/` accepts the `X-Bubs-Token` header (scripts, Desktop, the MCP server) or the cookie together with an
+  `X-Bubs-Web` header, which the page sends.
+- `bubs-app open` opens `/#code=...` (the code stays in the address's fragment). `serve` in a terminal also
+  prints a sign-in link that works once, for 15 minutes; Desktop's engine and services don't print one.
+- Web UI: a "Sign in to Bubs" box when the page isn't signed in.
+- Test: `tests/test_app_web_signin.py`.
+
 ## 2.0.0b40 (2026-12-30): see what a request changed, and undo it
 
 - `changes.py` and migration `009_changes.sql` (`change_sets`, `file_changes`, `change_blobs`). `tools.builtin()`

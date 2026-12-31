@@ -25,6 +25,7 @@ pub const KEY_NAMES: &[(&str, &str)] = &[
     ("deepseek", "DEEPSEEK_API_KEY"),
     ("xai", "XAI_API_KEY"),
     ("groq", "GROQ_API_KEY"),
+    ("qwen", "DASHSCOPE_API_KEY"),
     ("openrouter", "OPENROUTER_API_KEY"),
     ("together", "TOGETHER_API_KEY"),
 ];
@@ -186,11 +187,50 @@ pub fn slim_config(providers: &Value, settings: &Value) -> Value {
             }))).collect::<serde_json::Map<_, _>>()).map(Value::Object).unwrap_or(json!({})),
         // Older apps (before 2.0.0b19) don't know team_ai: Desktop then hides it.
         "team_ai_supported": settings.get("team_ai").is_some(),
+        // An AI for one helper, and the "one AI / different AIs" switch (app 2.0.0b47). split_ai unset means
+        // on when team_ai or role_ai has a pick (as the app reads it).
+        "role_ai": settings.get("role_ai").and_then(Value::as_object).map(|m| m.iter()
+            .filter(|(r, _)| ok_role(r))
+            .take(60)
+            .map(|(r, e)| (r.clone(), json!({
+                "provider": clip(e.get("provider").and_then(Value::as_str).unwrap_or(""), 40),
+                "model": clip(e.get("model").and_then(Value::as_str).unwrap_or(""), 80),
+            }))).collect::<serde_json::Map<_, _>>()).map(Value::Object).unwrap_or(json!({})),
+        "role_ai_supported": settings.get("role_ai").is_some(),
+        "split_ai": match settings.get("split_ai").and_then(Value::as_bool) {
+            Some(b) => b,
+            None => ["team_ai", "role_ai"].iter().any(|k| settings.get(*k).and_then(Value::as_object).map_or(false, |m| !m.is_empty())),
+        },
         // Running the code it builds (app 2.0.0b29): older apps don't know run_check_ask, so Desktop hides it.
         "run_check": settings.get("run_check").and_then(Value::as_bool).unwrap_or(false),
         "run_check_ask": match settings.get("run_check_ask").and_then(Value::as_str) { Some(x @ ("never" | "run" | "each")) => x, _ => "never" },
         "run_check_supported": settings.get("run_check_ask").is_some(),
     })
+}
+
+/// The helpers (role cards) Desktop can give an AI of their own, and the models Bubs has a price for, so the
+/// page can warn about a spending limit it can't keep. Both are only names: no prompts, no prices' sources.
+pub fn with_extras(mut v: Value, catalog: Option<&Value>, prices: Option<&Value>) -> Value {
+    let roles: Vec<Value> = catalog.and_then(|c| c.get("roles")).and_then(Value::as_array).map(|l| l.iter().filter_map(|r| {
+        let id = r.get("id")?.as_str().filter(|i| ok_role(i))?;
+        Some(json!({"id": id, "name": clip(r.get("name").and_then(Value::as_str).unwrap_or(id), 40),
+                    "team": clip(r.get("team").and_then(Value::as_str).unwrap_or(""), 30),
+                    "does": clip(r.get("does").and_then(Value::as_str).unwrap_or(""), 120)}))
+    }).take(200).collect()).unwrap_or_default();
+    let priced: Vec<Value> = prices.and_then(|p| p.get("prices")).and_then(Value::as_array).map(|l| l.iter()
+        .filter_map(|r| r.get("model").and_then(Value::as_str)).filter(|m| ok_name(m)).take(400).map(|m| json!(m)).collect())
+        .unwrap_or_default();
+    let yours = prices.and_then(|p| p.get("yours")).and_then(Value::as_object).map(|m| m.iter()
+        .filter(|(k, _)| ok_name(k)).take(100)
+        .map(|(k, e)| (k.clone(), json!({"input": e.get("input").and_then(Value::as_f64), "output": e.get("output").and_then(Value::as_f64)})))
+        .collect::<serde_json::Map<_, _>>()).map(Value::Object).unwrap_or(json!({}));
+    if let Some(o) = v.as_object_mut() {
+        o.insert("roles".into(), Value::Array(roles));
+        o.insert("prices_known".into(), json!(prices.is_some()));
+        o.insert("priced".into(), Value::Array(priced));
+        o.insert("prices_yours".into(), yours);
+    }
+    v
 }
 
 pub async fn app_config(s: &Settings) -> Result<Value, String> {
@@ -203,7 +243,12 @@ pub async fn app_config(s: &Settings) -> Result<Value, String> {
         return Err("The Bubs app refused the API token. Check the token file in Settings.".into());
     }
     match (pv, sv) {
-        (Some(p), Some(v)) => Ok(slim_config(&p, &v)),
+        (Some(p), Some(v)) => {
+            // Best effort: an older app or a slow answer only hides the per-helper picks and the price warning.
+            let cat = get_json(&c, &format!("{base}/api/catalog"), Some(&token)).await.ok().and_then(|(_, v)| v);
+            let pr = get_json(&c, &format!("{base}/api/prices"), Some(&token)).await.ok().and_then(|(_, v)| v);
+            Ok(with_extras(slim_config(&p, &v), cat.as_ref(), pr.as_ref()))
+        }
         _ => Err("The Bubs app didn't say how it's set up.".into()),
     }
 }
@@ -241,10 +286,15 @@ pub fn slim_models(code: u16, v: &Option<Value>) -> Value {
 }
 
 /// The settings Bubs Desktop may change, each checked for shape here and fully by the app (config.validate).
-pub const CONFIG_KEYS: &[&str] = &["provider", "model", "run_cost_limit", "max_tokens", "max_tokens_ceiling", "model_tiers", "fallbacks", "team_ai", "voice", "voice_provider", "run_check", "run_check_ask"];
+pub const CONFIG_KEYS: &[&str] = &["provider", "model", "run_cost_limit", "max_tokens", "max_tokens_ceiling", "model_tiers", "fallbacks", "team_ai", "role_ai", "split_ai", "prices", "voice", "voice_provider", "run_check", "run_check_ask"];
 
 /// The kinds of task that may each have an AI of their own (the app's team_ai, 2.0.0b19).
 pub const TEAM_GROUPS: &[&str] = &["checking", "engineering", "product", "strategy", "growth", "operations", "core"];
+
+/// A role id as the app writes them: lower case letters, digits, - and _ (config.validate checks it again).
+fn ok_role(x: &str) -> bool {
+    !x.is_empty() && x.len() <= 64 && x != "captain" && x.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "-_".contains(c))
+}
 
 fn ok_name(x: &str) -> bool {
     x.len() <= 120 && x.chars().all(|c| c.is_ascii_alphanumeric() || "-_.:/@".contains(c))
@@ -312,6 +362,36 @@ pub fn check_config(patch: &Value) -> Result<Value, String> {
                     if p.is_empty() { continue; }      // the main AI
                     if !ok_name(p) || !ok_name(mo) { return Err(format!("The AI for {g} has characters model names don't have.")); }
                     o.insert(g.clone(), if mo.is_empty() { json!({"provider": p}) } else { json!({"provider": p, "model": mo}) });
+                }
+                Value::Object(o)
+            }
+            "role_ai" => {
+                let t = v.as_object().ok_or("An AI for one helper must be a provider and a model for each helper.")?;
+                if t.len() > 60 { return Err("Give at most 60 helpers an AI of their own.".into()); }
+                let mut o = serde_json::Map::new();
+                for (r, e) in t {
+                    if !ok_role(r) { return Err(format!("Bubs has no helper called {}.", clip(r, 30))); }
+                    let p = e.get("provider").and_then(Value::as_str).unwrap_or("");
+                    let mo = e.get("model").and_then(Value::as_str).unwrap_or("").trim();
+                    if p.is_empty() { continue; }      // its kind's AI, or the main AI
+                    if !ok_name(p) || !ok_name(mo) { return Err(format!("The AI for {r} has characters model names don't have.")); }
+                    o.insert(r.clone(), if mo.is_empty() { json!({"provider": p}) } else { json!({"provider": p, "model": mo}) });
+                }
+                Value::Object(o)
+            }
+            "split_ai" => match v.as_bool() { Some(b) => json!(b), None => return Err("Pick one AI for everything, or different AIs.".into()) },
+            "prices" => {
+                // Your own price per model, dollars per million tokens. The whole table is sent, as the app keeps it.
+                let t = v.as_object().ok_or("Prices must be a model with an input and an output price.")?;
+                if t.len() > 100 { return Err("Keep at most 100 prices of your own.".into()); }
+                let mut o = serde_json::Map::new();
+                for (m, e) in t {
+                    if m.trim().is_empty() || !ok_name(m.trim()) { return Err("That model name has characters model names don't have.".into()); }
+                    let num = |k: &str| e.get(k).and_then(Value::as_f64).filter(|x| x.is_finite() && (0.0..=10_000.0).contains(x));
+                    match (num("input"), num("output")) {
+                        (Some(i), Some(out)) => { o.insert(m.trim().to_string(), json!({"input": i, "output": out})); }
+                        _ => return Err(format!("Give {} an input and an output price from $0 to $10000 per million tokens.", clip(m, 60))),
+                    }
                 }
                 Value::Object(o)
             }
@@ -523,6 +603,15 @@ mod tests {
         assert!(check_config(&json!({"team_ai": {"checking": {"provider": "open ai"}}})).is_err());
         assert!(check_config(&json!({"team_ai": "openai"})).is_err());
         assert_eq!(check_config(&json!({"model": ""})).unwrap()["model"], Value::Null);
+        let r = check_config(&json!({"split_ai": true, "role_ai": {"security": {"provider": "qwen", "model": " qwen4-max "}, "critic": {"provider": ""}},
+            "prices": {"my-model": {"input": 0.5, "output": 1.5}}})).unwrap();
+        assert_eq!(r["role_ai"], json!({"security": {"provider": "qwen", "model": "qwen4-max"}}));
+        assert_eq!(r["split_ai"], json!(true));
+        assert_eq!(r["prices"], json!({"my-model": {"input": 0.5, "output": 1.5}}));
+        for bad in [json!({"role_ai": {"captain": {"provider": "openai"}}}), json!({"role_ai": {"Bad Id": {"provider": "openai"}}}),
+                    json!({"split_ai": "yes"}), json!({"prices": {"m": {"input": -1, "output": 1}}}), json!({"prices": {"m": {"input": 1}}})] {
+            assert!(check_config(&bad).is_err(), "{bad}");
+        }
         for bad in [json!({"tool_mode": "full"}), json!({"mcp_servers": {}}), json!({"max_tokens": 10}),
                     json!({"run_cost_limit": -1}), json!({"model_tiers": {"huge": "x"}}), json!({"provider": "a b"})] {
             assert!(check_config(&bad).is_err(), "{bad}");
@@ -552,5 +641,16 @@ mod tests {
         assert_eq!(v["provider"], "anthropic");
         assert_eq!(v["run_cost_limit"], 0.25);
         assert!(!v.to_string().contains("sk-x"));
+        assert_eq!(v["split_ai"], json!(false));                 // the default: one AI for everything
+        let old = slim_config(&p, &json!({"provider": "anthropic", "team_ai": {"growth": {"provider": "groq"}}}));
+        assert_eq!(old["split_ai"], json!(true));                // a setup saved before b47 keeps its picks on
+        let cat = json!({"roles": [{"id": "security", "name": "Shield", "team": "engineering", "text": "the whole card"},
+                                   {"id": "captain", "name": "Pip"}, {"id": "Bad Id"}]});
+        let pr = json!({"prices": [{"model": "qwen4-max", "input": 1.5}], "yours": {"m1": {"input": 1.0, "output": 2.0}}});
+        let x = with_extras(v, Some(&cat), Some(&pr));
+        assert_eq!(x["roles"].as_array().unwrap().len(), 1);
+        assert!(!x.to_string().contains("the whole card"));
+        assert_eq!(x["priced"], json!(["qwen4-max"]));
+        assert_eq!(x["prices_yours"]["m1"]["output"], json!(2.0));
     }
 }

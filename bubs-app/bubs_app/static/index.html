@@ -283,7 +283,145 @@ nav h1 .mascot{--ms:46px;margin:-10px -6px -8px -8px}nav h1 .mascot svg{width:10
 .tq-opt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;width:auto;height:auto;white-space:normal;min-width:0}
 .tq-opt:hover{border-color:var(--line-2)}.tq-opt.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-wash)}.tq-opt .k{font-size:12.5px;line-height:1.4}
 .ch-card h3{margin:0 0 4px;font-size:15px}.ch-files{list-style:none;padding:0;margin:8px 0}.ch-files li{border-top:1px solid var(--line);padding:5px 0}.ch-files summary{cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.ch-tag{font-size:11.5px;font-weight:600;border-radius:4px;padding:0 6px}.ch-added{background:var(--ok-wash);color:var(--ok)}.ch-changed{background:var(--warn-wash);color:var(--warn)}.ch-deleted{background:var(--bad-wash);color:var(--bad)}.ch-path{font-family:var(--mono);font-size:12.5px}.ch-n{font-family:var(--mono);font-size:12px}.ch-plus{color:var(--ok)}.ch-minus{color:var(--bad)}.ch-undone{text-decoration:line-through;opacity:.6}.ch-diff{font:12px/1.45 var(--mono);max-height:340px;overflow:auto;background:var(--bg-2);border-radius:6px;padding:6px 0;margin:6px 0;white-space:pre}.ch-diff span{display:block;padding:0 10px}.ch-diff .a{background:var(--ok-wash)}.ch-diff .d{background:var(--bad-wash)}.ch-diff .h{color:var(--mute)}
-.bt-card h3{margin:0 0 6px;font-size:15px}.bt-shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:10px 0}.bt-shots figure{margin:0}.bt-shots img{width:100%;height:180px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:zoom-in}.bt-shots figcaption{font-size:12px;margin-top:4px;line-height:1.3}.bt-ok{color:var(--good,#1a7f4b)}.bt-bad{color:var(--bad,#b3261e)}.bt-list{margin:6px 0;padding-left:18px}ul.bt-j{list-style:none;padding-left:0}.bt-list li{margin:2px 0}.bt-zoom{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:99;cursor:zoom-out}.bt-zoom img{max-width:92vw;max-height:92vh;border-radius:8px;background:#fff}
+.bt-card h3{margin:0 0 6px;font-size:15px}.bt-shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:10px 0}.bt-shots figure{margin:0}.bt-shots img{width:100%;height:180px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:zoom-in}.bt-shots figcaption{font-size:12px;margin-top:4px;line-height:1.3}.bt-ok{color:var(--good,#1a7f4b)}.bt-bad{color:var(--bad,#b3261e)}.bt-unsure{color:var(--muted,#5f6368)}.bt-list{margin:6px 0;padding-left:18px}ul.bt-j{list-style:none;padding-left:0}.bt-list li{margin:2px 0}.bt-zoom{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:99;cursor:zoom-out}.bt-zoom img{max-width:92vw;max-height:92vh;border-radius:8px;background:#fff}
+/* Files tab and Skills page (2.0.0b45): the same design as Bubs Desktop's */
+#files.on{display:flex;flex-direction:column;height:calc(100vh - 60px)}#files h2{margin-bottom:6px}
+.fx-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.fx-top select{width:auto;max-width:420px}
+.fx{flex:1;min-height:420px;display:grid;grid-template-columns:260px minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.fx.big{position:fixed;inset:10px;z-index:30;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.fx-list{background:var(--bg-2);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.fx-head{display:flex;align-items:center;gap:4px;padding:10px 8px 6px 12px}.fx-head b{flex:1;min-width:0;font-size:10.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.07em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-ib{width:28px;height:28px;padding:0;border:0;background:transparent;color:var(--mute);border-radius:7px;cursor:pointer;font-size:15px}.fx-ib:hover{background:var(--bg-3);color:var(--ink)}
+.fx-find{margin:2px 8px 6px;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;height:30px}.fx-find input{border:0;background:transparent;padding:0;height:28px;font-size:12.5px;outline:none;flex:1;min-width:0}.fx-find kbd{font:500 9.5px var(--mono);border:1px solid var(--line);border-radius:4px;padding:1px 4px;color:var(--mute)}
+.fx-seg{display:flex;gap:3px;margin:0 8px 6px;padding:2px;border-radius:9px;background:var(--bg-3)}.fx-seg button{flex:1;border:0;background:transparent;border-radius:7px;padding:5px 0;font-size:11.5px;font-weight:500;color:var(--ink-2);cursor:pointer;height:auto}.fx-seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}.fx-seg b{color:var(--acc-ink,#C2451F)}
+.fx-tree{flex:1;min-height:0;overflow:auto;padding:0 6px 8px}
+.fx-rw{position:relative;display:flex;align-items:center}
+.fx-row{display:flex;align-items:center;gap:6px;width:100%;border:0;background:transparent;border-radius:6px;cursor:pointer;text-align:left;padding:4px 26px 4px calc(6px + var(--d,0)*12px);font-size:12.5px;line-height:1.4;color:var(--ink);height:auto;font-weight:400}
+.fx-row:hover{background:var(--bg-3)}.fx-row.on{background:var(--bg-3);font-weight:500}.fx-row i{width:12px;flex:none;font-style:normal;color:var(--mute);font-size:10px}
+.fx-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-row.dir .nm{color:var(--ink-2)}.fx-row small{color:var(--mute);font-size:11px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl}
+.fx-row em{font-size:9.5px;font-weight:600;font-style:normal;color:var(--acc-ink,#C2451F);text-transform:uppercase;letter-spacing:.05em;flex:none}
+.fx-more{position:absolute;right:4px;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--mute);cursor:pointer;opacity:0}.fx-rw:hover .fx-more,.fx-rw.mo .fx-more{opacity:1}
+.fx-menu{position:absolute;right:4px;top:26px;z-index:5;min-width:150px;background:var(--bg);border:1px solid var(--line-2);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:4px;display:grid}.fx-menu button{border:0;background:transparent;text-align:left;padding:7px 10px;border-radius:7px;font-size:12.5px;color:var(--ink);height:auto;font-weight:400}.fx-menu button:hover{background:var(--bg-2)}.fx-menu .del{color:var(--bad)}.fx-menu .armed{background:var(--bad-wash);font-weight:600}
+.fx-edit{display:flex;gap:6px;padding:2px 8px}.fx-edit input{height:26px;font-size:12.5px;padding:0 6px}
+.fx-none{font-size:12px;color:var(--mute);padding:8px;margin:0;line-height:1.5}.fx-link{border:0;background:none;padding:0;height:auto;color:var(--acc-ink,#C2451F);text-decoration:underline;font:inherit;cursor:pointer}
+.ft{flex:none;min-width:22px;height:15px;padding:0 2px;box-sizing:border-box;border-radius:4px;display:inline-grid;place-items:center;font:700 7.5px/1 var(--mono);color:#fff;background:#6B7385}.ft.js{background:#B08503}.ft.ts{background:#2F6FD1}.ft.html{background:#C9502C}.ft.css{background:#3A67C2}.ft.json{background:#7A5BD1}.ft.md{background:#5B6478}.ft.py{background:#2F7A9E}.ft.rs{background:#A4512A}.ft.php{background:#6E62B6}.ft.img{background:#2C8A6B}.ft.db{background:#8A5A2B}.ft.txt,.ft.plain{background:#8A93A6}.ft.plain:empty{background:transparent;border:1px solid var(--line-2)}
+.fx-ed{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.fx-tabs{display:flex;align-items:flex-end;gap:1px;border-bottom:1px solid var(--line);background:var(--bg-2);min-height:36px;padding:0 6px;overflow-x:auto}.fx-tabs:empty{display:none}
+.fx-tab{display:inline-flex;align-items:center;gap:6px;padding:7px 6px 7px 10px;font-size:12px;font-weight:500;color:var(--ink-2);white-space:nowrap;border-radius:8px 8px 0 0;margin-bottom:-1px;border:1px solid transparent;border-bottom:0;cursor:pointer}.fx-tab.on{background:var(--bg);border-color:var(--line);color:var(--ink)}.fx-tab .x{border:0;background:transparent;color:var(--mute);width:18px;height:18px;padding:0;font-size:10px;cursor:pointer}.fx-tab .dirty{width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.fx-eh{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);min-height:44px;box-sizing:border-box;flex-wrap:wrap}.fx-path{flex:1;min-width:0;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-path b{color:var(--ink);font-weight:500}
+.fx-chip{font-size:11.5px;font-weight:500;border-radius:6px;padding:2px 7px}.fx-chip.ok{color:var(--ok);background:var(--ok-wash)}.fx-chip.warn{color:var(--warn);background:var(--warn-wash)}
+.fx-tool{height:28px;padding:0 9px;font-size:12px}.fx-tool.on{background:var(--bg-3)}.fx-tool.ask{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fx-why{margin:0;padding:18px 16px;font-size:12.5px;color:var(--ink-2);line-height:1.5}
+.fx-cm{flex:1;min-height:0;overflow:hidden}.fx-cm .cm-editor{height:100%}.fx-view{flex:1;min-height:0;overflow:auto}
+.fx-pic{margin:0;padding:18px;display:grid;gap:8px;justify-items:center}.fx-pic img{max-width:100%;max-height:70vh;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:repeating-conic-gradient(var(--bg-2) 0 25%,var(--bg) 0 50%) 0 0/16px 16px}.fx-pic figcaption{font-size:11.5px;color:var(--mute)}
+.fx-md{max-width:720px;margin:0 auto;padding:18px 22px 40px;line-height:1.6}.fx-md pre{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow:auto}.fx-md blockquote{margin:0 0 10px;padding-left:12px;border-left:3px solid var(--line-2);color:var(--ink-2)}.fx-md .md-url{color:var(--mute);font-size:12px}
+.fx-ask{position:absolute;right:12px;top:92px;z-index:6;width:min(380px,calc(100% - 24px));box-sizing:border-box;background:var(--bg);border:1px solid var(--line-2);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.2);padding:12px;display:grid;gap:8px}.fx-ask textarea{min-height:44px}.fx-ask .r{display:flex;gap:6px;align-items:center}.fx-ask .r small{flex:1;color:var(--mute)}
+.fx-foot{display:flex;align-items:center;gap:14px;padding:6px 12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mute);min-height:32px;box-sizing:border-box;flex-wrap:wrap}.fx-note{flex:1;min-width:0;text-align:right}.fx-note.err{color:var(--bad);text-align:left;flex-basis:100%;order:-1}
+.fx-auto{border:0;background:transparent;height:auto;padding:2px 6px;font-size:11.5px;font-weight:400;color:var(--mute)}.fx-auto.on::before{content:"● ";color:var(--ok)}
+.skills-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); }
+.skills-view[hidden] { display: none; }
+/* Find more skills (skillfind.js) */
+.sk-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 0 14px; }
+.sk-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; font: 500 13px var(--sans); color: var(--ink-2); cursor: pointer; margin-bottom: -1px; }
+.sk-tabs button.on { color: var(--ink); border-bottom-color: var(--acc); }
+.sk-tabs b { color: var(--acc); }
+.sf-cost { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 0 0 12px; font-size: 12.5px; color: var(--ink-2); }
+.sf-free { color: var(--ok); background: var(--ok-wash); border-radius: 6px; padding: 2px 8px; font-weight: 600; }
+.sf-ai { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; border: 1px dashed var(--line); border-radius: 8px; padding: 4px 10px; background: var(--bg); cursor: pointer; }
+.sf-ai.off { cursor: default; color: var(--mute); }
+.sf-confirm { border: 1px solid color-mix(in oklab, var(--acc) 40%, var(--line)); background: var(--acc-wash); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; font-size: 13px; line-height: 1.5; }
+.sf-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sf-res { border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; }
+.sf-res.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.sf-res.off { opacity: .7; }
+.sf-head b { font: 600 14px var(--sans); } .sf-head small { color: var(--mute); font-size: 12px; margin-left: 6px; overflow-wrap: anywhere; }
+.sf-btn { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.sf-btn .why { font-size: 11px; color: var(--mute); text-align: right; max-width: 150px; }
+.sf-res p { grid-column: 1; margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+.sf-sig { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sg { font: 500 11.5px var(--sans); border-radius: 6px; padding: 3px 7px; background: var(--bg-2); border: 1px solid var(--line); color: var(--ink-2); }
+.sg.ok { color: var(--ok); background: var(--ok-wash); border-color: transparent; }
+.sg.warn { color: var(--warn); background: var(--warn-wash); border-color: transparent; }
+.sg.bad { color: var(--bad); background: var(--bad-wash); border-color: transparent; }
+.sg.known { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+.sf-sugg .sf-sig .pk { cursor: pointer; }
+.sf-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+.sf-facts dt { color: var(--mute); } .sf-facts dd { margin: 0; overflow-wrap: anywhere; } .sf-facts code { font: 500 11.5px var(--mono); }
+.sf-review h4 { font: 600 13px var(--sans); margin: 14px 0 4px; }
+.sf-chk { list-style: none; padding: 0; margin: 0; font-size: 12.5px; }
+.sf-chk li { display: flex; gap: 7px; margin: 4px 0; color: var(--ink-2); line-height: 1.45; } .sf-chk li b { width: 14px; flex: none; }
+.sf-chk .ok b { color: var(--ok); } .sf-chk .warn b { color: var(--warn); } .sf-chk .fail b, .sf-chk .fail { color: var(--bad); }
+.sf-chk small { color: var(--mute); }
+.sf-text { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; max-height: 360px; overflow: auto; }
+.sf-copy { font-size: 12.5px; color: var(--ink-2); margin: 10px 0 0; }
+.sf-upd { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; margin: 0 0 10px; }
+.sf-diff { font: 400 11.5px/1.45 var(--mono); white-space: pre-wrap; max-height: 200px; overflow: auto; background: var(--bg); padding: 6px 8px; border-radius: 6px; }
+.sf-review .err, #sf-results .err { color: var(--bad); }
+.bad { color: var(--bad); }
+.sk-list { overflow-y: auto; padding: 24px 28px 40px; min-height: 0; }
+.sk-list h2 { font: 600 20px/1.2 var(--sans); margin: 0 0 6px; }
+.sk-list .lede { color: var(--ink-2); margin: 0 0 16px; line-height: 1.5; }
+.sk-top .search { margin: 0 0 10px; height: 36px; }
+.sk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.sk-chips .chip { font: 500 12px var(--sans); padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); background: var(--bg); cursor: pointer; }
+.sk-chips .chip small { color: var(--mute); margin-left: 2px; }
+.sk-chips .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.sk-chips .chip.on small { color: inherit; opacity: .75; }
+.skills-view .gt { font: 600 10.5px var(--sans); color: var(--mute); text-transform: uppercase; letter-spacing: .08em; margin: 18px 0 8px; }
+.skills-view .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.rc { border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 12px 14px; }
+.rc.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.rc header { display: flex; align-items: center; gap: 9px; }
+.rc header b { font: 600 13.5px var(--sans); } .rc header small { color: var(--mute); font-size: 12px; }
+.rc .rc-used { margin-left: auto; font: 500 11px var(--sans); color: var(--ok); background: var(--ok-wash); border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
+.rc p { margin: 8px 0 10px; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+.rc-av { display: inline-flex; }
+.skills-view .packs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk { font: 500 11.5px var(--sans); border-radius: 7px; padding: 4px 8px; background: var(--bg-2); border: 1px solid var(--line); color: var(--ink); cursor: pointer; display: inline-flex; gap: 5px; align-items: baseline; }
+.pk:hover { border-color: var(--line-2); }
+.pk small { color: var(--mute); font-weight: 400; }
+.pk i { font-style: normal; color: var(--ok); font-weight: 700; }
+.pk.on { background: var(--ink); color: var(--bg); border-color: var(--ink); } .pk.on small, .pk.on i { color: inherit; }
+.pk.own { border-style: dashed; color: var(--acc-ink); }
+.pk.off { opacity: .55; text-decoration: line-through; }
+.pk.add { background: transparent; border-style: dashed; color: var(--mute); }
+.pk.word { cursor: default; background: var(--bg); }
+.learned { border: 1px solid color-mix(in oklab, var(--acc) 40%, var(--line)); background: var(--acc-wash); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; }
+.learned b { font-size: 13.5px; } .learned small { display: block; color: var(--ink-2); font-size: 12px; margin-top: 2px; line-height: 1.4; }
+.learned .acts { margin-left: auto; display: flex; gap: 6px; flex: none; }
+.sk-kept { font-size: 12.5px; color: var(--ink-2); margin: 0 0 12px; }
+.sk-reader { border-left: 1px solid var(--line); background: var(--bg-2); padding: 22px 20px 40px; overflow-y: auto; min-height: 0; user-select: text; }
+.sk-reader h3 { font: 600 16px/1.3 var(--sans); margin: 0 0 2px; } .sk-reader h3 small { font-weight: 400; color: var(--mute); font-size: 12.5px; }
+.sk-reader .meta { color: var(--mute); font-size: 12px; margin: 0 0 12px; }
+.sk-reader .loads { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 12.5px; }
+.sk-reader .loads p { margin: 0 0 6px; }
+.sk-used { color: var(--ok); font-weight: 500; margin: 8px 0 0 !important; }
+.sk-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.sk-text { padding: 6px 0 0; font-size: 13px; max-width: none; }
+.sk-text h2 { font-size: 15px; } .sk-text h3 { font-size: 14px; }
+.sk-reader .src { font-size: 12px; color: var(--mute); margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.sk-empty b { display: block; margin-bottom: 6px; } .sk-empty p { color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+.sk-form { display: grid; gap: 10px; } .sk-form h3 { margin: 0; }
+.sk-form label { display: grid; gap: 4px; font: 500 12.5px var(--sans); }
+.sk-form input, .sk-form textarea { border: 1px solid var(--line); border-radius: 9px; background: var(--bg); padding: 8px 10px; font: 400 13px/1.45 var(--sans); color: var(--ink); outline: none; }
+.sk-form textarea { resize: vertical; font-family: var(--mono); font-size: 12.5px; }
+.sk-form .err { color: var(--bad); margin: 0; font-size: 12.5px; }
+@media (max-width: 1080px) { .skills-view { grid-template-columns: minmax(0, 1fr); } .sk-reader { border-left: 0; border-top: 1px solid var(--line); } }
+.ws-link { border: 0; background: none; padding: 0; color: var(--acc-ink); font: inherit; text-decoration: underline; cursor: pointer; }
+.ws-md { max-width: 720px; margin: 0 auto; padding: 18px 22px 40px; font: 400 14px/1.6 var(--sans); color: var(--ink); }
+.ws-md h2 { font-size: 20px; margin: 18px 0 8px; } .ws-md h3 { font-size: 16.5px; margin: 16px 0 6px; } .ws-md h4, .ws-md h5, .ws-md h6 { font-size: 14px; margin: 14px 0 4px; }
+.ws-md p { margin: 0 0 10px; } .ws-md ul, .ws-md ol { margin: 0 0 10px; padding-left: 22px; }
+.ws-md code { font: 400 12.5px var(--mono); background: var(--bg-2); border-radius: 4px; padding: 1px 4px; }
+.ws-md pre { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow: auto; }
+.ws-md pre code { background: none; padding: 0; }
+.ws-md blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--line-2); color: var(--ink-2); }
+.ws-md .md-url { color: var(--mute); font-size: 12px; }
+.ws-md hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+.skills-view{grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}#skills-view>div:first-child{padding:20px 22px 30px}
+#skills-view #sk-q{margin:0 0 10px}.skills-view .btn{height:30px;padding:0 11px;font-size:12.5px}.skills-view .btn.quiet{background:transparent}.skills-view .hint{color:var(--mute);font-size:12px}
+.sk-av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font:600 12px var(--sans)}.sk-reader{position:sticky;top:0;max-height:calc(100vh - 60px)}
+@media (max-width:900px){.fx{grid-template-columns:1fr}.fx-list{max-height:260px}}
+#files [hidden],#skills [hidden]{display:none!important}.skills-view .pk:hover{background:var(--bg-3);color:var(--ink)}.skills-view .pk.on:hover{background:var(--ink);color:var(--bg)}.skills-view button.pk,.skills-view button.chip,.fx button.fx-row,.fx-seg button{height:auto}
 </style>
 </head>
 <body>
@@ -323,17 +461,39 @@ nav h1 .mascot{--ms:46px;margin:-10px -6px -8px -8px}nav h1 .mascot svg{width:10
 
 <section id="context"><h2>Context</h2><div class="card"><div class="row"><select id="crole"></select><input id="ctask" placeholder="Task to preview"><button onclick="previewCtx()">Preview</button></div><div class="k">Shows exactly what a role would be sent (secrets redacted), the budget actions and which part is the cacheable prefix. Token counts here are estimates.</div></div><div id="ctxOut"></div></section>
 
-<section id="usage"><h2>Usage</h2><div class="card"><div class="k">actual = reported by the provider · estimated = about 4 characters per token, computed by Bubs · unknown = the call ended before usage came back. Cache savings are shown only when the provider reports cache reads.</div></div><div class="grid" id="usageTotals"></div><h3>By provider and model</h3><div class="card"><table id="usageGroups"></table></div><h3>Prices</h3><div class="card"><div class="k">Dollars per million tokens. Claude, OpenAI and Gemini list prices are built in (dated); other models need your own. Yours win. Cost is tokens times price, not a bill: check the provider's usage page for that.</div><table id="priceTable"></table><textarea id="myPrices" rows="4" placeholder='{"mistral-model-name": {"input": 0.5, "output": 1.5}}'></textarea><div class="row"><span class="k" id="priceMsg"></span><button onclick="savePrices()">Save my prices</button></div></div></section>
+<section id="usage"><h2>Usage</h2><div class="card"><div class="k">actual = reported by the provider · estimated = about 4 characters per token, computed by Bubs · unknown = the call ended before usage came back. Cache savings are shown only when the provider reports cache reads.</div></div><div class="grid" id="usageTotals"></div><h3>By provider and model</h3><div class="card"><table id="usageGroups"></table></div><h3>Prices</h3><div class="card"><div class="k">Dollars per million tokens. Claude, OpenAI, Gemini, DeepSeek, Qwen and Groq list prices are built in (dated); other models need your own. Yours win. Cost is tokens times price, not a bill: check the provider's usage page for that.</div><table id="priceTable"></table><textarea id="myPrices" rows="4" placeholder='{"mistral-model-name": {"input": 0.5, "output": 1.5}}'></textarea><div class="row"><span class="k" id="priceMsg"></span><button onclick="savePrices()">Save my prices</button></div></div></section>
 
 <section id="tools"><h2>Tools and permissions</h2><div class="card"><div class="row"><select id="tmode"></select><button onclick="setMode()">Set mode</button></div><div class="k">Deleting, anything external and anything financial always asks, in every mode.</div><table id="toolList"></table></div><h3>MCP servers</h3><div class="card" id="mcpList"></div><h3>Audit trail</h3><div class="card"><table id="auditList"></table></div></section>
 
 <section id="providers"><h2>Providers</h2><div class="card"><table id="provList"></table></div><div class="k">Keys are read from environment variables (or the OS keyring if installed). Bubs never stores them. Set the variable in the terminal, then restart <code>serve</code>. "Check" lists models without using tokens.</div></section>
 
-<section id="settings"><h2>Settings</h2><div class="card"><h3 style="margin-top:0">About you</h3><div class="k">Every role and the final answer write for you as this says. Kept only in your local database; leave out anything private.</div><div id="profForm"></div><div class="row"><span class="k" id="profMsg" style="flex:1"></span><button onclick="saveProfile()">Save profile</button></div></div><div class="card" id="setForm"></div><div class="card"><h3 style="margin-top:0">System</h3><pre id="sysInfo"></pre></div><div class="card"><h3 style="margin-top:0">Skills Bubs learned</h3><div class="k">Notes Bubs read from official docs on the web for a technology it had no skill for. The team uses one again only after you keep it.</div><div id="skillsList"></div></div></section>
+<section id="settings"><h2>Settings</h2><div class="card"><h3 style="margin-top:0">About you</h3><div class="k">Every role and the final answer write for you as this says. Kept only in your local database; leave out anything private.</div><div id="profForm"></div><div class="row"><span class="k" id="profMsg" style="flex:1"></span><button onclick="saveProfile()">Save profile</button></div></div><div class="card" id="setForm"></div><div class="card" id="aiSplit"></div><div class="card"><h3 style="margin-top:0">System</h3><pre id="sysInfo"></pre></div><div class="card"><h3 style="margin-top:0">Skills</h3><div class="k">What each teammate knows, your own skills, and the skills Bubs learned from official docs now live on the Skills page.</div><div class="row"><button class="ghost" onclick="show('skills')">Open Skills</button></div></div></section>
+<section id="files"><h2>Files</h2><div class="fx-top"><span class="k">The folder of</span><select id="fxRun" aria-label="Which run's folder"></select><button class="ghost" id="fxBig" type="button">Bigger</button></div>
+<div class="fx" id="fx"><div class="fx-list"><div class="fx-head"><b id="fxName">Folder</b><button class="fx-ib" id="fxNew" type="button" title="New file or folder" aria-label="New file or folder">+</button><button class="fx-ib" id="fxRefresh" type="button" title="Read the folder again" aria-label="Read the folder again">↻</button></div>
+<label class="fx-find"><span aria-hidden="true">⌕</span><input id="fxQ" type="search" placeholder="Find a file" autocomplete="off" spellcheck="false" aria-label="Find a file by name"><kbd>Ctrl P</kbd></label>
+<div class="fx-seg"><button type="button" data-fx-only="all">All files</button><button type="button" data-fx-only="changed">Changed <b id="fxN"></b></button></div><div class="fx-tree" id="fxTree"></div></div>
+<div class="fx-ed"><div class="fx-tabs" id="fxTabs"></div><div class="fx-eh"><span class="fx-path" id="fxPath">No file open</span><span class="fx-chip" id="fxState"></span>
+<span id="fxTools"><button type="button" class="ghost fx-tool" id="fxMd" hidden>Show as text</button> <button type="button" class="ghost fx-tool" id="fxFind" title="Find and replace (Ctrl+F)">Find</button> <button type="button" class="ghost fx-tool" id="fxWrap">Wrap</button> <button type="button" class="ghost fx-tool" id="fxSee" hidden>See changes</button> <button type="button" class="fx-tool ask" id="fxAskBtn">Ask the team</button></span>
+<button type="button" id="fxSave" disabled>Save</button></div><p class="fx-why" id="fxWhy"></p><div class="fx-view" id="fxView" hidden></div><div class="fx-cm" id="fxCm" hidden></div>
+<form class="fx-ask" id="fxAsk" hidden autocomplete="off"><b id="fxAskWhat">Ask the team</b><textarea id="fxAskText" rows="2" placeholder="What should change? For example: also refuse a table number above 40"></textarea><span class="r"><small>Goes to the team as a follow-up of this run.</small><button type="button" class="ghost" id="fxAskNo">Cancel</button><button type="submit">Send</button></span></form>
+<div class="fx-foot"><span id="fxLang"></span><span id="fxPos"></span><button type="button" class="fx-auto" id="fxAuto">Saves by itself</button><span class="fx-note" id="fxNote"></span><button type="button" class="ghost" id="fxTheirs" hidden>Load theirs</button><button type="button" class="bad" id="fxOver" hidden>Save mine anyway</button></div></div></div></section>
+<section id="skills"><div class="skills-view" id="skills-view"><div><h2>Skills</h2><p class="k">What each teammate knows, and when it's read. Click a skill to read it, or add one of your own. Open a run first to see which skills it used.</p>
+<div class="sk-tabs" role="tablist" aria-label="Skills"><button type="button" role="tab" class="on" data-sk-tab="team">Your team's skills</button><button type="button" role="tab" data-sk-tab="find">Find more skills</button><button type="button" role="tab" data-sk-tab="installed">Installed <b id="sf-count"></b></button></div>
+<div id="sk-team"><div id="sk-learned"></div><input id="sk-q" type="search" placeholder="Search teammates, skills or a technology (try react)" autocomplete="off" aria-label="Search skills"><div class="sk-chips" id="sk-chips"></div><div id="sk-cards"></div></div>
+<div id="sf-pane" hidden><div id="sf-find"><div id="sf-sugg"></div><input id="sf-q" type="search" placeholder="What skill do you need? (try stripe payments)" autocomplete="off" aria-label="Find skills"><div class="sf-cost" id="sf-cost"></div><div id="sf-confirm"></div><div id="sf-results" aria-live="polite"></div></div><div id="sf-inst" hidden></div></div></div>
+<aside class="card sk-reader" id="sk-reader" aria-live="polite"></aside><aside class="card sk-reader" id="sf-reader" aria-live="polite" hidden></aside></div></section>
 </main>
 <script>
-const TOKEN="__BUBS_TOKEN__";
-const SECTIONS=[["dashboard","Dashboard"],["new","New run"],["runs","Runs"],["approvals","Approvals"],["team","Team"],["workflows","Workflows"],["memory","Memory"],["context","Context"],["usage","Usage"],["tools","Tools"],["providers","Providers"],["settings","Settings"]];
+// Signing in (2.0.0b41): the page holds no secret. `bubs-app open` opens it with a one-time code after #,
+// traded here for a cookie only this browser keeps. Without one, the page asks for the API token once.
+async function signIn(){const m=location.hash.match(/^#code=([\w-]+)$/);if(!m)return;history.replaceState(null,"",location.pathname+location.search);
+try{await fetch("/web/session",{method:"POST",headers:{"content-type":"application/json","x-bubs-web":"1"},body:JSON.stringify({code:m[1]})})}catch(_){}}
+function needSignIn(){if($("signin"))return;const d=document.createElement("div");d.id="signin";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-labelledby","signinT");
+d.style.cssText="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:rgba(23,43,77,.55)";
+d.innerHTML=`<form class="card" style="max-width:440px;margin:16px"><h3 id="signinT" style="margin-top:0">Sign in to Bubs</h3><div class="k">Open the web app from Bubs: run <code>bubs-app open</code> in a terminal. Or paste the app's API token (<code>bubs-app token</code> shows it). This browser stays signed in for 30 days.</div><div class="row"><input id="signinTok" type="password" autocomplete="off" aria-label="API token" placeholder="API token" style="flex:1"><button>Sign in</button></div><div id="signinMsg" class="err"></div></form>`;
+document.body.appendChild(d);d.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const r=await fetch("/web/session",{method:"POST",headers:{"content-type":"application/json","x-bubs-web":"1"},body:JSON.stringify({token:$("signinTok").value})}).catch(()=>null);
+if(r&&r.ok){location.reload()}else{$("signinMsg").textContent="That token didn't work. Run bubs-app open for a new sign-in link."}});$("signinTok").focus()}
+const SECTIONS=[["dashboard","Dashboard"],["new","New run"],["runs","Runs"],["approvals","Approvals"],["team","Team"],["workflows","Workflows"],["memory","Memory"],["context","Context"],["files","Files"],["skills","Skills"],["usage","Usage"],["tools","Tools"],["providers","Providers"],["settings","Settings"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function miniBot(c,face){const F="#FBF8F2";const eyes=face==="done"?`<path d="M10 19 q3 -3 6 0 M20 19 q3 -3 6 0" stroke="${F}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`:face==="idle"?`<path d="M10.5 19 h5 M20.5 19 h5" stroke="${F}" stroke-width="2.3" stroke-linecap="round"/>`:`<ellipse cx="13" cy="18.5" rx="2.5" ry="3.1" fill="${F}"/><ellipse cx="23" cy="18.5" rx="2.5" ry="3.1" fill="${F}"/>`;
@@ -370,12 +530,12 @@ function fidget(){if(REDUCED.matches)return;const bots=[...document.querySelecto
 const b=bots[Math.floor(Math.random()*bots.length)],f=FIDGET[Math.floor(Math.random()*FIDGET.length)];b.classList.add("fid-"+f[0]);setTimeout(()=>b.classList.remove("fid-"+f[0]),f[1])}
 function setMascotMood(m){if(m===MASCOT.mood)return;MASCOT.mood=m;eachMascot(x=>{x.el.dataset.mood=m;if(m!=="work"&&!x.hover)x.look(0,0,400)})}
 // What the team is doing, read every 4 s without touching the error line: a run going, steps waiting, a run just ended.
-async function pulse(){let runs,appr;try{const h={headers:{"x-bubs-token":TOKEN}};const [a,b]=await Promise.all([fetch("/api/runs",h),fetch("/api/approvals",h)]);if(!a.ok||!b.ok)throw 0;runs=await a.json();appr=await b.json()}catch(_){setMascotMood("away");return}
+async function pulse(){let runs,appr;try{const h={headers:{"x-bubs-web":"1"}};const [a,b]=await Promise.all([fetch("/api/runs",h),fetch("/api/approvals",h)]);if(!a.ok||!b.ok)throw 0;runs=await a.json();appr=await b.json()}catch(_){setMascotMood("away");return}
 $("n-approvals").textContent=appr.length||"";const live=runs.some(r=>["running","starting"].includes(r.status)),now=Date.now();
 if(MASCOT.wasLive&&!live){const last=runs[0];if(last&&["done","ok","partial"].includes(last.status))MASCOT.cheerUntil=now+8000}
 if(live||appr.length)MASCOT.quietSince=now;MASCOT.wasLive=live;
 setMascotMood(moodFor({online:true,working:live,needs:appr.length>0,justDone:now<MASCOT.cheerUntil,quietFor:now-MASCOT.quietSince}))}
-async function api(path,opts={}){const r=await fetch("/api"+path,{...opts,headers:{"content-type":"application/json","x-bubs-token":TOKEN,...(opts.headers||{})},body:opts.body&&typeof opts.body!=="string"?JSON.stringify(opts.body):opts.body});const d=await r.json().catch(()=>({}));if(!r.ok){$("flash").textContent=d.detail||("Error "+r.status);throw d}$("flash").textContent="";return d}
+async function api(path,opts={}){const r=await fetch("/api"+path,{...opts,headers:{"content-type":"application/json","x-bubs-web":"1",...(opts.headers||{})},body:opts.body&&typeof opts.body!=="string"?JSON.stringify(opts.body):opts.body});const d=await r.json().catch(()=>({}));if(r.status===401){needSignIn();throw d}if(!r.ok){$("flash").textContent=d.detail||("Error "+r.status);throw d}$("flash").textContent="";return d}
 // ------------------------------------------------------------------ projects (2.0.0b30)
 let PROJECTS=[],REPLIES={},PROJ_OF={},PEDIT=null;
 const projName=id=>(PROJECTS.find(p=>p.id===id)||{}).name||"",projColor=id=>(PROJECTS.find(p=>p.id===id)||{}).color||"#3E8E7E";
@@ -400,9 +560,10 @@ $("projEdit").innerHTML=`<div class="card"><h3 style="margin-top:0">${f.id?"Proj
 <div class="k">Bubs keeps a copy of any file it replaces. Deleting a file, and anything that goes outside this computer, always asks.</div>
 <div class="row"><label class="k" style="flex:0 0 140px" for="pe-tech">Technology for builds</label><select id="pe-tech"><option value="">Ask on the first build</option>${(TECHS||[]).map(t=>`<option value="${esc(t.id)}" ${f.tech&&f.tech.id===t.id?"selected":""}>${esc(t.label)}</option>`).join("")}<option value="auto" ${f.tech&&f.tech.id==="auto"?"selected":""}>Bubs chooses</option>${f.tech&&f.tech.id==="other"?`<option value="other" selected>${esc(f.tech.label)}</option>`:""}</select></div>
 ${f.tech?`<div class="row"><label class="k" style="flex:0 0 140px" for="pe-style">Look for builds</label><select id="pe-style">${LOOKS.map(([v,l])=>`<option value="${v}" ${(f.tech.style||"custom")===v?"selected":""}>${esc(l)}</option>`).join("")}</select></div>`:""}
+${f.tech&&!["static","react-vite"].includes(f.tech.id)?`<div class="row"><label class="k" style="flex:0 0 140px" for="pe-db">Data for builds</label><select id="pe-db">${[["sqlite","SQLite (nothing to install)"],["postgres","PostgreSQL"]].map(([v,l])=>`<option value="${v}" ${(f.tech.db||"sqlite")===v?"selected":""}>${esc(l)}</option>`).join("")}</select></div><div class="row"><label class="k" style="flex:0 0 140px" for="pe-cache">Cache for builds</label><select id="pe-cache">${[["none","No cache"],["redis","Redis (optional)"]].map(([v,l])=>`<option value="${v}" ${(f.tech.cache||"none")===v?"selected":""}>${esc(l)}</option>`).join("")}</select></div>`:""}
 <div class="row" style="margin-top:8px"><span class="k" id="pe-msg" style="flex:1"></span>${f.id?`<button class="bad" onclick="delProject(this)">Delete project</button>`:""}<button class="ghost" onclick="PEDIT=null;drawProjEdit();$('projKnow').innerHTML=''">Cancel</button><button onclick="saveProject()">${f.id?"Save":"Create project"}</button></div></div>`}
 async function saveProject(){const f=PEDIT,body={name:$("pe-name").value.trim(),color:f.color,folder:$("pe-folder").value.trim()||null,permissions:{save_files:$("pe-save").checked,run_check:$("pe-run").checked,run_check_ask:$("pe-ask").value}};
-const tv=$("pe-tech").value,was=f.tech?f.tech.id:"",sv=$("pe-style")?$("pe-style").value:null;if(tv!==was||(sv&&sv!==(f.tech&&f.tech.style||"custom"))){body.tech=!tv?null:tv==="other"?{choice:"other",text:f.tech.label}:{choice:tv};if(body.tech&&sv)body.tech.style=sv}
+const tv=$("pe-tech").value,was=f.tech?f.tech.id:"",sv=$("pe-style")?$("pe-style").value:null,dv=$("pe-db")?$("pe-db").value:null,cv=$("pe-cache")?$("pe-cache").value:null;if(tv!==was||(sv&&sv!==(f.tech&&f.tech.style||"custom"))||(dv&&dv!==(f.tech&&f.tech.db||"sqlite"))||(cv&&cv!==(f.tech&&f.tech.cache||"none"))){body.tech=!tv?null:tv==="other"?{choice:"other",text:f.tech.label}:{choice:tv};if(body.tech&&sv)body.tech.style=sv;if(body.tech&&dv)body.tech.db=dv;if(body.tech&&cv)body.tech.cache=cv}
 if(!body.name){$("pe-msg").textContent="Give the project a name.";return}const p=await api(f.id?"/projects/"+f.id:"/projects",{method:f.id?"PATCH":"POST",body});PEDIT=null;await loadProjects();openProjectWeb(p.id)}
 async function delProject(btn){if(btn.dataset.armed!=="1"){btn.dataset.armed="1";btn.textContent="Delete it? Click again";setTimeout(()=>{btn.dataset.armed="";btn.textContent="Delete project"},4000);return}await api("/projects/"+PEDIT.id,{method:"DELETE"});PEDIT=null;$("projKnow").innerHTML="";loadProjects()}
 const KLABEL={note:"Note",message:"From a run",file:"File"};
@@ -437,11 +598,11 @@ if(v.mode==="provider"&&!v.provider.key){micNote(`Voice through ${v.provider.nam
 try{const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});const ctx=new AudioContext(),src=ctx.createMediaStreamSource(stream),node=ctx.createScriptProcessor(4096,1,1),chunks=[];
 node.onaudioprocess=e=>{if(chunks.length<(300*ctx.sampleRate/4096))chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};src.connect(node);node.connect(ctx.destination);MIC={stream,ctx,src,node,chunks,target};btn.classList.add("on");btn.lastChild.textContent="Stop";
 micNote(v.mode==="local"?"Listening on this computer. Nothing leaves it. Press Stop when you're done.":`Listening. The words come from ${v.provider.name}, with your key.`)}catch(e){micNote("The browser didn't let Bubs use the microphone. Allow it for this page, then try again.")}}
-const loaders={projects:loadProjects,dashboard:loadDash,new:loadNew,runs:loadRuns,approvals:loadAppr,team:loadTeam,workflows:loadWf,memory:loadMemory,context:loadCtx,usage:loadUsage,tools:loadTools,providers:loadProv,settings:loadSettings};
+const loaders={projects:loadProjects,dashboard:loadDash,new:loadNew,runs:loadRuns,approvals:loadAppr,team:loadTeam,workflows:loadWf,memory:loadMemory,context:loadCtx,usage:loadUsage,tools:loadTools,providers:loadProv,settings:loadSettings,files:()=>window.FX&&FX.load(),skills:()=>window.SKP&&SKP.load()};
 function show(id){if(!(id in loaders))id="dashboard";document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.id===id));location.hash=id;loaders[id]()}
 // The menu: New run first, then the work, the team and the setup. Icons are drawn here in one stroke.
-const ICON={projects:'<path d="M2.5 4.5h4l1.5 1.5h5.5v6.5h-11Z"/>',dashboard:'<path d="M2.5 7 8 2.5 13.5 7v6.5h-11Z"/>',runs:'<path d="M3 4h10M3 8h10M3 12h6"/>',approvals:'<path d="M3 8.5 6.5 12 13 4.5"/>',team:'<circle cx="6" cy="6" r="2.3"/><path d="M2 13c.6-2.3 2.1-3.4 4-3.4s3.4 1.1 4 3.4"/><circle cx="11.5" cy="6.5" r="1.8"/>',workflows:'<circle cx="4" cy="4" r="1.6"/><circle cx="12" cy="12" r="1.6"/><path d="M4 5.6V9a3 3 0 0 0 3 3h3.4"/>',memory:'<rect x="3" y="2.5" width="10" height="11" rx="1.5"/><path d="M5.5 6h5M5.5 9h3"/>',context:'<path d="M2.5 8s2-4 5.5-4 5.5 4 5.5 4-2 4-5.5 4-5.5-4-5.5-4Z"/><circle cx="8" cy="8" r="1.6"/>',usage:'<path d="M3 13V8M8 13V3M13 13v-3"/>',tools:'<path d="M10 2.8a3 3 0 0 0-3.6 3.8L2.8 10.2l3 3 3.6-3.6A3 3 0 0 0 13.2 6l-1.9 1.9-2-.4-.4-2Z"/>',providers:'<path d="M5 2.5v3M11 2.5v3M3.5 5.5h9v2a4.5 4.5 0 0 1-9 0ZM8 12v1.5"/>',settings:'<circle cx="8" cy="8" r="2"/><path d="M8 1.8v1.8M8 12.4v1.8M1.8 8h1.8M12.4 8h1.8M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M3.6 12.4l1.3-1.3M11.1 4.9l1.3-1.3"/>'};
-const GROUPS=[["Work",["dashboard","runs","projects","approvals"]],["Team",["team","workflows","memory","context"]],["Setup",["usage","tools","providers","settings"]]];
+const ICON={files:'<path d="M4 2.5h5l3 3v8H4Z"/><path d="M9 2.5v3h3"/>',skills:'<path d="M8 2.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6L8 10.7l-3.2 1.7.6-3.6-2.6-2.5 3.6-.5Z"/>',projects:'<path d="M2.5 4.5h4l1.5 1.5h5.5v6.5h-11Z"/>',dashboard:'<path d="M2.5 7 8 2.5 13.5 7v6.5h-11Z"/>',runs:'<path d="M3 4h10M3 8h10M3 12h6"/>',approvals:'<path d="M3 8.5 6.5 12 13 4.5"/>',team:'<circle cx="6" cy="6" r="2.3"/><path d="M2 13c.6-2.3 2.1-3.4 4-3.4s3.4 1.1 4 3.4"/><circle cx="11.5" cy="6.5" r="1.8"/>',workflows:'<circle cx="4" cy="4" r="1.6"/><circle cx="12" cy="12" r="1.6"/><path d="M4 5.6V9a3 3 0 0 0 3 3h3.4"/>',memory:'<rect x="3" y="2.5" width="10" height="11" rx="1.5"/><path d="M5.5 6h5M5.5 9h3"/>',context:'<path d="M2.5 8s2-4 5.5-4 5.5 4 5.5 4-2 4-5.5 4-5.5-4-5.5-4Z"/><circle cx="8" cy="8" r="1.6"/>',usage:'<path d="M3 13V8M8 13V3M13 13v-3"/>',tools:'<path d="M10 2.8a3 3 0 0 0-3.6 3.8L2.8 10.2l3 3 3.6-3.6A3 3 0 0 0 13.2 6l-1.9 1.9-2-.4-.4-2Z"/>',providers:'<path d="M5 2.5v3M11 2.5v3M3.5 5.5h9v2a4.5 4.5 0 0 1-9 0ZM8 12v1.5"/>',settings:'<circle cx="8" cy="8" r="2"/><path d="M8 1.8v1.8M8 12.4v1.8M1.8 8h1.8M12.4 8h1.8M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M3.6 12.4l1.3-1.3M11.1 4.9l1.3-1.3"/>'};
+const GROUPS=[["Work",["dashboard","runs","projects","files","approvals"]],["Team",["team","skills","workflows","memory","context"]],["Setup",["usage","tools","providers","settings"]]];
 const LABEL={projects:"Projects",...Object.fromEntries(SECTIONS)};LABEL.dashboard="Home";LABEL.team="Roles";
 const navItem=id=>`<a class="it" href="#${id}" data-id="${id}" onclick="show('${id}');return false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]}</svg>${LABEL[id]}<span class="n" id="n-${id}"></span></a>`;
 $("nav").innerHTML=`<h1>${mascotHTML()}Bubs</h1><a class="new" href="#new" data-id="new" onclick="show('new');return false">New run</a><a class="live" id="navLive" hidden></a>`
@@ -465,7 +626,7 @@ flush();return `<div class="md">${out.join("")}</div>`}
 function ago(iso){if(!iso)return "";const t=Date.parse(iso);if(isNaN(t))return esc(iso);const s=(Date.now()-t)/1000;const txt=s<45?"just now":s<3600?Math.round(s/60)+" min ago":s<86400?Math.round(s/3600)+" h ago":new Date(t).toLocaleString([], {dateStyle:"medium",timeStyle:"short"});return `<span title="${esc(new Date(t).toLocaleString())}">${txt}</span>`}
 const KEEP={};
 async function copyText(key,btn){try{await navigator.clipboard.writeText(KEEP[key]||"");btn.textContent="Copied"}catch(_){btn.textContent="Copy failed"}setTimeout(()=>btn.textContent="Copy",1500)}
-async function downloadReport(id,brief){const r=await fetch(`/api/runs/${id}/report.md${brief?"?brief=true":""}`,{headers:{"x-bubs-token":TOKEN}});if(!r.ok){$("flash").textContent="Couldn't build the report ("+r.status+")";return}
+async function downloadReport(id,brief){const r=await fetch(`/api/runs/${id}/report.md${brief?"?brief=true":""}`,{headers:{"x-bubs-web":"1"}});if(!r.ok){$("flash").textContent="Couldn't build the report ("+r.status+")";return}
 const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([await r.text()],{type:"text/markdown"}));a.download=`bubs-run-${id}.md`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function rawToggle(id){const el=$(id);if(!el)return;const raw=el.dataset.raw==="1";el.dataset.raw=raw?"0":"1";el.innerHTML=raw?md(KEEP[id]):`<pre>${esc(KEEP[id])}</pre>`}
 const st=s=>`<span class="s-${esc(s)}">${esc(s)}</span>`;
@@ -511,7 +672,9 @@ let PLAN=null;async function makePlan(){if(!needGoal()||await askFirst())return;
 async function startRun(){if(!needGoal()||(!(PLAN&&PLAN.goal===$("goal").value)&&await askFirst()))return;const body=PLAN&&PLAN.goal===$("goal").value?{plan:PLAN}:{goal:$("goal").value,...pick(),size:$("size").value,documents:DOCS};Object.assign(body,placeOf());const r=await busy($("runBtn"),"Starting…",()=>api("/runs",{method:"POST",body}));if(r.ask){techAsk(r.ask,body);return}PLAN=null;$("planBox").innerHTML="";show("runs");openRun(r.id)}
 /* Which technology (2.0.0b33): a build may come back with a question instead of a run. Nothing has started yet. */
 let TQ=null;
-function techAsk(q,body){TQ={q,body,pick:q.kind==="learn"?null:((q.options||[]).find(o=>o.recommended)||{id:"auto"}).id,style:((q.styles||[]).find(s=>s.recommended)||{}).id||null,text:"",learn:true,remember:true,more:false};show("new");drawTech();$("techBox").scrollIntoView({block:"nearest"})}
+function techAsk(q,body){TQ={q,body,pick:q.kind==="learn"?null:((q.options||[]).find(o=>o.recommended)||{id:"auto"}).id,style:((q.styles||[]).find(s=>s.recommended)||{}).id||null,db:(((q.data||{}).databases||[]).find(o=>o.recommended)||{}).id||null,cache:(((q.data||{}).caches||[]).find(o=>o.recommended)||{}).id||null,text:"",learn:true,remember:true,more:false};show("new");drawTech();$("techBox").scrollIntoView({block:"nearest"})}
+function tqData(){const d=TQ.q.data;return!!(d&&(d.databases||[]).length&&TQ.pick&&!(d.no_data_for||[]).includes(TQ.pick))}
+function tqDataOpt(o,k){const on=TQ[k]===o.id;return`<button type="button" class="tq-opt${on?" on":""}" aria-pressed="${on}" onclick="TQ.${k}='${esc(o.id)}';drawTech()"><b>${esc(o.label)}</b>${o.recommended?' <span class="tag">Recommended</span>':""}<span class="k">${esc(o.why)}</span>${on&&o.test_note?`<span class="k"><i>${esc(o.test_note)}</i></span>`:""}</button>`}
 function tqOffered(){const q=TQ.q;if(!q.can_learn)return false;if(TQ.pick==="other")return true;const o=[...(q.options||[]),...(q.more||[])].find(o=>o.id===TQ.pick);return!!(o&&o.learn)}
 function drawTech(){const b=$("techBox");if(!TQ){b.innerHTML="";return}const q=TQ.q;
 if(q.kind==="learn"){b.innerHTML=`<div class="card"><h3 style="margin-top:0">${esc(q.question)}</h3><div class="k">${esc(q.learn_note)}</div><div class="row" style="margin-top:8px"><button onclick="techGo('learn')">Read the docs first</button><button class="ghost" onclick="techGo('skip')">Go without</button></div></div>`;return}
@@ -521,17 +684,15 @@ const proj=!!TQ.body.project;
 b.innerHTML=`<div class="card"><h3 style="margin-top:0">${esc(q.question)}</h3><div class="k">Pip asks before the team starts. Nothing has run or cost anything yet.</div><div class="tq-opts">${list.map(opt).join("")}</div>
 ${!TQ.more&&(q.more||[]).length?`<button class="ghost" onclick="TQ.more=true;drawTech()">More choices</button>`:""}
 ${TQ.pick==="other"?`<div class="row"><input id="tq-text" maxlength="120" placeholder="For example SvelteKit + SQLite" value="${esc(TQ.text)}" oninput="TQ.text=this.value"></div>`:""}
+${tqData()?`<h3>${esc(q.data.question||"Where does it keep its data?")}</h3><div class="tq-opts">${q.data.databases.map(o=>tqDataOpt(o,"db")).join("")}</div><div class="tq-opts">${(q.data.caches||[]).map(o=>tqDataOpt(o,"cache")).join("")}</div>`:""}
 ${(q.styles||[]).length?`<h3>${esc(q.style_question||"And which look?")}</h3><div class="tq-opts">${q.styles.map(s=>`<button type="button" class="tq-opt${TQ.style===s.id?" on":""}" aria-pressed="${TQ.style===s.id}" onclick="TQ.style='${esc(s.id)}';drawTech()"><b>${esc(s.label)}</b>${s.recommended?' <span class="tag">Recommended</span>':""}<span class="k">${esc(s.why)}</span></button>`).join("")}</div>`:""}
 ${tqOffered()?`<div class="row"><label style="flex:1"><input type="checkbox" style="width:auto" ${TQ.learn?"checked":""} onchange="TQ.learn=this.checked"> Read its official docs on the web first and keep them as a skill<br><span class="k">${esc(q.learn_note)}</span></label></div>`:(!q.can_learn&&TQ.pick&&TQ.pick!=="auto"?`<div class="k">${esc(q.learn_note)}</div>`:"")}
 ${proj?`<div class="row"><label style="flex:1"><input type="checkbox" style="width:auto" ${TQ.remember?"checked":""} onchange="TQ.remember=this.checked"> ${esc(q.remember||"Use this for every build in this project")} <span class="k">You can change it in the project's settings.</span></label></div>`:""}
 <div class="row" style="margin-top:8px"><button id="tqGo" onclick="techGo('go')">Start with this</button><button class="ghost" onclick="TQ=null;drawTech()">Cancel</button></div></div>`}
 async function techGo(how){const q=TQ.q;let a;
 if(q.kind==="learn")a={...q.answer,learn:how==="learn"};
-else{a=TQ.pick==="other"?{choice:"other",text:(TQ.text||"").trim()}:{choice:TQ.pick};if(a.choice==="other"&&!a.text){$("tq-text")&&$("tq-text").focus();return}a.learn=tqOffered()&&TQ.learn;if(TQ.style)a.style=TQ.style;if(TQ.body.project)a.remember=TQ.remember}
+else{a=TQ.pick==="other"?{choice:"other",text:(TQ.text||"").trim()}:{choice:TQ.pick};if(a.choice==="other"&&!a.text){$("tq-text")&&$("tq-text").focus();return}a.learn=tqOffered()&&TQ.learn;if(TQ.style)a.style=TQ.style;if(tqData()){if(TQ.db)a.db=TQ.db;if(TQ.cache)a.cache=TQ.cache}if(TQ.body.project)a.remember=TQ.remember}
 const body={...TQ.body,tech:a};const r=await busy($("tqGo")||$("runBtn"),"Starting…",()=>api("/runs",{method:"POST",body}));if(r.ask){techAsk(r.ask,TQ.body);return}TQ=null;drawTech();PLAN=null;$("planBox").innerHTML="";show("runs");openRun(r.id)}
-async function loadSkills(){let l=[];try{l=await api("/skills/learned")}catch(_){}$("skillsList").innerHTML=l.length?l.map(k=>`<div class="row" style="align-items:flex-start"><span style="flex:1"><b>${esc(k.label)}</b> <span class="tag">${k.status==="kept"?"kept":"waiting for you"}</span><br><span class="k">${esc(String(k.created_at).slice(0,10))} · ${k.sources.length} source(s): ${k.sources.slice(0,4).map(u=>/^https?:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`:"").join(" ")}</span></span><button class="ghost" onclick="viewSkill('${esc(k.id)}',this)">Read</button>${k.status==="kept"?"":`<button onclick="keepSkill('${esc(k.id)}',true)">Keep</button>`}<button class="bad" onclick="keepSkill('${esc(k.id)}',false)">Remove</button></div><pre id="sk-${esc(k.id)}" style="display:none;white-space:pre-wrap;max-height:300px;overflow:auto"></pre>`).join(""):'<div class="k">None yet.</div>'}
-async function viewSkill(id){const el=$("sk-"+id);if(el.style.display!=="none"){el.style.display="none";return}const k=await api("/skills/learned/"+id);el.textContent=k.body;el.style.display=""}
-async function keepSkill(id,keep){await api("/skills/learned/"+id+(keep?"/keep":""),{method:keep?"POST":"DELETE"});loadSkills()}
 $("goal").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();startRun()}});
 
 async function loadRuns(keep){if(!keep)closeRun();const runs=await api("/runs");$("runList").innerHTML=runs.length?runTable(runs):`<tr><td class="mute">No runs yet. <a href="#new" onclick="show('new');return false">Start one</a>.</td></tr>`}
@@ -633,7 +794,7 @@ else if(e.type==="gap"){refreshSoon(id)}
 else if(e.type==="run_end"){L.done=true;L.active={};L.note="";refreshSoon(id)}}
 async function streamRun(id){const L=LIVE[id];if(!L||L.ctrl||L.done)return;CURRENT=id;for(const k in LIVE)if(k!==id)stopLive(k);
 const ctrl=L.ctrl=new AbortController();
-try{const res=await fetch(`/api/runs/${id}/events?after=${L.last}`,{headers:{"x-bubs-token":TOKEN},signal:ctrl.signal});if(!res.ok||!res.body)throw new Error("no stream");
+try{const res=await fetch(`/api/runs/${id}/events?after=${L.last}`,{headers:{"x-bubs-web":"1"},signal:ctrl.signal});if(!res.ok||!res.body)throw new Error("no stream");
 L.ok=true;L.tries=0;drawLive(id);const rd=res.body.getReader(),dec=new TextDecoder();let buf="";
 for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
 while((i=buf.indexOf("\n\n"))>=0){const block=buf.slice(0,i);buf=buf.slice(i+2);let data="";for(const ln of block.split("\n"))if(ln.startsWith("data:"))data+=ln.slice(5).trim();
@@ -681,7 +842,7 @@ return `<div class="board" id="board-${esc(r.id)}"><h3>Task board</h3><div class
 <details><summary>Workers</summary><table><tr><th>Worker</th><th>Roles</th><th>State</th><th>Active</th><th>Load</th><th>Done</th><th>Failed</th><th>Avg time</th></tr>${workers}</table></details>
 <details><summary>Critic decisions</summary>${revs?`<table><tr><th>Task</th><th>Reviewed by</th><th>Decision</th><th>Verdict</th><th>Why</th></tr>${revs}</table>`:'<div class="k">None yet.</div>'}</details>
 <details><summary>Assignment history</summary><pre>${esc(hist||"No assignments yet.")}</pre></details></div>`}
-let POLL=null,SEEN={};async function openRun(id){clearTimeout(POLL);if(CURRENT&&CURRENT!==id)stopLive(CURRENT);CURRENT=id;$("runs").classList.add("room");const r=await api("/runs/"+id);
+let POLL=null,SEEN={};async function openRun(id){clearTimeout(POLL);if(CURRENT&&CURRENT!==id)stopLive(CURRENT);CURRENT=id;$("runs").classList.add("room");const r=await api("/runs/"+id);window.LAST_GOAL=r.goal||(r.plan&&r.plan.goal)||"";
 if(CURRENT!==id)return;
 if(SEEN[id]!==r.status){const first=!(id in SEEN);SEEN[id]=r.status;if(!first){loadRuns(true);navStatus()}}
 let note="",after=null,plan=[],replyTo=null,proj=null;try{const pj=JSON.parse(r.plan_json||"{}");note=pj.note||"";after=pj.after||null;plan=pj.tasks||[];replyTo=pj.reply_to||null;proj=pj.project||null}catch(_){}
@@ -704,36 +865,48 @@ ${r.status==="interrupted"?`<p class="err">Bubs stopped before this run finished
 ${ordered.filter(t=>!(activeLive.has(t.task_id)&&phaseOf(t.status)==="active")).map(t=>roleMsg(r,t,plan)).join("")}
 </div>
 <div id="live-${id}">${liveBox(id)}</div>
-<div class="thread" style="margin-top:18px">${finalBox(r)}</div><div id="bt-${id}"></div><div id="ch-${id}"></div>${boardBox(r)}
+<div class="thread" style="margin-top:18px">${finalBox(r)}</div><div id="bt-${id}"></div><div id="ch-${id}"></div><div id="mo-${id}"></div>${boardBox(r)}
 ${running||!(r.final_output||(r.tasks||[]).some(t=>t.output))?"":`<div class="composer"><input id="fu-${id}" placeholder="Ask for a change or a next step. Everyone sees this run's answer." onkeydown="if(event.key==='Enter')followUp('${id}',this.nextElementSibling.nextElementSibling)"><button class="ghost mic" type="button" title="Talk instead of typing" onclick="toggleMic('fu-${id}',this)">Talk</button><button onclick="followUp('${id}',this)">Run follow-up</button></div>`}
 <div class="extras">${r.card?`<details><summary>Bubs Card</summary><pre>${esc(r.card)}</pre></details>`:""}${running?"":`<details><summary>Feedback</summary><div class="row"><input id="fb-${id}" placeholder="What worked or didn't? Kept as memory you can review"><select id="fbr-${id}" style="flex:0 0 100px"><option value="">Rating</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join("")}</select><button onclick="sendFeedback('${id}')">Send</button></div></details>`}<details><summary>Trace</summary><pre>${(r.trace||[]).map(e=>esc(e.at+"  "+e.event+"  "+(e.detail||""))).join("\n")}</pre></details></div>
 </div><aside class="room-side">${planSide(r,plan)}<div id="stageHost"></div>${tokenSide(r)}</aside></div>`;
 seedStage(id,r);if(!CAT)catalog().then(()=>{if(CURRENT===id)openRun(id)}).catch(()=>{});
-if(running){streamRun(id);POLL=setTimeout(()=>openRun(id),LIVE[id]&&LIVE[id].ok?5000:1500)}else{stopLive(id);browserBox(id);changesBox(id)}}
+if(running){streamRun(id);POLL=setTimeout(()=>openRun(id),LIVE[id]&&LIVE[id].ok?5000:1500)}else{stopLive(id);browserBox(id);changesBox(id);memOfferBox(id)}}
 
 /* The browser test and Finish this (2.0.0b36): what Bubs itself saw and clicked, with screenshots, and one
    button that sends the team back for only the gaps. */
 const SHOTS={};
-async function shotURL(id,name){const k=id+"/"+name;if(SHOTS[k])return SHOTS[k];const r=await fetch(`/api/runs/${id}/browser/${encodeURIComponent(name)}`,{headers:{"x-bubs-token":TOKEN}});if(!r.ok)return "";return SHOTS[k]=URL.createObjectURL(await r.blob())}
-async function browserBox(id){const host=$("bt-"+id);if(!host)return;const h={headers:{"x-bubs-token":TOKEN}};
-const [a,b]=await Promise.all([fetch(`/api/runs/${id}/browser`,h),fetch(`/api/runs/${id}/finish`,h)]).catch(()=>[null,null]);
-const rep=a&&a.ok?await a.json():null,fin=b&&b.ok?await b.json():null;if(CURRENT!==id||!$("bt-"+id))return;
-let html="";
+async function shotURL(id,name){const k=id+"/"+name;if(SHOTS[k])return SHOTS[k];const r=await fetch(`/api/runs/${id}/browser/${encodeURIComponent(name)}`,{headers:{"x-bubs-web":"1"}});if(!r.ok)return "";return SHOTS[k]=URL.createObjectURL(await r.blob())}
+async function browserBox(id){const host=$("bt-"+id);if(!host)return;const h={headers:{"x-bubs-web":"1"}};
+const [a,b,c]=await Promise.all([fetch(`/api/runs/${id}/browser`,h),fetch(`/api/runs/${id}/finish`,h),fetch(`/api/runs/${id}/security`,h)]).catch(()=>[null,null,null]);
+const rep=a&&a.ok?await a.json():null,fin=b&&b.ok?await b.json():null,sec=c&&c.ok?await c.json():null;if(CURRENT!==id||!$("bt-"+id))return;
+let html=secBox(sec);
 if(rep){if(!rep.ran)html+=`<div class="card bt-card"><h3>Browser test</h3><p class="k">Not run: ${esc(rep.detail||"")}</p></div>`;
-else{const shots=[];for(const j of rep.journeys||[])if(j.shot)shots.push({name:j.shot,ok:j.ok,cap:(j.ok?"✓ ":"✗ ")+j.name});
-for(const p of rep.pages||[])if(p.phone_shot)shots.push({name:p.phone_shot,ok:!p.problems.length,cap:(p.problems.length?"✗ ":"✓ ")+(p.title||p.path)+" (phone)"});
-html+=`<div class="card bt-card"><h3>Browser test</h3><p class="k">Bubs opened the app in ${esc(rep.browser||"a browser")} on this computer and tried it itself: ${(rep.pages||[]).length} page(s) on a phone and a desktop screen, ${rep.passed||0} of ${(rep.journeys||[]).length} journey(s) passed.${rep.journeys_note?" "+esc(rep.journeys_note)+".":""}</p>
-${(rep.journeys||[]).length?`<ul class="bt-list bt-j">${rep.journeys.map(j=>{const bad=(j.steps||[]).find(s=>!s.ok);return `<li class="${j.ok?"bt-ok":"bt-bad"}">${j.ok?"✓":"✗"} ${esc(j.name)}${bad?` <span class="k">stopped at “${esc(bad.step)}”: ${esc(bad.detail)}</span>`:""}</li>`}).join("")}</ul>`:""}
+else{const res=j=>["passed","failed","unsure"].includes(j.result)?j.result:(j.ok?"passed":"failed"),MK={passed:["✓","bt-ok","stopped at"],failed:["✗","bt-bad","stopped at"],unsure:["?","bt-unsure","couldn't test past"]};
+const unsure=(rep.journeys||[]).filter(j=>res(j)==="unsure").length;const shots=[];for(const j of rep.journeys||[])if(j.shot)shots.push({name:j.shot,ok:j.ok,cls:MK[res(j)][1],cap:MK[res(j)][0]+" "+j.name});
+for(const p of rep.pages||[])if(p.phone_shot)shots.push({name:p.phone_shot,ok:!p.problems.length,cls:p.problems.length?"bt-bad":"bt-ok",cap:(p.problems.length?"✗ ":"✓ ")+(p.title||p.path)+" (phone)"});
+html+=`<div class="card bt-card"><h3>Browser test</h3><p class="k">Bubs opened the app in ${esc(rep.browser||"a browser")} on this computer and tried it itself: ${(rep.pages||[]).length} page(s) on a phone and a desktop screen, ${rep.passed||0} of ${(rep.journeys||[]).length} journey(s) passed.${unsure?` ${unsure} couldn't be tested: Bubs' test lost its way (for example a button's words it guessed), which isn't a fault in the app.`:""}${rep.journeys_note?" "+esc(rep.journeys_note)+".":""}</p>
+${(rep.journeys||[]).length?`<ul class="bt-list bt-j">${rep.journeys.map(j=>{const bad=(j.steps||[]).find(s=>!s.ok),m=MK[res(j)];return `<li class="${m[1]}">${m[0]} ${esc(j.name)}${bad?` <span class="k">${m[2]} “${esc(bad.step)}”: ${esc(bad.detail)}</span>`:""}</li>`}).join("")}</ul>`:""}
 ${(rep.problems||[]).filter(p=>!p.startsWith("journey ")).length?`<details open><summary>Problems a customer would hit (${rep.problems.filter(p=>!p.startsWith("journey ")).length})</summary><ul class="bt-list">${rep.problems.filter(p=>!p.startsWith("journey ")).map(p=>`<li>${esc(p)}</li>`).join("")}</ul></details>`:""}
 ${(rep.notes||[]).length?`<details><summary>How it looks (${rep.notes.length})</summary><ul class="bt-list">${rep.notes.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></details>`:""}
-<div class="bt-shots">${shots.map(x=>`<figure><img alt="${esc(x.cap)}" data-shot="${esc(x.name)}" onclick="zoomShot(this)"><figcaption class="${x.ok?"bt-ok":"bt-bad"}">${esc(x.cap)}</figcaption></figure>`).join("")}</div></div>`}}
+<div class="bt-shots">${shots.map(x=>`<figure><img alt="${esc(x.cap)}" data-shot="${esc(x.name)}" onclick="zoomShot(this)"><figcaption class="${x.cls}">${esc(x.cap)}</figcaption></figure>`).join("")}</div></div>`}}
 if(fin&&fin.gaps&&fin.gaps.length){html+=`<div class="card bt-card"><h3>${fin.gaps.length} gap${fin.gaps.length===1?"":"s"} left</h3><p class="k">From Bubs' own checks of this run. Finish this sends the team back for only these, in the same folder, keeping the technology and the look. It is a new run, inside your cost limit.</p><ul class="bt-list">${fin.gaps.slice(0,8).map(g=>`<li><b>${esc(g.what)}</b>: ${esc(g.detail)}</li>`).join("")}${fin.gaps.length>8?`<li class="k">and ${fin.gaps.length-8} more</li>`:""}</ul><div class="row"><button onclick="finishRun('${id}',this)">Finish this</button></div></div>`}
 host.innerHTML=html;for(const img of host.querySelectorAll("img[data-shot]"))shotURL(id,img.dataset.shot).then(u=>{if(u)img.src=u})}
+/* The security check (2.0.0b44): what Bubs found in the build's files and the running app, what the one fix
+   round fixed, and what is left. Always says it is a check, not a guarantee. */
+function secBox(sec){if(!sec)return "";const all=sec.findings||[],left=all.filter(f=>f.level==="fix"&&f.ours!==false),other=all.filter(f=>f.level==="fix"&&f.ours===false),notes=all.filter(f=>f.level==="note"),open=(sec.open||[]).filter(o=>o.level==="fix"),fixed=sec.fixed||[],fr=sec.fix_round;
+const bad=left.length+open.length;const row=f=>`<li><b>${esc(f.title)}</b> <span class="k">${esc(f.file?f.file+":"+f.line:f.path||"")} · ${esc(f.evidence||"")}</span><br><span class="k">Fix: ${esc(f.fix||"")}</span></li>`;
+let head=bad?`<span class="bt-bad">✗ ${bad} problem${bad===1?"":"s"} left</span>`:`<span class="bt-ok">✓ None of the common mistakes found</span>`;
+let h=`<div class="card bt-card sec-card"><h3>Security check</h3><p>${head}${fixed.length?` <span class="k">· the team fixed ${fixed.length} when Bubs sent them back</span>`:""}</p>
+<p class="k">Bubs read the ${sec.files||0} files for keys in the page or the code, databases and admin pages open to anyone, and queries built from what visitors type${(sec.probes||[]).length?`, then asked the running app for ${sec.probes.length} address${sec.probes.length===1?"":"es"} without signing in`:""}.${fr&&fr.skipped?` The fix round didn't run: ${esc(fr.skipped)}.`:""}</p>`;
+if(left.length||open.length)h+=`<ul class="bt-list">${left.map(row).join("")}${open.map(row).join("")}</ul>`;
+if(fixed.length)h+=`<details><summary>Fixed in this run (${fixed.length})</summary><ul class="bt-list">${fixed.map(row).join("")}</ul></details>`;
+if(notes.length||other.length)h+=`<details><summary>Worth a look (${notes.length+other.length})</summary><ul class="bt-list">${notes.concat(other).map(row).join("")}</ul>${other.length?`<p class="k">Some are in files this run didn't write, so the team wasn't sent back for them.</p>`:""}</details>`;
+return h+`<p class="k">${esc(sec.caveat||"This is a check for common mistakes, not a guarantee.")}</p></div>`}
 function zoomShot(img){if(!img.src)return;const d=document.createElement("div");d.className="bt-zoom";d.innerHTML=`<img alt="${esc(img.alt)}" src="${img.src}">`;d.onclick=()=>d.remove();document.body.append(d)}
 /* What this request changed, and undo (2.0.0b40). Undo puts back only files still as the run left them;
    a file changed since (by you or a later request) is named and left alone unless you pick "Undo anyway". */
 const CHW={added:"new",changed:"changed",deleted:"deleted"};
-async function changesBox(id,msg){const host=$("ch-"+id);if(!host)return;let c;try{const r=await fetch(`/api/runs/${id}/changes`,{headers:{"x-bubs-token":TOKEN}});if(!r.ok){host.innerHTML="";return}c=await r.json()}catch(_){return}if(CURRENT!==id||!$("ch-"+id))return;host.innerHTML=changesHTML(id,c,msg)}
+async function changesBox(id,msg){const host=$("ch-"+id);if(!host)return;let c;try{const r=await fetch(`/api/runs/${id}/changes`,{headers:{"x-bubs-web":"1"}});if(!r.ok){host.innerHTML="";return}c=await r.json()}catch(_){return}if(CURRENT!==id||!$("ch-"+id))return;host.innerHTML=changesHTML(id,c,msg)}
 function changesHTML(id,c,msg){const n=c.counts,files=c.files||[],oth=(c.other&&c.other.files)||[];if(!files.length&&!oth.length)return "";
 const parts=[n.added&&`${n.added} new`,n.changed&&`${n.changed} changed`,n.deleted&&`${n.deleted} deleted`].filter(Boolean).join(", ");
 const head=c.state==="undone"?`Undone: the files are back as they were before this request.`:c.state==="partly-undone"?`Partly undone: ${files.filter(f=>f.undone).length} of ${files.length} files are back as they were.`:files.length?`This request changed ${files.length} file${files.length===1?"":"s"}${parts?": "+parts:""}.`:"Bubs' own file saves changed nothing.";
@@ -771,10 +944,24 @@ async function loadTeam(){const c=await catalog();$("roleList").innerHTML="<tr><
 $("presetList").innerHTML="<tr><th>Preset</th><th>Roles</th></tr>"+Object.entries(c.teams).map(([k,v])=>`<tr><td><b>${esc(k)}</b><div class="k">${esc(v.summary||"")}</div></td><td>${esc((v.roles||[]).join(", "))}</td></tr>`).join("")}
 async function loadWf(){const c=await catalog();$("wfList").innerHTML="<tr><th>Workflow</th><th>Use it for</th><th>Roles</th><th></th></tr>"+c.workflows.map(w=>`<tr><td><b>${esc(w.title)}</b> <span class="k">${esc(w.id)}</span></td><td>${esc(w.entry)}</td><td class="k">${esc((w.roles||[]).join(", "))}</td><td><button class="ghost" onclick="useWf('${esc(w.id)}')">Use</button></td></tr>`).join("")}
 
+// Memory that asks first (2.0.0b43): under a finished run, the exact words Bubs would keep, from what you typed.
+const MEMKIND={preference:"How you like things",decision:"A decision",procedure:"How to do something",project:"About the project",fact:"About you",summary:"A summary"};
+async function memOfferBox(id){const box=$("mo-"+id);if(!box)return;let r;try{r=await api("/memory-offers?run="+id)}catch(_){return}
+if(!r.offers.length){box.innerHTML="";return}
+box.innerHTML=`<div class="card memoffer" style="margin-top:14px;border-color:var(--coral,#FF7043)"><h3 style="margin-top:0">Remember for next time?</h3><div class="k">From what you wrote. Later requests use what you keep; change the words if you like. You can see and delete these under Memory.</div>
+${r.offers.map(o=>`<div class="row" style="align-items:center"><input type="checkbox" id="mok-${o.id}" checked style="width:auto;flex:none" aria-label="Remember this"><input id="mot-${o.id}" maxlength="300" value="${esc(o.content)}" aria-label="What Bubs would remember"><span class="k" style="flex:none">${esc(MEMKIND[o.category]||"A note")}${o.scope.startsWith("project:")?` · <label><input type="checkbox" id="moe-${o.id}" style="width:auto"> every chat</label>`:" · every chat"}</span></div>`).join("")}
+<div class="row"><input id="mon-${id}" maxlength="300" placeholder="Something else to remember (optional)"></div><div class="k" id="moerr-${id}" style="color:var(--bad,#A3263B)"></div>
+<div class="row"><button onclick="answerOffers('${id}',true)">Remember</button><button class="ghost" onclick="answerOffers('${id}',false)">No thanks</button></div></div>`;
+box.dataset.ids=JSON.stringify(r.offers.map(o=>[o.id,o.content]))}
+async function answerOffers(id,yes){const box=$("mo-"+id),list=JSON.parse(box.dataset.ids||"[]"),keep=[],drop=[];
+for(const[oid,orig]of list){if(!yes||!$("mok-"+oid).checked){drop.push(oid);continue}const k={id:oid},t=$("mot-"+oid).value.trim();if(t!==orig)k.content=t;if($("moe-"+oid)&&$("moe-"+oid).checked)k.scope="global";keep.push(k)}
+const note=yes?$("mon-"+id).value.trim():"";try{const r=await api("/memory-offers",{method:"POST",body:{run:id,keep,drop,add:note?[{content:note}]:[]}});
+if(r.refused&&r.refused.length){$("moerr-"+id).textContent="Not kept: "+r.refused.map(x=>x.why).join(" ");return}}catch(e){$("moerr-"+id).textContent=String((e&&e.detail)||e);return}
+box.innerHTML=yes&&(keep.length||note)?'<div class="k" style="margin-top:10px">Kept. Bubs uses it in later requests. Change or delete it under Memory.</div>':""}
 async function loadMemory(){loadConflicts();const s=await api("/memory-settings");$("mcat").innerHTML=s.categories.map(c=>`<option>${c}</option>`).join("");
 const q=$("mq").value,rows=await api(`/memory?q=${encodeURIComponent(q)}&status=${$("mstatus").value}`);
 $("memList").innerHTML="<tr><th>#</th><th>Memory</th><th>Kind</th><th>Source</th><th></th></tr>"+rows.map(m=>`<tr><td>${m.id}</td><td>${esc(m.content)}<div class="k">${esc(m.scope)} · seen ${m.seen_count}× · used ${m.use_count}× · ${esc(m.status)}${m.expires_at?" · expires "+esc(m.expires_at):""}</div></td><td>${esc(m.category)}${m.pinned?" 📌":""}</td><td class="k">${esc(m.source)}<br>${esc(m.created_at)}</td><td style="white-space:nowrap">${m.status==="candidate"?`<button class="ghost" onclick="memAct(${m.id},{confirm:true})">Confirm</button> `:""}<button class="ghost" onclick="memAct(${m.id},{pinned:${!m.pinned}})">${m.pinned?"Unpin":"Pin"}</button> <button class="ghost" onclick="memEdit(${m.id})">Correct</button> <button class="bad" onclick="memDel(${m.id})">Delete</button></td></tr>`).join("");
-const set=s.settings;$("mset").innerHTML=`<div class="row">${["memory_enabled","auto_extract","summarize_runs","allow_sensitive"].map(k=>`<label><input type="checkbox" style="width:auto" ${set[k]==="true"?"checked":""} onchange="memSet('${k}',this.checked)"> ${({memory_enabled:"Memory on",auto_extract:"Learn from my requests",summarize_runs:"Keep run summaries (as candidates to confirm)",allow_sensitive:"Allow personal details (emails, phones)"})[k]}</label>`).join("")}</div>
+const set=s.settings;$("mset").innerHTML=`<div class="row">${["memory_enabled","memory_offers","auto_extract","summarize_runs","allow_sensitive"].map(k=>`<label><input type="checkbox" style="width:auto" ${(set[k]??(k==="memory_offers"?"true":"false"))==="true"?"checked":""} onchange="memSet('${k}',this.checked)"> ${({memory_enabled:"Memory on",memory_offers:"Ask at the end of a request what to remember",auto_extract:"Learn from my requests",summarize_runs:"Keep run summaries (as candidates to confirm)",allow_sensitive:"Allow personal details (emails, phones)"})[k]}</label>`).join("")}</div>
 <div class="k">Retention in days (0 = keep until deleted):</div><div class="row">${s.categories.map(c=>`<label class="k">${c}<input type="number" min="0" value="${esc(set["retention_days."+c])}" onchange="memSet('retention_days.${c}',this.value)"></label>`).join("")}</div>
 <div class="k">Stored at ${esc(s.storage.path)} · <b>not encrypted by Bubs</b> (use disk encryption) · integrity ${s.integrity.ok?"ok":"FAILED"} · deleting removes the text from the database file and its write-ahead log, not from backups, exports or disk snapshots</div>`}
 async function loadConflicts(){const r=await api("/memory-conflicts");const h=r.health;
@@ -819,10 +1006,43 @@ let PROVS=[];
 function provPicked(){setTimeout(modelList,0);const x=PROVS.find(v=>v.name===$("set-provider").value)||{};const m=$("set-model");m.value=x.default_model||"";m.placeholder=x.default_model?"":"type a model name; Check on Providers lists them";const k=$("provKey");if(k)k.innerHTML=x.key==="missing"&&x.key_env?`Key not found: set <code>${esc(x.key_env)}</code> in the terminal and restart <code>serve</code>${x.key_page?` (<a href="${esc(x.key_page)}" target="_blank" rel="noopener">get a key</a>)`:""}.`:""}
 async function settingsCheck(){const el=$("setCheck");el.textContent="Checking the provider (no tokens)…";const h=await api("/providers/health",{method:"POST",body:{}});const mc=h.model_check||{};
 el.innerHTML=!h.ok?`✗ ${esc(h.detail)}`:mc.listed===false?`⚠ Reachable, but ${esc(h.model||"no model")} is ${esc(mc.detail)}.${(mc.close||[]).length?" Close matches: "+mc.close.map(esc).join(", "):""}`:`✓ Reachable${mc.listed?`, and ${esc(h.model)} is available to this key`:""}.`}
-async function loadSettings(){loadSkills();const s=await api("/settings"),p=await api("/providers");PROVS=p;const f=[["provider","select",p.map(x=>x.name)],["model","text"],["base_url","text"],["budget_tokens","number"],["max_tokens","number"],["max_tokens_ceiling","number"],["parallel","number"],["task_timeout","number"],["run_token_limit","number"],["run_cost_limit","number"],["workspace","text"],["voice","select",["local","provider"]],["voice_provider","select",["openai","gemini"]]];TIERS_AUTO=s.model_tiers==="auto";const mt=(s.model_tiers&&typeof s.model_tiers==="object")?s.model_tiers:{};
+async function loadSettings(){const s=await api("/settings"),p=await api("/providers");PROVS=p;const f=[["provider","select",p.map(x=>x.name)],["model","text"],["base_url","text"],["budget_tokens","number"],["max_tokens","number"],["max_tokens_ceiling","number"],["parallel","number"],["task_timeout","number"],["run_token_limit","number"],["run_cost_limit","number"],["workspace","text"],["voice","select",["local","provider"]],["voice_provider","select",["openai","gemini"]]];TIERS_AUTO=s.model_tiers==="auto";const mt=(s.model_tiers&&typeof s.model_tiers==="object")?s.model_tiers:{};
 const flags=[["synthesize","The Captain writes one final answer"],["revise","A critic's FIX sends work back once"],["streaming","Show text live as it's written"],["captain_plans_teams","With a team preset, the Captain picks and briefs its roles"],["web_search","Let the provider search the web (Gemini, OpenAI, Anthropic; billed by them)"],["run_check","Let Bubs run the code it builds: its team installs, tests and starts the app, and Bubs tries it in a browser on this computer with screenshots"],["update_check","Tell me when a newer Bubs app is out (one small request to GitHub a day)"]];
 $("setForm").innerHTML=f.map(([k,t,o])=>`<div class="row"><label class="k" style="flex:0 0 140px">${k}</label>${t==="select"?`<select id="set-${k}" ${k==="provider"?'onchange="provPicked()"':""}>${o.map(v=>`<option ${v===s[k]?"selected":""}>${v}</option>`).join("")}</select>`:`<input id="set-${k}" type="${t}" value="${esc(s[k]??"")}">`}</div>`).join("")+`<div class="row"><label class="k" style="flex:0 0 140px">num_ctx</label><input id="set-num_ctx" type="number" placeholder="Ollama only: empty = read it from the model" value="${esc(s.num_ctx??"")}"></div>`+["small","medium","large"].map(z=>`<div class="row"><label class="k" style="flex:0 0 140px">model: ${z} roles</label><input id="tier-${z}" type="text" placeholder="${TIERS_AUTO?"auto (provider's suggestion)":"the main model"}" value="${esc(mt[z]??"")}"></div>`).join("")+`<div class="row"><label class="k" style="flex:0 0 140px">fallbacks</label><input id="set-fallbacks" type="text" placeholder="backup models if the main one fails: ollama:llama4, openai:gpt-6-luna" value="${esc((s.fallbacks||[]).map(x=>x.provider+(x.model?":"+x.model:"")).join(", "))}"></div><div class="row"><label style="flex:1"><input type="checkbox" id="set-fb-refusal" style="width:auto" ${(s.fallback_on||[]).includes("refusal")?"checked":""}> Also try a backup model when the main one refuses a task <span class="k">fallback_on</span></label></div>`+flags.map(([k,l])=>`<div class="row"><label style="flex:1"><input type="checkbox" id="set-${k}" style="width:auto" ${s[k]?"checked":""}> ${l} <span class="k">${k}</span></label></div>`+(k==="run_check"?`<div class="row"><label class="k" style="flex:0 0 140px">run_check_ask</label><select id="set-run_check_ask">${[["never","Never ask (only with Run code on, in the build folder)"],["run","Ask once per run"],["each","Ask before every command"]].map(([v,t])=>`<option value="${v}" ${v===(s.run_check_ask||"never")?"selected":""}>${t}</option>`).join("")}</select></div>`:"")).join("")+`<div class="row"><span class="k">API keys are never entered here: set them as environment variables.</span><button onclick="saveSettings()">Save</button></div><div class="k" id="provKey"></div><div class="k" id="setCheck"></div>`;
-$("sysInfo").textContent=JSON.stringify(await api("/status"),null,2);loadProfile();modelList()}
+$("sysInfo").textContent=JSON.stringify(await api("/status"),null,2);loadProfile();modelList();loadAiSplit()}
+// One AI for everything (the default), or different AIs: per kind of job, and for one helper (app 2.0.0b47).
+const KINDS=[["engineering","Code, data and security"],["product","Product and design"],["strategy","Strategy and research"],["growth","Marketing and sales"],["operations","Money, legal and people"],["core","Helpers (search, building)"],["checking","Checking the work"]];
+let AIS=null;
+const kindOf=r=>r.id==="critic"?"checking":(KINDS.some(([k])=>k===r.team)?r.team:"");
+async function loadAiSplit(){const [s,p,c,pr]=await Promise.all([api("/settings"),api("/providers"),api("/catalog"),api("/prices")]);
+const split=s.split_ai==null?!!(Object.keys(s.team_ai||{}).length||Object.keys(s.role_ai||{}).length):s.split_ai===true;
+AIS={s,provs:p.filter(x=>x.name!=="mock"),roles:c.roles||[],priced:new Set([...(pr.prices||[]).map(x=>x.model),...Object.keys(pr.yours||{})]),yours:pr.yours||{},split,team:{...(s.team_ai||{})},role:JSON.parse(JSON.stringify(s.role_ai||{}))};drawAiSplit()}
+function aiPick(id,cur,label){const o=`<option value="">${label}</option>`+AIS.provs.map(x=>`<option value="${esc(x.name)}" ${x.name===(cur&&cur.provider)?"selected":""}>${esc(x.name)}${x.key==="missing"?" (no key)":""}</option>`).join("");return `<select id="${id}" onchange="aiEdit()">${o}</select><input id="${id}-m" placeholder="${esc(((AIS.provs.find(x=>x.name===(cur&&cur.provider))||{}).default_model)||"model name")}" value="${esc((cur&&cur.model)||"")}" oninput="aiEdit(true)" ${cur&&cur.provider?"":"disabled"}>`}
+function drawAiSplit(){const A=AIS,box=$("aiSplit");const roleName=id=>(A.roles.find(r=>r.id===id)||{name:id}).name;
+const free=A.roles.filter(r=>!(r.id in A.role));
+box.innerHTML=`<h3 style="margin-top:0">Who does the work</h3><div class="k">Pip, the Captain, always plans and answers with the main AI (provider and model above).</div>
+<div class="row"><label style="flex:1"><input type="radio" name="aiSplit" style="width:auto" ${A.split?"":"checked"} onchange="AIS.split=false;drawAiSplit()"> <b>One AI for everything</b> <span class="k">the simplest: every helper uses the main AI</span></label></div>
+<div class="row"><label style="flex:1"><input type="radio" name="aiSplit" style="width:auto" ${A.split?"checked":""} onchange="AIS.split=true;drawAiSplit()"> <b>Different AIs for different jobs</b> <span class="k">pick an AI per kind of job, or for one helper</span></label></div>
+${A.split?`<h3>By kind of job</h3>${KINDS.map(([k,l])=>`<div class="row"><label class="k" style="flex:0 0 200px">${l}</label>${aiPick("ai-k-"+k,A.team[k],"The main AI")}</div>`).join("")}
+<h3>For one helper</h3><div class="k">A helper's own AI comes before its kind's.</div>${Object.keys(A.role).map(r=>`<div class="row"><label class="k" style="flex:0 0 200px">${esc(roleName(r))}</label>${aiPick("ai-r-"+r,A.role[r],"Its kind's AI")}</div>`).join("")}
+${free.length?`<div class="row"><label class="k" style="flex:0 0 200px">Add a helper</label><select onchange="if(this.value){AIS.role[this.value]={provider:AIS.s.provider};drawAiSplit()}"><option value="">Pick a helper…</option>${KINDS.map(([k,l])=>{const f=free.filter(r=>kindOf(r)===k);return f.length?`<optgroup label="${l}">${f.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</optgroup>`:""}).join("")}${free.some(r=>!kindOf(r))?`<optgroup label="Your own roles">${free.filter(r=>!kindOf(r)).map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</optgroup>`:""}</select></div>`:""}`:""}
+<div id="aiPrices"></div><div class="row"><span class="k" id="aiMsg" style="flex:1"></span><button onclick="saveAiSplit()">Save who does the work</button></div>`;aiPrices()}
+function aiEdit(typing){const A=AIS;for(const [k] of KINDS){const el=$("ai-k-"+k);if(!el)continue;A.team[k]=el.value?{provider:el.value,model:$("ai-k-"+k+"-m").value.trim()}:null}
+for(const r of Object.keys(A.role)){const el=$("ai-r-"+r);if(!el)continue;if(el.value)A.role[r]={provider:el.value,model:$("ai-r-"+r+"-m").value.trim()};else delete A.role[r]}
+if(typing)aiPrices();else drawAiSplit()}
+function aiClean(o){const out={};for(const [k,e] of Object.entries(o||{}))if(e&&e.provider)out[k]=e.model?{provider:e.provider,model:e.model}:{provider:e.provider};return out}
+// A spending limit needs a price for every model a run can call: name the ones without, and take yours.
+function aiPrices(){const A=AIS,el=$("aiPrices");if(!el)return;if(!(+A.s.run_cost_limit>0)){el.innerHTML="";return}
+const def=n=>(A.provs.find(x=>x.name===n)||{}).default_model||"";const used=[[A.s.provider,A.s.model||def(A.s.provider)]];
+if(A.split){for(const e of [...Object.values(aiClean(A.team)),...Object.values(aiClean(A.role))])used.push([e.provider,e.model||def(e.provider)])}
+const miss=[...new Set(used.filter(([p,m])=>p&&p!=="mock"&&m&&!A.priced.has(m)).map(([,m])=>m))],nomodel=[...new Set(used.filter(([p,m])=>p&&!m).map(([p])=>p))];
+const keep=Object.fromEntries([...el.querySelectorAll("input[data-m]")].map(i=>[i.dataset.m+"/"+i.dataset.k,i.value]));
+el.innerHTML=(miss.length?`<div class="k" style="color:var(--bad,#b3261e)">With a cost limit, Bubs needs a price for every model it may use, and has none for ${miss.map(esc).join(", ")}. Add it from the provider's price page (US$ per million tokens), or the run stops before it starts.</div>`+miss.map(m=>`<div class="row"><label class="k" style="flex:0 0 200px">${esc(m)}</label><input data-m="${esc(m)}" data-k="input" type="number" min="0" step="0.01" placeholder="input $/M" value="${esc(keep[m+"/input"]||"")}"><input data-m="${esc(m)}" data-k="output" type="number" min="0" step="0.01" placeholder="output $/M" value="${esc(keep[m+"/output"]||"")}"></div>`).join(""):"")
++(nomodel.length?`<div class="k" style="color:var(--bad,#b3261e)">Pick a model for ${nomodel.map(esc).join(", ")}: it has no default.</div>`:"")}
+async function saveAiSplit(){const A=AIS;aiEdit(true);const body={split_ai:A.split,team_ai:aiClean(A.team),role_ai:aiClean(A.role)};
+const np={};for(const i of document.querySelectorAll('#aiPrices input[data-k="input"]')){const o=document.querySelector(`#aiPrices input[data-k="output"][data-m="${CSS.escape(i.dataset.m)}"]`);if(i.value!==""&&o&&o.value!=="")np[i.dataset.m]={input:+i.value,output:+o.value}}
+if(Object.keys(np).length)body.prices={...A.yours,...np};
+try{await api("/settings",{method:"PUT",body});$("aiMsg").textContent="Saved. New runs use it.";await loadAiSplit();$("aiMsg").textContent="Saved. New runs use it."}catch(e){$("aiMsg").textContent=e.detail||"Not saved."}}
 // The models the key can use, so nobody has to type a name: listed by the provider, no tokens spent.
 async function modelList(){const prov=$("set-provider")&&$("set-provider").value,inp=$("set-model");if(!prov||!inp)return;let dl=$("modelOpts");if(!dl){dl=document.createElement("datalist");dl.id="modelOpts";document.body.appendChild(dl)}inp.setAttribute("list","modelOpts");
 try{const h=await api("/providers/health",{method:"POST",body:{name:prov}});const ms=(h.models||[]).filter(m=>!/embed|tts|whisper|transcribe|image|dall|moderation|audio|realtime/i.test(m));dl.innerHTML=ms.map(m=>`<option value="${esc(m)}">`).join("");inp.title=ms.length?ms.length+" models your key can use: click the box to pick one":"";if(ms.length&&!inp.placeholder)inp.placeholder="pick from the "+ms.length+" models your key can use"}catch(_){dl.innerHTML=""}}
@@ -831,9 +1051,154 @@ async function saveProfile(){const p=await api("/profile"),body={};for(const k o
 async function checkVersion(){try{const v=await api("/version");if(v.update_available){$("updBanner").innerHTML=`A newer Bubs app is out: <b>${esc(v.latest)}</b> (you have ${esc(v.current)}). ${esc(v.how||"")} <a href="${esc(v.download)}" target="_blank" rel="noopener">Download</a>`;$("updBanner").style.display="block"}}catch(_){}}
 async function saveSettings(){const body={};["provider","model","base_url","workspace"].forEach(k=>body[k]=$("set-"+k).value||null);body.run_check_ask=$("set-run_check_ask").value;["budget_tokens","max_tokens","max_tokens_ceiling","parallel","task_timeout","run_token_limit","run_cost_limit"].forEach(k=>body[k]=+$("set-"+k).value);const tiers={};["small","medium","large"].forEach(z=>{const v=$("tier-"+z).value.trim();if(v)tiers[z]=v});body.model_tiers=Object.keys(tiers).length?tiers:(TIERS_AUTO?"auto":{});body.num_ctx=$("set-num_ctx").value?+$("set-num_ctx").value:null;["synthesize","revise","streaming","captain_plans_teams","web_search","run_check","update_check"].forEach(k=>body[k]=$("set-"+k).checked);body.fallbacks=$("set-fallbacks").value.split(",").map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf(":");return i<0?{provider:x}:{provider:x.slice(0,i).trim(),model:x.slice(i+1).trim()}});body.voice=$("set-voice").value;body.voice_provider=$("set-voice_provider").value;body.fallback_on=["rate_limit","server","timeout","network"].concat($("set-fb-refusal").checked?["refusal"]:[]);await api("/settings",{method:"PUT",body});CAT=null;$("flash").textContent="";await loadSettings();settingsCheck()}
 
-catalog().catch(()=>{});show(location.hash.slice(1));checkVersion();navStatus();
+signIn().then(()=>{catalog().catch(()=>{});show(location.hash.slice(1));checkVersion();navStatus();
 window.addEventListener("hashchange",()=>{const id=location.hash.slice(1);if(!document.getElementById(id)?.classList.contains("on"))show(id)});
-wakeMascots();pulse();setInterval(pulse,4000);
+wakeMascots();pulse();setInterval(pulse,4000)});
+</script>
+<script type="module">
+// Files tab and Skills page (2.0.0b45). The same helpers as Bubs Desktop (/vendor/fileshelp.js) and the same
+// Skills page code (/vendor/skillsview.js), with the app's own API in place of Desktop's Rust commands.
+import { changedSince, treeRows, langFor, langName, fileMark, viewFor, findFiles, onlyChanged, changedLines, askMessage, newTarget, mdHtml } from "/vendor/fileshelp.js";
+import { skillsPage } from "/vendor/skillsview.js";
+import { findSkills } from "/vendor/skillfind.js";
+const H=()=>({"x-bubs-web":"1"});
+const F={runs:[],run:"",entries:[],root:"",name:"",open:new Set(),only:"",q:"",tabs:[],active:"",note:"",err:false,conflict:false,
+  autosave:localStorage.getItem("bubs.files.autosave")!=="0",wrap:localStorage.getItem("bubs.files.wrap")!=="0",creating:null,renaming:null,menu:"",del:{path:"",at:0},asking:null,big:false};
+let cm=null,view=null,boxes=null,autoT=0;
+const cur=()=>F.tabs.find(t=>t.path===F.active)||null;
+const runQ=()=>F.run?"&run="+encodeURIComponent(F.run):"";
+const runOf=()=>F.runs.find(r=>r.id===F.run)||null;
+const since=()=>{const r=runOf();return r&&r.started_at?Date.parse(r.started_at.endsWith("Z")||/[+-]\d\d:?\d\d$/.test(r.started_at)?r.started_at:r.started_at+"Z"):0};
+async function lib(){if(!cm)cm=await import("/vendor/codemirror.js");return cm}
+function theme(){const {EditorView,HighlightStyle,syntaxHighlighting,tags:t}=cm;const hs=HighlightStyle.define([{tag:[t.keyword,t.operatorKeyword,t.modifier],color:"#8A3FB3"},{tag:[t.string,t.special(t.string),t.regexp],color:"#1F6A3A"},{tag:[t.number,t.bool,t.null,t.atom],color:"#A0461A"},{tag:[t.comment,t.meta],color:"var(--ink-3)",fontStyle:"italic"},{tag:[t.tagName,t.typeName,t.className],color:"#A3263B"},{tag:[t.attributeName,t.propertyName],color:"#855600"},{tag:[t.function(t.variableName),t.function(t.propertyName)],color:"#1D4E9E"}]);
+  return [EditorView.theme({"&":{height:"100%",fontSize:"12.5px",backgroundColor:"var(--bg)",color:"var(--ink)"},".cm-scroller":{fontFamily:"var(--mono)",lineHeight:"1.6"},".cm-gutters":{backgroundColor:"var(--bg-2)",color:"var(--ink-3)",borderRight:"1px solid var(--line)"},".cm-gutterElement.cm-bubs-ch":{boxShadow:"inset 3px 0 0 var(--ok)",color:"var(--ink)"},".cm-activeLine":{backgroundColor:"color-mix(in oklab, var(--bg-3) 45%, transparent)"},".cm-cursor":{borderLeftColor:"var(--acc)"},".cm-panels":{backgroundColor:"var(--bg-2)",color:"var(--ink)"}}),syntaxHighlighting(hs)]}
+function langExt(l){const L=cm;return {javascript:()=>L.javascript(),jsx:()=>L.javascript({jsx:true}),typescript:()=>L.javascript({typescript:true}),tsx:()=>L.javascript({typescript:true,jsx:true}),python:()=>L.python(),html:()=>L.html(),css:()=>L.css(),json:()=>L.json(),markdown:()=>L.markdown(),rust:()=>L.rust(),php:()=>L.php()}[l]?.()||[]}
+function marks(){const {StateField,StateEffect,RangeSet,GutterMarker,gutterLineClass}=cm;class M extends GutterMarker{constructor(){super();this.elementClass="cm-bubs-ch"}}const m=new M(),set=StateEffect.define();
+  const f=StateField.define({create:()=>RangeSet.empty,update(v,tr){for(const e of tr.effects)if(e.is(set)){const d=tr.state.doc;return RangeSet.of(e.value.filter(n=>n>=1&&n<=d.lines).map(n=>m.range(d.line(n).from)),true)}return tr.docChanged?v.map(tr.changes):v}});return {set,ext:[f,gutterLineClass.from(f)]}}
+async function loadFiles(){
+  try{F.runs=(await api("/runs")).filter(r=>r.workspace).slice(0,30)}catch(_){F.runs=[]}
+  if(!F.run||!F.runs.some(r=>r.id===F.run))F.run=(F.runs[0]||{}).id||"";
+  $("fxRun").innerHTML=F.runs.map(r=>`<option value="${esc(r.id)}"${r.id===F.run?" selected":""}>${esc((r.goal||"").slice(0,70))} · ${esc(String(r.started_at||"").slice(0,10))}</option>`).join("")+`<option value=""${F.run?"":" selected"}>The folder in Settings</option>`;
+  await list();
+}
+async function list(){
+  try{const r=await api("/files?"+runQ().slice(1));F.entries=r.entries||[];F.root=r.root;F.name=r.name;F.listErr="";
+    for(const p of changedSince(F.entries,since())){const parts=p.split("/");for(let i=1;i<parts.length;i++)F.open.add(parts.slice(0,i).join("/"))}}
+  catch(e){F.entries=[];F.listErr=(e&&e.detail)||"Couldn't read the folder."}
+  draw();
+}
+async function openFile(path){F.menu="";F.asking=null;if(F.tabs.some(t=>t.path===path))return activate(path);
+  try{const r=await api("/files/read?path="+encodeURIComponent(path)+runQ());const kind=viewFor(path);
+    const t={path:r.path,mtime:r.mtime,text:kind==="image"?null:r.text,why:kind==="image"?"":(r.why||""),lang:langFor(r.path),view:kind,md:kind==="markdown",state:null,dirty:false,marks:[],url:""};
+    if(kind==="image"){const b=await fetch("/api/files/raw?path="+encodeURIComponent(path)+runQ(),{headers:H()});if(b.ok)t.url=URL.createObjectURL(await b.blob())}
+    F.tabs.push(t);if(F.tabs.length>8){const d=F.tabs.find(x=>!x.dirty&&x.path!==t.path);if(d)closeTab(d.path,true)}
+    await activate(t.path);loadMarks(t)}catch(e){F.note=(e&&e.detail)||String(e);F.err=true;draw()}}
+async function loadMarks(t){if(!F.run||t.text==null)return;try{const c=await api(`/runs/${F.run}/changes`);const f=(c.files||[]).find(x=>x.path===t.path);
+  if(f&&f.text&&!f.undone&&f.change!=="deleted"){const d=await api(`/runs/${F.run}/changes/diff?path=${encodeURIComponent(t.path)}`);t.marks=d.text?changedLines(d.diff||""):[];t.hasChanges=true}}catch(_){t.marks=[]}
+  if(t.path===F.active&&view&&boxes)view.dispatch({effects:boxes.marks.set.of(t.marks)});draw()}
+function stash(){const t=cur();if(t&&view&&t.text!=null)t.state=view.state}
+async function activate(p){stash();F.active=p;F.note="";F.err=false;F.conflict=false;await showEd();draw()}
+function closeTab(p,quiet){const t=F.tabs.find(x=>x.path===p);if(!t)return;if(t.dirty&&!quiet&&Date.now()-(t.ca||0)>4000){t.ca=Date.now();F.note=p+" has changes that aren't saved. Close it again to drop them.";F.err=true;return draw()}
+  const i=F.tabs.indexOf(t);F.tabs.splice(i,1);if(t.url)URL.revokeObjectURL(t.url);if(F.active===p){const n=F.tabs[i]||F.tabs[i-1];F.active=n?n.path:"";showEd().then(draw)}else draw()}
+function mkState(t){const {EditorView,EditorState,basicSetup,keymap}=cm;return EditorState.create({doc:t.text,extensions:[keymap.of([{key:"Mod-s",preventDefault:true,run:()=>{save(false);return true}}]),basicSetup,boxes.lang.of(langExt(t.lang)),boxes.theme.of(theme()),boxes.wrap.of(F.wrap?EditorView.lineWrapping:[]),boxes.marks.ext,
+  EditorView.updateListener.of(u=>{if(u.docChanged){const c=cur();if(!c||c.text==null)return;const d=u.state.doc.toString()!==c.text;if(d!==c.dirty){c.dirty=d;F.note="";draw()}if(d&&F.autosave&&!F.conflict){clearTimeout(autoT);autoT=setTimeout(()=>save(false,true),1200)}}if(u.selectionSet||u.docChanged)pos(u.state)})]})}
+function pos(s){const h=s.selection.main.head,l=s.doc.lineAt(h);$("fxPos").textContent=`Line ${l.number}, column ${h-l.from+1}`}
+async function showEd(){const t=cur(),host=$("fxCm"),v=$("fxView");v.hidden=true;v.innerHTML="";
+  if(t&&t.view==="image"){v.hidden=false;v.innerHTML=`<figure class="fx-pic"><img alt="${esc(t.path)}" src="${esc(t.url)}"><figcaption>${esc(t.path)}</figcaption></figure>`}
+  else if(t&&t.view==="markdown"&&t.md&&t.text!=null){v.hidden=false;v.innerHTML=`<article class="fx-md">${mdHtml(t.state?t.state.doc.toString():t.text)}</article>`}
+  if(!t||t.text==null||(t.view==="markdown"&&t.md)){host.hidden=true;return}
+  host.hidden=false;await lib();boxes=boxes||{lang:new cm.Compartment(),theme:new cm.Compartment(),wrap:new cm.Compartment(),marks:marks()};
+  if(!t.state)t.state=mkState(t);if(view)view.setState(t.state);else view=new cm.EditorView({state:t.state,parent:host});
+  view.dispatch({effects:[boxes.wrap.reconfigure(F.wrap?cm.EditorView.lineWrapping:[]),boxes.marks.set.of(t.marks)]});pos(view.state);view.focus()}
+async function save(force,auto){const t=cur();if(!view||!t||t.text==null)return;const text=view.state.doc.toString();if(text===t.text&&!force)return;
+  try{const r=await api("/files",{method:"PUT",body:{path:t.path,text,seen:t.mtime||0,force:!!force,run:F.run}});
+    if(r.conflict){F.conflict=true;F.err=true;F.note="This file changed on disk since you opened it (the team may have written it again). Nothing was saved."}
+    else{t.text=text;t.mtime=r.mtime;t.dirty=view.state.doc.toString()!==text;F.conflict=false;F.err=false;F.note=auto?"Saved by itself":"Saved.";const e=F.entries.find(x=>x.path===t.path);if(e)e.mtime=r.mtime}}
+  catch(e){F.err=true;F.note=(e&&e.detail)||String(e)}draw()}
+async function create(typed){const tg=newTarget(typed,F.creating&&F.creating.folder);F.creating=null;if(!tg)return draw();
+  try{const r=await api("/files",{method:"POST",body:{path:tg.path,folder:tg.folder,run:F.run}});const parts=r.path.split("/");for(let i=1;i<parts.length;i++)F.open.add(parts.slice(0,i).join("/"));await list();if(!tg.folder)openFile(r.path)}catch(e){F.note=(e&&e.detail)||"";F.err=true;draw()}}
+async function rename(from,typed){F.renaming=null;const to=String(typed||"").trim(),dir=from.includes("/")?from.slice(0,from.lastIndexOf("/")+1):"",full=to.includes("/")?to:dir+to;if(!to||full===from)return draw();
+  try{const r=await api("/files/rename",{method:"POST",body:{path:from,to:full,run:F.run}});for(const t of F.tabs)if(t.path===from||t.path.startsWith(from+"/")){const was=t.path;t.path=r.path+t.path.slice(from.length);if(F.active===was)F.active=t.path}F.note="Renamed to "+r.path+".";F.err=false;await list()}catch(e){F.note=(e&&e.detail)||"";F.err=true;draw()}}
+async function del(p){if(F.del.path!==p||Date.now()-F.del.at>4000){F.del={path:p,at:Date.now()};return draw()}F.del={path:"",at:0};F.menu="";
+  try{const r=await api("/files/delete",{method:"POST",body:{path:p,run:F.run}});for(const t of [...F.tabs])if(t.path===p)closeTab(p,true);F.note=r.kept?`Deleted ${r.deleted}. A copy is kept in ${r.kept}.`:`Deleted the empty folder ${r.deleted}.`;F.err=false;await list()}catch(e){F.note=(e&&e.detail)||"";F.err=true;draw()}}
+function openAsk(){const t=cur();if(!t)return;let a=0,b=0,code="";if(view&&t.text!=null&&!(t.view==="markdown"&&t.md)){const s=view.state.selection.main,d=view.state.doc;if(!s.empty){a=d.lineAt(s.from).number;b=d.lineAt(Math.max(s.from,s.to-1)).number;code=d.sliceString(d.line(a).from,d.line(b).to)}else{a=b=d.lineAt(s.head).number;code=d.line(a).text}}
+  F.asking={path:t.path,from:a,to:b,code,lang:t.lang==="javascript"?"js":t.lang};draw();setTimeout(()=>$("fxAskText").focus(),10)}
+async function sendAsk(){const a=F.asking,w=$("fxAskText").value.trim();if(!a||!w)return;if(!F.run){F.note="Pick a run's folder first: the message goes to that run's chat.";F.err=true;return draw()}
+  try{const r=await api("/runs",{method:"POST",body:{goal:askMessage(a.path,a.from,a.to,a.code,w,a.lang),after:F.run,...(PROJ_OF[F.run]?{project:PROJ_OF[F.run]}:{})}});$("fxAskText").value="";F.asking=null;F.note="Sent to the team as a follow-up. Their change shows up here once it is saved.";F.err=false;draw()}catch(e){F.note=(e&&e.detail)||"";F.err=true;draw()}}
+function row(r){const m=fileMark(r.path),on=F.active===r.path;if(F.renaming===r.path)return `<form class="fx-edit" data-rename="${esc(r.path)}" style="padding-left:calc(6px + ${r.depth}*12px)"><input value="${esc(r.name)}" aria-label="New name"></form>`;
+  const armed=F.del.path===r.path&&Date.now()-F.del.at<4000;
+  const menu=F.menu===r.path?`<span class="fx-menu"><button data-fx-act="rename" data-p="${esc(r.path)}">Rename</button>${r.dir?`<button data-fx-act="newin" data-p="${esc(r.path)}">New file here</button>`:""}<button class="del${armed?" armed":""}" data-fx-act="delete" data-p="${esc(r.path)}">${armed?"Delete it? Click again":"Delete"}</button></span>`:"";
+  return `<div class="fx-rw${F.menu===r.path?" mo":""}"><button class="fx-row${r.dir?" dir":""}${on?" on":""}" data-fx="${esc(r.path)}" data-dir="${r.dir?1:0}" style="--d:${r.depth}" title="${esc(r.path)}"><i>${r.dir?(r.open?"▾":"▸"):""}</i>${r.dir?"":`<span class="ft ${m.cls}">${esc(m.label)}</span>`}<span class="nm">${esc(r.name)}</span>${r.changed?`<em>${r.dir?"•":"changed"}</em>`:""}</button><button class="fx-more" data-fx-menu="${esc(r.path)}" aria-label="More for ${esc(r.name)}">⋯</button>${menu}</div>`}
+function draw(){
+  const changed=F.run?changedSince(F.entries,since()):[];const only=F.only||(changed.length?"changed":"all");
+  $("fxName").textContent=F.name||"Folder";$("fxName").title=F.root||"";$("fxN").textContent=changed.length||"";
+  document.querySelectorAll("[data-fx-only]").forEach(b=>b.classList.toggle("on",b.dataset.fxOnly===only));
+  let h;const creating=F.creating?`<form class="fx-edit" data-create="1"><input placeholder="${F.creating.folder?esc(F.creating.folder)+"/":""}name.js, or a folder/ to make a folder" aria-label="Name of the new file"></form>`:"";
+  if(F.listErr)h=`<p class="fx-none">${esc(F.listErr)}</p>`;
+  else if(F.q.trim()){const hits=findFiles(F.entries,F.q);h=hits.length?hits.map(p=>{const m=fileMark(p),n=p.split("/").pop();return `<div class="fx-rw"><button class="fx-row" data-fx="${esc(p)}" data-dir="0"><i></i><span class="ft ${m.cls}">${esc(m.label)}</span><span class="nm">${esc(n)}</span><small>${esc(p.slice(0,-n.length).replace(/\/$/,""))}</small></button></div>`}).join(""):`<p class="fx-none">No file is called anything like “${esc(F.q.trim())}”.</p>`}
+  else{const shown=only==="changed"?onlyChanged(F.entries,changed):F.entries,open=only==="changed"?new Set(shown.filter(e=>e.dir).map(e=>e.path)):F.open,rows=treeRows(shown,open,changed),untouched=F.entries.filter(e=>!e.dir).length-changed.length;
+    h=!F.entries.length?`<p class="fx-none">No files here yet.</p>`:only==="changed"&&!rows.length?`<p class="fx-none">This run didn't change any file. <button class="fx-link" data-fx-only="all">Show all files</button></p>`
+      :rows.map(row).join("")+(only==="changed"&&untouched>0?`<p class="fx-none">${untouched} other file${untouched===1?"":"s"} weren't touched. <button class="fx-link" data-fx-only="all">Show all</button></p>`:"")}
+  const tree=$("fxTree");if(!((F.creating||F.renaming)&&tree.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")){tree.innerHTML=creating+h;const inp=tree.querySelector("form input");if(inp){inp.focus();if(F.renaming){const d=inp.value.lastIndexOf(".");inp.setSelectionRange(0,d>0?d:inp.value.length)}}}
+  $("fxTabs").innerHTML=F.tabs.map(t=>{const m=fileMark(t.path),n=t.path.split("/").pop();return `<span class="fx-tab${t.path===F.active?" on":""}" data-fx-tab="${esc(t.path)}" title="${esc(t.path)}"><span class="ft ${m.cls}">${esc(m.label)}</span>${esc(n)}${t.dirty?`<i class="dirty"></i>`:""}<button class="x" data-fx-close="${esc(t.path)}" aria-label="Close ${esc(n)}">✕</button></span>`}).join("");
+  const t=cur(),parts=t?t.path.split("/"):[],code=t&&t.text!=null&&!(t.view==="markdown"&&t.md);
+  $("fxPath").innerHTML=t?parts.slice(0,-1).map(p=>esc(p)+" › ").join("")+`<b>${esc(parts[parts.length-1])}</b>`:"No file open";
+  $("fxState").textContent=!t||t.view==="image"?"":t.text==null?"Read only":t.dirty?"Not saved":"Saved";$("fxState").className="fx-chip "+(t&&t.dirty?"warn":"ok");
+  $("fxTools").hidden=!t;$("fxFind").hidden=!code;$("fxWrap").hidden=!code;$("fxWrap").classList.toggle("on",F.wrap);$("fxSave").hidden=!code;$("fxSave").disabled=!(t&&t.dirty);
+  $("fxMd").hidden=!(t&&t.view==="markdown"&&t.text!=null);$("fxMd").textContent=t&&t.md?"Edit":"Show laid out";$("fxSee").hidden=!(t&&t.hasChanges);$("fxAskBtn").disabled=!t||t.view==="image";
+  $("fxWhy").hidden=!!(t&&(t.text!=null||t.view==="image"));$("fxWhy").textContent=!t?"Pick a file on the left to read or change it. Ctrl+P finds one by name.":t.text==null?t.why:"";
+  $("fxLang").textContent=t?(t.view==="image"?"Picture":langName(t.lang)):"";$("fxPos").hidden=!code;$("fxAuto").hidden=!code;$("fxAuto").classList.toggle("on",F.autosave);$("fxAuto").textContent=F.autosave?"Saves by itself":"Saves with Ctrl+S";
+  $("fxNote").textContent=F.note;$("fxNote").className="fx-note"+(F.err?" err":"");$("fxOver").hidden=!F.conflict;$("fxTheirs").hidden=!F.conflict;
+  $("fxAsk").hidden=!F.asking;if(F.asking){const a=F.asking;$("fxAskWhat").textContent=!a.from?"Ask the team about "+a.path.split("/").pop():a.from===a.to?"Ask the team about line "+a.from:`Ask the team about lines ${a.from} to ${a.to}`}
+  $("fx").classList.toggle("big",F.big);$("fxBig").textContent=F.big?"Smaller":"Bigger";
+}
+document.addEventListener("click",e=>{if(!e.target.closest("#files"))return;
+  const o=e.target.closest("[data-fx-only]");if(o){F.only=o.dataset.fxOnly;F.q="";$("fxQ").value="";return draw()}
+  const mm=e.target.closest("[data-fx-menu]");if(mm){F.menu=F.menu===mm.dataset.fxMenu?"":mm.dataset.fxMenu;return draw()}
+  const a=e.target.closest("[data-fx-act]");if(a){const p=a.dataset.p;if(a.dataset.fxAct==="rename"){F.menu="";F.renaming=p;draw()}else if(a.dataset.fxAct==="newin"){F.menu="";F.open.add(p);F.creating={folder:p};draw()}else del(p);return}
+  const c=e.target.closest("[data-fx-close]");if(c)return closeTab(c.dataset.fxClose);
+  const tb=e.target.closest("[data-fx-tab]");if(tb)return activate(tb.dataset.fxTab);
+  const r=e.target.closest("[data-fx]");if(r){F.menu="";const p=r.dataset.fx;if(r.dataset.dir==="1"){F.open.has(p)?F.open.delete(p):F.open.add(p);draw()}else openFile(p);return}
+  if(F.menu&&!e.target.closest(".fx-menu")){F.menu="";draw()}});
+document.addEventListener("submit",e=>{const f=e.target;if(f.matches("#files [data-create]")){e.preventDefault();create(f.querySelector("input").value)}if(f.matches("#files [data-rename]")){e.preventDefault();rename(f.dataset.rename,f.querySelector("input").value)}});
+document.addEventListener("keydown",e=>{if(!$("files").classList.contains("on"))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="p"&&!e.shiftKey){e.preventDefault();$("fxQ").focus();$("fxQ").select()}
+  if(e.key==="Escape"){if(e.target.closest&&e.target.closest("#fxTree form")){F.creating=null;F.renaming=null;e.target.blur();return draw()}if(F.asking){F.asking=null;return draw()}if(F.big){F.big=false;draw()}}});
+$("fxQ").addEventListener("input",e=>{F.q=e.target.value;draw()});$("fxQ").addEventListener("keydown",e=>{if(e.key==="Enter"){const h=findFiles(F.entries,F.q)[0];if(h){openFile(h);F.q="";e.target.value=""}}});
+$("fxRun").onchange=e=>{F.run=e.target.value;for(const t of [...F.tabs])closeTab(t.path,true);F.only="";list()};
+$("fxNew").onclick=()=>{const t=cur();F.creating={folder:t&&t.path.includes("/")?t.path.slice(0,t.path.lastIndexOf("/")):""};F.q="";$("fxQ").value="";if(F.only==="changed")F.only="all";draw()};
+$("fxRefresh").onclick=list;$("fxSave").onclick=()=>save(false);$("fxOver").onclick=()=>save(true);$("fxTheirs").onclick=()=>{const t=cur();if(t){const p=t.path;t.dirty=false;closeTab(p,true);openFile(p)}};
+$("fxWrap").onclick=()=>{F.wrap=!F.wrap;localStorage.setItem("bubs.files.wrap",F.wrap?"1":"0");if(view&&boxes)view.dispatch({effects:boxes.wrap.reconfigure(F.wrap?cm.EditorView.lineWrapping:[])});draw()};
+$("fxFind").onclick=()=>{if(view)cm.openSearchPanel(view)};$("fxAuto").onclick=()=>{F.autosave=!F.autosave;localStorage.setItem("bubs.files.autosave",F.autosave?"1":"0");if(F.autosave)save(false,true);draw()};
+$("fxMd").onclick=async()=>{const t=cur();if(!t)return;stash();t.md=!t.md;await showEd();draw()};$("fxSee").onclick=()=>{if(F.run){show("runs");openRun(F.run)}};
+$("fxAskBtn").onclick=()=>{F.asking?(F.asking=null,draw()):openAsk()};$("fxAskNo").onclick=()=>{F.asking=null;draw()};$("fxAsk").onsubmit=e=>{e.preventDefault();sendAsk()};
+$("fxAskText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendAsk()}});$("fxBig").onclick=()=>{F.big=!F.big;draw()};
+window.FX={load:loadFiles};
+// Skills page: Desktop's Rust commands, answered by this app's API.
+const webInvoke=async(cmd,a={})=>{switch(cmd){
+  case "skills_page":return api("/skills?runs="+encodeURIComponent((a.runs||[]).join(",")));
+  case "skill_pack":return api("/skills/packs/"+encodeURIComponent(a.id));
+  case "skill_off":return api("/skills/off",{method:"PUT",body:{pack:a.id,off:a.off}});
+  case "own_skill_save":return api("/skills/own/"+encodeURIComponent(a.role),{method:"POST",body:{title:a.title,text:a.text,slug:a.slug}});
+  case "own_skill_delete":return api(`/skills/own/${encodeURIComponent(a.role)}/${encodeURIComponent(a.slug)}`,{method:"DELETE"});
+  case "learned_skill":{const k=await api("/skills/learned/"+encodeURIComponent(a.id));return k}
+  case "keep_skill":return api("/skills/learned/"+encodeURIComponent(a.id)+(a.keep?"/keep":""),{method:a.keep?"POST":"DELETE"});
+  case "skill_find":return api("/skills/find?q="+encodeURIComponent(a.q));
+  case "skill_find_ai_cost":return api("/skills/find/ai-cost");
+  case "skill_find_ai":return api("/skills/find/ai",{method:"POST",body:{q:a.q,yes:a.yes===true}});
+  case "skill_review":return api(`/skills/find/review?repo=${encodeURIComponent(a.repo)}&path=${encodeURIComponent(a.path||"")}`);
+  case "skill_install":return api("/skills/installed",{method:"POST",body:{repo:a.repo,path:a.path||"",sha:a.sha,scope:a.scope,project:a.project||null}});
+  case "skill_uninstall":return api("/skills/installed/"+encodeURIComponent(a.slug)+(a.project?"?project="+encodeURIComponent(a.project):""),{method:"DELETE"});
+  case "skill_suggest":return api(`/skills/suggest?goal=${encodeURIComponent(a.goal||"")}&project=${encodeURIComponent(a.project||"")}`);
+  default:throw new Error("unknown "+cmd)}};
+const TEAMC={engineering:"#287C78",growth:"#F2946F",operations:"#7E96C4",strategy:"#5B7BB6",product:"#C26A8A",core:"#6B7385",custom:"#8E7CC3"};
+const sk=skillsPage({invoke:async(c,a)=>{try{return await webInvoke(c,a)}catch(e){throw new Error((e&&e.detail)||String(e))}},$:s=>document.querySelector(s),
+  avatar:r=>`<span class="sk-av" style="background:${TEAMC[r.team]||"#6B7385"}">${esc((r.name||"?")[0])}</span>`,pip:mascotHTML(),chatRuns:()=>CURRENT?[CURRENT]:[],onError:m=>{$("flash").textContent=m}});
+// Find more skills: the same code as Desktop. The web page has no project picker on this page, so installs
+// here are for all projects; a chat's own request drives the suggestions.
+const sf=findSkills({invoke:async(c,a)=>{try{return await webInvoke(c,a)}catch(e){throw new Error((e&&e.detail)||String(e))}},$:s=>document.querySelector(s),
+  project:()=>null,projects:()=>[],lastGoal:()=>(window.LAST_GOAL||""),pip:mascotHTML(),onError:m=>{$("flash").textContent=m}});
+window.SKP={load:()=>{sk.load();sf.draw()}};
+if(location.hash==="#files")loadFiles();if(location.hash==="#skills")sk.load();
 </script>
 </body>
 </html>
