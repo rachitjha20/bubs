@@ -29,6 +29,10 @@ class OpenAICompatible(Provider):
                 msgs.append({"role": "assistant", "content": m.get("content") or None, "tool_calls": [
                     {"id": c["id"], "type": "function",
                      "function": {"name": c["name"], "arguments": json.dumps(c["arguments"])}} for c in m["tool_calls"]]})
+            elif m.get("images") and m["role"] == "user":
+                msgs.append({"role": "user", "content": [
+                    {"type": "image_url", "image_url": {"url": f"data:{i['media_type']};base64,{i['data']}"}} for i in m["images"]]
+                    + ([{"type": "text", "text": m["content"]}] if m.get("content") else [])})
             else:
                 msgs.append({"role": m["role"], "content": m["content"]})
         body = {"model": req.model, "messages": msgs, "max_tokens": req.max_tokens}
@@ -134,4 +138,13 @@ class Together(_Hosted):
     capabilities = dict(_Hosted.capabilities, tools="depends on the model")
 
 
-HOSTED = (Mistral, DeepSeek, XAI, Groq, OpenRouter, Together)
+class Qwen(_Hosted):
+    """Alibaba Cloud Model Studio (Qwen models), international region (Singapore). Checked 2026-12-30: the
+    docs now recommend an address per workspace, https://<WorkspaceId>.<region>.maas.aliyuncs.com/compatible-mode/v1,
+    and say the older shared address still works. A key only works in its own region: for the US, China or
+    your workspace's address, set base_url or BUBS_QWEN_BASE_URL."""
+    name = "qwen"
+    default_base = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+
+
+HOSTED = (Mistral, DeepSeek, XAI, Groq, Qwen, OpenRouter, Together)

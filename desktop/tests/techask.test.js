@@ -1,7 +1,7 @@
 // The technology question (app 2.0.0b33): what the card draws and what each answer sends.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { techCard, answerFor, firstPick, learnOffered, firstStyle, STYLES } from "../src/techask.js";
+import { techCard, answerFor, firstPick, learnOffered, firstStyle, STYLES, firstData, dataOffered } from "../src/techask.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const Q = {
@@ -74,4 +74,30 @@ test("the answer carries the look picked, or the recommended one", () => {
   assert.equal(answerFor(QS, "django", { style: "apple" }).style, "apple");
   assert.equal(answerFor(Q, "django", {}).style, undefined);
   assert.deepEqual(STYLES.map((s) => s.id), ["custom", "material", "apple", "astryx"]);
+});
+
+// Where the app keeps its data (app 2.0.0b46): SQLite recommended, PostgreSQL, and Redis as an optional cache.
+const QD = { ...Q, data: { question: "Where does it keep its data?", no_data_for: ["static", "react-vite"],
+  databases: [{ id: "sqlite", label: "SQLite", why: "Built in.", recommended: true },
+    { id: "postgres", label: "PostgreSQL", why: "Busy apps.", recommended: false, test_note: "No PostgreSQL on this computer." }],
+  caches: [{ id: "none", label: "No cache", why: "Simplest.", recommended: true },
+    { id: "redis", label: "Redis cache", why: "Optional.", recommended: false, test_note: "Bubs tests without it." }] } };
+
+test("the card asks where the data goes, and says whether Bubs can test it", () => {
+  assert.deepEqual(firstData(QD), { db: "sqlite", cache: "none" });
+  const html = techCard(QD, { pick: "node-sqlite" }, esc);
+  assert.match(html, /Where does it keep its data\?/);
+  assert.match(html, /data-tech-db="sqlite" aria-pressed="true"/);
+  assert.doesNotMatch(html, /No PostgreSQL on this computer/);           // shown once PostgreSQL is picked
+  assert.match(techCard(QD, { pick: "node-sqlite", db: "postgres" }, esc), /No PostgreSQL on this computer/);
+  assert.doesNotMatch(techCard(QD, { pick: "static" }, esc), /data-tech-db/);   // no server, no data question
+  assert.doesNotMatch(techCard(Q, { pick: "node-sqlite" }, esc), /data-tech-db/);   // an older app
+});
+
+test("the answer carries the database and cache picked", () => {
+  assert.deepEqual([answerFor(QD, "django", {}).db, answerFor(QD, "django", {}).cache], ["sqlite", "none"]);
+  const a = answerFor(QD, "django", { db: "postgres", cache: "redis" });
+  assert.deepEqual([a.db, a.cache], ["postgres", "redis"]);
+  assert.equal(answerFor(QD, "static", { db: "postgres" }).db, undefined);
+  assert.equal(dataOffered(Q, "django"), false);
 });

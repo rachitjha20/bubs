@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import security
+from . import security, services
 from .tools import Tool
 
 INSTALL_SECONDS = 300
@@ -36,6 +36,7 @@ def _local(*handlers):
     return urllib.request.build_opener(urllib.request.ProxyHandler({}), *handlers)
 
 
+DB_ENV = ("DATABASE_URL", "REDIS_URL", "POSTGRES_URL", "REDIS_HOST", "REDIS_PORT")
 SECRET_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|AUTH)", re.I)
 
 
@@ -45,8 +46,11 @@ def safe_env(extra=None):
     no business with them, and a page or script written by an AI must not be able to read them."""
     from . import keys
     names = {n for n in keys.ENV_NAMES.values() if n} | {"GOOGLE_API_KEY"}
+    # The computer's own database addresses never reach built code (2.0.0b46): its tests must not write to a
+    # real database. Bubs gives the app a temporary one of its own instead (services.py).
     env = {k: v for k, v in os.environ.items()
-           if k not in names and not k.startswith("BUBS_") and not SECRET_NAME.search(k)}
+           if k not in names and not k.startswith("BUBS_") and not SECRET_NAME.search(k)
+           and k not in DB_ENV and not k.startswith("PG")}
     env.update(extra or {})
     return env
 
@@ -245,13 +249,21 @@ def start_check(workspace, install_seconds=INSTALL_SECONDS, start_seconds=START_
     if inst.returncode != 0:
         return {"ran": True, "started": False, "step": "install", "detail": f"npm install failed (exit {inst.returncode})",
                 "output": _tail(inst.stdout + "\n" + inst.stderr)}
+    svc = services.prepare(workspace)
+    if svc["missing"]:
+        return {"ran": False, "started": None, "step": "services", "detail": services.not_tested(svc["missing"]),
+                "services": svc["notes"]}
+    env.update(svc["env"])
     port = _free_port()
     env["PORT"] = str(port)
     kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     scratch = Scratch(workspace)
     log_path = os.path.join(scratch.cwd, ".bubs-start.log")
     try:
-        return _started(npm, scratch, env, kw, port, log_path, start_seconds)
+        out = _started(npm, scratch, env, kw, port, log_path, start_seconds)
+        if svc["notes"]:
+            out["services"] = svc["notes"]
+        return out
     finally:
         scratch.close()
 
@@ -367,6 +379,12 @@ class Runner:
         else:
             return {"ran": False, "detail": "no package.json, pyproject.toml or requirements.txt, so Bubs doesn't "
                                             "know this project's commands"}
+        svc = {"env": {}, "missing": [], "notes": []}
+        if script not in IN_FOLDER_SCRIPTS:
+            svc = services.prepare(ws)
+            if svc["missing"]:
+                return {"ran": False, "detail": services.not_tested(svc["missing"]), "services": svc["notes"]}
+            env.update(svc["env"])
         scratch = None if script in IN_FOLDER_SCRIPTS else Scratch(ws)
         where = _where(scratch)
         try:
@@ -380,8 +398,11 @@ class Runner:
         finally:
             if scratch:
                 scratch.close()
-        return {"ran": True, "ok": p.returncode == 0, "exit": p.returncode, "command": " ".join(cmd[1:]),
-                "where": where, "output": _tail(p.stdout + "\n" + p.stderr)}
+        out = {"ran": True, "ok": p.returncode == 0, "exit": p.returncode, "command": " ".join(cmd[1:]),
+               "where": where, "output": _tail(p.stdout + "\n" + p.stderr)}
+        if svc["notes"]:
+            out["services"] = svc["notes"]
+        return out
 
     def start(self, wait_seconds=START_SECONDS):
         """Start the app (npm start) on a free local port and wait until it answers or exits."""
@@ -392,8 +413,13 @@ class Runner:
         npm = self.npm()
         if not npm:
             return {"started": False, "detail": "npm is not installed on this computer"}
+        svc = services.prepare(self.workspace)
+        if svc["missing"]:
+            # started None, not False: nothing is known to be broken, it just couldn't be tried here
+            return {"started": None, "missing": svc["missing"], "detail": services.not_tested(svc["missing"]),
+                    "services": svc["notes"]}
         self.port = _free_port()
-        env = safe_env({"CI": "1", "NODE_ENV": "development", "PORT": str(self.port),
+        env = safe_env({"CI": "1", "NODE_ENV": "development", "PORT": str(self.port), **svc["env"],
                         **_standins(self.workspace, f"http://127.0.0.1:{self.port}")})
         kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
         self.scratch = Scratch(self.workspace)      # a fresh copy each start, so it has the latest files
@@ -416,11 +442,15 @@ class Runner:
         if self.proc.poll() is not None:
             code, out = self.proc.returncode, self._log()
             self.stop()
-            return {"started": False, "detail": f"npm start exited (code {code})", "output": out}
-        return {"started": True, "port": self.port,
-                "detail": f"running on port {self.port}" + (f"; / answered HTTP {answered}" if answered else
-                                                            f"; nothing answered on / within {wait_seconds} s"),
-                "where": _where(self.scratch), "output": self._log()}
+            return {"started": False, "detail": f"npm start exited (code {code})", "output": out,
+                    **({"services": svc["notes"]} if svc["notes"] else {})}
+        out = {"started": True, "port": self.port,
+               "detail": f"running on port {self.port}" + (f"; / answered HTTP {answered}" if answered else
+                                                           f"; nothing answered on / within {wait_seconds} s"),
+               "where": _where(self.scratch), "output": self._log()}
+        if svc["notes"]:
+            out["services"] = svc["notes"]
+        return out
 
     def _status(self, path):
         try:

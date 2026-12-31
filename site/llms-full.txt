@@ -250,7 +250,7 @@ No. Bubs is free under the Apache 2.0 license. You pay only for the AI service y
 
 Yes, compared with the same model working alone. In every evaluation round so far Bubs used more tokens, from about 8% to 57% more depending on the task. When it does build a team it keeps the cost down: in our Claude Code runs each new agent started with about 69k tokens of tool definitions and system prompt before doing any work, so small questions get no team, agents are reused, each role lists only the tools it uses, and each runs on the cheapest model that can do the job. Briefs are about 150 tokens.
 
-Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the [privacy note](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md).
+Bubs itself has no server, account, analytics or telemetry, and collects nothing. Your prompts go only to the AI service you choose. See the [privacy note](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md). This website counts anonymous visits and download clicks, with no cookies or IP addresses: see the [website privacy page](https://bubs.getarq.in/privacy/).
 
 Bubs builds on them: it uses Claude Code's own subagents. What it adds is the Captain's rules: triage before any team, short briefs, each role limited to the tools it needs, the cheapest model that can do each job, and a different role checking the work before it counts as done. [The full comparison, agent teams included](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/).
 
@@ -2807,3 +2807,43 @@ Pick Ollama or LM Studio on first start to run everything on your computer, with
 - Promise better work than one good assistant. [What our tests found](https://bubs.getarq.in/../guides/what-to-expect/#one-assistant).
 
 All guides: [your first build](https://bubs.getarq.in/../guides/first-build/), [what results to expect](https://bubs.getarq.in/../guides/what-to-expect/), [getting better results](https://bubs.getarq.in/../guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/../guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/../evals/).
+
+---
+
+Source: https://bubs.getarq.in/privacy/
+
+# Privacy on this website
+
+This website counts how many people visit and how often the download links are clicked, as totals. It sets no cookies and stores no IP address, visitor id or browser string. The Bubs apps, plugin and skills send nothing to us at all.
+
+Last updated 30 December 2026. This page covers bubs.getarq.in only. What the Bubs plugin, app and Desktop do with your data is in the [Bubs privacy policy](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md): they have no server, account, analytics or telemetry.
+
+## Visits: Cloudflare Web Analytics
+
+The site is hosted on Cloudflare Pages. Each page loads a small script from Cloudflare Web Analytics that reports the page address, where the visitor came from (the referring site), the country, the kind of device and browser, and how fast the page loaded. Cloudflare says it does not use cookies or local storage for this, and does not collect or use visitors' personal data. We see only totals, such as visits per page per day.
+
+Cloudflare keeps this data under its own terms. Read [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) and the [Cloudflare privacy policy](https://www.cloudflare.com/privacypolicy/). Like any web host, Cloudflare also sees each request's IP address to deliver the page; we don't receive or store it.
+
+## Download clicks: our own counter
+
+When you click a download link, the page sends three things to this site: the system (Linux, Windows, Mac or any), the kind of file (for example AppImage, .deb, installer or checksums) and its version number. The counter adds one to that day's total for that combination. A row looks like `2026-12-30, linux, deb, 0.15.1, 12`.
+
+- No IP address, cookie, visitor id, browser string or referring site is read or stored with the count.
+
+- The link goes straight to GitHub, so a blocked or broken counter never stops a download.
+
+- If your browser sends Global Privacy Control or Do Not Track, the click isn't counted.
+
+- Each day's total for one combination stops at 2,000, so nobody can run the numbers up without limit.
+
+- The totals are kept in a database in the maintainer's Cloudflare account, are seen only by the maintainer, and are kept for up to two years, then deleted.
+
+GitHub also counts how many times each release file is downloaded. That count belongs to GitHub, which hosts the files under the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+## What is never collected
+
+No names, email addresses, accounts, advertising or tracking across other sites. There is nothing to sign up for on this website. The Bubs apps don't report any use, clicks or errors back to us.
+
+## Questions
+
+Ask on [GitHub issues](https://github.com/rachitjha20/bubs/issues), or report a security problem privately as the [security policy](https://github.com/rachitjha20/bubs/blob/main/SECURITY.md) explains.

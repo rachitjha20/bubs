@@ -62,8 +62,22 @@ asks once for the token. `serve` run in a terminal also prints a sign-in link th
 | `POST /api/runs/{id}/undo` | put the run's files back as they were before it. Body `{}` for all, or `{"paths": [...]}`; a file changed since is left alone (in `skipped`) unless it is in `"anyway"`. Answers `{"undo", "restored", "removed", "skipped", "changes"}`. 409 while a run is going |
 | `POST /api/runs/{id}/redo` | take back the latest undo of the run (same answer) |
 | `GET /api/tech` | the technologies the question offers |
+| `POST /api/runs` with `"pictures": [{"name", "media_type", "data", "pointed"?}]` | up to 4 pictures (PNG, JPEG, WebP or GIF, base64, 5 MB each) shown to the AI with the goal. Kept under `<BUBS_HOME>/pictures/<run id>/`. `pointed` is what was picked on a page (tag, text, selector, page, file, line); it reaches the AI as page text, never as instructions. When the AI can't look at pictures, it gets the words only. 400 on a bad picture |
+| `GET /api/pictures/support`, `POST /api/pictures/estimate` `{"sizes": [[w, h], ...]}` | whether the main AI can look at pictures, the limits, and the tokens and price per read |
+| `GET /api/runs/{id}/pictures`, `GET /api/runs/{id}/pictures/{name}` | a run's pictures and one of them |
+| `POST /api/point` `{"address", "run"?, "width"?, "height"?}` | opens the team's files (`files:/index.html`) or an app on this computer (`http://127.0.0.1:<port>/`) in a local headless browser and returns a screenshot and the visible parts' boxes. Other sites are refused |
+| `POST /api/point/where` `{"info", "run"?}` | the files and lines most likely to hold a picked part |
+| `GET /api/folders?path=`, `POST /api/folders` `{"parent", "name"}` | folder names (no files) for choosing where a run saves, and making a new folder |
 | `GET /api/skills/learned`, `GET /api/skills/learned/{id}` | skills Bubs learned from web pages (`pending` until kept) |
 | `POST /api/skills/learned/{id}/keep`, `DELETE /api/skills/learned/{id}` | keep one, so later runs with that technology use it (as untrusted data), or remove it |
+| `GET /api/skills?runs=a,b` | the Skills page: every role's packs (core, topic, own) with load words, credit, whether turned off, and which the given runs used (default: the latest run) |
+| `GET /api/skills/packs/{id}` | one pack's text |
+| `PUT /api/skills/off` `{pack, off}` | turn a topic or own pack off or on for you (core packs can't be) |
+| `POST /api/skills/own/{role}` `{title, text, slug?}`, `DELETE /api/skills/own/{role}/{slug}` | save or delete a skill of your own for a role |
+| `GET /api/files?run=` | the files in the run's folder (else the `workspace` setting) |
+| `GET /api/files/read?path=&run=`, `GET /api/files/raw?path=&run=` | one file's text, or a picture's bytes |
+| `PUT /api/files` `{path, text, seen, force?, run?}` | save a file; refused with `conflict` if it changed on disk since `seen` |
+| `POST /api/files` `{path, folder?, run?}`, `POST /api/files/rename` `{path, to}`, `POST /api/files/delete` `{path}` | new file or folder, rename (never replaces), delete (keeps a copy in the Bubs folder) |
 | `GET /api/approvals`, `POST /api/approvals/{id}` `{"allow": true, "scope"?: "run"}` | side effects waiting for a yes. Each has `folder` and `run_scope`; where `run_scope` is true, `"scope": "run"` also allows later file saves in the same run and folder (2.0.0b27) |
 | `GET /api/memory?q=...`, `POST /api/memory` `{"content", "category"}` | search and add memories |
 | `GET /api/profile`, `PUT /api/profile` `{"name", "language", "tone", ...}` | your profile |

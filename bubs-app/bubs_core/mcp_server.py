@@ -265,7 +265,10 @@ def spend_check(settings):
         return None
     ais = {settings.get("provider") or "mock"}
     ais |= {f.get("provider") for f in settings.get("fallbacks") or [] if isinstance(f, dict)}
-    ais |= {e.get("provider") for e in (settings.get("team_ai") or {}).values() if isinstance(e, dict)}
+    from .config import split_on
+    if split_on(settings):
+        for k in ("team_ai", "role_ai"):
+            ais |= {e.get("provider") for e in (settings.get(k) or {}).values() if isinstance(e, dict)}
     paid = sorted(p for p in ais if p not in LOCAL_PROVIDERS)
     if not paid:
         return None

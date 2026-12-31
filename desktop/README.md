@@ -15,9 +15,8 @@ It has two faces:
   the Bubs window* in the tray, brings the window back.
 
 It is a native app built with [Tauri 2](https://tauri.app) and Rust. It runs on Linux, and on Windows 10 and 11
-(64-bit) since 0.16.0. A Mac version (Apple Silicon, macOS 11 or later) builds, but doesn't work yet: on
-GitHub's Mac machines the app starts without starting its engine. Intel Macs aren't planned yet, because
-on-computer voice input has no build for them.
+(64-bit) since 0.16.0, and on Macs with Apple Silicon (M1 or later, macOS 11 or later) since 0.24.0. Intel
+Macs aren't covered yet, because on-computer voice input has no build for them.
 
 ### The engine inside (0.8.0)
 
@@ -100,11 +99,13 @@ its settings, keys and chats in `%USERPROFILE%\.bubs`, the same folder as on Lin
 
 ## Install (macOS)
 
-Not ready yet. The desktop workflow builds `Bubs_<version>_aarch64.dmg` (the **bubs-desktop-macos**
-artifact), but on GitHub's Mac machines the app doesn't start its engine yet. Once it does: open the disk
-image and drag Bubs to Applications. Bubs is signed only locally (ad hoc), not by an Apple developer account,
-so macOS stops it the first time. Right-click Bubs in Applications and choose *Open*, or go to System
-Settings, Privacy & Security, and choose *Open Anyway*.
+Download `Bubs_<version>_aarch64.dmg` from the **bubs-desktop-macos** artifact of the **desktop** workflow
+(or from a release, once there is one), open it and drag Bubs to Applications. Start it from Applications:
+Bubs can't find its engine when it is started from a folder reached through a symbolic link. Bubs is signed
+only locally (ad hoc), not by an Apple developer account, so macOS stops it the first time. Right-click Bubs
+in Applications and choose *Open*, or go to System Settings, Privacy & Security, and choose *Open Anyway*.
+macOS asks once for the microphone, the first time you use voice. Bubs keeps its settings, keys and chats in
+`~/.bubs`, as on Linux.
 
 ## Install (Linux)
 
@@ -328,7 +329,7 @@ build in this project") and can be changed under the project's settings, **Techn
 doesn't ask when the request names a technology, when the folder already has code, or for a follow-up.
 
 When Bubs has no skill for the choice, the question also offers to read its official docs on the web first.
-What it learns shows as a card under the answer and in **Settings, Skills Bubs learned**: later requests
+What it learns shows as a card under the answer and in **Skills** (the page): later requests
 use it only after you keep it.
 
 ### Cost limit (0.12.1, bundles app 2.0.0b32)
@@ -527,7 +528,7 @@ Desktop, *Pip mode* and back to the window from Pip's panel, and the dark theme.
 
 Not tested yet: the AppImage's engine on a real desktop, a real AI key through the engine inside, a real GNOME or KDE session, native Wayland and XWayland, a real tray, launch at login,
 two or more real monitors (the virtual X servers here show GTK only one, so the rules for several
-monitors are covered by unit tests only), mixed-DPI monitors, and macOS. Please report what you see on your own desktop.
+monitors are covered by unit tests only), mixed-DPI monitors, and a person's own Mac. Please report what you see on your own desktop.
 
 Since 0.16.0, on GitHub's Windows machines (Windows Server, by CI on every change): the installer installs
 for the user with no administrator rights, the installed Bubs starts its own engine (up in about 8 s), the
@@ -535,3 +536,9 @@ engine answers, and when Bubs is killed outright the engine stops within a secon
 pass there too. Not tested on Windows: a person's own Windows 10 or 11 computer, SmartScreen's warning,
 the window itself (looks, clicks, tray, the shortcut, Pip's transparency), the microphone, a real AI key,
 uninstalling, and screens with scaling.
+
+Since 0.24.0, on GitHub's Mac machines (Apple Silicon, by CI on every change): the disk image opens, Bubs
+copied to `~/Applications` starts its own engine (up in about 8 s), the engine answers, and when Bubs is killed
+outright the engine stops within a second. The page and Rust tests pass there too. Not tested on a Mac:
+Gatekeeper's first-start prompt on a downloaded copy, the window itself, the menu bar icon, the shortcut, Pip's
+transparency, the microphone prompt and voice, and a real AI key.

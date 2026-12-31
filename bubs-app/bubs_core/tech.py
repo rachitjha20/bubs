@@ -89,6 +89,130 @@ _STYLE_NAMES = [
                           r"\b(colou?rs?|palette) (of|like|from)\b)")),
 ]
 
+# Where a built app keeps its data (2.0.0b46). Aditya chose (30 Dec): SQLite stays the default, and a person can
+# choose PostgreSQL, and Redis as a cache, for an app. Bubs' own storage stays on SQLite. Asked on the same card
+# as the technology; a request that names PostgreSQL or Redis is the answer. services.py runs them for tests.
+DATABASES = [
+    {"id": "sqlite", "label": "SQLite",
+     "why": "Built in: nothing to install, one file. Right for one shop or office, and to start with."},
+    {"id": "postgres", "label": "PostgreSQL",
+     "why": "For many people at once, or an app you will host online. Needs a PostgreSQL server where it runs."},
+]
+CACHES = [
+    {"id": "none", "label": "No cache", "why": "Simplest. Fine until the app gets busy."},
+    {"id": "redis", "label": "Redis cache",
+     "why": "Speeds up busy pages and can hold sessions. Optional: the app still works without it."},
+]
+DB_BY_ID = {d["id"]: d for d in DATABASES}
+CACHE_BY_ID = {c["id"]: c for c in CACHES}
+_DB_NAMES = [("postgres", re.compile(r"(?i)\b(postgres(ql)?|psql|pg database)\b")),
+             ("sqlite", re.compile(r"(?i)\bsqlite3?\b"))]
+_CACHE_NAMES = [("redis", re.compile(r"(?i)\bredis\b"))]
+# The database part of a stack, which a data choice replaces.
+_DB_PARTS = ("SQLite", "MySQL", "PostgreSQL")
+# Stacks with no server of their own: no database to choose.
+NO_DATA = ("react-vite", "static")
+
+
+def check_data(db=None, cache=None):
+    """A database and cache id from the card or a project's settings; None for not chosen."""
+    if db in ("", None):
+        db = None
+    elif db not in DB_BY_ID:
+        raise BubsError(f"unknown database {db!r}; pick one of {', '.join(DB_BY_ID)}")
+    if cache in ("", None):
+        cache = None
+    elif cache not in CACHE_BY_ID:
+        raise BubsError(f"unknown cache {cache!r}; pick one of {', '.join(CACHE_BY_ID)}")
+    return db, cache
+
+
+def data_named(goal):
+    """The database and cache the request names itself ("with PostgreSQL and Redis"): (db, cache), None each."""
+    g = goal or ""
+    db = next((i for i, rx in _DB_NAMES if rx.search(g)), None)
+    cache = next((i for i, rx in _CACHE_NAMES if rx.search(g)), None)
+    return db, cache
+
+
+def with_data(rec, db=None, cache=None):
+    """The tech record with the data choice applied: the stack's database part swapped for the one chosen,
+    Redis added as a cache. A stack without a server (React only, plain HTML) keeps no data choice."""
+    if not rec or rec.get("id") is None or rec.get("id") in NO_DATA:
+        return rec
+    db, cache = check_data(db, cache)
+    if rec.get("id") == AUTO:          # kept for the stack the Captain picks (orchestrator.plan)
+        return {**rec, **({"db": db} if db else {}), **({"cache": cache} if cache else {})}
+    if not db and not cache:
+        return rec
+    rec = dict(rec)
+    parts, label = list(rec.get("parts") or []), rec.get("label", "")
+    if db:
+        name = DB_BY_ID[db]["label"]
+        old = next((p for p in parts if p in _DB_PARTS), None)
+        if old and old != name:
+            parts = [name if p == old else p for p in parts]
+            label = label.replace(old, name)
+        elif not old:
+            parts.append(name)
+            if rec.get("id") != OTHER or name.lower() not in label.lower():
+                label += " + " + name
+        rec["db"] = db
+    if cache:
+        rec["cache"] = cache
+        if cache == "redis" and "Redis" not in parts:
+            parts.append("Redis")
+            if "redis" not in label.lower():
+                label += " + Redis (cache)"
+    rec["parts"], rec["label"] = parts[:8], label[:MAX_TEXT]
+    return rec
+
+
+def data_brief(tech):
+    """The DATA rule for every task, when the person chose PostgreSQL or Redis."""
+    if not tech:
+        return ""
+    out = []
+    if tech.get("db") == "postgres":
+        out.append("DATA (the person chose): PostgreSQL. The app reads its database address from the DATABASE_URL "
+                   "environment variable (no address, user or password written in the code) and creates its tables "
+                   "itself: migrations or a schema file that runs on start or with its own migrate script. Add a "
+                   ".env.example with DATABASE_URL=postgresql://... and a compose.yaml with a postgres service, so "
+                   "it can be run anywhere. Tests use the database in DATABASE_URL and clean up what they add. "
+                   "Don't fall back to SQLite or a JSON file.")
+    elif tech.get("db") == "sqlite":
+        out.append("DATA (the person chose): SQLite, in one database file. Don't add PostgreSQL or another server.")
+    if tech.get("cache") == "redis":
+        out.append("CACHE (the person chose): Redis, optional. Read its address from REDIS_URL. Redis is only a "
+                   "speed-up: when REDIS_URL is not set, or Redis can't be reached, the app must still start and "
+                   "work fully without it (no cache, or an in-memory one), and say so once in its log. Never keep "
+                   "data in Redis that exists nowhere else. Add REDIS_URL to .env.example and a redis service to "
+                   "compose.yaml.")
+    return "\n".join(out)
+
+
+def data_question(goal):
+    """The data part of the card: databases and caches, with what Bubs can test on this computer."""
+    db, cache = data_named(goal)
+    try:
+        from . import services
+        have = services.available()
+    except Exception:
+        have = {}
+    pg, rd = (have.get("postgres") or {}).get("how"), (have.get("redis") or {}).get("how")
+    return {"question": "Where does it keep its data?",
+            "databases": [{**d, "recommended": d["id"] == (db or "sqlite"),
+                           **({"test_note": ("Bubs can test with PostgreSQL on this computer." if pg else
+                                             "No PostgreSQL on this computer: Bubs builds it, but can't run or test it "
+                                             "until PostgreSQL (or Docker with the postgres image) is installed.")}
+                              if d["id"] == "postgres" else {})} for d in DATABASES],
+            "caches": [{**c, "recommended": c["id"] == (cache or "none"),
+                        **({"test_note": ("Bubs can test with Redis on this computer." if rd else
+                                          "No Redis on this computer: Bubs tests the app without it.")}
+                           if c["id"] == "redis" else {})} for c in CACHES],
+            "no_data_for": list(NO_DATA)}
+
+
 # Request words that call for a server and stored data (orders, logins), not a plain website.
 _SERVER = re.compile(r"(?i)\b(admin|login|log in|sign ?up|account|order|orders|payment|checkout|booking|"
                      r"inventory|dashboard|database|backend|back end|api|system|crm|staff|users?)\b")
@@ -97,7 +221,7 @@ _PY = re.compile(r"(?i)\b(python|machine learning|ml model|data science|pandas)\
 # Any other technology a request may name, so "build it in Svelte" is not asked again.
 _OTHER_NAMES = re.compile(r"(?i)\b(svelte(kit)?|vue(\.js)?|nuxt|angular|remix|astro|flask|rails|ruby on rails|"
                           r"spring( boot)?|asp\.net|\.net|go(lang)?|rust|php|wordpress|flutter|react native|"
-                          r"mongodb|mysql|postgres(ql)?|supabase|firebase|bun|deno|hono|nestjs|t3)\b")
+                          r"mongodb|mysql|supabase|firebase|bun|deno|hono|nestjs|t3)\b")
 _LABEL = re.compile(r"[^\w .+#/()-]")
 
 
@@ -154,7 +278,7 @@ def from_choice(choice):
     Returns None for "auto" (the Captain picks), which the caller records as such."""
     if not isinstance(choice, dict):
         raise BubsError("tech must be an object like {\"choice\": \"node-sqlite\"}")
-    rec = _from_choice(choice)
+    rec = with_data(_from_choice(choice), choice.get("db"), choice.get("cache"))
     style = check_style(choice.get("style"))
     if style:
         rec["style"] = style
@@ -187,7 +311,8 @@ def check_saved(t):
         raise BubsError("tech must be an object")
     c = t.get("choice") or t.get("id")
     rec = from_choice({"choice": c, "text": t.get("text") or (t.get("label") if c == OTHER else None),
-                       "style": t.get("style"), "services": t.get("services")})
+                       "style": t.get("style"), "db": t.get("db"), "cache": t.get("cache"),
+                       "services": t.get("services")})
     rec["source"] = "project"
     return rec
 
@@ -297,6 +422,7 @@ def question(goal, knows, can_learn):
                           ("Bubs can't read the web in this setup (web search is off in Settings, or this AI "
                            "can't search), so the team works from what the AI already knows."),
             "remember": "Use this for every build in this project",
+            "data": data_question(goal),
             "style_question": "And which look?",
             "styles": [{**s, "recommended": s["id"] == (style_named(goal) or "custom")} for s in STYLES],
             "services": _services_part(goal)}
@@ -332,6 +458,7 @@ def brief(tech):
             "another language, framework, database or data store, not even a simpler one that is quicker to get "
             "running, and don't keep data in a JSON file instead of the database named here. If a part can't be "
             "done with it in this run, say so plainly and leave that part unfinished."
+            + (("\n" + data_brief(tech)) if data_brief(tech) else "")
             + (("\n" + style_brief(tech["style"])) if tech.get("style") in STYLE_BY_ID else "")
             + _services_brief(tech))
 
@@ -350,9 +477,11 @@ def captain_rule(tech):
         return ("\nThe person asked you to choose the technology. Choose ONE stack the team can build and test "
                 "(prefer one that runs on a plain computer with nothing else to install), and add it to the plan as "
                 "\"tech\": {\"label\": \"Node.js + Express + SQLite\", \"parts\": [\"Node.js\", \"Express\", \"SQLite\"]}."
-                " Every task must use that stack; the architect designs with it and never picks another.")
+                " Every task must use that stack; the architect designs with it and never picks another."
+                + (("\n" + data_brief(tech) + " Pick a stack that fits this data choice.") if data_brief(tech) else ""))
     return ("\nThe technology is fixed: " + tech.get("label", "") + ". Every task uses it; the architect designs "
             "with it and the developers build with it. Don't plan a task that picks a stack."
+            + (("\n" + data_brief(tech)) if data_brief(tech) else "")
             + (("\n" + style_brief(tech["style"])) if tech.get("style") in STYLE_BY_ID else "")
             + _services_brief(tech))
 
@@ -374,6 +503,31 @@ def from_plan(plan):
 
 # ---------------------------------------------------------------- did the team build with it?
 def check(tech, folder):
+    """check_stack(), then the data choice (2.0.0b46): PostgreSQL or Redis chosen must be in the code."""
+    out = check_stack(tech, folder)
+    if not tech or not folder or not (tech.get("db") or tech.get("cache")):
+        return out
+    from . import services
+    found_code = bool(found_in(folder)) or os.path.isfile(os.path.join(folder, "requirements.txt"))
+    if not found_code:
+        return out
+    uses = services.needs(folder)
+    wrong = []
+    if tech.get("db") == "postgres" and services.POSTGRES not in uses:
+        wrong.append("PostgreSQL was chosen, but the code doesn't use it (no PostgreSQL driver in its packages)")
+    if tech.get("cache") == "redis" and services.REDIS not in uses:
+        wrong.append("Redis was chosen as a cache, but the code doesn't use it (no Redis client in its packages)")
+    if not wrong:
+        if out is None:
+            return {"ok": True, "chosen": tech.get("label"), "found": [], "detail": "The code uses the database chosen."}
+        return out
+    detail = " ".join(w + "." for w in wrong)
+    if out is None:
+        return {"ok": False, "chosen": tech.get("label"), "found": [], "detail": detail}
+    return {**out, "ok": False, "detail": (out["detail"] + " " + detail).strip()}
+
+
+def check_stack(tech, folder):
     """Compare the folder's code with the chosen technology. Returns None when there is nothing to compare
     (no choice, no code, a typed choice Bubs has no file markers for), else {"ok", "chosen", "found", "detail"}."""
     if not tech or tech.get("id") in (AUTO, None) or not folder:
@@ -508,6 +662,14 @@ def resolve(goal, answer=None, project=None, earlier=None, folder=None, knows=la
     """tech_resolve(), then the look: the card's answer, else the look the request names, else the project's
     or earlier run's saved one. A look alone never asks; it rides on the technology question."""
     out = _resolve(goal, answer, project, earlier, folder, knows, can_learn, build)
+    if out[0] == "use" and out[1] and answer is None:
+        # the data choice: the request's own words, else the project's or earlier run's saved one
+        db, cache = data_named(goal)
+        saved = next((s for s in (project, earlier) if isinstance(s, dict) and (s.get("db") or s.get("cache"))), {})
+        db, cache = db or (None if out[1].get("db") else saved.get("db")), \
+            cache or (None if out[1].get("cache") else saved.get("cache"))
+        if db or cache:
+            out = ("use", with_data(out[1], db, cache), out[2])
     if out[0] == "use" and out[1] and out[1].get("id") is not None and not out[1].get("services"):
         # Payments, email, WhatsApp (2.0.0b53): the card's answer, else the project's or earlier run's saved
         # one, else what the request itself names ("with a payment gateway and WhatsApp").

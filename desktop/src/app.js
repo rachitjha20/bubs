@@ -810,6 +810,10 @@ document.addEventListener("click", (e) => {
   if (sk) { st.style = sk.dataset.techStyle; ui.chatKey = ""; drawChat(); return; }
   const sv = e.target.closest("[data-tech-svc]");
   if (sv) { pickService(st, sv.dataset.techSvc); ui.chatKey = ""; drawChat(); return; }
+  const sd = e.target.closest("[data-tech-db]");
+  if (sd) { st.db = sd.dataset.techDb; ui.chatKey = ""; drawChat(); return; }
+  const sc = e.target.closest("[data-tech-cache]");
+  if (sc) { st.cache = sc.dataset.techCache; ui.chatKey = ""; drawChat(); return; }
   if (e.target.closest("[data-tech-more]")) { st.more = true; ui.chatKey = ""; drawChat(); return; }
   const go = e.target.closest("[data-tech]");
   if (go) answerTech(go.dataset.tech === "go" ? st.pick : go.dataset.tech);
