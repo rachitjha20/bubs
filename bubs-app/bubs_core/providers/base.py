@@ -290,9 +290,10 @@ def _http_error(name, e):
     blocked = status == 403 and re.search(r"error code:\s*10\d\d|cloudflare|access denied", body, re.I)
     if blocked:
         kind = "network"
-    # Gemini answers a wrong key with HTTP 400 "API key not valid" (seen live): that is a setup problem, so
+    # Gemini answers a wrong key with HTTP 400 "API key not valid", xAI with 400 "Incorrect API key provided"
+    # (both seen live, xAI in the 31 Dec fake-key probe): that is a setup problem, so
     # it must stop a run like a 401 does, not fall back to an offline plan as a bad request would.
-    if kind == "bad_request" and re.search(r"API key not valid|API_KEY_INVALID|invalid api key", body, re.I):
+    if kind == "bad_request" and re.search(r"API key not valid|API_KEY_INVALID|invalid api key|Incorrect API key", body, re.I):
         kind = "auth"
     from ..security import redact
     hint = ""

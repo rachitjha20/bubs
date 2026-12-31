@@ -130,6 +130,17 @@ class OpenRouter(_Hosted):
     # Many models from many makers: whether tools work depends on the model you pick.
     capabilities = dict(_Hosted.capabilities, tools="depends on the model")
 
+    def health(self):
+        """OpenRouter's model list is public, so it answers even a wrong key (31 Dec fake-key probe). Ask
+        about the key itself as well (GET /key, free), so a bad key isn't reported as working."""
+        h = super().health()
+        if h.get("ok"):
+            try:
+                self._http("GET", self.base + "/key", timeout=10)
+            except ProviderError as e:
+                return {"ok": False, "detail": str(e), "models": [], "kind": e.kind}
+        return h
+
 
 class Together(_Hosted):
     name = "together"

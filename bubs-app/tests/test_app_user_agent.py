@@ -49,5 +49,37 @@ class UserAgent(unittest.TestCase):
         self.assertIn("firewall", json.dumps(h))
 
 
+class FakeKeyProbe(unittest.TestCase):
+    """What the 31 Dec fake-key probe found, from each service's real answer."""
+    def test_xai_wrong_key_400_is_a_refused_key(self):
+        body = b'{"code":"invalid-argument","error":"Incorrect API key provided. You can obtain an API key from https://console.x.ai."}'
+
+        def opener(req, timeout=None):
+            raise urllib.error.HTTPError(req.full_url, 400, "Bad Request", {}, io.BytesIO(body))
+
+        h = make("xai", model="grok-4", opener=opener, env=ENV).health()
+        self.assertEqual(h["kind"], "auth")
+        self.assertIn("refused the key", h["detail"])
+
+    def test_openrouter_public_model_list_does_not_pass_a_bad_key(self):
+        def opener(req, timeout=None):
+            if req.full_url.endswith("/models"):
+                return Resp(json.dumps({"data": [{"id": "openai/gpt-oss-20b"}]}).encode())
+            raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", {}, io.BytesIO(b'{"error":{"message":"No auth credentials found"}}'))
+
+        h = make("openrouter", model="openai/gpt-oss-20b", opener=opener, env=ENV).health()
+        self.assertFalse(h["ok"])
+        self.assertEqual(h["kind"], "auth")
+
+    def test_openrouter_good_key_still_lists_models(self):
+        def opener(req, timeout=None):
+            return Resp(json.dumps({"data": [{"id": "openai/gpt-oss-20b"}]} if req.full_url.endswith("/models")
+                                   else {"data": {"label": "x"}}).encode())
+
+        h = make("openrouter", model="openai/gpt-oss-20b", opener=opener, env=ENV).health()
+        self.assertTrue(h["ok"])
+        self.assertEqual(h["models"], ["openai/gpt-oss-20b"])
+
+
 if __name__ == "__main__":
     unittest.main()
