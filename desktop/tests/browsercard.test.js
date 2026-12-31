@@ -1,7 +1,7 @@
 // The browser test and Finish this under a build's answer (app 2.0.0b36).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { browserCard, runOfFinal, shotsOf, headline, resultOf } from "../src/browsercard.js";
+import { browserCard, runOfFinal, shotsOf, headline, resultOf, securityCounts, securityPart } from "../src/browsercard.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const REP = {
@@ -46,6 +46,38 @@ test("a run nobody could test says why, and the run of a final message is found"
   assert.equal(runOfFinal({ kind: "final", id: "h-0123456789ab-final" }, null), "0123456789ab");
   assert.equal(runOfFinal({ kind: "final", id: "final" }, "abcdefabcdef"), "abcdefabcdef");
   assert.equal(runOfFinal({ kind: "done", id: "h-0123456789ab-final" }, null), null);
+});
+
+// The security check (app 2.0.0b44): under the same card, never calling the build secure.
+const SEC = {
+  files: 9, probes: 2, caveat: "This is a check for common mistakes, not a guarantee.",
+  findings: [
+    { level: "fix", kind: "secret-in-page", title: "An OpenAI key is in a file the browser loads <script>", file: "public/app.js", line: 2, evidence: "sk-p… (46 characters)", ours: true },
+    { level: "fix", kind: "secret-in-code", title: "Old key", file: "old/legacy.js", line: 1, evidence: "sk-p…", ours: false },
+    { level: "note", kind: "debug-on", title: "debug=True", file: "app.py", line: 14, evidence: ".run(debug=True", ours: true }],
+  fixed: [{ level: "fix", title: "GET /admin is an admin route with no sign-in check", file: "server.js", line: 4 }],
+  open: [{ level: "fix", kind: "open-data", path: "/api/orders", title: "GET /api/orders gave 2 people's contact details", evidence: "HTTP 200" }],
+  fix_round: { ran: true, found: 2, skipped: "" },
+};
+
+test("the security check counts what is left, what the fix round fixed, and what is only worth a look", () => {
+  assert.deepEqual(securityCounts(SEC), { left: 2, fixed: 1, notes: 2 });
+  assert.equal(securityCounts(null), null);
+});
+
+test("the security part shows evidence, escapes it, and always says it is not a guarantee", () => {
+  const html = browserCard("0123456789ab", { browser: null, finish: null, security: SEC }, {}, {}, esc);
+  assert.match(html, /Security check: 2 problems left/);
+  assert.match(html, /public\/app\.js:2/);
+  assert.match(html, /\/api\/orders/);
+  assert.match(html, /the team fixed 1 when Bubs sent them back/);
+  assert.match(html, /Worth a look \(2\)/);
+  assert.match(html, /not a guarantee/);
+  assert.doesNotMatch(html, /<script>/);
+  assert.doesNotMatch(html, /\bis secure\b/i);
+  const clean = securityPart({ files: 4, findings: [], fixed: [], open: [] }, esc);
+  assert.match(clean, /none of the common mistakes found/);
+  assert.match(clean, /not a guarantee/);
 });
 
 test("a journey Bubs couldn't follow shows as couldn't test, not as a failure", () => {

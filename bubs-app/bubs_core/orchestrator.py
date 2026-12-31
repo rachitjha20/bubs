@@ -14,7 +14,7 @@ import time
 import unicodedata
 import uuid
 
-from . import BubsError, board as _board, browsertest, codecheck, context, documents, planning, runcheck, scheduler, security, tech as techs
+from . import BubsError, board as _board, browsertest, codecheck, context, documents, planning, runcheck, scheduler, seccheck, security, tech as techs
 from .catalog import load_words
 from .events import EventBus
 from .memory import now
@@ -195,6 +195,7 @@ class Orchestrator:
         self._browser_report = {}     # run_id -> the browser test's report, while its final answer is written
         self._data_before = {}        # run_id -> database files the workspace had when the run started (the user's)
         self._swept = {}              # run_id -> database files Bubs' own test runs made, moved out at the end
+        self._security_report = {}    # run_id -> the security check (seccheck.py), while its final answer is written
         self._tech_report = {}        # run_id -> the technology check (tech.check), while its final answer is written
         self._learn_sources = {}      # run_id -> pages the learning task's web search used
         self._in_flight = {}          # (run_id, task_id) -> [provider, model, input estimate, output estimate] of its latest call
@@ -621,7 +622,7 @@ class Orchestrator:
             do += "\n" + RUN_OFFER
         if rid != "critic" and self.can_write() and not task.get("learn"):
             do += "\n" + FILE_BY_FILE
-            do += "\n" + (START_FIRST if rid in CODE_ROLES else FEW_FILES)
+            do += "\n" + (START_FIRST if rid in CODE_ROLES and not task.get("fix_only") else FEW_FILES)
         if rid != "critic" and len(task["deps"]) > 1:
             do += ("\nIf the outputs you build on disagree (two colour palettes, two stacks), follow the role that "
                    "owns that area: the designer for the look, the architect for the structure, the product "
@@ -1353,7 +1354,11 @@ class Orchestrator:
         if not wrote or not browsertest.can_test(ws):
             return None
         tool = self.tools.tools["browser_test"]
-        tool.jobs[run_id] = {"plan": lambda maps: self._journeys(run_id, plan, results, maps),
+        try:
+            probes = seccheck.probe_paths(ws)
+        except Exception:
+            probes = []
+        tool.jobs[run_id] = {"plan": lambda maps: self._journeys(run_id, plan, results, maps), "probes": probes,
                              "repair": lambda ask: self._journey_repair(run_id, ask),
                              "stop": lambda: self.cancelled.is_set(), **getattr(self, "browser_job", {})}
         self.events.publish(run_id, "tool", task="browser-test", role=self.BROWSER_ROLE, tool="browser_test")
@@ -1369,6 +1374,92 @@ class Orchestrator:
                             passed=report.get("passed"), journeys=len(report.get("journeys") or []),
                             problems=len(report.get("problems") or []), unsure=len(report.get("unsure") or []))
         return report
+
+    SECURITY_FIX_ID = "security-fix"
+
+    def _security_check(self, run_id, plan, tasks, results):
+        """After a build that saved files: the security check of the folder (seccheck.py), and one fix round
+        for what it finds in files this run wrote. None when it doesn't apply (no folder, nothing saved)."""
+        ws = self.workspace()
+        mine = {p for k, v in self.written.items() if k[0] == run_id for p in v}
+        if not ws or not os.path.isdir(ws) or not mine:
+            return None
+        try:
+            rep = seccheck.check(ws)
+        except Exception as e:          # a checker bug must never fail the run
+            self.trace(run_id, "security_check_error", {"error": f"{type(e).__name__}: {e}"})
+            return None
+        def norm(p):
+            p = os.path.relpath(p, ws) if os.path.isabs(p) else os.path.normpath(p)
+            return p.replace(os.sep, "/")
+        rel = {norm(p) for p in mine}
+        for f in rep["findings"]:
+            f["ours"] = f["file"] in rel        # only what this run wrote is sent back; the rest is listed
+        todo = [f for f in seccheck.fixes(rep) if f["ours"]]
+        self.trace(run_id, "security_check", {"files": rep["files"], "fix": rep["fix"], "note": rep["note"],
+                                              "ours": len(todo)})
+        self.events.publish(run_id, "security_check", fix=rep["fix"], note=rep["note"], phase="found")
+        if not todo:
+            return rep
+        rep["fix_round"] = {"found": len(todo), "ran": False}
+        why = None
+        if self.cancelled.is_set():
+            why = "the run was stopped"
+        elif not self.can_write():
+            why = "this run may not save files"
+        elif self._limited():
+            avg = self._average_call(run_id)
+            why = self.over_limit(run_id, ahead=(avg[0] * 3, avg[1] * 3))   # a few calls, then the final answer
+        if why:
+            rep["fix_round"]["skipped"] = why
+            self.trace(run_id, "security_fix_skipped", {"why": why})
+            return rep
+        builders = [t["role"] for t in plan.get("tasks") or [] if t.get("role") in planning.BUILDERS]
+        roles = self.catalog.roles()
+        role = next((r for r in reversed(builders) if r in roles), "developer" if "developer" in roles else "captain")
+        tid = self.SECURITY_FIX_ID
+        task = {"id": tid, "role": role, "deps": [], "fix_only": True,
+                "task": seccheck.FIX_BRIEF.format(problems="\n".join(f"- {seccheck.line(f)}. Fix: {f['fix']}"
+                                                                     for f in todo[:15])),
+                "check": "Each problem listed is gone from the files, and nothing else changed."}
+        plan.setdefault("tasks", []).append({k: v for k, v in task.items() if k != "fix_only"} | {"security_fix": True})
+        tasks[tid] = task
+        results[tid] = {"role": role, "status": "running", "attempts": 0, "started_at": now()}
+        try:
+            self.db.x("UPDATE runs SET plan_json = ? WHERE id = ?",
+                      (json.dumps(security.redact(plan), ensure_ascii=False), run_id))
+        except Exception:
+            pass
+        self._save(run_id, tid, results[tid])
+        self.events.publish(run_id, "task_start", task=tid, role=role, phase="security-fix")
+        kind, value = self._await(run_id, tid, lambda: self._work(run_id, task, plan, results))
+        if kind != "ok" and results[tid]["status"] == "running":
+            results[tid].update(status="cancelled" if value == "cancelled" else "unfinished",
+                                reason=f"the security fix {value}", ended_at=now())
+            self._end(run_id, tid, results[tid])
+        rep["fix_round"]["ran"] = True
+        rep["fix_round"]["status"] = results[tid]["status"]
+        try:
+            after = seccheck.check(ws)
+        except Exception:
+            return rep
+        key = lambda f: (f["kind"], f["file"], f["title"])
+        now_keys = {key(f) for f in after["findings"]}
+        rep["fixed"] = [f for f in todo if key(f) not in now_keys]
+        rel |= {norm(p) for p in self.written.get((run_id, tid)) or []}
+        for f in after["findings"]:
+            f["ours"] = f["file"] in rel
+        rep.update(files=after["files"], findings=after["findings"], fix=after["fix"], note=after["note"])
+        self.trace(run_id, "security_check_after", {"fixed": len(rep["fixed"]), "left": len(seccheck.fixes(after))})
+        self.events.publish(run_id, "security_check", fix=after["fix"], note=after["note"], phase="after-fix",
+                            fixed=len(rep["fixed"]))
+        return rep
+
+    def _save_security(self, run_id, rep):
+        try:
+            seccheck.save(run_id, rep)
+        except Exception as e:
+            self.trace(run_id, "security_check_error", {"error": f"{type(e).__name__}: {e}"})
 
     def _journeys(self, run_id, plan, results, maps):
         """One model call: the journeys a customer would try, from the pages Bubs found. ([journeys], note)."""
@@ -1941,6 +2032,13 @@ class Orchestrator:
             started = (code.get("start") or {}).get("started")
             if (code["problems"] or started is False) and status == "ok":
                 status = "partial"          # a build whose code can't start is not done, whatever the roles said
+        # The security check (2.0.0b44): Bubs reads the files for keys left in the page or the code and data or
+        # admin pages open to anyone, and sends the team back once to fix what it finds, inside the limits.
+        sec = None
+        if not self.cancelled.is_set():
+            sec = self._security_check(run_id, plan, tasks, results)
+            if sec and sec.get("fix_round") and sec["fix_round"].get("ran") and code is not None:
+                code = self._run_code_check(run_id) or code       # the fix must not leave code that can't start
         self._code_report[run_id] = code
         # The browser test (2.0.0b36): Bubs opens the build in a real browser and tries it, with running code on.
         btest = None
@@ -1953,6 +2051,17 @@ class Orchestrator:
             if btest.get("ran") and btest.get("problems") and status == "ok":
                 status = "partial"          # a customer would hit these: the build isn't done
         self._browser_report[run_id] = btest
+        if sec is not None:
+            probed = (btest or {}).get("security") if (btest or {}).get("ran") or (btest or {}).get("security") else None
+            if probed:
+                sec["probes"] = probed.get("asked") or []
+                sec["open"] = probed.get("open") or []
+            self._save_security(run_id, sec)
+            left = [f for f in seccheck.fixes(sec) if f.get("ours", True)] + \
+                [o for o in sec.get("open") or [] if o.get("level") == seccheck.FIX]
+            if left and status == "ok":
+                status = "partial"          # a key anyone can read or data anyone can open: the build isn't done
+        self._security_report[run_id] = sec
         self._sweep_test_data(run_id)
         tech = plan.get("tech")
         tcheck = techs.check(tech, self.workspace() if self.can_write() else None) if tech else None
@@ -1968,6 +2077,7 @@ class Orchestrator:
             self._code_report.pop(run_id, None)
             self._tech_report.pop(run_id, None)
             self._browser_report.pop(run_id, None)
+            self._security_report.pop(run_id, None)
         swept = self._swept.pop(run_id, [])
         if swept and final is not None and final.get("status") == "done" and final.get("output"):
             final["output"] = final["output"].rstrip() + "\n\n" + SWEPT_FOOTER.format(
@@ -2016,6 +2126,11 @@ class Orchestrator:
             out["browser_test"] = {k: btest.get(k) for k in ("ran", "ok", "browser", "passed", "detail")} | {
                 "journeys": len(btest.get("journeys") or []), "problems": len(btest.get("problems") or []),
                 "unsure": len(btest.get("unsure") or [])}
+        if sec is not None:
+            out["security_check"] = {"files": sec.get("files", 0), "fix": len(seccheck.fixes(sec)),
+                                     "note": sec.get("note", 0), "fixed": len(sec.get("fixed") or []),
+                                     "open": len(sec.get("open") or []),
+                                     "fix_round": (sec.get("fix_round") or {}).get("ran", False)}
         if learned:
             out["learned_skill"] = {k: learned[k] for k in ("id", "label", "status")}
         if offer:
@@ -2126,6 +2241,10 @@ class Orchestrator:
                     "reports. Give them as they are near the top; where a team member claimed something works and "
                     "the browser test failed it, say so. Screenshots are shown to the person next to your answer.")
             secs.append(context.Section("Browser test", body, "task", required=True, compressible=False))
+        sc = self._security_report.get(run_id)
+        if sc is not None:
+            secs.append(context.Section("Security check", seccheck.summary(sc), "task", required=True,
+                                        compressible=False))
         prof = self.profile_section()
         if prof:
             secs.append(prof)

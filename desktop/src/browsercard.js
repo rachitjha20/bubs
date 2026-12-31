@@ -18,6 +18,37 @@ export function shotsOf(rep) {
   return out.slice(0, 12);
 }
 
+/** The security check's counts (Bubs app 2.0.0b44): problems still there, fixed by the one fix round, notes. */
+export function securityCounts(sec) {
+  if (!sec) return null;
+  const all = sec.findings || [];
+  return {
+    left: all.filter((f) => f.level === "fix" && f.ours !== false).length + (sec.open || []).filter((o) => o.level === "fix").length,
+    fixed: (sec.fixed || []).length,
+    notes: all.filter((f) => f.level === "note" || f.ours === false).length,
+  };
+}
+
+/** The security check as part of the card. It never says the build is secure: a check, not a guarantee. */
+export function securityPart(sec, esc) {
+  const n = securityCounts(sec);
+  if (!n) return "";
+  const all = sec.findings || [];
+  const left = all.filter((f) => f.level === "fix" && f.ours !== false).concat((sec.open || []).filter((o) => o.level === "fix"));
+  const other = all.filter((f) => f.level === "note" || f.ours === false);
+  const row = (f) => `<li><b>${esc(f.title)}</b> <span class="muted">${esc(f.file ? `${f.file}:${f.line}` : f.path || "")}${f.evidence ? ` · ${esc(f.evidence)}` : ""}</span></li>`;
+  const head = n.left
+    ? `<span class="bt-n"><span class="bt-m" aria-hidden="true">✗</span> Security check: ${n.left} problem${n.left === 1 ? "" : "s"} left</span>`
+    : `<span class="bt-y"><span class="bt-m" aria-hidden="true">✓</span> Security check: none of the common mistakes found</span>`;
+  const fr = sec.fix_round || {};
+  let html = `<div class="bt-sec"><p class="bt-head">${head}${n.fixed ? ` <span class="muted">· the team fixed ${n.fixed} when Bubs sent them back</span>` : ""}</p>`;
+  html += `<p class="hint">Bubs read ${sec.files || 0} files for keys in the page or the code, data and admin pages open to anyone, and queries built from what visitors type${sec.probes ? `, then asked the running app for ${sec.probes} address${sec.probes === 1 ? "" : "es"} without signing in` : ""}.${fr.skipped ? ` The fix round didn't run: ${esc(fr.skipped)}.` : ""}</p>`;
+  if (left.length) html += `<ul class="bt-list">${left.map(row).join("")}</ul>`;
+  if ((sec.fixed || []).length) html += `<details class="bt-more"><summary>Fixed in this run (${sec.fixed.length})</summary><ul class="bt-list">${sec.fixed.map(row).join("")}</ul></details>`;
+  if (other.length) html += `<details class="bt-more"><summary>Worth a look (${other.length})</summary><ul class="bt-list">${other.map(row).join("")}</ul></details>`;
+  return html + `<p class="hint">${esc(sec.caveat || "This is a check for common mistakes, not a guarantee.")}</p></div>`;
+}
+
 /** passed, failed or unsure (Bubs' own test couldn't find its way: not a fault in the app). */
 export function resultOf(j) {
   if (j && (j.result === "passed" || j.result === "failed" || j.result === "unsure")) return j.result;
@@ -44,8 +75,9 @@ export function headline(rep) {
 export function browserCard(rid, data, shots, state, esc) {
   if (!data) return "";
   const rep = data.browser, gaps = (data.finish && data.finish.gaps) || [];
-  if (!rep && !gaps.length) return "";
-  let html = `<div class="bt-card" data-btrun="${esc(rid)}">`;
+  const sec = securityPart(data.security, esc);
+  if (!rep && !gaps.length && !sec) return "";
+  let html = `<div class="bt-card" data-btrun="${esc(rid)}">${sec}`;
   if (rep) {
     html += `<p class="bt-head">${esc(headline(rep))}${rep.journeys_note ? ` <span class="muted">${esc(rep.journeys_note)}.</span>` : ""}</p>`;
     if ((rep.journeys || []).length) {
