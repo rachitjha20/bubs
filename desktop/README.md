@@ -15,7 +15,7 @@ It has two faces:
   the Bubs window* in the tray, brings the window back.
 
 It is a native app built with [Tauri 2](https://tauri.app) and Rust. It runs on Linux, and on Windows 10 and 11
-(64-bit) since 0.16.0, and on Macs with Apple Silicon (M1 or later, macOS 11 or later) since 0.18.0. Intel
+(64-bit) since 0.16.0, and on Macs with Apple Silicon (M1 or later, macOS 11 or later) since 0.24.0. Intel
 Macs aren't covered yet, because on-computer voice input has no build for them.
 
 ### The engine inside (0.8.0)
@@ -537,7 +537,7 @@ pass there too. Not tested on Windows: a person's own Windows 10 or 11 computer,
 the window itself (looks, clicks, tray, the shortcut, Pip's transparency), the microphone, a real AI key,
 uninstalling, and screens with scaling.
 
-Since 0.18.0, on GitHub's Mac machines (Apple Silicon, by CI on every change): the disk image opens, Bubs
+Since 0.24.0, on GitHub's Mac machines (Apple Silicon, by CI on every change): the disk image opens, Bubs
 copied to `~/Applications` starts its own engine (up in about 8 s), the engine answers, and when Bubs is killed
 outright the engine stops within a second. The page and Rust tests pass there too. Not tested on a Mac:
 Gatekeeper's first-start prompt on a downloaded copy, the window itself, the menu bar icon, the shortcut, Pip's
