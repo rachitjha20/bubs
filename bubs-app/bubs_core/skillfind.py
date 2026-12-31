@@ -28,6 +28,7 @@ TOPICS = ("agent-skills", "claude-skills")
 MAX_QUERY = 120
 MAX_RESULTS = 30
 MAX_FILE = 200_000
+MAX_API = 8_000_000     # GitHub API answers (a file tree of a big repository is several hundred KB)
 MAX_FILES = 20
 TEXT_SUFFIX = (".md", ".markdown", ".txt")
 # Licences that let anyone use and change the text. Share-alike ones (CC BY-SA, GPL family) are shown but
@@ -134,14 +135,13 @@ def score(item, query_words, now=None):
                      " ".join(item.get("words") or [])])
     parts = {}
     parts["match"] = round(30 * match_part(query_words, text))
-    stars = max(0, int(item.get("stars") or 0))
-    known_blank = item.get("known") and item.get("stars") is None
-    # 1k stars = full points. An entry on Bubs' own list that GitHub didn't report on gets middle points:
-    # it was read and checked by hand, which counts for more than stars.
-    parts["stars"] = 12 if known_blank else round(min(20, 20 * math.log10(1 + stars) / 3))
+    # 1k stars = full points. No star count (GitHub didn't answer) = no points: Bubs never guesses a number.
+    stars = item.get("stars")
+    stars = max(0, int(stars)) if isinstance(stars, (int, float)) and not isinstance(stars, bool) else 0
+    parts["stars"] = round(min(20, 20 * math.log10(1 + stars) / 3))
     age = _days(item.get("pushed_at"), now)
     if age is None:
-        parts["recent"] = 10 if known_blank else 0
+        parts["recent"] = 0
     elif age <= 90:
         parts["recent"] = 15
     else:
@@ -221,14 +221,15 @@ def github_token():
 
 
 def http_get(url, token=None, timeout=15, accept="application/vnd.github+json"):
-    """GET a URL and return (status, headers, body bytes). Never raises for HTTP errors."""
+    """GET a URL and return (status, headers, body bytes). Never raises for HTTP errors. A skill file is read
+    up to MAX_FILE + 1 bytes (so a bigger one can be refused), an API answer up to MAX_API + 1."""
     h = {"Accept": accept, "User-Agent": "bubs-skill-finder"}
     if token and url.startswith(API):
         h["Authorization"] = "Bearer " + token
     req = urllib.request.Request(url, headers=h)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.status, dict(r.headers), r.read(MAX_FILE + 1)
+            return r.status, dict(r.headers), r.read((MAX_API if url.startswith(API) else MAX_FILE) + 1)
     except urllib.error.HTTPError as e:
         return e.code, dict(e.headers or {}), e.read(4096) if hasattr(e, "read") else b""
     except (urllib.error.URLError, OSError, ValueError) as e:
@@ -243,6 +244,8 @@ def _json(fetch, url, token):
             raise BubsError("GitHub's free search limit was reached. Try again in a minute, or add a GitHub token in Settings.")
     if status != 200:
         raise BubsError("couldn't reach GitHub" if status == 0 else f"GitHub answered {status}")
+    if len(body or b"") > MAX_API:
+        raise BubsError("GitHub's answer was too big to read")
     try:
         return json.loads(body.decode("utf-8", "replace"))
     except ValueError:
@@ -294,6 +297,17 @@ def search(query, fetch=None, token=None, now=None, online=True):
                         found[key].update({k: item[k] for k in ("stars", "pushed_at", "created_at")})
                     elif not any(k[0] == key[0] for k in found):
                         found[key] = item
+            # Entries from Bubs' own list that the topic searches didn't bring: their real stars and dates,
+            # in one more search (the repo: filter), so they are never scored on numbers Bubs made up.
+            blank = sorted({i["repo"] for i in found.values() if i.get("source") == "bubs" and i.get("stars") is None})[:5]
+            if blank:
+                url = f"{API}/search/repositories?" + urllib.parse.urlencode(
+                    {"q": " ".join("repo:" + r for r in blank), "per_page": 10})
+                got = {r.get("full_name", "").lower(): _from_repo(r) for r in (_json(fetch, url, token).get("items") or [])}
+                for i in found.values():
+                    g = got.get(i["repo"].lower())
+                    if i.get("source") == "bubs" and g and i.get("stars") is None:
+                        i.update({k: g[k] for k in ("stars", "pushed_at", "created_at")})
         except BubsError as e:
             note = str(e)
             if not found:
@@ -361,6 +375,15 @@ def check(files, left_out=()):
                       + (f" and {len(hosts) - 6} more" if len(hosts) > 6 else ""), "where": ""})
     if left_out:
         items.append({"level": "info", "says": f"{len(left_out)} script or program file(s) left out, never run", "where": ""})
+        # Scripts the text tells the AI to run, which Bubs didn't copy: the skill may only half work.
+        text = "\n".join(t or "" for t in files.values())
+        used = sorted({p.rsplit("/", 1)[-1] for p in left_out
+                       if len(p.rsplit("/", 1)[-1]) > 3 and re.search(r"(?<![\w.-])" + re.escape(p.rsplit("/", 1)[-1]) + r"(?![\w-])", text)})
+        if used:
+            items.append({"level": "warn", "where": "",
+                          "says": f"The text uses {len(used)} script(s) Bubs doesn't copy ({', '.join(used[:4])}"
+                                  + (f" and {len(used) - 4} more" if len(used) > 4 else "")
+                                  + "), so the team gets the advice but can't run them"})
     skill = next((t for p, t in files.items() if p.rsplit("/", 1)[-1] == "SKILL.md"), None)
     name, desc = frontmatter(skill)
     valid = bool(name and desc)
@@ -425,7 +448,7 @@ def _licence_file(paths, folder):
     return None
 
 
-def review(repo, path="", fetch=None, token=None, now=None):
+def review(repo, path="", fetch=None, token=None, now=None, query=""):
     """Everything the install panel shows, fetched at one pinned commit: source, licence, signals, the safety
     check, the text files Bubs would copy (SKILL.md first) and the ones it leaves out."""
     fetch = fetch or http_get
@@ -437,17 +460,39 @@ def review(repo, path="", fetch=None, token=None, now=None):
     info = _json(fetch, f"{API}/repos/{repo}", token)
     item = _from_repo(info)
     branch = info.get("default_branch") or "main"
-    commit = _json(fetch, f"{API}/repos/{repo}/commits/{urllib.parse.quote(branch)}", token)
-    sha = commit.get("sha", "")
+    # The branch's latest commit, from its ref: small, unlike /commits/{branch}, which carries the whole diff.
+    ref = _json(fetch, f"{API}/repos/{repo}/git/ref/heads/{urllib.parse.quote(branch)}", token)
+    sha = (ref.get("object") or {}).get("sha", "") if isinstance(ref, dict) else ""
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise BubsError("couldn't pin a version")
     tree = _json(fetch, f"{API}/repos/{repo}/git/trees/{sha}?recursive=1", token)
-    paths = [t["path"] for t in tree.get("tree") or [] if t.get("type") == "blob" and _safe_path(t.get("path", ""))]
+    prefix = ""
+    if tree.get("truncated"):
+        # GitHub cut the list short. With a folder, list only that folder (same commit); without one, say so.
+        if not path:
+            raise BubsError("This repository is too big to list whole. Open one skill's own folder instead.")
+        tree = _json(fetch, f"{API}/repos/{repo}/git/trees/{sha}:{urllib.parse.quote(path)}?recursive=1", token)
+        if tree.get("truncated"):
+            raise BubsError("That folder is too big to list. Open one skill's own folder instead.")
+        prefix = path + "/"
+    paths = [prefix + t["path"] for t in tree.get("tree") or []
+             if t.get("type") == "blob" and _safe_path(prefix + t.get("path", ""))]
     base = path + "/" if path else ""
     inside = [p for p in paths if p.startswith(base)]
     skills = sorted((p for p in inside if p.rsplit("/", 1)[-1] == "SKILL.md"), key=lambda p: (p.count("/"), p))
     if not skills:
         raise BubsError("no skill file (SKILL.md) found there")
+    picked = ""
+    if not path and "/" in skills[0] and len(skills) > 1:
+        # A whole repository with several skills and none at its top: open the one the search was for (its
+        # folder names the search words), not just the first by name; the others stay one click away.
+        qw = words(query or "")
+        if qw:
+            best = max(skills, key=lambda p: (match_part(qw, p.rsplit("/", 1)[0].replace("/", " ").replace("-", " ")),
+                                              -p.count("/")))
+            if match_part(qw, best.rsplit("/", 1)[0].replace("/", " ").replace("-", " ")) > 0:
+                skills = [best] + [x for x in skills if x != best]
+        picked = skills[0].rsplit("/", 1)[0]
     top = skills[0].rsplit("/", 1)[0] if "/" in skills[0] else ""
     folder = top + "/" if top else ""
     mine = [p for p in inside if p.startswith(folder) and not any(
@@ -487,6 +532,9 @@ def review(repo, path="", fetch=None, token=None, now=None):
         item["about"] = result["description"][:300]
     s, parts = score(item, words(item["name"] + " " + item["about"]), now)
     others = [x.rsplit("/", 1)[0] for x in skills[1:6]]
+    if picked:
+        result["items"].append({"level": "info", "where": "",
+                                "says": f"This repository has {len(skills)} skills; this is {picked}. Pick another below."})
     return {**item, "sha": sha, "files": files, "left_out": left_out, "check": result, "score": s, "parts": parts,
             "signals": signals(item, now), "installable": result["verdict"] != "fail", "other_skills": others,
             "words": sum(len(t.split()) for p, t in files.items() if not p.rsplit("/", 1)[-1].upper().startswith("LICEN"))}

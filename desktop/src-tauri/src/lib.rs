@@ -420,8 +420,8 @@ async fn skill_find_ai(app: AppHandle, q: String, yes: bool) -> Result<Value, St
 }
 
 #[tauri::command]
-async fn skill_review(app: AppHandle, repo: String, path: Option<String>) -> Result<Value, String> {
-    skillfind::review(&cfg(&app), &repo, path.as_deref().unwrap_or("")).await
+async fn skill_review(app: AppHandle, repo: String, path: Option<String>, q: Option<String>) -> Result<Value, String> {
+    skillfind::review(&cfg(&app), &repo, path.as_deref().unwrap_or(""), q.as_deref().unwrap_or("")).await
 }
 
 #[tauri::command]

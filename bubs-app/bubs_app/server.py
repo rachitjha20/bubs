@@ -980,8 +980,8 @@ def create_app(bubs=None, token=None):
         return out
 
     @app.get("/api/skills/find/review")
-    def skills_find_review(repo: str = "", path: str = ""):
-        r = _find(skillfind.review, repo, path, token=skillfind.github_token())
+    def skills_find_review(repo: str = "", path: str = "", q: str = ""):
+        r = _find(skillfind.review, repo, path, token=skillfind.github_token(), query=q[:200])
         now_ = time.time()
         for k in [k for k, v in reviews.items() if now_ - v[0] > 1800]:
             reviews.pop(k, None)
@@ -1019,7 +1019,15 @@ def create_app(bubs=None, token=None):
 
     @app.put("/api/skills/installed/{slug}/scope")
     def skills_installed_scope(slug: str, body: dict = Body(...)):
-        return _find(skillfind.set_scope, slug, body.get("scope"), body.get("project"))
+        project = body.get("project") if isinstance(body.get("project"), str) else None
+        if body.get("scope") == "project":
+            if not project:
+                raise HTTPException(400, "Pick a project, or choose all projects.")
+            try:
+                b.projects.get(project)
+            except Exception:
+                raise HTTPException(404, "That project isn't there any more.")
+        return _find(skillfind.set_scope, slug, body.get("scope"), project)
 
     @app.delete("/api/skills/installed/{slug}")
     def skills_uninstall(slug: str, project: str = ""):

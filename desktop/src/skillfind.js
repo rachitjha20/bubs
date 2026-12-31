@@ -161,7 +161,7 @@ export function findSkills({ invoke, $, project, projects, lastGoal, pip, onErro
   async function open(key) {
     const [repo, path] = key.split("|");
     st.rev = { loading: true, repo }; st.revErr = ""; st.reading = null; draw();
-    try { st.rev = await invoke("skill_review", { repo, path: path || "" }); } catch (e) { st.rev = null; st.revErr = ""; onError(String(e)); }
+    try { st.rev = await invoke("skill_review", { repo, path: path || "", q: ($("#sf-q")?.value || "").trim().slice(0, 200) }); } catch (e) { st.rev = null; st.revErr = ""; onError(String(e)); }
     draw();
   }
   async function install(scope) {
