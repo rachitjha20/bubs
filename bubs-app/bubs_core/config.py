@@ -26,7 +26,7 @@ DEFAULTS = {
     "voice": "local",             # voice input: "local" (speech model on this computer, free) or "provider" (your AI key)
     "voice_provider": "openai",   # with voice "provider": openai or gemini
     "run_check": False,           # let Bubs run the code it builds: its roles run install, tests and start, and open its pages
-    "run_check_ask": "never",     # with run_check on, ask before running: "never", "run" (once per run) or "each" (every command)
+    "run_check_ask": "run",       # (b54: was "never") with run_check on, ask before running: "never", "run" (once per run) or "each" (every command)
     "parallel": 4,
     "synthesize": True,           # the Captain writes one final answer from the team's outputs
     "revise": True,               # a critic's FIX sends each flagged task back once, then one more review

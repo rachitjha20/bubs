@@ -147,7 +147,8 @@ pub async fn save_key(sh: &Shared, s: &Settings, provider: &str, key: &str) -> R
 
 async fn put_json(base: &str, path: &str, token: &str, body: Value) -> Result<(u16, Option<Value>), String> {
     let r = client(Some(Duration::from_secs(20))).put(format!("{base}{path}")).header("accept", "application/json")
-        .header("x-bubs-token", token).json(&body).send().await.map_err(|e| backend::describe(&e))?;
+        .header("x-bubs-token", token).header("x-bubs-person", backend::person()).json(&body).send().await
+        .map_err(|e| backend::describe(&e))?;
     let code = r.status().as_u16();
     Ok((code, r.json::<Value>().await.ok()))
 }

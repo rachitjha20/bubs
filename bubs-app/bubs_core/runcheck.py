@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import security, services
+from . import fence, security, services
 from .tools import Tool
 
 INSTALL_SECONDS = 300
@@ -231,7 +231,8 @@ def start_check(workspace, install_seconds=INSTALL_SECONDS, start_seconds=START_
         return {"ran": False, "started": None, "detail": "npm is not installed on this computer"}
     env = safe_env({"CI": "1", "NODE_ENV": "development"})
     try:
-        inst = subprocess.run([npm, "install", "--no-audit", "--no-fund"], cwd=workspace, env=env,
+        cmd, fenv = fence.wrap([npm, "install", "--no-audit", "--no-fund"], workspace, workspace, env)
+        inst = subprocess.run(cmd, cwd=workspace, env=fenv,
                               capture_output=True, text=True, timeout=install_seconds)
     except subprocess.TimeoutExpired:
         return {"ran": True, "started": False, "step": "install",
@@ -260,7 +261,8 @@ def start_check(workspace, install_seconds=INSTALL_SECONDS, start_seconds=START_
 
 def _started(npm, scratch, env, kw, port, log_path, start_seconds):
     with open(log_path, "w", encoding="utf-8") as log:
-        proc = subprocess.Popen([npm, "start"], cwd=scratch.cwd, env=env, stdout=log, stderr=subprocess.STDOUT, **kw)
+        cmd, fenv = fence.wrap([npm, "start"], scratch.workspace, scratch.cwd, env)
+        proc = subprocess.Popen(cmd, cwd=scratch.cwd, env=fenv, stdout=log, stderr=subprocess.STDOUT, **kw)
         answered, end = None, time.monotonic() + start_seconds
         try:
             while time.monotonic() < end and proc.poll() is None:
@@ -378,7 +380,9 @@ class Runner:
         scratch = None if script in IN_FOLDER_SCRIPTS else Scratch(ws)
         where = _where(scratch)
         try:
-            p = subprocess.run(cmd, cwd=scratch.cwd if scratch else ws, env=env, capture_output=True, text=True,
+            run_in = scratch.cwd if scratch else ws
+            fcmd, fenv = fence.wrap(cmd, ws, run_in, env)
+            p = subprocess.run(fcmd, cwd=run_in, env=fenv, capture_output=True, text=True,
                                timeout=limit)
         except subprocess.TimeoutExpired:
             return {"ran": True, "ok": False, "detail": f"{' '.join(cmd[1:])} took longer than {limit} s",
@@ -415,7 +419,8 @@ class Runner:
         self.log_path = os.path.join(self.scratch.cwd, ".bubs-app.log")
         log = open(self.log_path, "w", encoding="utf-8")
         try:
-            self.proc = subprocess.Popen([npm, "start"], cwd=self.scratch.cwd, env=env, stdout=log,
+            cmd, fenv = fence.wrap([npm, "start"], self.workspace, self.scratch.cwd, env)
+            self.proc = subprocess.Popen(cmd, cwd=self.scratch.cwd, env=fenv, stdout=log,
                                          stderr=subprocess.STDOUT, **kw)
         except OSError:
             self.scratch.close()

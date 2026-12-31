@@ -22,6 +22,7 @@ from bubs_core import tools as tools_mod
 from bubs_core import projects as projects_mod
 from bubs_core import voice as voice_mod
 from bubs_core import remember
+from bubs_core import fence
 from bubs_core import config as cfgmod
 from bubs_core.app import Bubs, doctor
 from bubs_core.memory import CATEGORIES, extract
@@ -44,6 +45,21 @@ WEB_COOKIE_DAYS = 30
 WEB_CODE_SECONDS = 120          # a code from `bubs-app open` is used within seconds
 WEB_PRINTED_CODE_SECONDS = 900  # the link `serve` prints waits for the person to click it
 WEB_HEADER = "x-bubs-web"
+
+# Person-only actions (2.0.0b54). The API token (BUBS_HOME/api-token) is for programs: the MCP server, scripts,
+# the command line. Everything that changes something also needs the person: the person key in X-Bubs-Person
+# (Bubs Desktop, `bubs-app open`) or the web page signed in with a one-time code or the person key. This is the
+# default for every write: a new POST/PUT/PATCH/DELETE route is person-only unless it is listed here, and a
+# test lists every route so a new one can't pass by without a decision.
+PERSON_HEADER = "x-bubs-person"
+WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
+TOKEN_WRITES = {
+    ("POST", "/api/runs"),                 # the MCP server's bubs_start_run (only goal/team/workflow/size/after)
+    ("POST", "/api/runs/{rid}/cancel"),    # the MCP server's bubs_cancel_run: stopping is always safe
+}
+RUN_TOKEN_KEYS = {"goal", "team", "workflow", "size", "after"}
+PERSON_ONLY = ("Only the person can do that: open Bubs Desktop, or sign the web page in with `bubs-app open`. "
+               "(The API token alone can read Bubs and start or stop runs.)")
 
 
 def web_cookie(token, issued=None):
@@ -149,12 +165,15 @@ class _Latest(dict):
         while len(self) > self.KEEP:
             del self[next(iter(self))]
 
-def create_app(bubs=None, token=None):
+def create_app(bubs=None, token=None, person=None):
     approvals = Approvals()
     b = bubs or Bubs()
     b.orch.approver = lambda t: approvals.ask("task", f"{t['id']} [{t['role']}] {t['task']}", t,
                                               should_stop=b.orch.cancelled.is_set)
     token = token or pysecrets.token_urlsafe(24)
+    person = person or pysecrets.token_urlsafe(32)      # never the token: the two must differ
+    if pysecrets.compare_digest(person.encode(), token.encode()):
+        raise ValueError("the person key must differ from the API token")
     # The latest runs' results and errors, for their Bubs Card. Bounded: a web app left running for weeks
     # would otherwise keep every run's whole output in memory (the database has it all anyway).
     state = {"running": None, "undoing": False, "results": _Latest(), "errors": _Latest()}
@@ -209,7 +228,9 @@ def create_app(bubs=None, token=None):
             elif isinstance(target, str) and keep_copy(folder, target):
                 return tools_mod.Granted(grant["why"])
         runs_code = getattr(tool, "run_tool", False) and b.orch.run_ask_now == "run"
-        if runs_code and run_tools["run"] and run_tools["run"] == state["running"]:
+        # With no fence on this computer each command asks on its own: a yes for the run doesn't carry (b54).
+        fenced = fence.available() if getattr(tool, "run_tool", False) else True
+        if runs_code and fenced and run_tools["run"] and run_tools["run"] == state["running"]:
             return tools_mod.Granted("the yes to running the build for this run")
         ok, scope = approvals.ask("tool", f"{tool.name} ({tool.level})", args, should_stop=should_stop,
                                   folder=folder, run_scope=(writes or runs_code) and bool(state["running"]),
@@ -217,7 +238,7 @@ def create_app(bubs=None, token=None):
         if ok and scope == "run" and writes:
             grant.update(run=state["running"], folder=folder, why="the yes to saving files in this folder for this run",
                          files_only=False)
-        if ok and runs_code:          # "once per run": the first yes covers the rest of the run
+        if ok and runs_code and fenced:          # "once per run": the first yes covers the rest of the run
             run_tools["run"] = state["running"]
         return ok        # True, False, or None when nobody answered (the registry logs that as "no-answer")
     b.tools.approver = tool_approver
@@ -225,14 +246,39 @@ def create_app(bubs=None, token=None):
     # The OpenAPI schema is under /api/, so it needs the token like every other API call.
     app = FastAPI(title="Bubs", version=__version__, docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
     app.state.bubs, app.state.token, app.state.approvals, app.state.run_state = b, token, approvals, state
+    app.state.person = person
     codes = app.state.web_codes = WebCodes()
+
+    def is_person(request):
+        """The person key in its header (with the token), or the page signed in as the person."""
+        sent = (request.headers.get(PERSON_HEADER) or "").encode()
+        if sent and pysecrets.compare_digest(sent, person.encode()):
+            return True
+        return bool(request.headers.get(WEB_HEADER)) and web_cookie_ok(person, request.cookies.get(WEB_COOKIE))
 
     def signed_in(request):
         """The token in its header (scripts, Desktop, the MCP server), or the page's cookie plus X-Bubs-Web."""
         sent = (request.headers.get("x-bubs-token") or "").encode()
         if sent and pysecrets.compare_digest(sent, token.encode()):
             return True
-        return bool(request.headers.get(WEB_HEADER)) and web_cookie_ok(token, request.cookies.get(WEB_COOKIE))
+        if not request.headers.get(WEB_HEADER):
+            return False
+        cookie = request.cookies.get(WEB_COOKIE)
+        return web_cookie_ok(person, cookie) or web_cookie_ok(token, cookie)
+
+    def route_of(request):
+        from starlette.routing import Match
+        for r in app.router.routes:
+            m, _ = r.matches(request.scope)
+            if m == Match.FULL:
+                return getattr(r, "path", None)
+        return None
+
+    def needs_person(request):
+        if request.method not in WRITE_METHODS or not request.url.path.startswith("/api/"):
+            return False
+        return (request.method, route_of(request)) not in TOKEN_WRITES
+    app.state.needs_person, app.state.is_person = needs_person, is_person
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -241,6 +287,8 @@ def create_app(bubs=None, token=None):
             return JSONResponse({"detail": "Bubs only answers on localhost"}, status_code=403)
         if request.url.path.startswith("/api/") and not signed_in(request):
             return JSONResponse({"detail": "missing or wrong token"}, status_code=401)
+        if needs_person(request) and not is_person(request):
+            return JSONResponse({"detail": PERSON_ONLY, "person_only": True}, status_code=403)
         resp = await call_next(request)
         resp.headers["cache-control"] = "no-store"
         resp.headers["x-content-type-options"] = "nosniff"
@@ -269,14 +317,17 @@ def create_app(bubs=None, token=None):
         if not request.headers.get(WEB_HEADER):
             raise HTTPException(400, "sign in from the Bubs page")
         code, pasted = body.get("code"), body.get("token")
-        ok = codes.use(code) or (isinstance(pasted, str) and bool(pasted)
-                                and pysecrets.compare_digest(pasted.strip().encode(), token.encode()))
+        pasted = pasted.strip() if isinstance(pasted, str) else ""
+        # A one-time code (made only for the person) or the pasted person key signs the page in as the person.
+        # The pasted API token still works, but only to look: changes then need `bubs-app open` (2.0.0b54).
+        as_person = codes.use(code) or (bool(pasted) and pysecrets.compare_digest(pasted.encode(), person.encode()))
+        ok = as_person or (bool(pasted) and pysecrets.compare_digest(pasted.encode(), token.encode()))
         if not ok:
             return JSONResponse({"detail": "That sign-in link or token didn't work. Run `bubs-app open` for a new link."},
                                 status_code=401)
-        resp = JSONResponse({"ok": True})
-        resp.set_cookie(WEB_COOKIE, web_cookie(token), max_age=WEB_COOKIE_DAYS * 86400, httponly=True,
-                        samesite="strict", path="/")
+        resp = JSONResponse({"ok": True, "person": bool(as_person)})
+        resp.set_cookie(WEB_COOKIE, web_cookie(person if as_person else token), max_age=WEB_COOKIE_DAYS * 86400,
+                        httponly=True, samesite="strict", path="/")
         return resp
 
     @app.post("/web/signout")
@@ -454,7 +505,12 @@ def create_app(bubs=None, token=None):
             raise HTTPException(400, str(e))
 
     @app.post("/api/runs")
-    def start(body: dict = Body(...)):
+    def start(body: dict = Body(...), request: Request = None):
+        # With the API token alone (the MCP server, a script), a run takes only a goal and how to staff it: a
+        # project, folder, permissions, a plan or "save files" are the person's to give (2.0.0b54).
+        # (request is None when another person-only route, like Finish this, starts the run itself.)
+        if request is not None and isinstance(body, dict) and not is_person(request) and set(body) - RUN_TOKEN_KEYS:
+            raise HTTPException(403, PERSON_ONLY)
         # Reserve the run slot atomically BEFORE the slow part (planning may call the model). Two requests
         # at once: exactly one gets the slot, the other a 409. Any failure before the worker starts
         # releases the slot.
@@ -1325,7 +1381,7 @@ def serve(port=None, host=None, service=False):
         host = "0.0.0.0"
     elif host not in ("127.0.0.1", "localhost"):
         raise BubsError("Bubs serves on 127.0.0.1 only")
-    app = create_app(token=svc.api_token())
+    app = create_app(token=svc.api_token(), person=svc.person_key())
     port = port or int(cfg.get("port") or 8765)
     print(f"Bubs {__version__} is running at http://127.0.0.1:{port}/  (Ctrl+C to stop)", flush=True)
     # Only to a person at a terminal: Bubs Desktop's engine and services write this to a log file.

@@ -177,7 +177,7 @@ class OncePerRunInTheWebApp(unittest.TestCase):
         self.old = os.environ.get("BUBS_HOME")
         os.environ["BUBS_HOME"] = os.path.join(self.tmp, "home")
         from bubs_app.server import create_app
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.b = self.app.state.bubs
 
     def tearDown(self):

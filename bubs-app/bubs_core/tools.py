@@ -27,6 +27,11 @@ class Tool:
         return {"name": self.name, "description": self.description, "parameters": self.parameters}
 
 
+def _fenced():
+    from . import fence
+    return fence.available()
+
+
 def _no_one(tool, args):
     return False
 
@@ -105,7 +110,9 @@ class Registry:
             if ask_mode is None:
                 d = "deny"           # run tools only work in a run whose person turned running code on
             elif d != "deny":
-                d = "allow" if ask_mode == "never" else "ask"
+                # Without a fence on this computer (fence.py: Windows, or a kernel without Landlock), code the
+                # AI wrote would run as the person, so every command asks, whatever the setting says (b54).
+                d = "allow" if ask_mode == "never" and _fenced() else "ask"
         if d == "ask" and not self.can_ask:
             self.audit(actor, "tool", name, "no-one-to-ask", args)
             return {"error": f"{name} needs a person's yes in {self.mode} mode, and nobody is here to ask (this run "

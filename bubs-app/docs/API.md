@@ -26,6 +26,15 @@ TOKEN=$(bubs-app token)        # bubs-app token --rotate makes a new one; restar
 curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/status
 ```
 
+### Changes need the person (2.0.0b54)
+
+The token is for programs: with it alone you can read everything, start a run with a goal (`goal`, `team`,
+`workflow`, `size`, `after`) and stop one. Every other change (approvals, settings, projects, files, keys,
+installing skills, publishing) also needs the person key in the `X-Bubs-Person` header, or the web page
+signed in with `bubs-app open`. The key is in `~/.bubs/person-key`; `bubs-app token --person` shows it. Keep it
+for your own tools and never give it to a script you didn't write. Without it such a call gets HTTP 403 with
+`"person_only": true`. Bubs Desktop sends it by itself.
+
 `GET /health` needs no token and returns only `{"ok", "version", "running"}`, for a service monitor.
 
 ### The web page (2.0.0b41)

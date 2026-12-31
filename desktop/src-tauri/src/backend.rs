@@ -140,7 +140,29 @@ pub(crate) fn read_token(setting: &str) -> Result<String, String> {
     if t.len() < 24 || !t.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
         return Err(format!("The API token file at {} doesn't hold a Bubs token.", p.display()));
     }
+    remember_person(&p);
     Ok(t)
+}
+
+/// The person key (app 2.0.0b54), next to the token file. The token lets a program read Bubs and start or
+/// stop runs; what only the person may do (approvals, settings, Publish, Go live, installing skills) also
+/// needs this key. Desktop is the person's own window, so it sends it with every change.
+static PERSON: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+fn person_key_ok(k: &str) -> bool {
+    k.len() >= 32 && !looks_like_provider_key(k) && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+fn remember_person(token_file: &std::path::Path) {
+    let k = std::fs::read_to_string(token_file.with_file_name("person-key")).ok().map(|k| k.trim().to_string());
+    if let Ok(mut g) = PERSON.lock() {
+        *g = k.filter(|k| person_key_ok(k));
+    }
+}
+
+/// The person key to send in X-Bubs-Person, or "" when the app has none (an older app: it ignores it).
+pub(crate) fn person() -> String {
+    PERSON.lock().ok().and_then(|g| g.clone()).unwrap_or_default()
 }
 
 enum End {
@@ -280,7 +302,7 @@ fn detail_of(v: &Option<Value>) -> Option<String> {
 
 pub(crate) async fn post_json(base: &str, path: &str, token: &str, body: Value, timeout: Duration) -> Result<(u16, Option<Value>), String> {
     let r = client(Some(timeout)).post(format!("{base}{path}")).header("accept", "application/json")
-        .header("x-bubs-token", token).json(&body).send().await.map_err(|e| describe(&e))?;
+        .header("x-bubs-token", token).header("x-bubs-person", person()).json(&body).send().await.map_err(|e| describe(&e))?;
     let code = r.status().as_u16();
     Ok((code, r.json::<Value>().await.ok()))
 }
@@ -1238,5 +1260,27 @@ mod tests {
         done["attention"]["pending_approvals"] = json!(2);
         assert_eq!(app_summary(&done)["state"], "needs_you");
         assert_eq!(app_summary(&json!({"run": null, "agents": {}}))["state"], "idle");
+    }
+}
+#[cfg(test)]
+mod person_key_tests {
+    use super::*;
+
+    #[test]
+    fn person_key_is_read_next_to_the_token_and_checked() {
+        let d = std::env::temp_dir().join(format!("bubs-person-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let tok = d.join("api-token");
+        std::fs::write(&tok, "t".repeat(40)).unwrap();
+        std::fs::write(d.join("person-key"), "p".repeat(43) + "\n").unwrap();
+        remember_person(&tok);
+        assert_eq!(person(), "p".repeat(43));
+        std::fs::write(d.join("person-key"), "sk-looks-like-an-ai-key-aaaaaaaaaaaaaaaaaa").unwrap();
+        remember_person(&tok);
+        assert_eq!(person(), "");
+        std::fs::remove_file(d.join("person-key")).unwrap();
+        remember_person(&tok);
+        assert_eq!(person(), "");
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased: app 2.0.0b54 (planned), a fence around the code Bubs runs, and changes that need you
+
+Aditya chose both parts after a misuse and safety check of Bubs.
+
+- **A fence around code Bubs runs.** With Run code on, the build's own commands (install, tests, start) run
+  fenced off: they can read the system and their own tools, change only their project, its scratch copy,
+  temporary files and package caches, and can't open Bubs' own folder, the home folder's credential folders or
+  other programs. On Linux this is Landlock (kernel 5.13 and later, no admin rights) with a filter on local
+  sockets; on macOS the system sandbox. Where Bubs can't set up a fence (Windows for now), Run code asks before
+  every command, whatever the setting says.
+- **Changes need you.** Bubs' API token is for programs (the MCP server, scripts): it reads, starts a run with a
+  goal and stops one. Everything else that changes something also needs the person key, which Bubs Desktop
+  sends by itself and the web page gets when it is opened with `bubs-app open`. Every new endpoint that changes
+  something is person-only unless it is listed for programs, and a test checks every route.
+- **Run code asks once per run by default** when it is first turned on (it was "never"). A setting already
+  saved stays as it is.
+- The web page signed in with a pasted API token can look but not change things; `bubs-app token --person`
+  shows the key that signs it in fully.
+
 ## Unreleased: app 2.0.0b47 and Bubs Desktop 0.23.0, one AI for everything or a different AI per job and per helper
 
 Aditya asked for different AI providers for different tasks and agents, or one provider for everything, with

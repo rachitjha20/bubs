@@ -358,9 +358,9 @@ class CliTest(Home):
 class WebTest(Home):
     def test_run_api_returns_the_final_answer_and_revision_history(self):
         from bubs_app.server import create_app
-        app = create_app(token="t")
+        app = create_app(token="t", person="p-t")
         try:
-            c, h = TestClient(app), {"x-bubs-token": "t"}
+            c, h = TestClient(app), {"x-bubs-token": "t", "x-bubs-person": "p-t"}
             b = app.state.bubs
 
             def responder(req):

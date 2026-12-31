@@ -340,7 +340,8 @@ pub async fn call(s: &Settings, method: &str, path: &str, body: Option<Value>, s
         "DELETE" => c.delete(&url),
         _ => return Err("unknown method".into()),
     };
-    let mut rq = rq.header("accept", "application/json").header("x-bubs-token", &token);
+    let mut rq = rq.header("accept", "application/json").header("x-bubs-token", &token)
+        .header("x-bubs-person", crate::backend::person());
     if let Some(b) = body {
         rq = rq.json(&b);
     }

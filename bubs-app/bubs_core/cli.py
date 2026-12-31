@@ -273,6 +273,8 @@ def main(argv=None, ask=input, say=print):
     sv.add_argument("--port", type=int)
     tk = sub.add_parser("token", help="the API token scripts and other programs use (X-Bubs-Token header)")
     tk.add_argument("--rotate", action="store_true", help="make a new token (restart the web app or service)")
+    tk.add_argument("--person", action="store_true", help="the person key instead: signs the web page in to make "
+                    "changes (approvals, settings, Publish). Never give it to a script")
     up = sub.add_parser("upgrade", help="is there a newer Bubs app? With the installer, upgrade to it")
     up.add_argument("--check", action="store_true", help="only check, change nothing")
     up.add_argument("--yes", action="store_true", help="don't ask before upgrading")
@@ -377,6 +379,12 @@ def main(argv=None, ask=input, say=print):
             return _open(a, say)
         if a.cmd == "token":
             from . import service as svc
+            if getattr(a, "person", False):
+                # The person key (2.0.0b54): what only the person may do needs it. Never give it to a script.
+                say(svc.person_key(rotate=a.rotate))
+                if a.rotate:
+                    say("New person key saved. Restart the web app or the service so it uses it.")
+                return 0
             say(svc.api_token(rotate=a.rotate))
             if a.rotate:
                 say("New token saved. Restart the web app or the service so it uses it.")
@@ -616,7 +624,8 @@ def _web_code_fragment(port):
     from . import service as svc
     try:
         req = urllib.request.Request(f"http://127.0.0.1:{port}/api/web/code", data=b"{}", method="POST",
-                                     headers={"x-bubs-token": svc.api_token(), "content-type": "application/json"})
+                                     headers={"x-bubs-token": svc.api_token(), "x-bubs-person": svc.person_key(),
+                                              "content-type": "application/json"})
         direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # loopback: never via a proxy
         with direct.open(req, timeout=3) as r:
             code = json.loads(r.read() or b"{}").get("code")
