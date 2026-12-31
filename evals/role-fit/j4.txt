@@ -1,0 +1,2 @@
+ROLE: finance
+REQUEST (the user's own words): Small design studio in Ahmedabad, 4 people. Bank balance today (1 Feb) is 6,40,000 INR. Monthly costs: salaries 3,20,000 paid on the 1st, rent 45,000 on the 5th, software 18,000 on the 10th, GST payment around 20th (last one was 62,000). Invoices out: Client Nexa 2,50,000 due 10 Feb (they usually pay 25 days late), Client Orbit 1,80,000 due 28 Feb (pay on time), Client Lumen 90,000 due 15 Mar (paid 40 days late last two times). Can I hire a fifth designer at 75,000 a month from 1 March? Give me the 90 day picture.

@@ -1005,7 +1005,7 @@ Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 C
 # Ledger's cash pack
 
 Read this for cash flow, runway, burn or the timing of payroll and bills. Load words: cash, cashflow,
-runway, burn, payroll, receivables, payables, liquidity.
+runway, burn, payroll, salaries, receivables, payables, invoices, afford, liquidity.
 
 ## Build the forecast
 - Start from the real opening balance and dated items: money in by customer, money out by bill, payroll,
@@ -1172,6 +1172,9 @@ agreements, nda, clause, clauses, terms, msa, lease.
   renewal and termination (including auto-renewal), IP ownership and licence back, confidentiality,
   data protection, non-compete and non-solicit, governing law and disputes, and changes by one side.
 - Missing clauses count: a contract without a liability cap or a termination right is a finding.
+- Rate by what it would cost this user, not by clause type. Payment tied to the other side's approval
+  or "acceptance" with no deadline, or to a long delay, is critical for a freelancer or small seller:
+  ask for a deposit, milestone payments and deemed approval after a set number of days.
 
 ## NDAs
 - One-way or mutual, what counts as confidential, the usual exceptions (already known, public,
@@ -1183,7 +1186,10 @@ agreements, nda, clause, clauses, terms, msa, lease.
   Fit the law and customs of the user's country, and mark points a local lawyer should confirm.
 
 ## Before you hand back
-- A summary table first (clause, risk, ask), the redline second. Not legal advice.
+- The answer first: sign, sign after these changes, or don't sign, and the walk-away point (the one or
+  two changes without which the user should decline). Then a table (clause, risk, ask), then the
+  wording to propose. Practical steps too: no work before the deposit, keep dated records. Not legal
+  advice.
 
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).
 

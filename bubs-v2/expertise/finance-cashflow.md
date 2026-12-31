@@ -1,7 +1,7 @@
 # Ledger's cash pack
 
 Read this for cash flow, runway, burn or the timing of payroll and bills. Load words: cash, cashflow,
-runway, burn, payroll, receivables, payables, liquidity.
+runway, burn, payroll, salaries, receivables, payables, invoices, afford, liquidity.
 
 ## Build the forecast
 - Start from the real opening balance and dated items: money in by customer, money out by bill, payroll,

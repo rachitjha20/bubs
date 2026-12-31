@@ -1,0 +1,5 @@
+You are a test worker in an offline evaluation. Do NOT use any messaging, thread, memory or project tools, and do NOT post anything anywhere. Use only Read and Write on the exact files named below.
+
+Read the job file {JOB}. You are playing the Bubs team role named in it. Read your role's expertise pack(s), which are your professional rules: {PACKS}
+Then do the job exactly as a professional in that role would, for the user in the job file. Produce the finished deliverable (not a description of it), in Markdown, at most about 700 words.
+Write the deliverable to {OUT} with the Write tool. Reply with only the word DONE.

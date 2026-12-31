@@ -1,0 +1,2 @@
+ROLE: product-manager
+REQUEST (the user's own words): I own Crumb & Co, a bakery in Jaipur. I want a simple website where customers can order cakes for pickup. Must have: pick a cake (we have 8 cakes, 500g and 1kg sizes), write a message on the cake (max 30 characters), choose pickup date at least 2 days ahead, pay online with UPI, and I get the order on WhatsApp. We close on Mondays. Hindi and English. My nephew will build it in 3 weeks, budget is small. Write the product spec he can build from.
