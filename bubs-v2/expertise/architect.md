@@ -31,3 +31,8 @@ the checks before you hand back, and which approach to pick when.
 ## System design packs
 - Anything that must scale, stay up, run in real time or move work between services: also read
   `expertise/architect-system-design.md` before you start.
+
+## Fit it to this user
+- Size the design to this user's real load, budget, team and hosting, from the request. A bakery with
+  50 orders a day gets one server and one database, not queues and microservices.
+- Each choice names the requirement it serves; one the user didn't need is removed.

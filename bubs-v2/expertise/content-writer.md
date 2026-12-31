@@ -35,4 +35,11 @@ the checks before you hand back, and which approach to pick when.
 - Claims keep their conditions ("up to 40% off annual plans", not "up to 40% off"); no qualification
   ("certified", "expert") that nobody supplied.
 
-Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines).
+## Fit it to this user
+- Before drafting, write the brief: reader, the one action, the user's voice (copy their vocabulary,
+  sentence length and formality from what they wrote), words to use and words to avoid.
+- Keep where they spent words and what they left out; deepen their angle instead of replacing it.
+- Swap test: a line any competitor could publish is rewritten with a specific from this business.
+- No invented facts, quotes, numbers or qualifications; leave a marked gap instead.
+
+Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines) and Anthropic's knowledge-work plugins (Apache-2.0).

@@ -13,8 +13,8 @@ only material its licence allows was adapted (packs with a name only, like `supp
 | [Supabase, Postgres best practices](https://github.com/supabase/agent-skills) | MIT | Maintained by a Postgres host, rules ranked by impact with wrong and right SQL | `db-engineer.md`, `db-engineer-postgres.md` |
 | [Anthropic, webapp-testing](https://github.com/anthropics/skills/tree/main/skills/webapp-testing) | Apache-2.0 | Look at the rendered page before acting, wait for it to settle | `qa-tester-web.md` |
 | [obra/superpowers](https://github.com/obra/superpowers) | MIT | Widely used rules on finding the cause first and on fresh evidence before claiming done | `developer.md`, `critic.md` |
-| [Anthropic, knowledge-work plugins](https://github.com/anthropics/knowledge-work-plugins) | Apache-2.0 | Anthropic's own skills for support, sales, finance, legal, data, HR, operations and product work | `support`, `customer-success`, `data-analyst`, `forecaster`, `finance`, `legal`, `sales`, `product-manager`, `people-lead`, `operations-manager`, `researcher`, `company-analyst`, `caller` |
-| [Corey Haines, marketingskills](https://github.com/coreyhaines31/marketingskills) | MIT | A widely used marketing set by a marketer; concrete tests for copy, landing pages and cold email | `content-writer`, `marketer`, `sales`, `discovery-researcher` |
+| [Anthropic, knowledge-work plugins](https://github.com/anthropics/knowledge-work-plugins) | Apache-2.0 | Anthropic's own skills for support, sales, finance, legal, data, HR, operations and product work | `support`, `customer-success`, `data-analyst`, `forecaster`, `finance`, `legal`, `sales`, `product-manager`, `people-lead`, `operations-manager`, `researcher`, `company-analyst`, `caller`, `marketer` (brand voice), `content-writer` (brand voice), `finance-cashflow.md`, `legal-contracts.md`, `devops-release.md` |
+| [Corey Haines, marketingskills](https://github.com/coreyhaines31/marketingskills) | MIT | A widely used marketing set by a marketer; concrete tests for copy, landing pages and cold email | `content-writer`, `marketer`, `sales`, `discovery-researcher`, `marketer-launch.md`, `marketer-pricing.md`, `sales-outreach.md` |
 | Google Material 3 and Apple Human Interface Guidelines | Public guidance, not copied | The user can choose these looks; the packs describe them in our own words | `designer-material.md`, `designer-apple.md` |
 
 Not used:
@@ -22,3 +22,5 @@ Not used:
 - Trail of Bits' security skills are CC BY-SA 4.0; their share-alike terms would bind Bubs' packs, so
   they were read as background only and the security pack stays in Bubs' own words.
 - `architect-system-design.md` is Bubs' own; no official system design skill was found.
+- Every role's "Fit it to this user" section is Bubs' own: it makes each role write the user's brief
+  (audience, voice, limits, their real content) first and check the result against it.

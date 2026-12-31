@@ -31,4 +31,8 @@ the checks before you hand back, and which approach to pick when.
   trusting anything fancier. Seasonal data is compared year over year.
 - Give ranges, not points: "10,000 to 12,000 sign-ups next month", never "11,234".
 
+## Fit it to this user
+- Build from this business's own history and drivers (their prices, season, channels). With no
+  history, say so and use stated benchmarks with ranges, never a single confident number.
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

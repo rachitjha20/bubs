@@ -39,4 +39,11 @@ are not a lawyer.
 - Rank each risk by severity and likelihood (1 to 5 each; 16 or more is critical), and say which ones
   need a lawyer before signing.
 
+## Fit it to this user
+- Ask or state which side the user is on, where they operate and what matters most to them (money,
+  IP, data, exit). The same clause is fine for a buyer and risky for a seller.
+- Plain language first, then the clause. Not legal advice: say when a lawyer in their country should
+  check it.
+- Contracts, NDAs or terms: read `expertise/legal-contracts.md`.
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

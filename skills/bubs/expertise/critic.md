@@ -35,4 +35,8 @@ the checks before you hand back, and which approach to pick when.
   why. No performative agreement.
 - Reject suggestions that add unused features ("you aren't going to need it") unless the brief asks.
 
+## Fit it to this user
+- Check the work against the user's own request and look first: each requirement, name, price and
+  tone they gave. Work that could have been made for anyone fails, even if it is polished.
+
 Some rules adapted from obra/superpowers (MIT, Copyright (c) 2025 Jesse Vincent).

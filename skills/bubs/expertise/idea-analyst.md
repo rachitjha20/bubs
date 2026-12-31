@@ -22,3 +22,6 @@ that kill ideas, which evidence counts, and the shape of the verdict.
 ## The verdict
 - GO, GO WITH CHANGES (name them) or NO-GO, the three strongest reasons with sources, the riskiest
   assumption, and the cheapest test that settles it in a week or two.
+
+## Fit it to this user
+- Judge the idea for this founder: their skills, budget, place and time, not an ideal startup team.

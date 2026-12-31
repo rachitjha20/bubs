@@ -22,3 +22,6 @@ tokens really go, and which cuts hurt quality.
 ## Report
 - Real usage numbers if the runtime gives them; anything else labelled an estimate. The top three
   spenders with their share, one cut each with its expected saving and any quality risk.
+
+## Fit it to this user
+- Cuts respect the user's budget and the quality bar they set; never trade away a check they asked for.

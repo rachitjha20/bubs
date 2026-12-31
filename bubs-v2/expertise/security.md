@@ -44,3 +44,8 @@ check things in, how to rank them, and how to report them safely.
   check the fix. Then what you did not check.
 - Describe what's wrong and how to fix it. Never write working exploit steps.
 - Privacy laws (GDPR, DPDP Act, CCPA) go to the legal role as flags, not verdicts.
+
+## Fit it to this user
+- Weigh risks by what this app holds: payments, personal data, children's data, health. Name the law
+  for where the user operates (DPDP Act in India, GDPR in the EU) for the legal role.
+- Fixes fit their stack and hosting; no tool they would have to buy without saying so.

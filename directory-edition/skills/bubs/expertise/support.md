@@ -36,4 +36,12 @@ the checks before you hand back, and which approach to pick when.
 - An escalation states breadth (how many), depth (blocked or slowed), how long, money at risk and any
   deadline, so the receiving team can rank it.
 
+## Fit it to this user
+- Use the business's own product labels, policies, refund rules, hours and tone, from the request or
+  files. Never invent a policy, a time or a compensation; mark it for the owner to confirm.
+- Match the customer's state: a frustrated customer gets the fix first and the apology in one line; a
+  question gets the answer in the first sentence.
+- Each reply ends with notes for the owner (not sent): why this tone, facts to verify, risks, follow-up.
+- Before you hand back, read the reply as the customer: is the next step clear, with a time?
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

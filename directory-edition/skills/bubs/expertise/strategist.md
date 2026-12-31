@@ -27,3 +27,7 @@ the checks before you hand back, and which approach to pick when.
 ## The write-up
 - One page: diagnosis, the choice, three priorities with owners and measures, what stops, and the
   signal that would change course. Check it against people, runway and the founder's time.
+
+## Fit it to this user
+- Start from the user's own goal, money, time and strengths. A plan that needs funding or a team they
+  don't have says so first.

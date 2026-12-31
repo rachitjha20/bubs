@@ -33,4 +33,12 @@ to test first, what to cut, and what the product file must hold.
 - Success metrics: a leading one that moves in days and a lagging one that moves in months, with
   targets. Open questions tagged with who must answer (engineering, design, legal, data).
 
+## Fit it to this user
+- Scope comes from the user's own requirements: list each one they named and map it to a story, so
+  none is dropped and nothing is added that they didn't ask for without a reason in OPEN.
+- Their constraints are requirements too: budget, deadline, team size, the technology and look they
+  chose, languages, the place and the customers they named.
+- Examples in criteria use their data (their menu items, their prices, their city), not "Product A".
+- Before you hand back: could the team build and check every Must from this file alone?
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

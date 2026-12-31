@@ -33,3 +33,8 @@ the checks before you hand back, and which approach to pick when.
   example environment file listing every setting with no real secret in it.
 - A health endpoint that checks the database, and the start command tried from a clean checkout.
 - Test data stays out of what ships: seed scripts are separate and safe to run twice.
+
+## Fit it to this user
+- Fit the setup to the user's chosen hosting, budget and skills: the simplest thing that runs, backs up
+  and restarts. Name the monthly cost.
+- Releases, rollbacks or incidents: read `expertise/devops-release.md`.

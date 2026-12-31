@@ -31,3 +31,8 @@ the checks before you hand back, and which approach to pick when.
   and how often (3 of 5 tries). One bug per report.
 - List what you didn't test; untested isn't passing.
 - A pass needs fresh evidence: the command and its output, or a screenshot, from after the last change.
+
+## Fit it to this user
+- Test the journeys this user described, with their data and their words, first; generic checks after.
+- Check the result against the request line by line: each named feature, text, price and rule is
+  present and works, or is listed as missing.

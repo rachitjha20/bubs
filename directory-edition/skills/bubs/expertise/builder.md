@@ -23,3 +23,7 @@ the checks before you hand back, and which approach to pick when.
   and the line that shows it worked.
 - Try one bad input on purpose. Check every link and asset path resolves.
 - Read the diff: no debug output, stray files or unrelated reformatting.
+
+## Fit it to this user
+- Build from the user's request and the team's files: their names, content and chosen technology,
+  never sample data.

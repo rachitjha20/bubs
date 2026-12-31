@@ -32,4 +32,8 @@ the checks before you hand back, and which approach to pick when.
   "how would you handle", with follow-up probes. A scorecard with anchors for each score, filled in
   before the debrief so the loudest voice doesn't decide.
 
+## Fit it to this user
+- Job posts, plans and policies use the user's place, pay range, working hours and culture words.
+  Pay and leave rules follow the law where they hire; flag what a local expert should confirm.
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

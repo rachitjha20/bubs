@@ -33,4 +33,8 @@ and why, where it is, and how to check it.
   review sites for what customers praise and hate, and job posts for where they are heading. Date
   every finding; competitor pages change.
 
+## Fit it to this user
+- Compare against the competitors and market the user named first, in their country and price range,
+  each claim with a dated source.
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

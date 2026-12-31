@@ -37,4 +37,10 @@ the checks before you hand back, and which approach to pick when.
 - Outliers: decide whether each is an error, a real extreme or another population before removing it.
 - A confidence line: high, medium or low, and what would change the conclusion.
 
+## Fit it to this user
+- Answer the user's question in their terms first (their metric names, their periods), with the number
+  and how sure you are. Definitions, filters and exclusions follow.
+- Before you hand back: totals reconcile with the source, the time range and population are the ones
+  asked for, and one surprising number was checked by hand.
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

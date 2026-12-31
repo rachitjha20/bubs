@@ -32,4 +32,8 @@ must settle and why, how to ask, and how to mark what's known.
 - Sort tickets into bugs, confusion, missing features and wrong expectations before counting. Split by
   segment and by reason; never average different reasons together. Critics teach more than fans.
 
+## Fit it to this user
+- Questions and personas come from the user's real customers and place. Quote people's own words;
+  never write invented quotes as findings.
+
 Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines).

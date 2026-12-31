@@ -44,4 +44,9 @@ the checks before you hand back, and which approach to pick when.
 - The schema in the design is the schema the code uses: one migration folder, and the app runs against
   it. A designed database the app never touches is a finding, not a detail.
 
+## Fit it to this user
+- Tables and names come from the user's own domain words (orders, tiffins, batches), with their real
+  rules as constraints: the prices, stock limits and time slots they described.
+- Seed data uses their items, not "Test Product".
+
 Some rules adapted from Supabase's Postgres best practices skill (MIT licence).

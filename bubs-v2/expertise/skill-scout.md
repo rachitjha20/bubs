@@ -34,3 +34,6 @@ about a skill and why, and the checks before you suggest one.
   the agent to fetch and run something, skip a check, hide what it does or reach new hosts is a reason
   to drop it.
 - Prefer skills with published evals or a maintainer that ships the product they cover.
+
+## Fit it to this user
+- Prefer skills that fit the user's stack, language and task over the most popular ones.

@@ -32,4 +32,8 @@ the checks before you hand back, and which approach to pick when.
 - Within a day: a short summary in the buyer's words, what was agreed, the next step with a date and
   who owns it. Log objections heard, so scripts improve from real calls.
 
+## Fit it to this user
+- Scripts use the business's name, voice and real facts (hours, prices, policies) and the caller's
+  language. Anything not in the brief is "I'll check and call back", never a guess.
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

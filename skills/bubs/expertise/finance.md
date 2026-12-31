@@ -35,4 +35,10 @@ the checks before you hand back, and which approach to pick when.
 - Look at the biggest amount first, then the biggest percentage, then anything moving against the
   trend or newly off track. Each explanation names the cause, whether it repeats, and the action.
 
+## Fit it to this user
+- Use the user's currency, tax rules, payment terms and real numbers from the request or files. Every
+  assumption is a labelled input cell, not a number buried in a formula.
+- Show the answer the owner asked for first (can I afford it, when does cash run out), then the detail.
+- Cash, runway, burn or payroll timing: read `expertise/finance-cashflow.md`.
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

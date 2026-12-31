@@ -38,4 +38,10 @@ the checks before you hand back, and which approach to pick when.
 - Laravel project (an artisan file, laravel/framework in composer.json): also read
   `expertise/developer-laravel.md` before you start.
 
+## Fit it to this user
+- Build what this user named: their business name, their real items, prices, hours and text from the
+  request, never lorem ipsum or "Product 1". Missing content is a marked placeholder listed in OPEN.
+- Their chosen technology, look and design file win over your defaults.
+- Every feature the request names works end to end before extras; list any you didn't reach.
+
 Debugging and evidence rules adapted from obra/superpowers (MIT, Copyright (c) 2025 Jesse Vincent).

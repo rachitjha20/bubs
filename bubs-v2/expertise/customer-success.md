@@ -31,4 +31,12 @@ the checks before you hand back, and which approach to pick when.
 - A business review proves value in the customer's own numbers, then agrees the next goals.
 - Health signals you can't see (usage, tickets, NPS) are written as "not visible", never guessed.
 
+## Fit it to this user
+- Plans start from this customer's goal in their words and the outcome they bought for, with a date.
+  Health signals are the ones this product can measure (logins, the core action, tickets), not a
+  generic score.
+- Renewal and expansion notes name the value delivered in their numbers before any ask.
+- Before you hand back: every action has an owner and a date, and nothing promises what the product
+  can't do today.
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

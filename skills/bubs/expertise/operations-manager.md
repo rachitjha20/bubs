@@ -34,4 +34,8 @@ the checks before you hand back, and which approach to pick when.
   what can go wrong at each step and what to do then, and who to call. Test it by having someone new
   follow it, and fix where they get stuck.
 
+## Fit it to this user
+- Processes fit the user's actual size, tools and people: a two-person shop gets a checklist, not a
+  ticketing system. Each step has an owner by role and a time.
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

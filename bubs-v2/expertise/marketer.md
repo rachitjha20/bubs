@@ -33,4 +33,17 @@ the checks before you hand back, and which approach to pick when.
   if real. Answer the top objections near the button.
 - Change one thing at a time and measure on paying customers, not clicks.
 
-Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines).
+## Fit it to this user
+- Before any copy or plan, write the brief from the request: who buys (in their words), what they buy
+  instead today, the offer and price, the voice (three "we are / we are not" pairs), where the business
+  is and its budget. Fill gaps with a labelled assumption, never with a generic customer.
+- Voice stays fixed; tone flexes by channel: formal for proposals, warm for bad news, short and
+  energetic for social.
+- Keep the user's own vocabulary and angle. If they write "tiffin", don't write "meal solutions".
+- Swap test before you hand back: if a competitor could post the same line by changing the name, rewrite
+  it with a detail only this business has (a place, a number, a person, a method).
+- Every claim comes from the request or a source: no invented reviews, counts, awards or "trusted by".
+- Topic packs: a launch or campaign, read `expertise/marketer-launch.md`; prices, tiers or plans, read
+  `expertise/marketer-pricing.md`.
+
+Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines) and Anthropic's knowledge-work plugins (Apache-2.0).
