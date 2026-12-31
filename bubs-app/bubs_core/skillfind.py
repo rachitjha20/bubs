@@ -389,6 +389,42 @@ def _safe_path(p):
         for x in parts)
 
 
+# A licence is read from its text, never from a file being there: a skill folder can carry its own terms that
+# differ from the repository's, and some publishers' terms allow use but not copying. Each pattern is several
+# phrases that only the full licence text has.
+_LICENCE_TEXTS = [
+    ("Apache-2.0", (r"apache license", r"version 2\.0", r"terms and conditions for use, reproduction, and distribution")),
+    ("MIT", (r"permission is hereby granted, free of charge, to any person obtaining a copy",
+             r"the above copyright notice and this permission notice shall be included")),
+    ("BSD-3-Clause", (r"redistribution and use in source and binary forms", r"neither the name of")),
+    ("BSD-2-Clause", (r"redistribution and use in source and binary forms", r"redistributions in binary form must reproduce")),
+    ("ISC", (r"permission to use, copy, modify, and(/or)? distribute this software for any purpose with or without fee",)),
+    ("Unlicense", (r"this is free and unencumbered software released into the public domain",)),
+    ("CC0-1.0", (r"cc0 1\.0 universal",)),
+]
+_LICENCE_NAMES = ("LICENSE", "LICENCE", "COPYING")
+
+
+def licence_from_text(text):
+    """The SPDX id of a known open licence whose full text this is, else None (its own terms)."""
+    t = re.sub(r"\s+", " ", (text or "")[:40000]).lower()
+    for spdx, needles in _LICENCE_TEXTS:
+        if spdx == "BSD-2-Clause" and "neither the name of" in t:
+            continue
+        if all(re.search(n, t) for n in needles):
+            return spdx
+    return None
+
+
+def _licence_file(paths, folder):
+    """The skill folder's own licence file (directly inside it), if it has one."""
+    for p in sorted(paths):
+        rest = p[len(folder):] if folder else p
+        if "/" not in rest and rest.upper().split(".", 1)[0] in _LICENCE_NAMES:
+            return p
+    return None
+
+
 def review(repo, path="", fetch=None, token=None, now=None):
     """Everything the install panel shows, fetched at one pinned commit: source, licence, signals, the safety
     check, the text files Bubs would copy (SKILL.md first) and the ones it leaves out."""
@@ -427,7 +463,23 @@ def review(repo, path="", fetch=None, token=None, now=None):
         if len(body) > MAX_FILE:
             raise BubsError(f"{p} is too big to be a skill")
         files[p[len(folder):] if folder else p] = body.decode("utf-8", "replace")
+    # The folder's own licence text wins over the repository's licence and over Bubs' own list.
+    lic_path = _licence_file(mine, folder)
+    own_terms = False
+    if lic_path:
+        rel = lic_path[len(folder):] if folder else lic_path
+        text = files.get(rel)
+        if text is None:
+            status, _, body = fetch(f"{RAW}/{repo}/{sha}/{urllib.parse.quote(lic_path)}", None)
+            text = body[:MAX_FILE].decode("utf-8", "replace") if status == 200 else ""
+        found = licence_from_text(text)
+        item["licence"], item["licence_file"] = found, rel
+        own_terms = found is None
+    item["own_terms"] = own_terms
     result = check(files, left_out)
+    if own_terms:
+        result["items"].append({"level": "warn", "where": item["licence_file"],
+                                "says": f"Its own terms, not a known open licence: read {item['licence_file']} before installing"})
     item.update(path=top, safety=result["verdict"], valid=result["valid"])
     if result["name"]:
         item["name"] = result["name"][:80]
@@ -674,7 +726,8 @@ def install(rev, scope, project=None, now=None):
     name = (again["name"] or rev.get("name") or slug)[:80]
     desc = (again["description"] or rev.get("about") or "")[:300]
     manifest = {"name": name, "description": desc, "repo": rev["repo"], "path": rev.get("path", ""),
-                "sha": rev["sha"], "licence": rev.get("licence"), "url": rev.get("url", ""), "scope": new_scope,
+                "sha": rev["sha"], "licence": rev.get("licence"), "own_terms": bool(rev.get("own_terms")),
+                "licence_file": rev.get("licence_file"), "url": rev.get("url", ""), "scope": new_scope,
                 "files": sorted(files, key=lambda p: (p.rsplit("/", 1)[-1] != "SKILL.md", p)),
                 "left_out": len(rev.get("left_out") or []), "verdict": again["verdict"],
                 "words": _load_words_of(name, desc), "installed_at": stamp,

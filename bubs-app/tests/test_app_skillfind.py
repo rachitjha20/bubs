@@ -60,7 +60,7 @@ class FakeGitHub:
         parts = p.strip("/").split("/")
         name = "/".join(parts[1:3])
         if len(parts) == 3:
-            r = next((x for x in [GOOD, OLD, SPAM] if x["full_name"] == name), None)
+            r = next((x for x in [GOOD, OLD, SPAM, *self.search_items] if x["full_name"] == name), None)
             return (200, {}, json.dumps(r).encode()) if r else (404, {}, b"")
         if parts[3] == "commits":
             return 200, {}, json.dumps({"sha": SHA}).encode()
@@ -184,6 +184,51 @@ class SafePathTest(unittest.TestCase):
         self.assertFalse(any(":" in p or "CON" in p for p in list(r["files"]) + r["left_out"]))
         with self.assertRaises(BubsError):
             sf.review(GOOD["full_name"], "D:x", fetch=gh, now=NOW)
+
+
+APACHE_TEXT = ("\n                                 Apache License\n                           Version 2.0, January 2004\n"
+               "                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND "
+               "DISTRIBUTION\n\n   1. Definitions.\n")
+OWN_TERMS = ("(c) Example Org. All rights reserved.\n\nYou may use these materials only with Example's services. "
+             "You may not copy, modify, distribute or create derivative works of them. This is not an Apache License, "
+             "Version 2.0 grant.\n")
+
+
+class LicenceTest(unittest.TestCase):
+    def review(self, repo_item, licence_name, licence_text):
+        name = repo_item["full_name"]
+        tree = ["skills/pdf/SKILL.md", f"skills/pdf/{licence_name}"]
+        gh = FakeGitHub(search=[repo_item], trees={name: tree}, files={name + ":skills/pdf/SKILL.md": SKILL_OK, f"{name}:skills/pdf/{licence_name}": licence_text})
+        return sf.review(name, "skills/pdf", fetch=gh, now=NOW)
+
+    def test_open_licence_read_from_the_folder_text_when_the_repo_names_none(self):
+        r = self.review(SPAM, "LICENSE.txt", APACHE_TEXT)
+        self.assertEqual(r["licence"], "Apache-2.0")
+        self.assertFalse(r["own_terms"])
+        self.assertEqual(r["parts"]["licence"], 10)
+
+    def test_own_terms_are_shown_never_counted_as_open_even_over_the_repo_licence(self):
+        r = self.review(OLD, "LICENSE", OWN_TERMS)            # the repository says Apache-2.0, the folder doesn't
+        self.assertIsNone(r["licence"])
+        self.assertTrue(r["own_terms"])
+        self.assertEqual(r["licence_file"], "LICENSE")
+        self.assertEqual(r["parts"]["licence"], 0)
+        self.assertTrue(any(i["level"] == "warn" and "own terms" in i["says"].lower() for i in r["check"]["items"]))
+        self.assertTrue(r["installable"])                      # the person decides, after reading them
+
+    def test_a_licence_file_alone_proves_nothing(self):
+        for text in ("", "Apache", "MIT License", "See LICENSE for the Apache License, Version 2.0."):
+            self.assertIsNone(sf.licence_from_text(text), text)
+        self.assertEqual(sf.licence_from_text(
+            "MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software"
+            "... The above copyright notice and this permission notice shall be included in all copies"), "MIT")
+
+    def test_bubs_own_list_does_not_override_the_folder(self):
+        listed = next(c for c in sf.CURATED if c["repo"] == "anthropics/skills" and c["path"] == "skills/pdf")
+        self.assertEqual(listed["licence"], "Apache-2.0")         # what Bubs' own list says
+        r = self.review(repo("anthropics/skills", 9000, 2, 400, lic=None), "LICENSE.txt", OWN_TERMS)
+        self.assertIsNone(r["licence"])
+        self.assertTrue(r["own_terms"])
 
 
 class ReviewTest(unittest.TestCase):
