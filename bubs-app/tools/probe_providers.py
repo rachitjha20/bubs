@@ -16,7 +16,9 @@ FAKE = "bubs-probe-fake-key-not-real"
 LOCAL = ("mock", "ollama", "lmstudio", "openai-compatible")
 MODEL = {"openai": "gpt-6.2-sol", "anthropic": "claude-haiku-5-5", "gemini": "gemini-3.8-flash",
          "mistral": "mistral-small-latest", "deepseek": "deepseek-chat", "xai": "grok-4", "groq": "openai/gpt-oss-20b",
-         "qwen": "qwen-plus", "openrouter": "openai/gpt-oss-20b", "together": "openai/gpt-oss-20b"}
+         "qwen": "qwen-plus", "openrouter": "openai/gpt-oss-20b", "together": "openai/gpt-oss-20b",
+         "fireworks": "accounts/fireworks/models/gpt-oss-20b", "cerebras": "gpt-oss-120b", "moonshot": "kimi-k2.7",
+         "zai": "glm-5.1", "nvidia": "openai/gpt-oss-20b", "huggingface": "openai/gpt-oss-20b", "deepinfra": "openai/gpt-oss-20b"}
 
 
 def short(e):
