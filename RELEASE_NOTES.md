@@ -56,6 +56,10 @@ big job. Please tell us what breaks.
   colours and parts in the project, an AI that can see reviews the screenshots and fixes what looks off once,
   and sites get pictures: your photos, AI pictures when you switch them on, your free Pexels or Unsplash key,
   or drawings.
+- **App 2.0.0b54 and Bubs Desktop 0.28.0:** put a finished app online in one step (Cloudflare for plain sites,
+  Fly.io for apps with a server), with a check before it goes and Take offline after. Apps Bubs builds can take
+  payments (Razorpay or Stripe) and send email and WhatsApp messages, tested with local stand-ins until you press
+  Go live. Plus safer running of the code Bubs writes, and skill finder fixes.
 
 ## Which download
 
