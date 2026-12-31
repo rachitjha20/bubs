@@ -26,7 +26,8 @@ from . import BubsError, __version__, keys, prices, security
 from .memory import now
 from .providers import ProviderError, Request, make
 
-CLOUD = ("anthropic", "openai", "gemini", "mistral", "deepseek", "xai", "groq", "qwen", "openrouter", "together")
+CLOUD = ("anthropic", "openai", "gemini", "mistral", "deepseek", "xai", "groq", "qwen", "openrouter", "together",
+         "fireworks", "cerebras", "moonshot", "zai", "nvidia", "huggingface", "deepinfra")
 # Cheap models to try when you don't name one. The OpenAI-compatible services have none: name it with --model.
 CHEAP = {"anthropic": "claude-haiku-5-5", "openai": "gpt-6-luna", "gemini": "gemini-3.8-flash"}
 STAGES = ("models", "reply", "stream", "tools", "tools-stream", "run", "web", "mixed")

@@ -147,4 +147,48 @@ class Qwen(_Hosted):
     default_base = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 
 
-HOSTED = (Mistral, DeepSeek, XAI, Groq, Qwen, OpenRouter, Together)
+# Added 31 Dec 2026 (app 2.0.0b55). Addresses from each service's own OpenAI-compatibility docs, checked that day.
+class Fireworks(_Hosted):
+    name = "fireworks"
+    default_base = "https://api.fireworks.ai/inference/v1"
+    # Many models from many makers: whether tools work depends on the model you pick.
+    capabilities = dict(_Hosted.capabilities, tools="depends on the model")
+
+
+class Cerebras(_Hosted):
+    name = "cerebras"
+    default_base = "https://api.cerebras.ai/v1"
+
+
+class Moonshot(_Hosted):
+    name = "moonshot"
+    default_base = "https://api.moonshot.ai/v1"
+
+
+class ZAI(_Hosted):
+    name = "zai"
+    default_base = "https://api.z.ai/api/paas/v4"
+
+
+class Nvidia(_Hosted):
+    name = "nvidia"
+    default_base = "https://integrate.api.nvidia.com/v1"
+    # Many models from many makers: whether tools work depends on the model you pick.
+    capabilities = dict(_Hosted.capabilities, tools="depends on the model")
+
+
+class HuggingFace(_Hosted):
+    name = "huggingface"
+    default_base = "https://router.huggingface.co/v1"
+    # Many models from many makers: whether tools work depends on the model you pick.
+    capabilities = dict(_Hosted.capabilities, tools="depends on the model")
+
+
+class DeepInfra(_Hosted):
+    name = "deepinfra"
+    default_base = "https://api.deepinfra.com/v1/openai"
+    # Many models from many makers: whether tools work depends on the model you pick.
+    capabilities = dict(_Hosted.capabilities, tools="depends on the model")
+
+
+HOSTED = (Mistral, DeepSeek, XAI, Groq, Qwen, OpenRouter, Together, Fireworks, Cerebras, Moonshot, ZAI, Nvidia, HuggingFace, DeepInfra)

@@ -15,6 +15,7 @@ from .orchestrator import card
 PROVIDERS = [("anthropic", "Anthropic (Claude)"), ("openai", "OpenAI (ChatGPT's models)"), ("gemini", "Google Gemini"),
              ("mistral", "Mistral"), ("deepseek", "DeepSeek"), ("xai", "xAI (Grok)"), ("groq", "Groq"),
              ("qwen", "Qwen (Alibaba Cloud Model Studio)"), ("openrouter", "OpenRouter (many makers' models with one key)"), ("together", "Together AI"),
+             ("fireworks", "Fireworks AI"), ("cerebras", "Cerebras"), ("moonshot", "Moonshot AI (Kimi)"), ("zai", "Z.ai (GLM)"), ("nvidia", "NVIDIA (build.nvidia.com)"), ("huggingface", "Hugging Face Inference Providers"), ("deepinfra", "DeepInfra"),
              ("ollama", "Ollama (local, no key)"), ("lmstudio", "LM Studio (local, no key)"),
              ("openai-compatible", "Any other OpenAI-compatible server"), ("mock", "Offline demo (no model, canned answers)")]
 
@@ -248,7 +249,8 @@ def main(argv=None, ask=input, say=print):
     sub.add_parser("prices", help="the price per model that cost figures use (built-in list prices for Claude, OpenAI, Gemini, DeepSeek, Qwen and Groq, and yours)")
     lc = sub.add_parser("live-check", help="a short, capped test against the real AI services you have keys for")
     lc.add_argument("--provider", action="append", choices=["anthropic", "openai", "gemini", "mistral", "deepseek", "xai", "groq",
-                                                            "qwen", "openrouter", "together", "ollama", "lmstudio",
+                                                            "qwen", "openrouter", "together", "fireworks", "cerebras", "moonshot", "zai", "nvidia", "huggingface", "deepinfra",
+                                                            "ollama", "lmstudio",
                                                             "openai-compatible"],
                     help="which to check (repeatable); default: every cloud provider you have a key for")
     lc.add_argument("--model", action="append", default=[], metavar="PROVIDER=MODEL",
