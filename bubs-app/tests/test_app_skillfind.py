@@ -611,10 +611,10 @@ class WebTest(_Home):
                                     SPAM["full_name"] + ":SKILL.md": SKILL_BAD})
         self.real = sf.http_get
         sf.http_get = self.gh
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.b = self.app.state.bubs
         self.c = TestClient(self.app)
-        self.h = {"x-bubs-token": "t0k"}
+        self.h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
 
     def tearDown(self):
         sf.http_get = self.real

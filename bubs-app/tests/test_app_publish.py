@@ -604,10 +604,10 @@ class WebTest(Base):
     def setUp(self):
         super().setUp()
         from bubs_app.server import create_app
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.b = self.app.state.bubs
         self.c = TestClient(self.app)
-        self.h = {"x-bubs-token": "t0k"}
+        self.h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
         self.static_site()
         self.pid = self.c.post("/api/projects", json={"name": "Shop", "folder": self.folder}, headers=self.h).json()["id"]
 

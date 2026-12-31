@@ -1039,7 +1039,7 @@ return `<div class="board" id="board-${esc(r.id)}"><h3>Task board</h3><div class
 /* A run's pictures in its first message: fetched with the token, shown as blob: addresses (the page's CSP). */
 const RUNPICS={};
 function runPicsHTML(r){let p={};try{p=JSON.parse(r.plan_json||"{}")}catch(_){}const ms=Array.isArray(p.pictures)?p.pictures:[];if(!ms.length)return"";const run=p.pictures_run||r.id;
-if(!RUNPICS[run]){RUNPICS[run]={};ms.forEach(m=>fetch(`/api/runs/${run}/pictures/${encodeURIComponent(m.file)}`,{headers:{"x-bubs-token":TOKEN}}).then(x=>x.ok?x.blob():null).then(b=>{if(!b)return;RUNPICS[run][m.file]=URL.createObjectURL(b);document.querySelectorAll(`img[data-pic="${run}/${m.file}"]`).forEach(i=>i.src=RUNPICS[run][m.file])}).catch(()=>{}))}
+if(!RUNPICS[run]){RUNPICS[run]={};ms.forEach(m=>fetch(`/api/runs/${run}/pictures/${encodeURIComponent(m.file)}`,{headers:{"x-bubs-web":"1"}}).then(x=>x.ok?x.blob():null).then(b=>{if(!b)return;RUNPICS[run][m.file]=URL.createObjectURL(b);document.querySelectorAll(`img[data-pic="${run}/${m.file}"]`).forEach(i=>i.src=RUNPICS[run][m.file])}).catch(()=>{}))}
 return `<div class="msg-pics">${ms.map(m=>`<img data-pic="${esc(run)}/${esc(m.file)}" ${RUNPICS[run][m.file]?`src="${RUNPICS[run][m.file]}"`:""} alt="${esc(m.label||"Picture")}" title="${esc(m.label||"Picture")}${m.pointed&&m.pointed.file?" · "+esc(m.pointed.file):""}" class="${m.pointed?"pt":""}" onclick="this.src&&window.open(this.src)">`).join("")}</div>`}
 let POLL=null,SEEN={};async function openRun(id){clearTimeout(POLL);if(CURRENT&&CURRENT!==id)stopLive(CURRENT);CURRENT=id;$("runs").classList.add("room");const r=await api("/runs/"+id);window.LAST_GOAL=r.goal||(r.plan&&r.plan.goal)||"";
 if(CURRENT!==id)return;

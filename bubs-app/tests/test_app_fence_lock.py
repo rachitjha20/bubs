@@ -163,6 +163,37 @@ class LockTest(Home):
         self.assertEqual(self.c.post("/api/brand-new-thing", headers=self.tok, json={}).status_code, 403)
         self.assertEqual(self.c.post("/api/brand-new-thing", headers=self.both, json={}).status_code, 200)
 
+    def test_every_write_route_answers_the_lock(self):
+        """Each change (Put it online, payments and messages, skill install, pictures, settings...) is refused
+        with the token alone, and gets past the lock with the person key and with the person's web sign-in."""
+        import re as _re
+        code = self.c.post("/api/web/code", headers=self.both).json()["code"]
+        web = TestClient(self.app)
+        self.assertTrue(web.post("/web/session", json={"code": code}, headers={"x-bubs-web": "1"}).json()["person"])
+        from starlette.requests import Request
+        cookie = web.cookies.get("bubs_web")
+        self.assertTrue(cookie)
+        checked = 0
+        for r in list(self.app.router.routes):
+            path = getattr(r, "path", "")
+            if not path.startswith("/api/"):
+                continue
+            for m in sorted(set(getattr(r, "methods", None) or ()) & set(self.server.WRITE_METHODS)):
+                if (m, path) in self.server.TOKEN_WRITES:
+                    continue
+                url = _re.sub(r"\{[^}]+\}", "zzzzzzzzzzzz", path)
+                got = self.c.request(m, url, headers=self.tok, json={})
+                self.assertEqual(got.status_code, 403, (m, path))
+                self.assertTrue(got.json().get("person_only"), (m, path))
+                # With the person, the lock lets it through (checked on the lock itself, so nothing really runs).
+                for h in ({**self.both}, {"x-bubs-web": "1", "cookie": f"bubs_web={cookie}"}):
+                    req = Request({"type": "http", "method": m, "path": url, "query_string": b"", "root_path": "",
+                                   "headers": [(k.encode(), v.encode()) for k, v in h.items()]})
+                    self.assertTrue(self.app.state.needs_person(req), (m, path))
+                    self.assertTrue(self.app.state.is_person(req), (m, path, h))
+                checked += 1
+        self.assertGreater(checked, 40)
+
     def test_token_reads_but_cant_change_settings(self):
         self.assertEqual(self.c.get("/api/tools", headers=self.tok).status_code, 200)
         r = self.c.put("/api/tools", headers=self.tok, json={"mode": "full"})
