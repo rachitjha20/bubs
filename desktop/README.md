@@ -91,19 +91,20 @@ answering is greyed out and marked as not live.
 
 ## Install (Windows)
 
-Download `Bubs_<version>_x64-setup.exe` from the **bubs-desktop-windows** artifact of the **desktop**
-workflow on GitHub (or from a release, once there is one) and run it. It installs for you only, in
+Download `Bubs_<version>_x64-setup.exe` from the latest
+[release](https://github.com/rachitjha20/bubs/releases) (or, for a newer untested build, the
+**bubs-desktop-windows** artifact of the **desktop** workflow) and run it. It installs for you only, in
 `%LOCALAPPDATA%\Bubs`, with no administrator rights, and puts Bubs in the Start menu. The installer isn't
 signed yet, so Windows SmartScreen warns the first time: choose *More info*, then *Run anyway*. Bubs keeps
 its settings, keys and chats in `%USERPROFILE%\.bubs`, the same folder as on Linux.
 
 ## Install (macOS)
 
-Download `Bubs_<version>_aarch64.dmg` from the **bubs-desktop-macos** artifact of the **desktop** workflow
-(or from a release, once there is one), open it and drag Bubs to Applications. Start it from Applications:
+Download `Bubs_<version>_aarch64.dmg` from the latest [release](https://github.com/rachitjha20/bubs/releases)
+(or, for a newer untested build, the **bubs-desktop-macos** artifact of the **desktop** workflow), open it and drag Bubs to Applications. Start it from Applications:
 Bubs can't find its engine when it is started from a folder reached through a symbolic link. Bubs is signed
-only locally (ad hoc), not by an Apple developer account, so macOS stops it the first time. Right-click Bubs
-in Applications and choose *Open*, or go to System Settings, Privacy & Security, and choose *Open Anyway*.
+only locally (ad hoc), not by an Apple developer account, so macOS stops it the first time. Go to System Settings, Privacy & Security, scroll down and choose
+*Open Anyway* next to Bubs, then confirm. On macOS 15 and later, right-click and *Open* no longer skips this.
 macOS asks once for the microphone, the first time you use voice. Bubs keeps its settings, keys and chats in
 `~/.bubs`, as on Linux.
 
