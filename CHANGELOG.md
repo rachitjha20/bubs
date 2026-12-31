@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: Bubs Desktop 0.24.0, the Mac version
+
+- **Macs with Apple Silicon** (M1 or later, macOS 11 or later): the desktop workflow builds a disk image with
+  the Bubs engine inside, signed ad hoc (not by an Apple developer account yet). On GitHub's Mac it opens,
+  Bubs started from Applications starts its own engine, and the engine stops when Bubs is killed. Start Bubs
+  from Applications: Tauri can't find the app's files when it is started from a path with a symbolic link in
+  it, which is what kept the engine from starting in the first tests.
+- Desktop writes a line to stderr each time something changes about its engine (where it looked, started,
+  none found, off).
+- Bubs Desktop 0.16.0 brought the Windows version (a per-user installer, no administrator rights needed).
+
 ## Unreleased: app 2.0.0b47 and Bubs Desktop 0.23.0, one AI for everything or a different AI per job and per helper
 
 Aditya asked for different AI providers for different tasks and agents, or one provider for everything, with
