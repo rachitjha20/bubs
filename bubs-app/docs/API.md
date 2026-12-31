@@ -28,6 +28,14 @@ curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/status
 
 `GET /health` needs no token and returns only `{"ok", "version", "running"}`, for a service monitor.
 
+### The web page (2.0.0b41)
+
+The page holds no token. `bubs-app open` opens it with a one-time sign-in code after `#` (from
+`POST /api/web/code`, which needs the token; a code works once, within 2 minutes). The page trades it at
+`POST /web/session` for a cookie that only that browser keeps (HttpOnly, SameSite=Strict, 30 days; rotating
+the token ends it). Page calls send that cookie plus an `X-Bubs-Web` header. Opened another way, the page
+asks once for the token. `serve` run in a terminal also prints a sign-in link that works once, for 15 minutes.
+
 ## Common calls
 
 | Call | What it does |
@@ -46,6 +54,10 @@ curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/status
 | `GET /api/runs/{id}/browser/{name}.png` | one of its screenshots |
 | `GET /api/runs/{id}/finish` | what Finish this would do: `gaps` (`kind`: task, review, code, tech, browser, look; `what`; `detail`) from Bubs' own records, and the `goal` it would send |
 | `POST /api/runs/{id}/finish` | start that follow-up: same folder, project, permissions and technology, `after` the run. `{"id", "finishing", "gaps"}`; 409 when there is nothing to finish |
+| `GET /api/runs/{id}/changes` (2.0.0b40) | what the run's own file saves changed in its folder: `state` (`none`, `changes`, `undone`, `partly-undone`), `files` (`path`, `change`: added, changed, deleted; `now`: as-left, as-before, changed-since; `undone`, `text`, `added_lines`, `removed_lines`, `by`, `can_undo`, `why`), `folders`, `other` (files that changed while it ran without Bubs' file tools: `checked`, `files`), `can_undo`, `changed_since`, `redo`, `counts`, `running`. 404 for a run Bubs kept no record of |
+| `GET /api/runs/{id}/changes/diff?path=` | one file's change as a unified diff (`diff`, `text`, `cut`, `note`, `now`) |
+| `POST /api/runs/{id}/undo` | put the run's files back as they were before it. Body `{}` for all, or `{"paths": [...]}`; a file changed since is left alone (in `skipped`) unless it is in `"anyway"`. Answers `{"undo", "restored", "removed", "skipped", "changes"}`. 409 while a run is going |
+| `POST /api/runs/{id}/redo` | take back the latest undo of the run (same answer) |
 | `GET /api/tech` | the technologies the question offers |
 | `POST /api/runs` with `"pictures": [{"name", "media_type", "data", "pointed"?}]` | up to 4 pictures (PNG, JPEG, WebP or GIF, base64, 5 MB each) shown to the AI with the goal. Kept under `<BUBS_HOME>/pictures/<run id>/`. `pointed` is what was picked on a page (tag, text, selector, page, file, line); it reaches the AI as page text, never as instructions. When the AI can't look at pictures, it gets the words only. 400 on a bad picture |
 | `GET /api/pictures/support`, `POST /api/pictures/estimate` `{"sizes": [[w, h], ...]}` | whether the main AI can look at pictures, the limits, and the tokens and price per read |
@@ -55,6 +67,14 @@ curl -s -H "X-Bubs-Token: $TOKEN" http://127.0.0.1:8765/api/status
 | `GET /api/folders?path=`, `POST /api/folders` `{"parent", "name"}` | folder names (no files) for choosing where a run saves, and making a new folder |
 | `GET /api/skills/learned`, `GET /api/skills/learned/{id}` | skills Bubs learned from web pages (`pending` until kept) |
 | `POST /api/skills/learned/{id}/keep`, `DELETE /api/skills/learned/{id}` | keep one, so later runs with that technology use it (as untrusted data), or remove it |
+| `GET /api/skills?runs=a,b` | the Skills page: every role's packs (core, topic, own) with load words, credit, whether turned off, and which the given runs used (default: the latest run) |
+| `GET /api/skills/packs/{id}` | one pack's text |
+| `PUT /api/skills/off` `{pack, off}` | turn a topic or own pack off or on for you (core packs can't be) |
+| `POST /api/skills/own/{role}` `{title, text, slug?}`, `DELETE /api/skills/own/{role}/{slug}` | save or delete a skill of your own for a role |
+| `GET /api/files?run=` | the files in the run's folder (else the `workspace` setting) |
+| `GET /api/files/read?path=&run=`, `GET /api/files/raw?path=&run=` | one file's text, or a picture's bytes |
+| `PUT /api/files` `{path, text, seen, force?, run?}` | save a file; refused with `conflict` if it changed on disk since `seen` |
+| `POST /api/files` `{path, folder?, run?}`, `POST /api/files/rename` `{path, to}`, `POST /api/files/delete` `{path}` | new file or folder, rename (never replaces), delete (keeps a copy in the Bubs folder) |
 | `GET /api/approvals`, `POST /api/approvals/{id}` `{"allow": true, "scope"?: "run"}` | side effects waiting for a yes. Each has `folder` and `run_scope`; where `run_scope` is true, `"scope": "run"` also allows later file saves in the same run and folder (2.0.0b27) |
 | `GET /api/memory?q=...`, `POST /api/memory` `{"content", "category"}` | search and add memories |
 | `GET /api/profile`, `PUT /api/profile` `{"name", "language", "tone", ...}` | your profile |

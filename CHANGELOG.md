@@ -1,5 +1,120 @@
 # Changelog
 
+## Unreleased: app 2.0.0b46 and Bubs Desktop 0.22.0, PostgreSQL and Redis for the apps Bubs builds
+
+Aditya chose PostgreSQL and Redis as a choice in the apps Bubs builds, with SQLite staying the default. Bubs'
+own storage stays on SQLite.
+
+- **Where it keeps its data.** The technology question also asks for SQLite (recommended, nothing to install) or
+  PostgreSQL, and no cache or Redis. Each choice says whether Bubs can test it on this computer. A request that
+  names PostgreSQL or Redis needs no question, and a project keeps the answer (changeable in its settings).
+- **Every role is told how:** the database address comes from `DATABASE_URL`, the app makes its own tables,
+  and it ships a `.env.example` and a `compose.yaml`. Redis is optional: the app must work fully without it.
+  Bubs fails a build that doesn't use the database or cache chosen.
+- **Testing, honestly.** With PostgreSQL or Redis installed (or a postgres or redis Docker image already on the
+  computer), Bubs starts a temporary one for the test, on this computer only, and deletes it with its data when
+  the run ends. It never installs a server or downloads an image, and never uses your own database. Without
+  PostgreSQL the app is reported as not tested; without Redis it is tested without Redis, and the answer says so.
+
+## Unreleased: app 2.0.0b45 and Bubs Desktop 0.21.0, a better Files tab and editor, and a Skills page
+
+Aditya asked to improve the file system, the editor and the skills section, in Desktop and the web app, and
+chose the designs shown first.
+
+- **Files and editor.** Ctrl+P finds a file by name. "Changed" (the default after a request) lists only the
+  files that request touched, and the editor marks their changed lines with a green bar. Files open in tabs,
+  save by themselves (or with Ctrl+S, a setting), and still refuse to overwrite a file that changed on disk.
+  Find and replace, line wrap, a "Bigger" layout, file type marks, pictures shown as pictures and Markdown laid
+  out. New file or folder, rename and delete from a row's menu; delete asks twice and keeps a copy in the Bubs
+  folder. Nothing replaces an existing file, and links and paths outside the folder are refused.
+- **Ask the team about these lines.** Select lines and say what should change: it goes to the chat as the next
+  message, with the file, the line numbers and the code.
+- **The web app gets its own Files page** with the same editor (the same CodeMirror build and helpers as
+  Desktop, served by the app itself).
+- **A Skills page** (Desktop and web): every teammate's core and topic skills with the words that load them,
+  search ("react" finds Dev's Web skill), filters by team, "used in your last chat", a reader with the source
+  credit, skills of your own per role (with optional load words, sent after Bubs' safety rules), and "turn off
+  for me" for topic skills. Skills Bubs learned from the web moved here from Settings.
+
+## Unreleased: app 2.0.0b44 and Bubs Desktop 0.20.0, a security check at the end of every build
+
+Aditya chose a security check that runs by itself at the end of a build and sends the team back to fix what it
+finds. Research on AI-built apps put two mistakes on top: keys left in the page or the code, and databases or
+admin pages open to anyone.
+
+- **Bubs reads the build's files** for keys in the page or the code (shaped keys, a Supabase service_role key,
+  secrets under a public prefix), Supabase tables without row level security and policies open to anyone,
+  Firebase rules that let anyone write, admin routes with no sign-in check, a server that shares the project
+  folder (with .env or the database) with the browser, .env files git would publish, and queries built from
+  what visitors type. Each finding names the file and line; keys are masked. Placeholders, examples, tests and
+  docs are left alone.
+- **One fix round, inside the limits.** What it finds in files the run wrote sends the team back once, within
+  the run's cost limit; Bubs reads the files again. Anything left makes the run partial and goes on the
+  Finish this list.
+- **The running app, asked as a stranger.** With running code on, after the browser test Bubs asks the app for
+  its admin pages and lists without signing in. A list that hands out people's emails or phone numbers is a
+  finding; a single-page app that answers every address is not.
+- **Desktop and the web app** show the check under the build: what is left, what was fixed, what is worth a
+  look. It is a check for common mistakes, not a guarantee, and nothing calls a build secure.
+
+## Unreleased: app 2.0.0b43 and Bubs Desktop 0.19.0, memory that asks first
+
+Aditya asked for memory that Bubs keeps for later, "only if user approves".
+
+- **Bubs asks at the end of a request.** A "Remember for next time?" card shows the exact words it would keep,
+  taken only from what the person typed. Each line can be edited or unticked, a note can be added, and nothing
+  is kept or used until they press Remember. At most three offers per request; one that was declined isn't
+  offered again, and one nobody answers goes away after 30 days.
+- **Nothing else can plant a memory.** The AI's answers, a project's files, attached documents and web pages are
+  never turned into offers. Passwords, keys and tokens are refused, and emails, phone and card numbers are left
+  out unless personal details are allowed in memory settings.
+- **See, edit and forget.** Desktop Settings has "What Bubs remembers", and the web app shows the card under a
+  finished run and keeps its Memory page. Asking can be turned off.
+- **Projects keep their own memories.** A project's chats use that project's memories plus the ones for every
+  chat; a kept memory can be moved to every chat.
+- The repository no longer tracks `bubs-app/bubs_app.egg-info/` (added by mistake in b41), and the app zip never packs one.
+
+## Unreleased: app 2.0.0b42 and Bubs Desktop 0.18.0, the browser test stops raising false alarms
+
+The real AI run of Desktop 0.15.1 built a booking site that worked, but its browser test said 1 of 4 journeys
+passed, then 0 of 4 after Finish. It looked for buttons by words it guessed ("Book" where the button said
+"Confirm my spot"), and Finish renamed a working button to match. Aditya chose "Fix the test, then upload".
+
+- **The browser test follows the page's own words.** Matching ignores capitals and punctuation and reads text
+  split across tags as one ("Thu 31"). A journey that fills in a form and names its button wrongly presses that
+  form's only send button. When a journey's words still aren't on the page, a few small AI calls (at most 6 per
+  test, inside the cost limit) pick from what the page really shows, and Bubs checks every pick is there.
+- **"Couldn't test" is not "broken".** A journey now ends worked, failed or couldn't test. It fails only on what
+  the app did: an error page, a server error, a script error, a covered button, a send button that does
+  nothing, or an error message on the page. Desktop and the web app show "couldn't test" with a "?".
+- **Finish no longer works on the test's guesses.** Journeys Bubs couldn't follow are never gaps, and Finish is
+  told not to rename working buttons to suit a test.
+
+## Unreleased: app 2.0.0b41, the web app signs in by itself
+
+- **The web app signs in with a one-time link.** `bubs-app open` opens it already signed in, and that browser
+  stays signed in for 30 days. The page itself no longer carries the app's API token. Opened another way, it
+  asks once for the token (`bubs-app token` shows it). Bubs Desktop, scripts and AI apps using
+  `bubs-app mcp-server` keep working as before.
+
+## Unreleased: app 2.0.0b40 and Bubs Desktop 0.17.0, see what a request changed and undo it
+
+Aditya chose "Undo and see changes" after the 30 Dec look at what people ask of AI builders: seeing what the
+AI changed and going back in one step were near the top, and Bubs had neither.
+
+- **What this changed.** Under every finished request, in Bubs Desktop and the web app: the files it added,
+  changed and deleted, with the lines added and removed, and each file's change line by line on a tap. Files
+  that changed while it ran without Bubs' own saves (a command, or you) are listed too.
+- **Undo this request.** One tap puts the files back as they were before it, and removes files and empty
+  folders it made. It never needs git. A file you (or a later request) changed since is left alone and named;
+  "Undo anyway" puts that one back too, and nothing is lost, because **Redo** brings back exactly what the
+  undo replaced.
+- Also from the command line: `changes`, `undo` and `redo`.
+- **Desktop: the message box stays inside its box.** With a long folder or model name, the row under the
+  message box was wider than the box, so the microphone and send button stuck out past its edge. The folder
+  and model now shorten with "…" (the full name is on hover), the cost limit keeps its words unless the box is
+  very narrow, and the buttons always stay in. Checked in the chat screen from 640 to 1,600 px wide.
+
 ## Unreleased: app 2.0.0b39, the local test server starts at once on a Mac
 
 - The server Bubs starts to try a plain site (an `index.html` with no start script) no longer looks up the

@@ -191,8 +191,8 @@ curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/inst
 irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
 ```
 
-Or download [`dist/bubs-app-2.0.0b39.zip`](dist/bubs-app-2.0.0b39.zip) and its
-[checksum](dist/bubs-app-2.0.0b39.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md).
+Or download [`dist/bubs-app-2.0.0b46.zip`](dist/bubs-app-2.0.0b46.zip) and its
+[checksum](dist/bubs-app-2.0.0b46.zip.sha256) and follow the [install steps](bubs-app/docs/INSTALLATION.md).
 Then:
 
 ```bash
@@ -224,9 +224,11 @@ What it adds to the roles:
 
 The app's tests run every provider adapter against a local stand-in that speaks the provider's documented
 format, and the web app in a real headless browser. Wrong-key handling was checked against the live Claude
-and Gemini services. Real runs so far used an Anthropic key (Claude Haiku 5.5): five whole-app builds, which
-found the big-build faults fixed in 2.0.0b16 to 2.0.0b23, and a short check where Claude used the official
-filesystem MCP server. MCP was also tried against ten published servers, local and remote, with the offline
+and Gemini services. Real runs so far used an Anthropic key (Claude Haiku 5.5). The first whole-app builds
+found faults that were fixed in 2.0.0b16 to 2.0.0b31. Since then, three builds made apps that start and work
+when tried by hand on a copy: a cafe system (2.0.0b31) and a yoga studio booking site (2.0.0b36, and again
+in Bubs Desktop 0.15.1), each in about 20 minutes for $0.26 to $0.30. There was also a short check where
+Claude used the official filesystem MCP server. MCP was also tried against ten published servers, local and remote, with the offline
 test model ([list](bubs-app/docs/MCP.md#tested-with)). `python3 -m bubs_core live-check` runs a short, capped test
 against the services you have keys for ([how](bubs-app/docs/LIVE_CHECK.md)).
 
@@ -391,8 +393,9 @@ real installer. macOS jobs sometimes wait so long for a machine that they are ca
 
 ## What hasn't been tested
 
-- A big build that starts and works. The latest whole-app run (app 2.0.0b23, Claude Haiku 5.5) wrote 47
-  files, but the app didn't start.
+- Big builds with more than one model. The three that worked all used Claude Haiku 5.5.
+- Bubs' own browser test on a real build. In the Bubs Desktop 0.15.1 test it never completed a booking, and
+  every failure it reported was a false alarm from a button name it guessed.
 - Real runs with OpenAI, Gemini or the other services. A short, capped
   [live check](bubs-app/docs/LIVE_CHECK.md) is ready for anyone with keys.
 - A real AI model calling MCP tools beyond one small check (Claude Haiku with the filesystem server).
@@ -698,6 +701,9 @@ reaches the network only to search and copy public GitHub skills you ask for (`g
 `api.github.com`, through your signed-in `gh` when there is one) and to check a local dev server you name.
 The Bubs app sends your requests only to the AI service you pick and to MCP servers you add, and its web app
 listens only on `127.0.0.1`. See [PRIVACY.md](PRIVACY.md).
+
+The website, bubs.getarq.in, counts anonymous visits (Cloudflare Web Analytics) and download clicks as
+daily totals, with no cookies, IP addresses or visitor ids. See the [website privacy page](https://bubs.getarq.in/privacy/).
 
 Questions and bugs go in [GitHub issues](https://github.com/rachitjha20/bubs/issues). Report security
 problems privately, as [SECURITY.md](SECURITY.md) describes.

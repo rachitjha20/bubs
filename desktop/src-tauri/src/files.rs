@@ -228,6 +228,84 @@ fn fill_random(b: &mut [u8]) {
     }
 }
 
+/// Where a new file or folder would go: every folder on the way exists (or is made, with `make`), is a real
+/// folder and no link; the last part must not exist yet. Returns the full path.
+fn new_path(root: &Path, rel: &str, make: bool) -> Result<PathBuf, String> {
+    let rel = clean_rel(rel)?;
+    let parts: Vec<_> = rel.components().collect();
+    let mut cur = root.to_path_buf();
+    for part in &parts[..parts.len() - 1] {
+        cur.push(part);
+        match fs::symlink_metadata(&cur) {
+            Ok(m) if m.file_type().is_symlink() => return Err("Bubs doesn't follow links out of the team's folder.".into()),
+            Ok(m) if !m.is_dir() => return Err("That isn't a folder in the team's folder.".into()),
+            Ok(_) => {}
+            Err(_) if make => fs::create_dir(&cur).map_err(|_| "Couldn't make that folder.".to_string())?,
+            Err(_) => return Err(format!("{} isn't there any more.", rel.display())),
+        }
+    }
+    let c = cur.canonicalize().map_err(|_| "That isn't a file in the team's folder.".to_string())?;
+    if !c.starts_with(root) {
+        return Err("That isn't a file in the team's folder.".into());
+    }
+    let p = c.join(parts[parts.len() - 1]);
+    if fs::symlink_metadata(&p).is_ok() {
+        return Err(format!("There is already a {}.", rel_string(root, &p)));
+    }
+    Ok(p)
+}
+
+/// A new empty file, or a folder. Folders on the way are made; nothing that exists is replaced.
+pub fn create(root: &Path, rel: &str, folder: bool) -> Result<Value, String> {
+    let p = new_path(root, rel, true)?;
+    let made = if folder { fs::create_dir(&p).map(|_| ()) } else { fs::OpenOptions::new().write(true).create_new(true).open(&p).map(|_| ()) };
+    made.map_err(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { format!("There is already a {}.", rel_string(root, &p)) }
+                     else { "Couldn't make that here.".to_string() })?;
+    let m = fs::metadata(&p).map_err(|e| e.to_string())?;
+    Ok(json!({"path": rel_string(root, &p), "dir": folder, "mtime": mtime_ms(&m)}))
+}
+
+/// Rename or move a file or folder inside the team's folder. Never replaces anything at the new name.
+pub fn rename(root: &Path, rel: &str, to: &str) -> Result<Value, String> {
+    let src = resolve(root, rel)?;
+    let dst = new_path(root, to, true)?;
+    if src.is_dir() && dst.starts_with(&src) {
+        return Err("A folder can't go inside itself.".into());
+    }
+    if src.is_dir() {
+        fs::rename(&src, &dst).map_err(|_| "Couldn't rename that.".to_string())?;
+    } else {
+        // A hard link fails if the name was taken in the meantime; rename would quietly replace it.
+        match fs::hard_link(&src, &dst) {
+            Ok(()) => { let _ = fs::remove_file(&src); }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Err(format!("There is already a {}.", to.trim_matches('/'))),
+            Err(_) => fs::rename(&src, &dst).map_err(|_| "Couldn't rename that.".to_string())?,
+        }
+    }
+    Ok(json!({"path": rel_string(root, &dst)}))
+}
+
+/// Delete a file (a copy goes to `keep` first, under the time and its path) or an empty folder.
+pub fn delete(root: &Path, rel: &str, keep: &Path) -> Result<Value, String> {
+    let p = resolve(root, rel)?;
+    let r = rel_string(root, &p);
+    if p.is_dir() {
+        if fs::read_dir(&p).map(|mut d| d.next().is_some()).unwrap_or(true) {
+            return Err("Only empty folders are deleted from here. Delete the files in it first.".into());
+        }
+        fs::remove_dir(&p).map_err(|_| "Couldn't delete that folder.".to_string())?;
+        return Ok(json!({"deleted": r, "kept": ""}));
+    }
+    let stamp = std::time::SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let copy = keep.join(stamp.to_string()).join(clean_rel(&r)?);
+    if let Some(d) = copy.parent() {
+        fs::create_dir_all(d).map_err(|_| "Couldn't keep a copy, so nothing was deleted.".to_string())?;
+    }
+    fs::copy(&p, &copy).map_err(|_| "Couldn't keep a copy, so nothing was deleted.".to_string())?;
+    fs::remove_file(&p).map_err(|_| "Couldn't delete that file.".to_string())?;
+    Ok(json!({"deleted": r, "kept": copy.display().to_string()}))
+}
+
 /// What a built file is served as in the Preview tab.
 pub fn mime(path: &Path) -> &'static str {
     match path.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref() {
@@ -367,6 +445,28 @@ mod tests {
         }
         assert_eq!(clean_rel("src/./app.js").unwrap(), PathBuf::from("src/app.js"));
         assert_eq!(clean_rel("/index.html").unwrap(), PathBuf::from("index.html"));
+    }
+
+    #[test]
+    fn new_rename_delete_stay_inside_and_replace_nothing() {
+        let d = tmp();
+        let root = d.canonicalize().unwrap();
+        fs::write(root.join("a.txt"), "a").unwrap();
+        assert_eq!(create(&root, "src/routes/orders.js", false).unwrap()["path"], "src/routes/orders.js");
+        assert!(create(&root, "docs", true).unwrap()["dir"].as_bool().unwrap());
+        assert!(create(&root, "a.txt", false).is_err());
+        assert!(create(&root, "../out.txt", false).is_err());
+        assert!(rename(&root, "src/routes/orders.js", "a.txt").is_err());
+        assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "a");
+        assert_eq!(rename(&root, "a.txt", "b/a.txt").unwrap()["path"], "b/a.txt");
+        assert!(!root.join("a.txt").exists());
+        assert!(rename(&root, "src", "src/x").is_err());
+        let keep = d.join("..").join(format!("{}-kept", d.file_name().unwrap().to_string_lossy()));
+        assert!(delete(&root, "src", &keep).is_err());
+        let out = delete(&root, "b/a.txt", &keep).unwrap();
+        assert_eq!(fs::read_to_string(out["kept"].as_str().unwrap()).unwrap(), "a");
+        assert_eq!(delete(&root, "b", &keep).unwrap()["deleted"], "b");
+        let _ = fs::remove_dir_all(&keep);
     }
 
     #[test]
