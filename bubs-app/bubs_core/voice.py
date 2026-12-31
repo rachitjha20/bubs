@@ -22,7 +22,7 @@ import urllib.request
 import uuid
 import wave
 
-from . import BubsError, keys
+from . import BubsError, __version__, keys
 from .db import home
 
 MODEL = {"name": "ggml-base-q8_0.bin", "size": 81768585,
@@ -185,7 +185,8 @@ def _openai(data, opener=None):
             f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.wav\"\r\n"
             "Content-Type: audio/wav\r\n\r\n").encode() + data + f"\r\n--{b}--\r\n".encode()
     req = urllib.request.Request(base + "/audio/transcriptions", data=body, method="POST",
-                                 headers={"authorization": f"Bearer {key}", "content-type": f"multipart/form-data; boundary={b}"})
+                                 headers={"authorization": f"Bearer {key}", "content-type": f"multipart/form-data; boundary={b}",
+                                          "user-agent": f"bubs-app/{__version__}"})
     return str(_send(req, opener).get("text") or "").strip()
 
 
@@ -196,7 +197,8 @@ def _gemini(data, opener=None):
                                              "Reply with only the words said."},
                                     {"inline_data": {"mime_type": "audio/wav", "data": base64.b64encode(data).decode()}}]}]}
     req = urllib.request.Request(f"{base}/models/{GEMINI_MODEL}:generateContent", data=json.dumps(body).encode(),
-                                 method="POST", headers={"x-goog-api-key": key, "content-type": "application/json"})
+                                 method="POST", headers={"x-goog-api-key": key, "content-type": "application/json",
+                                                                    "user-agent": f"bubs-app/{__version__}"})
     out = _send(req, opener)
     parts = ((out.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
     return " ".join(p.get("text", "") for p in parts).strip()
