@@ -78,6 +78,8 @@ Hardening of how Bubs runs the code it builds and who can make changes.
 - **A key in the wrong box is refused.** An AI provider key typed into a model name or another plain setting is
   refused with a pointer to the key box, and one saved there before is never used.
 - Pictures in the web page's chat load again with the page's own sign-in.
+- **Groq works again.** Groq's firewall turned away requests that carried Python's default program name, and
+  Bubs blamed the key. Bubs now sends its own name, and a firewall block is reported as a block, not a bad key.
 
 ## Unreleased: app 2.0.0b51 and Bubs Desktop 0.27.0, the apps Bubs builds look finished
 
