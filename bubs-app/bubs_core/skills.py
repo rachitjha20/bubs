@@ -234,7 +234,7 @@ def page(catalog, db, learned=None, run_ids=None):
     from . import skillfind
     inst = [{"id": m["id"], "kind": "installed", "title": m.get("name", m["slug"]), "slug": m["slug"],
              "summary": m.get("description", ""), "words": m.get("words") or [], "repo": m.get("repo", ""),
-             "sha": m.get("sha", ""), "licence": m.get("licence"), "scope": m.get("scope"), "off": m["id"] in off,
+             "sha": m.get("sha", ""), "licence": m.get("licence"), "own_terms": bool(m.get("own_terms")), "scope": m.get("scope"), "off": m["id"] in off,
              "installed_at": m.get("installed_at", ""),
              "used": any(m["id"] in v for v in used.values())} for m in skillfind.installed()]
     return {"roles": roles, "learned": learned or [], "installed": inst, "off": sorted(off),
@@ -250,7 +250,8 @@ def pack_text(catalog, pid):
         m = skillfind.get_installed(pid[5:])
         files = skillfind.installed_text(m["slug"])
         text = "\n\n".join(t if p.endswith("SKILL.md") else f"--- {p} ---\n{t}" for p, t in files.items())
-        lic = m.get("licence") or "no licence named"
+        lic = m.get("licence") or (f"its own terms in {m.get('licence_file') or 'its licence file'}, not an open licence"
+                                   if m.get("own_terms") else "no licence named")
         return {"id": pid, "role": "", "kind": "installed", "title": m.get("name", m["slug"]), "text": text,
                 "words": m.get("words") or [], "credit": f"From {m.get('repo')} at {m.get('sha', '')[:7]} ({lic}).",
                 "repo": m.get("repo"), "sha": m.get("sha"), "scope": m.get("scope"), "url": m.get("url", "")}

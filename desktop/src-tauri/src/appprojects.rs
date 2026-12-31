@@ -269,6 +269,7 @@ pub async fn skills_page(s: &Settings, runs: &[String]) -> Result<Value, String>
         p["repo"] = json!(clip(k["repo"].as_str().unwrap_or(""), 201));
         p["sha"] = json!(clip(k["sha"].as_str().unwrap_or(""), 40));
         p["licence"] = json!(k["licence"].as_str().map(|x| clip(x, 40)));
+        p["own_terms"] = json!(k["own_terms"].as_bool().unwrap_or(false));
         p["scope"] = if k["scope"].is_string() { json!("all") } else {
             Value::Array(k["scope"].as_array().map(|a| a.iter().take(50).filter_map(Value::as_str).map(|x| json!(clip(x, 64))).collect()).unwrap_or_default())
         };
