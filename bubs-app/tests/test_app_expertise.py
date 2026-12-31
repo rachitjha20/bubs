@@ -83,6 +83,24 @@ class ExpertiseTest(unittest.TestCase):
         self.assertIn("Expertise: expertise/developer-laravel.md", prompts[-1])
         self.assertIn("Laravel 13", prompts[-1])
 
+    def test_design_packs_come_for_their_kind_of_work_only(self):
+        prompts = []
+        o = Orchestrator(self.catalog, make("mock", responder=lambda req: prompts.append(
+            req.cache_prefix + req.system + json.dumps(req.messages, ensure_ascii=False)) or "done"),
+            self.db, self.store, self.ledger)
+        cases = [("A booking site for my salon", "designer", "booking", {"shop", "print", "landing"}),
+                 ("An online shop for handmade candles", "designer", "shop", {"booking", "dashboard"}),
+                 ("A cafe website with our menu", "designer", None, {"print", "shop", "newsletter"}),
+                 ("A pitch deck for investors", "designer", "slides", {"landing", "social"}),
+                 ("Instagram carousel about our new menu", "content-writer", "social", {"email", "blog"}),
+                 ("Admin dashboard for orders", "designer", "dashboard", {"shop", "mobile"})]
+        for goal, role, want, never in cases:
+            o.run({"goal": goal, "tasks": [{"id": "a", "role": role, "task": "first draft"}]})
+            if want:
+                self.assertIn(f"Expertise: expertise/{role}-{want}.md", prompts[-1], goal)
+            for topic in never:
+                self.assertNotIn(f"Expertise: expertise/{role}-{topic}.md", prompts[-1], goal)
+
     def test_topic_packs_come_by_their_load_words(self):
         from bubs_core.catalog import load_words
         self.assertIn("website", load_words(self.catalog.expertise_extras("developer")["web"]))

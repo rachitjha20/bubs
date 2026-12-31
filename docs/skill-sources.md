@@ -15,10 +15,17 @@ only material its licence allows was adapted (packs with a name only, like `supp
 | [obra/superpowers](https://github.com/obra/superpowers) | MIT | Widely used rules on finding the cause first and on fresh evidence before claiming done | `developer.md`, `critic.md` |
 | [Anthropic, knowledge-work plugins](https://github.com/anthropics/knowledge-work-plugins) | Apache-2.0 | Anthropic's own skills for support, sales, finance, legal, data, HR, operations and product work | `support`, `customer-success`, `data-analyst`, `forecaster`, `finance`, `legal`, `sales`, `product-manager`, `people-lead`, `operations-manager`, `researcher`, `company-analyst`, `caller` |
 | [Corey Haines, marketingskills](https://github.com/coreyhaines31/marketingskills) | MIT | A widely used marketing set by a marketer; concrete tests for copy, landing pages and cold email | `content-writer`, `marketer`, `sales`, `discovery-researcher` |
+| [Next Level Builder, UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | MIT | About 190 product types mapped to page patterns, plus landing patterns and app interface rules; only structure was taken, not its style picks | `designer-landing`, `designer-shop`, `designer-booking`, `designer-portfolio`, `designer-editorial`, `designer-marketplace`, `designer-dashboard`, `designer-mobile`, `designer-game`, `designer-slides`, `designer-brand`, `designer-print` |
+| [Vercel, Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines) | MIT | Concrete, testable rules for forms, focus and feedback from a team that ships web UI daily | `designer-flows` |
+| [Matthew Blode, agent skills](https://github.com/mblode/agent-skills) | MIT | Keeps product screens and marketing pages apart, and tests UI with worst-case data | `designer-dashboard`, `designer-portfolio`, `designer-slides` |
+| [Open Design](https://github.com/nexu-io/open-design) (its own email template only) | Apache-2.0 | A working single-column email layout with one call to action | `designer-newsletter` |
+| [Charlie Hills, social media skills](https://github.com/charlie947/social-media-skills) | MIT | Hooks, carousels, captions and thumbnails from a working creator | `designer-social`, `content-writer-social` |
 | Google Material 3 and Apple Human Interface Guidelines | Public guidance, not copied | The user can choose these looks; the packs describe them in our own words | `designer-material.md`, `designer-apple.md` |
 
 Not used:
 - Apple's skills inside Xcode carry no licence that allows sharing them, so nothing was taken from them.
 - Trail of Bits' security skills are CC BY-SA 4.0; their share-alike terms would bind Bubs' packs, so
   they were read as background only and the security pack stays in Bubs' own words.
+- Open Design also bundles skills copied from other publishers under their own terms; only its own email
+  template was read for ideas. Meng To's skills (MIT) were read but not needed.
 - `architect-system-design.md` is Bubs' own; no official system design skill was found.

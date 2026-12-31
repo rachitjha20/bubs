@@ -42,8 +42,14 @@ for newer ones, detect the feature and keep a small fallback (under about 50 lin
 - <html lang>, a skip link, alt text that says what an image tells, and errors and status changes
   announced. Text resizes to 200% without breaking; nothing needs sideways scroll at 320 px.
 
+## Building the design as drawn
+- Copy the design file's tokens into CSS custom properties first and use only them; no framework
+  default colours, radii or shadows left showing. Fonts as local files (font hosts are often blocked).
+- Every section, word and state in the design is built, with the user's real content. A gap you
+  can't build goes in OPEN, never quietly dropped or swapped for a stock pattern.
+
 ## Before you hand back
 - Open the real pages in a browser at 360 and 1280 wide, with no console errors and no failed
-  requests. Tab through every form.
+  requests. Tab through every form. Put the screenshot next to the design and fix what differs.
 
 Adapted from Google Chrome's Modern Web Guidance guides (CC BY 4.0): condensed and reworded.
