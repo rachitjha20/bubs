@@ -107,7 +107,7 @@ jobs:
 
   macos:
     # Apple Silicon (M1 and later). Signed locally only (ad hoc), not by an Apple developer account, so
-    # macOS asks the first time: right-click Bubs, Open (or System Settings, Privacy & Security, Open Anyway).
+    # macOS asks the first time: System Settings, Privacy & Security, Open Anyway.
     runs-on: macos-latest
     timeout-minutes: 60
     defaults:
