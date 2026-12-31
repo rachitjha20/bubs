@@ -46,6 +46,9 @@ big job. Please tell us what breaks.
 - **App 2.0.0b47 and Bubs Desktop 0.23.0:** use one AI for everything, or a different AI per kind of job and per
   helper (Claude, ChatGPT, Gemini, DeepSeek, Qwen, Groq and more). Qwen is a new choice, and spending limits keep
   working when you mix providers.
+- **App 2.0.0b48 and Bubs Desktop 0.25.0:** find published skills from the Skills page and install one for this
+  project or for all projects, after reading its text, licence and a safety check. The search is free; the
+  optional AI search shows its cost first.
 
 ## Which download
 

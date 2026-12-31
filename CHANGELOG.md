@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased: app 2.0.0b48 and Bubs Desktop 0.25.0, find more skills and install them
+
+Aditya asked for a way to find published skills from the Skills page and install them in one click, for one
+project or for all, with suggestions for a request and a warning before anything costs money.
+
+- **Find more skills.** A new tab on the Skills page, in Desktop and the web app. Type what you need and Bubs
+  searches its own list of known publishers and GitHub for free. Each result shows why it fits: stars, last
+  update, publisher, licence and a fit score. Bubs never uses install counts, since those have been faked.
+- **Read before you install.** Bubs shows the source, licence, exact version, full text and a safety check.
+  A skill that fails the check can't be installed, and only text is copied: scripts are never copied or run.
+- **This project or all projects.** Installed skills are used only when a request needs them, can be turned
+  off or removed, and show what changed when a newer version is published.
+- **Suggestions** for the request you are writing, from Bubs' own list, for free.
+- **AI search** is off by default. Turning it on shows the cost first, and it runs only after you say yes.
+
 ## Unreleased: Bubs Desktop 0.24.0, the Mac version
 
 - **Macs with Apple Silicon** (M1 or later, macOS 11 or later): the desktop workflow builds a disk image with
