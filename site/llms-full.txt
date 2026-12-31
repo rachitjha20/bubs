@@ -2850,6 +2850,52 @@ Ask on [GitHub issues](https://github.com/rachitjha20/bubs/issues), or report a 
 
 ---
 
+Source: https://bubs.getarq.in/acceptable-use/
+
+# Acceptable use
+
+Bubs is free and open source. It runs on your own computer, with your own AI keys and your own accounts. You are responsible for what you build and publish with it.
+
+Last updated 31 December 2026. This page applies to the Bubs plugin, skills, app and Desktop.
+
+## Don't use Bubs to
+
+- Break the law, or help someone else break it, where you live or where what you build is used.
+
+- Build or publish scams, fake shops, phishing pages, or pages that pretend to be another person, company, bank or government.
+
+- Take money, collect payments or send messages without the clear consent of the people involved, or send spam by email, WhatsApp or any other service.
+
+- Collect, sell or expose other people's personal data without a lawful reason and their knowledge.
+
+- Make malware, ransomware or spyware, or tools to break into systems or accounts you don't own or aren't allowed to test.
+
+- Attack, overload or scrape services in ways their owners forbid.
+
+- Create content that sexualises children, promotes violence against people, or harasses anyone.
+
+- Get around the rules of the AI, hosting or payment service you connect to Bubs.
+
+## The services you connect have rules too
+
+Your AI provider's usage policy applies to what you ask Bubs to do. So do the terms of any hosting, payment, email or messaging service you use with what you build. Any of them can close your account if you break their rules.
+
+## Staying safe yourself
+
+- Only add skills, tools (MCP servers) and projects from sources you trust. Text in them can try to steer the AI, so read a skill before you add it.
+
+- Let Bubs run the code it writes only when you need it, and read what it asks before you say yes.
+
+- Try payments and messages with test keys before real ones.
+
+- Never paste keys into a chat. Bubs has a place for them.
+
+## Reporting
+
+To report a security problem in Bubs, follow the [security policy](https://github.com/rachitjha20/bubs/blob/main/SECURITY.md), which uses GitHub's private reporting. Bubs doesn't host anything, so to report an app built with Bubs that is used for abuse, contact the service it runs on.
+
+---
+
 Source: https://bubs.getarq.in/ai-product-profile.md
 
 # Bubs: product profile
