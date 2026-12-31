@@ -61,15 +61,78 @@ def load():
     if os.path.exists(path()):
         with open(path(), encoding="utf-8") as f:
             cfg.update(json.load(f))
+    found = scrub_keys(cfg)
+    if found:
+        # Never used as a model name (it would be sent to the provider and could come back in an error). The
+        # next save writes the settings without it. Only the setting's name is said, never the value.
+        cfg["_keys_in_settings"] = found
     cfg["workspace"] = cfg["workspace"] or os.path.join(home(), "workspace")
     return cfg
+
+
+KEY_IN_SETTINGS = ("{k} has what looks like an API key in it. Keys aren't kept in settings: in Bubs Desktop "
+                   "paste it under Key for (Settings, AI); otherwise set it as an environment variable")
+
+# Settings that hold model names, where a key with no prefix (Mistral, older Together) is caught too.
+_MODEL_SETTINGS = ("model", "model_tiers", "team_ai", "role_ai", "fallbacks", "prices")
+
+
+def _names(v):
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, dict):
+        for k, x in v.items():
+            yield str(k)
+            yield from _names(x)
+    elif isinstance(v, (list, tuple)):
+        for x in v:
+            yield from _names(x)
+
+
+def _has_key(k, v):
+    """True if a setting's value carries something that looks like an API key."""
+    if not isinstance(v, (str, dict, list)):
+        return False
+    if security.has_secret(v if isinstance(v, str) else json.dumps(v)):
+        return True
+    return k in _MODEL_SETTINGS and any(security.looks_like_key(n) for n in _names(v))
+
+
+def _key_free(v):
+    """v with every model name that is really a key taken out (dropped for a list or map entry)."""
+    if isinstance(v, str):
+        return None if security.looks_like_key(v) else v
+    if isinstance(v, dict):
+        out = {}
+        for k, x in v.items():
+            if security.looks_like_key(str(k)):
+                continue
+            if k == "model" and isinstance(x, str) and security.looks_like_key(x):
+                continue                  # {"provider": .., "model": key}: keep the provider, its default model
+            if isinstance(x, str) and security.looks_like_key(x):
+                continue                  # model_tiers {"small": key}
+            out[k] = _key_free(x) if isinstance(x, (dict, list)) else x
+        return out
+    if isinstance(v, list):
+        return [_key_free(x) for x in v if not (isinstance(x, str) and security.looks_like_key(x))]
+    return v
+
+
+def scrub_keys(cfg):
+    """Take keys out of settings that hold model names, in place. Returns the names of the settings changed."""
+    found = []
+    for k in _MODEL_SETTINGS:
+        if k in cfg and _has_key(k, cfg[k]):
+            cfg[k] = _key_free(cfg[k])
+            found.append(k)
+    return found
 
 
 def save(cfg):
     clean = {k: v for k, v in cfg.items() if k in DEFAULTS}
     for k, v in clean.items():
-        if isinstance(v, (str, dict, list)) and security.has_secret(v if isinstance(v, str) else json.dumps(v)):
-            raise BubsError(f"refused to save {k}: it looks like a secret. Keys go in environment variables or the OS keyring")
+        if _has_key(k, v):
+            raise BubsError(KEY_IN_SETTINGS.format(k=k))
     import tempfile
     fd, tmp = tempfile.mkstemp(prefix=".config.", suffix=".part", dir=os.path.dirname(path()))
     try:
@@ -149,7 +212,11 @@ def validate(changes):
         raise BubsError("settings must be an object")
     errors, out = [], {}
     for k, v in changes.items():
-        if k not in DEFAULTS:
+        if k in DEFAULTS and _has_key(k, v):
+            # Said plainly, and the key is never repeated: in Bubs Desktop a key pasted into a model box lands here
+            # (31 Dec, a Groq key in a model box was saved because nothing knew its shape).
+            errors.append(KEY_IN_SETTINGS.format(k=k))
+        elif k not in DEFAULTS:
             errors.append(f"unknown setting {k}")
         elif k in _INT_RANGES:
             lo, hi = _INT_RANGES[k]
@@ -319,9 +386,6 @@ def validate(changes):
                 errors.append(f"{k} must be short text or empty")
             else:
                 out[k] = v or None
-    for k, v in out.items():
-        if isinstance(v, (str, list)) and security.has_secret(v if isinstance(v, str) else json.dumps(v)):
-            errors.append(f"{k} looks like a secret; keys go in environment variables or the OS keyring")
     if errors:
         raise BubsError("; ".join(errors))
     return out
