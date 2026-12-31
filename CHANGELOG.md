@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased: app and Desktop (versions to come), the look fix, parts 2 and 3: a look review and pictures
+## Unreleased: app 2.0.0b51 and Bubs Desktop 0.27.0, the apps Bubs builds look finished
 
-Follows the look kit (part 1), which goes in first as its own version.
+Three parts in one version: the look kit (part 1, below), a look review of the screenshots and pictures.
 
 - **An AI looks at the screenshots.** After the browser test of a build, the design critic (or the critic)
   gets Bubs' screenshots of the start page and the next page, on a phone and a desktop screen, with the
@@ -25,7 +25,7 @@ Follows the look kit (part 1), which goes in first as its own version.
   **Web app:** an "AI pictures for this request" switch under Where and how, and `GET /api/look/pictures`
   (which photo keys are set, true or false only).
 
-## Unreleased: app (version to come), the apps Bubs builds look finished: the look kit, part 1
+### Part 1: the look kit
 
 Aditya (30 Dec 2026): "the product created by bubs looks average". On the 0.15.1 yoga build the designer
 chose Cormorant Garamond and Hind; the page showed Georgia and the system font, opened on a bare timetable

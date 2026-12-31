@@ -821,7 +821,7 @@ class Tester:
                     page["problems"].append(f"didn't open: {e}")
                     break
                 c = self.call("window.__bubs.checks()") or {}
-                try:        # the look check (lookkit.py, 2.0.0b49): notes only, never a failure of the app
+                try:        # the look check (lookkit.py, 2.0.0b51): notes only, never a failure of the app
                     page["notes"] += lookkit.notes(self.call(lookkit.probe(self.look)), vp["name"], key, self.look)
                 except BrowserError:
                     pass

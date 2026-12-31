@@ -1,4 +1,4 @@
-"""The look kit (2.0.0b49 draft): what Bubs adds so the apps it builds look finished, not generated.
+"""The look kit (2.0.0b51): what Bubs adds so the apps it builds look finished, not generated.
 
 Why (30 Dec 2026, Aditya: "the product created by bubs looks average"): on the 0.15.1 yoga build the designer
 chose Cormorant Garamond and Hind, a Jaipur palette and a block-print band, and the page showed Georgia and

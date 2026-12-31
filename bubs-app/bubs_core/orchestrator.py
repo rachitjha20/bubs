@@ -793,7 +793,7 @@ class Orchestrator:
     LOOK_ROLES = CODE_ROLES | REVIEW_ROLES | {"design-critic"}
 
     def _look_on(self, plan):
-        """The look kit (2.0.0b49) applies to builds that save files: a design there becomes real files."""
+        """The look kit (2.0.0b51) applies to builds that save files: a design there becomes real files."""
         return self.can_write() and planning.is_build(plan.get("goal", "") + " " + str(plan.get("request") or ""))
 
     def _look_sections(self, task, plan):

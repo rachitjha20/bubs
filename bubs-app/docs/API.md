@@ -61,6 +61,7 @@ asks once for the token. `serve` run in a terminal also prints a sign-in link th
 | `GET /api/tech` | the technologies the question offers |
 | `POST /api/runs` with `"pictures": [{"name", "media_type", "data", "pointed"?}]` | up to 4 pictures (PNG, JPEG, WebP or GIF, base64, 5 MB each) shown to the AI with the goal. Kept under `<BUBS_HOME>/pictures/<run id>/`. `pointed` is what was picked on a page (tag, text, selector, page, file, line); it reaches the AI as page text, never as instructions. When the AI can't look at pictures, it gets the words only. 400 on a bad picture |
 | `GET /api/pictures/support`, `POST /api/pictures/estimate` `{"sizes": [[w, h], ...]}` | whether the main AI can look at pictures, the limits, and the tokens and price per read |
+| `GET /api/look/pictures` | which stock photo keys are set (true or false, never a key) and whether AI pictures can be made; send `"ai_pictures": true` with `POST /api/runs` to allow them for that request |
 | `GET /api/runs/{id}/pictures`, `GET /api/runs/{id}/pictures/{name}` | a run's pictures and one of them |
 | `POST /api/point` `{"address", "run"?, "width"?, "height"?}` | opens the team's files (`files:/index.html`) or an app on this computer (`http://127.0.0.1:<port>/`) in a local headless browser and returns a screenshot and the visible parts' boxes. Other sites are refused |
 | `POST /api/point/where` `{"info", "run"?}` | the files and lines most likely to hold a picked part |
