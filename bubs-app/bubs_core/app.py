@@ -144,6 +144,7 @@ class Bubs:
             role_providers(new, provider)
         cfgmod.save(new)
         self.cfg.update(clean)
+        self.cfg.pop("_keys_in_settings", None)     # save wrote them without the key
         self.provider = self.orch.provider = provider
         for k, attr in (("budget_tokens", "budget"), ("max_tokens", "max_tokens"),
                         ("max_tokens_ceiling", "max_tokens_ceiling"), ("parallel", "parallel"),
@@ -258,6 +259,8 @@ def doctor(b):
         "ai_by_kind": ai_by_kind(b),
         "ai_by_role": ai_by_role(b),
         "split_ai": cfgmod.split_on(b.cfg),
+        # Settings where a key had been typed into a model box: not used, gone after the next save. Names only.
+        "keys_in_settings": list(b.cfg.get("_keys_in_settings") or []),
         "custom_roles": custom_roles(b),
         "run_token_limit": b.orch.run_token_limit or "none",
         "run_cost_limit": (f"${b.orch.run_cost_limit:g}" + (f" (no price for {', '.join(b.orch.unpriced_models())}: runs are refused)"
@@ -320,6 +323,10 @@ def doctor_text(d):
         lines.append(f"Service: not reachable: {h.get('detail')}")
         todo.append("Fix the problem above, then run doctor again."
                     + (" For a local server, check that it is running." if d["provider"] in ("ollama", "lmstudio") else ""))
+    if d.get("keys_in_settings"):
+        todo.append("An API key was typed where a model name goes (" + ", ".join(d["keys_in_settings"]) + "). Bubs "
+                    "isn't using it. Save the key under Key for in Bubs Desktop (or as an environment variable), "
+                    "then pick a model there; saving settings once removes it from config.json.")
     if not d["model"] and d["provider"] != "mock" and not mc.get("listed") is False:
         todo.append("Choose a model: run setup again, or set `model` in the web app's Settings.")
     if mc.get("listed") is True:

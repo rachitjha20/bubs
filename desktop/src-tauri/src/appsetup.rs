@@ -332,6 +332,36 @@ fn ok_name(x: &str) -> bool {
     x.len() <= 120 && x.chars().all(|c| c.is_ascii_alphanumeric() || "-_.:/@".contains(c))
 }
 
+/// An API key typed into a model box (31 Dec: a Groq key was saved as a model name). Known key prefixes, or a
+/// long run of letters and digits with no separator, which no model name has (Mistral keys have no prefix).
+/// The app checks again (security.looks_like_key); the key itself is never put in a message.
+pub fn key_like(x: &str) -> bool {
+    const PREFIXES: &[&str] = &["sk-", "pk-", "rk-", "gsk_", "xai-", "hf_", "r8_", "pplx-", "fw_", "csk-", "tgp_v1_", "nvapi-", "AIza", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "AKIA"];
+    let x = x.trim();
+    let tail = |p: &str| x.len() >= p.len() + 16 && x[p.len()..].chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c));
+    if PREFIXES.iter().any(|p| x.starts_with(p) && tail(p)) {
+        return true;
+    }
+    x.len() >= 32 && x.chars().all(|c| c.is_ascii_alphanumeric())
+        && x.chars().any(|c| c.is_ascii_digit()) && x.chars().any(|c| c.is_ascii_alphabetic())
+}
+
+const KEY_IN_MODEL: &str = "That looks like an API key, not a model name. Paste keys under Key for, just above, and pick a model here.";
+
+/// Every model name in a settings change: model, sizes, backups, AIs per kind or helper, and price rows.
+fn model_names(k: &str, v: &Value) -> Vec<String> {
+    let mut out = Vec::new();
+    match k {
+        "model" => if let Some(m) = v.as_str() { out.push(m.to_string()) },
+        "model_tiers" => if let Some(t) = v.as_object() { out.extend(t.values().filter_map(Value::as_str).map(str::to_string)) },
+        "fallbacks" => if let Some(l) = v.as_array() { out.extend(l.iter().filter_map(|e| e.get("model")).filter_map(Value::as_str).map(str::to_string)) },
+        "team_ai" | "role_ai" => if let Some(t) = v.as_object() { out.extend(t.values().filter_map(|e| e.get("model")).filter_map(Value::as_str).map(str::to_string)) },
+        "prices" => if let Some(t) = v.as_object() { out.extend(t.keys().cloned()) },
+        _ => {}
+    }
+    out
+}
+
 /// Keep only the keys above, in the shapes the app takes. A reason names what's wrong.
 pub fn check_config(patch: &Value) -> Result<Value, String> {
     let m = patch.as_object().ok_or("Nothing to save.")?;
@@ -339,6 +369,9 @@ pub fn check_config(patch: &Value) -> Result<Value, String> {
     for (k, v) in m {
         if !CONFIG_KEYS.contains(&k.as_str()) {
             return Err(format!("Bubs Desktop doesn't change the app's {k} setting."));
+        }
+        if model_names(k, v).iter().any(|m| key_like(m)) {
+            return Err(KEY_IN_MODEL.into());
         }
         let v = match k.as_str() {
             "provider" => match v.as_str() { Some(p) if !p.is_empty() && ok_name(p) => json!(p), _ => return Err("Pick a provider.".into()) },
@@ -686,5 +719,26 @@ mod tests {
         assert!(!x.to_string().contains("the whole card"));
         assert_eq!(x["priced"], json!(["qwen4-max"]));
         assert_eq!(x["prices_yours"]["m1"]["output"], json!(2.0));
+    }
+
+    #[test]
+    fn a_key_in_a_model_box_is_refused_without_repeating_it() {
+        // Made-up keys in each provider's shape (31 Dec: a Groq key was saved as the product AI's model).
+        let groq = format!("gsk_{}", "Ab3".repeat(18));
+        let mistral = "Zx9".repeat(11);
+        for key in [groq.clone(), format!("xai-{}", "Q7".repeat(20)), format!("sk-ant-api03-{}", "x1".repeat(20)),
+                    format!("AIza{}", "B2".repeat(18)), mistral.clone()] {
+            for patch in [json!({"model": key}), json!({"team_ai": {"product": {"provider": "groq", "model": key}}}),
+                          json!({"role_ai": {"critic": {"provider": "groq", "model": key}}}),
+                          json!({"model_tiers": {"small": key}}), json!({"fallbacks": [{"provider": "groq", "model": key}]}),
+                          json!({"prices": {key.clone(): {"input": 1.0, "output": 2.0}}})] {
+                let e = check_config(&patch).unwrap_err();
+                assert!(e.contains("Key for") && !e.contains(&key[..8]), "{e}");
+            }
+        }
+        for name in ["openai/gpt-oss-20b", "claude-haiku-5-5", "qwen3.8-max", "llama-3.3-70b-versatile", "deepseek-v4-pro",
+                     "mistral-large-latest", "meta-llama/Llama-3.3-70B-Instruct-Turbo", "skill-model", "gemini-3.5-flash"] {
+            assert!(!key_like(name), "{name}");
+        }
     }
 }
