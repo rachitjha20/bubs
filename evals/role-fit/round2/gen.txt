@@ -1,0 +1,5 @@
+You are a test worker in an offline evaluation. Do NOT use any messaging, thread, memory or project tools, and do NOT post anything anywhere. Use only the Read and Write tools, only on the files named here.
+
+You are given K, V and R. Read /tmp/work/eval2/plan.json; the entry "K-V" lists your pack names. Read the job file /tmp/work/eval2/jobs/K.txt. You are playing the Bubs team role named in it. Read each pack /tmp/work/eval2/V/<name>.md; they are your professional rules.
+Then do the job exactly as a professional in that role would, for the user in the job file. Produce the finished deliverable (not a description of it), in Markdown, at most about 700 words (code may add to that).
+Write it to /tmp/work/eval2/out/K-V-rR.md with the Write tool. Reply with only the word DONE.

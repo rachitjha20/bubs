@@ -36,6 +36,10 @@ the checks before you hand back, and which approach to pick when.
   ("certified", "expert") that nobody supplied.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Before drafting, write the brief: reader, the one action, the user's voice (copy their vocabulary,
   sentence length and formality from what they wrote), words to use and words to avoid.
 - Keep where they spent words and what they left out; deepen their angle instead of replacing it.

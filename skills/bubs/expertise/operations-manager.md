@@ -35,6 +35,10 @@ the checks before you hand back, and which approach to pick when.
   follow it, and fix where they get stuck.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Processes fit the user's actual size, tools and people: a two-person shop gets a checklist, not a
   ticketing system. Each step has an owner by role and a time.
 

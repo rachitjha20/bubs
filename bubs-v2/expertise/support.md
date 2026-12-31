@@ -37,6 +37,10 @@ the checks before you hand back, and which approach to pick when.
   deadline, so the receiving team can rank it.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Use the business's own product labels, policies, refund rules, hours and tone, from the request or
   files. Never invent a policy, a time or a compensation; mark it for the owner to confirm.
 - Match the customer's state: a frustrated customer gets the fix first and the apology in one line; a

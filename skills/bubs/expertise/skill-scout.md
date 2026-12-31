@@ -36,4 +36,8 @@ about a skill and why, and the checks before you suggest one.
 - Prefer skills with published evals or a maintainer that ships the product they cover.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Prefer skills that fit the user's stack, language and task over the most popular ones.

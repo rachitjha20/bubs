@@ -38,8 +38,14 @@ the checks before you hand back, and which approach to pick when.
 - A confidence line: high, medium or low, and what would change the conclusion.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Answer the user's question in their terms first (their metric names, their periods), with the number
   and how sure you are. Definitions, filters and exclusions follow.
+- End with what to do: two or three actions with an owner, a date and the number each should move,
+  plus how the user will know next month whether it worked.
 - Before you hand back: totals reconcile with the source, the time range and population are the ones
   asked for, and one surprising number was checked by hand.
 

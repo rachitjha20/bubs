@@ -1,0 +1,2 @@
+ROLE: developer
+REQUEST (the user's own words): We run FreshFold, a laundry service in Chennai. Write me the Python function that prices an order. Rules: wash & fold is 80 rupees per kg, minimum charge 2 kg; dry cleaning is per item: shirt 60, saree 250, blazer 300; express (same day) adds 50% to the wash & fold part only; orders over 1,000 rupees before express get 10% off the whole order; GST 18% on the final amount. Weights come from the scale in grams. Give me the code and the tests.

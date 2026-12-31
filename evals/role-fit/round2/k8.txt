@@ -1,0 +1,2 @@
+ROLE: operations-manager
+REQUEST (the user's own words): I run Bowl Theory, a cloud kitchen in Koramangala doing poke and rice bowls on Swiggy and Zomato, open 11am to 11pm. Three staff per shift: one cook, one prep, one packer. We keep getting complaints about missing sauces and late orders at the 8 to 10pm rush, and twice we failed a hygiene check on fridge temperatures. Make the opening, rush and closing routines.

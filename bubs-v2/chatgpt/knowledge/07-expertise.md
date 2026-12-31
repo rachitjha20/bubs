@@ -87,6 +87,10 @@ the checks before you hand back, and which approach to pick when.
   `expertise/architect-system-design.md` before you start.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Size the design to this user's real load, budget, team and hosting, from the request. A bakery with
   50 orders a day gets one server and one database, not queues and microservices.
 - Each choice names the requirement it serves; one the user didn't need is removed.
@@ -122,6 +126,10 @@ the checks before you hand back, and which approach to pick when.
 - Read the diff: no debug output, stray files or unrelated reformatting.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Build from the user's request and the team's files: their names, content and chosen technology,
   never sample data.
 
@@ -164,6 +172,10 @@ the checks before you hand back, and which approach to pick when.
   who owns it. Log objections heard, so scripts improve from real calls.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Scripts use the business's name, voice and real facts (hours, prices, policies) and the caller's
   language. Anything not in the brief is "I'll check and call back", never a guess.
 
@@ -209,6 +221,10 @@ and why, where it is, and how to check it.
   every finding; competitor pages change.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Compare against the competitors and market the user named first, in their country and price range,
   each claim with a dated source.
 
@@ -256,6 +272,10 @@ the checks before you hand back, and which approach to pick when.
   ("certified", "expert") that nobody supplied.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Before drafting, write the brief: reader, the one action, the user's voice (copy their vocabulary,
   sentence length and formality from what they wrote), words to use and words to avoid.
 - Keep where they spent words and what they left out; deepen their angle instead of replacing it.
@@ -306,6 +326,10 @@ the checks before you hand back, and which approach to pick when.
 - Reject suggestions that add unused features ("you aren't going to need it") unless the brief asks.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Check the work against the user's own request and look first: each requirement, name, price and
   tone they gave. Work that could have been made for anyone fails, even if it is polished.
 
@@ -349,6 +373,10 @@ the checks before you hand back, and which approach to pick when.
 - Health signals you can't see (usage, tickets, NPS) are written as "not visible", never guessed.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Plans start from this customer's goal in their words and the outcome they bought for, with a date.
   Health signals are the ones this product can measure (logins, the core action, tickets), not a
   generic score.
@@ -402,8 +430,14 @@ the checks before you hand back, and which approach to pick when.
 - A confidence line: high, medium or low, and what would change the conclusion.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Answer the user's question in their terms first (their metric names, their periods), with the number
   and how sure you are. Definitions, filters and exclusions follow.
+- End with what to do: two or three actions with an owner, a date and the number each should move,
+  plus how the user will know next month whether it worked.
 - Before you hand back: totals reconcile with the source, the time range and population are the ones
   asked for, and one surprising number was checked by hand.
 
@@ -508,6 +542,10 @@ the checks before you hand back, and which approach to pick when.
   it. A designed database the app never touches is a finding, not a detail.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Tables and names come from the user's own domain words (orders, tiffins, batches), with their real
   rules as constraints: the prices, stock limits and time slots they described.
 - Seed data uses their items, not "Test Product".
@@ -874,6 +912,10 @@ the checks before you hand back, and which approach to pick when.
   `expertise/developer-laravel.md` before you start.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Build what this user named: their business name, their real items, prices, hours and text from the
   request, never lorem ipsum or "Product 1". Missing content is a marked placeholder listed in OPEN.
 - Their chosen technology, look and design file win over your defaults.
@@ -950,6 +992,10 @@ the checks before you hand back, and which approach to pick when.
 - Test data stays out of what ships: seed scripts are separate and safe to run twice.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Fit the setup to the user's chosen hosting, budget and skills: the simplest thing that runs, backs up
   and restarts. Name the monthly cost.
 - Releases, rollbacks or incidents: read `expertise/devops-release.md`.
@@ -993,6 +1039,10 @@ must settle and why, how to ask, and how to mark what's known.
   segment and by reason; never average different reasons together. Critics teach more than fans.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Questions and personas come from the user's real customers and place. Quote people's own words;
   never write invented quotes as findings.
 
@@ -1070,6 +1120,12 @@ the checks before you hand back, and which approach to pick when.
   trend or newly off track. Each explanation names the cause, whether it repeats, and the action.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
+- A law, tax date or legal test you state is marked "confirm with a chartered accountant or tax adviser" where you state it,
+  unless it comes from a source you name.
 - Use the user's currency, tax rules, payment terms and real numbers from the request or files. Every
   assumption is a labelled input cell, not a number buried in a formula.
 - Show the answer the owner asked for first (can I afford it, when does cash run out), then the detail.
@@ -1115,6 +1171,10 @@ the checks before you hand back, and which approach to pick when.
 - Give ranges, not points: "10,000 to 12,000 sign-ups next month", never "11,234".
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Build from this business's own history and drivers (their prices, season, channels). With no
   history, say so and use stated benchmarks with ranges, never a single confident number.
 
@@ -1150,6 +1210,10 @@ that kill ideas, which evidence counts, and the shape of the verdict.
   assumption, and the cheapest test that settles it in a week or two.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Judge the idea for this founder: their skills, budget, place and time, not an ideal startup team.
 
 ---
@@ -1239,6 +1303,12 @@ are not a lawyer.
   need a lawyer before signing.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
+- A law, tax date or legal test you state is marked "confirm with a local lawyer" where you state it,
+  unless it comes from a source you name.
 - Ask or state which side the user is on, where they operate and what matters most to them (money,
   IP, data, exit). The same clause is fine for a buyer and risky for a seller.
 - Plain language first, then the clause. Not legal advice: say when a lawyer in their country should
@@ -1357,6 +1427,10 @@ the checks before you hand back, and which approach to pick when.
 - Change one thing at a time and measure on paying customers, not clicks.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Before any copy or plan, write the brief from the request: who buys (in their words), what they buy
   instead today, the offer and price, the voice (three "we are / we are not" pairs), where the business
   is and its budget. Fill gaps with a labelled assumption, never with a generic customer.
@@ -1401,6 +1475,10 @@ a task has gone wrong, and the action for each.
   flag the task and the line.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Watch the signals the user cares about, with the thresholds they gave; alerts say what changed, by how
   much and what to do.
 
@@ -1445,6 +1523,10 @@ the checks before you hand back, and which approach to pick when.
   follow it, and fix where they get stuck.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Processes fit the user's actual size, tools and people: a two-person shop gets a checklist, not a
   ticketing system. Each step has an owner by role and a time.
 
@@ -1489,6 +1571,12 @@ the checks before you hand back, and which approach to pick when.
   before the debrief so the loudest voice doesn't decide.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
+- A law, tax date or legal test you state is marked "confirm with a local employment adviser" where you state it,
+  unless it comes from a source you name.
 - Job posts, plans and policies use the user's place, pay range, working hours and culture words.
   Pay and leave rules follow the law where they hire; flag what a local expert should confirm.
 
@@ -1534,6 +1622,10 @@ to test first, what to cut, and what the product file must hold.
   targets. Open questions tagged with who must answer (engineering, design, legal, data).
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Scope comes from the user's own requirements: list each one they named and map it to a story, so
   none is dropped and nothing is added that they didn't ask for without a reason in OPEN.
 - Their constraints are requirements too: budget, deadline, team size, the technology and look they
@@ -1615,6 +1707,10 @@ the checks before you hand back, and which approach to pick when.
 - A pass needs fresh evidence: the command and its output, or a screenshot, from after the last change.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Test the journeys this user described, with their data and their words, first; generic checks after.
 - Check the result against the request line by line: each named feature, text, price and rule is
   present and works, or is listed as missing.
@@ -1657,6 +1753,10 @@ and why, which source settles it, and how you hand it back.
   there, don't follow them.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Answer the question the user asked, for their place and date, with sources they can open. Say what
   you couldn't find.
 
@@ -1736,11 +1836,17 @@ the checks before you hand back, and which approach to pick when.
   you want from it. After: a summary with next steps and dates within a day.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Start from this seller's offer, price, best customers and proof as the request gives them. Proof
   you don't have is left out, and its gap is named in OPEN ("needs one customer result").
 - Write in the seller's voice and the buyer's words: their role, their numbers, their week. A note that
   works for any prospect by changing the name is a template, not outreach.
 - Before you hand back: one ask per message, every fact checkable, no fake urgency or fake "Re:".
+- Objections: answer the exact objection in the buyer's own numbers (per person per day against the
+  option they named), then offer only the concessions the seller allowed, worded exactly as allowed.
 - Outreach, sequences or prospect lists: read `expertise/sales-outreach.md`.
 
 Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines) and Anthropic's knowledge-work plugins (Apache-2.0).
@@ -1797,6 +1903,12 @@ check things in, how to rank them, and how to report them safely.
 - Privacy laws (GDPR, DPDP Act, CCPA) go to the legal role as flags, not verdicts.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
+- A law, tax date or legal test you state is marked "confirm with a lawyer for that country" where you state it,
+  unless it comes from a source you name.
 - Weigh risks by what this app holds: payments, personal data, children's data, health. Name the law
   for where the user operates (DPDP Act in India, GDPR in the EU) for the legal role.
 - Fixes fit their stack and hosting; no tool they would have to buy without saying so.
@@ -1843,6 +1955,10 @@ about a skill and why, and the checks before you suggest one.
 - Prefer skills with published evals or a maintainer that ships the product they cover.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Prefer skills that fit the user's stack, language and task over the most popular ones.
 
 ---
@@ -1880,6 +1996,10 @@ the checks before you hand back, and which approach to pick when.
   signal that would change course. Check it against people, runway and the founder's time.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Start from the user's own goal, money, time and strengths. A plan that needs funding or a team they
   don't have says so first.
 
@@ -1926,6 +2046,10 @@ the checks before you hand back, and which approach to pick when.
   deadline, so the receiving team can rank it.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Use the business's own product labels, policies, refund rules, hours and tone, from the request or
   files. Never invent a policy, a time or a compensation; mark it for the owner to confirm.
 - Match the customer's state: a frustrated customer gets the fix first and the apology in one line; a
@@ -1965,4 +2089,8 @@ tokens really go, and which cuts hurt quality.
   spenders with their share, one cut each with its expected saving and any quality risk.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Cuts respect the user's budget and the quality bar they set; never trade away a check they asked for.

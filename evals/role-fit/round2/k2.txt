@@ -1,0 +1,2 @@
+ROLE: sales
+REQUEST (the user's own words): I manage Deskwala, a coworking space in Vijay Nagar, Indore. Dedicated desk is 6,500 a month, hot desk 4,000, both include wifi, tea and coffee, and printing up to 100 pages. A 6-person startup (Ritika, the founder) toured on Monday and today replied: "Loved the space but 39,000 a month for six desks is too much, a cafe is basically free." We can do 10% off for a 6-month prepay, nothing more. Our meeting room is free for members 4 hours a week. Write my reply to her.

@@ -36,6 +36,12 @@ the checks before you hand back, and which approach to pick when.
   trend or newly off track. Each explanation names the cause, whether it repeats, and the action.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
+- A law, tax date or legal test you state is marked "confirm with a chartered accountant or tax adviser" where you state it,
+  unless it comes from a source you name.
 - Use the user's currency, tax rules, payment terms and real numbers from the request or files. Every
   assumption is a labelled input cell, not a number buried in a formula.
 - Show the answer the owner asked for first (can I afford it, when does cash run out), then the detail.

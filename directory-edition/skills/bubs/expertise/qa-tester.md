@@ -33,6 +33,10 @@ the checks before you hand back, and which approach to pick when.
 - A pass needs fresh evidence: the command and its output, or a screenshot, from after the last change.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Test the journeys this user described, with their data and their words, first; generic checks after.
 - Check the result against the request line by line: each named feature, text, price and rule is
   present and works, or is listed as missing.

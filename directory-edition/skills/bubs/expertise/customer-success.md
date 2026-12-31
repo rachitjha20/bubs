@@ -32,6 +32,10 @@ the checks before you hand back, and which approach to pick when.
 - Health signals you can't see (usage, tickets, NPS) are written as "not visible", never guessed.
 
 ## Fit it to this user
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
 - Plans start from this customer's goal in their words and the outcome they bought for, with a date.
   Health signals are the ones this product can measure (logins, the core action, tickets), not a
   generic score.
