@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased: app 2.0.0b45 and Bubs Desktop 0.21.0, a better Files tab and editor, and a Skills page
+
+Aditya asked to improve the file system, the editor and the skills section, in Desktop and the web app, and
+chose the designs shown first.
+
+- **Files and editor.** Ctrl+P finds a file by name. "Changed" (the default after a request) lists only the
+  files that request touched, and the editor marks their changed lines with a green bar. Files open in tabs,
+  save by themselves (or with Ctrl+S, a setting), and still refuse to overwrite a file that changed on disk.
+  Find and replace, line wrap, a "Bigger" layout, file type marks, pictures shown as pictures and Markdown laid
+  out. New file or folder, rename and delete from a row's menu; delete asks twice and keeps a copy in the Bubs
+  folder. Nothing replaces an existing file, and links and paths outside the folder are refused.
+- **Ask the team about these lines.** Select lines and say what should change: it goes to the chat as the next
+  message, with the file, the line numbers and the code.
+- **The web app gets its own Files page** with the same editor (the same CodeMirror build and helpers as
+  Desktop, served by the app itself).
+- **A Skills page** (Desktop and web): every teammate's core and topic skills with the words that load them,
+  search ("react" finds Dev's Web skill), filters by team, "used in your last chat", a reader with the source
+  credit, skills of your own per role (with optional load words, sent after Bubs' safety rules), and "turn off
+  for me" for topic skills. Skills Bubs learned from the web moved here from Settings.
+
 ## Unreleased: app 2.0.0b44 and Bubs Desktop 0.20.0, a security check at the end of every build
 
 Aditya chose a security check that runs by itself at the end of a build and sends the team back to fix what it

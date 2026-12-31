@@ -15,6 +15,7 @@ import unicodedata
 import uuid
 
 from . import BubsError, board as _board, browsertest, codecheck, context, documents, planning, runcheck, scheduler, seccheck, security, tech as techs
+from . import skills as _skills
 from .catalog import load_words
 from .events import EventBus
 from .memory import now
@@ -135,6 +136,22 @@ SMALLER_PIECES = ("Your last reply was cut off at the reply limit ({n:,} output 
                   "Don't repeat files already written, and don't paste code into your reply.")
 WRAP_UP = ("You have used all {n} tool steps for this task. Don't call any more tools. Reply now with a short "
            "summary: the files you wrote, what works, and what is left to do.")
+
+
+def _skills_sent(kept, role):
+    """Pack ids of the expertise sections a task was really sent (after the context fit), for the Skills page."""
+    out = []
+    for sec in kept:
+        n = sec.name
+        if n.startswith(_skills.SECTION_PREFIX):
+            pid = n[len(_skills.SECTION_PREFIX):].split(".md", 1)[0]
+        elif n.startswith(_skills.OWN_PREFIX) and n.endswith(")"):
+            pid = n.rsplit("(", 1)[-1][:-1]
+        else:
+            continue
+        if pid not in out:
+            out.append(pid)
+    return out
 
 
 class Orchestrator:
@@ -682,10 +699,18 @@ class Orchestrator:
             words = set(re.findall(r"[a-z0-9]+", said.lower()))
             extras = self.cache.get_or_build(f"expertise-extras:{rid}", [f"role:{rid}"],
                                              lambda: self.catalog.expertise_extras(rid))
+            off = _skills.off_set()       # topic packs the person turned off on the Skills page (b45)
             for topic, text in extras.items():
+                if f"{rid}-{topic}" in off:
+                    continue
                 if set(topic.split("-")) <= words or load_words(text) & words:
                     secs.append(context.Section(f"Expertise: expertise/{rid}-{topic}.md (included here; there is no "
                                                 "file to open)", text, "expertise", stable=True))
+            # Skills the person wrote for this role (Skills page, b45): their instructions for this role, like
+            # one of their own role cards. They come after the security policy, which still wins.
+            for own in _skills.own_for_task(rid, words):
+                secs.append(context.Section(f"{_skills.OWN_PREFIX}{own['title']} ({own['id']})", own["text"],
+                                            "expertise", stable=True))
         if task.get("revision"):
             rev = task["revision"]
             secs.append(context.Section("Critic feedback", security.untrusted(f"FEEDBACK {rev['critic']}", rev["feedback"]),
@@ -922,6 +947,10 @@ class Orchestrator:
         if run_id and w["budget"] < self.budget:
             self.trace(run_id, "context_window", {"task": task["id"], "budget": w["budget"], "configured": self.budget,
                                                   "limit": w["limit"], "max_tokens": w["max_tokens"]})
+        if run_id:
+            packs = _skills_sent(kept, task["role"])
+            if packs:
+                self.trace(run_id, "skills", {"task": task["id"], "role": task["role"], "packs": packs})
         prefix, suffix, prefix_hash = context.split_for_cache(kept)
         self.last_context[task["id"]] = {"sections": [{"name": s.name, "kind": s.kind, "stable": s.stable,
                                                        "tokens_est": s.tokens} for s in kept],
