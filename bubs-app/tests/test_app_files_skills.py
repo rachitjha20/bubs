@@ -1,4 +1,4 @@
-"""2.0.0b41: the Files tab in the web app (list, read, save, new, rename, delete in a chat's folder) and the
+"""2.0.0b45: the Files tab in the web app (list, read, save, new, rename, delete in a chat's folder) and the
 Skills page (every teammate's skills, the words that load them, your own skills, turning one off, and which
 ones a run was really sent). Aditya asked on 30 Dec to improve the file system, the editor and the skills
 section. The files rules are Desktop's (files.rs): nothing leaves the folder, no link is followed, nothing is
@@ -46,12 +46,12 @@ class WorkFilesTest(HomeCase):
         self.ws = os.path.realpath(os.path.join(self.tmp, "proj"))
         os.makedirs(os.path.join(self.ws, "src"))
         os.makedirs(os.path.join(self.ws, "node_modules", "x"))
-        with open(os.path.join(self.ws, "src", "app.js"), "w") as f:
+        with open(os.path.join(self.ws, "src", "app.js"), "w", newline="") as f:
             f.write("let a = 1;\n")
         with open(os.path.join(self.ws, "logo.png"), "wb") as f:
             f.write(b"\x89PNG\r\n\x1a\n\0\0")
         self.outside = os.path.join(self.tmp, "secret.txt")
-        with open(self.outside, "w") as f:
+        with open(self.outside, "w", newline="") as f:
             f.write("keep out\n")
         self.root = workfiles.root_of(self.ws)
 
@@ -69,7 +69,7 @@ class WorkFilesTest(HomeCase):
             workfiles.create(self.root, "up/new.txt")
         with self.assertRaises(BubsError):
             workfiles.rename(self.root, "src/app.js", "../moved.js")
-        with open(self.outside) as f:
+        with open(self.outside, newline="") as f:
             self.assertEqual(f.read(), "keep out\n")
 
     def test_read_save_and_conflict(self):
@@ -79,7 +79,7 @@ class WorkFilesTest(HomeCase):
         s = workfiles.save(self.root, "src/app.js", "let a = 2;\n", r["mtime"])
         self.assertTrue(s["saved"])
         time.sleep(0.02)
-        with open(os.path.join(self.ws, "src", "app.js"), "w") as f:     # the team writes it again
+        with open(os.path.join(self.ws, "src", "app.js"), "w", newline="") as f:     # the team writes it again
             f.write("let a = 3;\n")
         c = workfiles.save(self.root, "src/app.js", "let a = 4;\n", s["mtime"])
         self.assertTrue(c["conflict"])
@@ -106,7 +106,7 @@ class WorkFilesTest(HomeCase):
             workfiles.delete(self.root, "src", keep)
         out = workfiles.delete(self.root, "src/app.js", keep)
         self.assertFalse(os.path.exists(os.path.join(self.ws, "src", "app.js")))
-        with open(out["kept"]) as f:
+        with open(out["kept"], newline="") as f:
             self.assertEqual(f.read(), "let a = 1;\n")
         self.assertEqual(workfiles.delete(self.root, "src", keep)["deleted"], "src")
 
@@ -200,9 +200,9 @@ class WebTest(HomeCase):
         from bubs_app.server import create_app
         self.ws = os.path.realpath(os.path.join(self.tmp, "proj"))
         os.makedirs(self.ws)
-        with open(os.path.join(self.ws, "index.html"), "w") as f:
+        with open(os.path.join(self.ws, "index.html"), "w", newline="") as f:
             f.write("<h1>Cafe</h1>\n")
-        with open(os.path.join(self.ws, "pic.svg"), "w") as f:
+        with open(os.path.join(self.ws, "pic.svg"), "w", newline="") as f:
             f.write("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>")
         self.app = create_app(token="t0k")
         self.b = self.app.state.bubs

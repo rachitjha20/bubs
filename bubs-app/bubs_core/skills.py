@@ -1,4 +1,4 @@
-"""The Skills page (app 2.0.0b41): what each teammate knows, when it's read, and the person's own skills.
+"""The Skills page (app 2.0.0b45): what each teammate knows, when it's read, and the person's own skills.
 
 A role's knowledge comes in packs:
 - core: expertise/<role>.md, sent with every task that role does (it can't be turned off);

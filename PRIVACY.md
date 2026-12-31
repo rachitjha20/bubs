@@ -1,6 +1,6 @@
 # Bubs privacy policy
 
-Last updated: 25 December 2026
+Last updated: 30 December 2026
 
 This policy covers everything in this repository. That means the plugin and skills (the directory edition
 and the full edition, plus the portable skill for ChatGPT, Gemini and other assistants), the Bubs app, and
@@ -10,6 +10,11 @@ Bubs Desktop.
 
 Nothing. Bubs has no server, account, analytics or telemetry. The maintainer receives no data from your
 use of any part of Bubs.
+
+The website, bubs.getarq.in, is separate from Bubs itself. It counts visits with Cloudflare Web Analytics
+and counts clicks on its download links as daily totals (system, kind of file, version), with no cookies,
+IP addresses or visitor ids. The [website privacy page](https://bubs.getarq.in/privacy/) explains what is
+counted, by whom and for how long.
 
 ## The plugin and skills
 

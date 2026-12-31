@@ -38,7 +38,7 @@ const ui = {
   setup: { step: 1, provider: "", models: null, model: "", busy: false },
   appProjects: [], newIn: null, openProj: new Set(), pj: null, kn: null, replyTo: null, replySending: false,
   voice: null, rec: false, voiceBusy: false, voiceNote: "", kept: new Set(),
-  techAsk: null, skills: [],
+  techAsk: null, skills: [], memOffers: [], memDraft: {}, memKept: null,
 };
 const R = makeRender(ui);
 const { loadAppConfig, drawAppSetup } = aiSetup({ ui, $, invoke, redraw: () => drawAll() });
@@ -74,7 +74,7 @@ const ws = workspace({
   ask: (text) => { const a = $("#ask"); a.value = text; growAsk(); drawComposer(); sendAsk(); },
 });
 
-// The Skills page (app 2.0.0b42): every teammate's skills, which ones this chat used, your own.
+// The Skills page (app 2.0.0b45): every teammate's skills, which ones this chat used, your own.
 const sk = skillsPage({
   invoke, $,
   avatar: (r) => bot(TEAM_COLORS[r.team] || hashColor(r.id), "idle", { size: 30 }),
@@ -291,7 +291,7 @@ function drawChat() {
     ui.chatKey = "";
     return;
   }
-  const key = JSON.stringify([ui.btVer, ui.replyTo && ui.replyTo.mid, ui.replySending, [...ui.kept], asking && ui.techAsk.state, ui.skills.map((k) => k.id + k.status)]) + JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
+  const key = JSON.stringify([ui.btVer, ui.replyTo && ui.replyTo.mid, ui.replySending, [...ui.kept], asking && ui.techAsk.state, ui.skills.map((k) => k.id + k.status), ui.memOffers.map((o) => o.id), Object.entries(ui.memDraft).map(([r, d]) => [r, d.busy, d.error, d.off, d.every])]) + JSON.stringify(shown.map((m) => [m.id, m.kind, m.text, m.tool, m.tokens, m.at, m.status, m.items && m.items.map((i) => i.phase).join()])) + [...ui.open].join() + ui.approvals.map((a) => a.id).join() + [...ui.answering].join();
   if (key === ui.chatKey) return;
   ui.chatKey = key;
   list.dataset.html = "";
@@ -300,7 +300,7 @@ function drawChat() {
   const fresh = shown.filter((m) => !ui.seen.has(m.id));
   list.innerHTML = shown.map((m, i) => R.msgHTML(m, shown[i - 1])).join("")
     + (asking ? `<li class="msg captain tq-li" data-id="tech-ask"><span class="m-av">${pip("awake", { size: 28 })}</span><div class="m-main"><div class="m-head"><b class="m-name">Pip</b><span class="m-role">before the team starts</span></div>${techCard(ui.techAsk.q, ui.techAsk.state, esc)}</div></li>` : "")
-    + learnedCards(chat, liveId);
+    + learnedCards(chat, liveId) + memoryCards(chat, liveId);
   for (const m of shown) if (m.history) list.querySelector(`[data-id="${CSS.escape(m.id)}"]`)?.classList.add("history");
   // A reply stays with the message it's about: drawn indented, saying whose part it changes.
   const reps = repliesIn(chat, ui.runs);
@@ -474,6 +474,11 @@ function drawProjectForm() {
   if (!ssel.options.length) ssel.innerHTML = STYLES.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("");
   ssel.value = (f.tech && f.tech.style) || "custom";
   $("#pj-style-row").hidden = $("#pj-tech-row").hidden || !f.tech;
+  // Where builds keep their data (app 2.0.0b46), kept with the technology answer too.
+  const noData = !f.tech || ["static", "react-vite"].includes(f.tech.id);
+  $("#pj-db").value = (f.tech && f.tech.db) || "sqlite";
+  $("#pj-cache").value = (f.tech && f.tech.cache) || "none";
+  $("#pj-db-row").hidden = $("#pj-cache-row").hidden = $("#pj-tech-row").hidden || noData;
   $("#pj-delete").hidden = !f.id;
   $("#pj-delete-note").hidden = !f.id;
   $("#pj-save-btn").textContent = f.id ? "Save" : "Create project";
@@ -485,7 +490,7 @@ async function saveProject() {
   if (!f.name) { err.textContent = "Give the project a name."; err.hidden = false; return; }
   try {
     const body = { name: f.name, color: f.color, folder: f.folder || "", permissions: f.permissions };
-    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? { ...(f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }), ...(f.tech.style ? { style: f.tech.style } : {}) } : null;
+    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? { ...(f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }), ...(f.tech.style ? { style: f.tech.style } : {}), ...(f.tech.db ? { db: f.tech.db } : {}), ...(f.tech.cache ? { cache: f.tech.cache } : {}) } : null;
     const saved = await invoke("save_project", { id: f.id, project: body });
     await refreshProjects();
     if (!ui.appProjects.find((p) => p.id === saved.id)) ui.appProjects = [...ui.appProjects, saved];
@@ -519,11 +524,14 @@ $("#pj-run").onchange = (e) => { ui.pj.permissions.run_check = e.target.checked;
 $("#pj-run-ask").onchange = (e) => { ui.pj.permissions.run_check_ask = e.target.value; };
 $("#pj-tech").onchange = (e) => {
   const v = e.target.value, t = (ui.techs || []).find((x) => x.id === v);
-  const style = ui.pj.tech && ui.pj.tech.style;
-  ui.pj.tech = !v ? null : v === "other" ? ui.pj.tech : { id: v, label: t ? t.label : "Bubs chooses", ...(style ? { style } : {}) };
+  const prev = ui.pj.tech || {}, keep = {};
+  for (const k of ["style", "db", "cache"]) if (prev[k]) keep[k] = prev[k];
+  ui.pj.tech = !v ? null : v === "other" ? ui.pj.tech : { id: v, label: t ? t.label : "Bubs chooses", ...keep };
   drawProjectForm();
 };
 $("#pj-style").onchange = (e) => { if (ui.pj.tech) ui.pj.tech = { ...ui.pj.tech, style: e.target.value }; };
+$("#pj-db").onchange = (e) => { if (ui.pj.tech) ui.pj.tech = { ...ui.pj.tech, db: e.target.value }; };
+$("#pj-cache").onchange = (e) => { if (ui.pj.tech) ui.pj.tech = { ...ui.pj.tech, cache: e.target.value }; };
 $("#pj-save-btn").onclick = saveProject;
 $("#pj-cancel").onclick = () => { ui.pj = null; showView("chat"); };
 $("#pj-delete").onclick = deleteProject;
@@ -697,6 +705,7 @@ function drawComposer() {
   const lim = ui.appCfg && Number(ui.appCfg.run_cost_limit);
   $("#chip-limit").hidden = !lim;
   $("#chip-limit").textContent = lim ? `Up to $${lim.toFixed(2)} a request` : "";
+  $("#chip-limit").title = $("#chip-limit").textContent;
   drawFolder();
 }
 function growAsk() {
@@ -866,6 +875,10 @@ document.addEventListener("click", (e) => {
   if (pk) { st.pick = pk.dataset.techPick; ui.chatKey = ""; drawChat(); if (st.pick === "other") setTimeout(() => $("#tq-text")?.focus(), 20); return; }
   const sk = e.target.closest("[data-tech-style]");
   if (sk) { st.style = sk.dataset.techStyle; ui.chatKey = ""; drawChat(); return; }
+  const sd = e.target.closest("[data-tech-db]");
+  if (sd) { st.db = sd.dataset.techDb; ui.chatKey = ""; drawChat(); return; }
+  const sc = e.target.closest("[data-tech-cache]");
+  if (sc) { st.cache = sc.dataset.techCache; ui.chatKey = ""; drawChat(); return; }
   if (e.target.closest("[data-tech-more]")) { st.more = true; ui.chatKey = ""; drawChat(); return; }
   const go = e.target.closest("[data-tech]");
   if (go) answerTech(go.dataset.tech === "go" ? st.pick : go.dataset.tech);
@@ -886,11 +899,19 @@ document.addEventListener("input", (e) => {
 // or removed. Kept skills, and removing them, are also in Settings.
 async function refreshSkills() {
   try { ui.skills = await invoke("learned_skills"); } catch { ui.skills = []; }
+  try { ui.memOffers = await invoke("memory_offers"); } catch { ui.memOffers = []; }
   ui.chatKey = ""; drawChat(); drawSkills();
+  if (ui.view === "settings") refreshMemory();
+}
+/** The chat's runs that have ended. The squad's run stays "live" on screen after it ends, so it counts once it has. */
+function endedRuns(chat, liveId) {
+  const sq = appSquad();
+  const going = liveId && sq && sq.run && sq.run.id === liveId && !sq.run.ended_at;
+  return chat.runs.filter((id) => !(going && id === liveId));
 }
 function learnedCards(chat, liveId) {
   if (!chat) return "";
-  const runs = chat.runs.filter((id) => id !== liveId);
+  const runs = endedRuns(chat, liveId);
   return ui.skills.filter((k) => k.status === "pending" && runs.includes(k.run_id || "")).map((k) =>
     `<li class="msg captain tq-li" data-id="skill-${esc(k.id)}"><span class="m-av">${pip("awake", { size: 28 })}</span><div class="m-main"><div class="tq"><div class="tq-head"><b>Keep the ${esc(k.label)} skill?</b><span>Pip read ${k.sources.length} web page${k.sources.length === 1 ? "" : "s"} for this</span></div>
       <p class="tq-note">The team used these notes for this request. Later requests use them only if you keep them. Web pages wrote them, so have a look first.</p>
@@ -908,6 +929,113 @@ document.addEventListener("click", (e) => {
   const d = e.target.closest("[data-skill-drop]");
   if (d) keepSkill(d.dataset.skillDrop, false);
 });
+// Memory that asks first (app 2.0.0b43): one card under a finished request, with the exact words Bubs
+// would keep, taken only from what the person typed. Each line can be edited or unticked; nothing is
+// kept until "Remember". Unanswered offers change nothing and go away by themselves.
+function memoryCards(chat, liveId) {
+  if (!chat) return "";
+  const runs = endedRuns(chat, liveId);
+  const byRun = new Map();
+  for (const o of ui.memOffers) if (runs.includes(o.run || "")) (byRun.get(o.run) || byRun.set(o.run, []).get(o.run)).push(o);
+  return [...byRun].map(([run, list]) => {
+    const d = ui.memDraft[run] || (ui.memDraft[run] = { off: {}, text: {}, every: {}, note: "", busy: false, error: "" });
+    const rows = list.map((o) => `<li class="mem-row${d.off[o.id] ? " off" : ""}"><label class="mem-tick"><input type="checkbox" data-mem-tick="${run}:${o.id}" ${d.off[o.id] ? "" : "checked"}><span class="sr">Remember this</span></label>
+      <div class="mem-text"><input type="text" maxlength="300" data-mem-text="${run}:${o.id}" value="${esc(d.text[o.id] ?? o.content)}" aria-label="What Bubs would remember">
+      <small>${esc(kindWord(o.category))}${o.scope.startsWith("project:") ? ` · <label><input type="checkbox" data-mem-every="${run}:${o.id}" ${d.every[o.id] ? "checked" : ""}> for every chat, not just this project</label>` : " · for every chat"}</small></div></li>`).join("");
+    return `<li class="msg captain tq-li" data-id="mem-${esc(run)}"><span class="m-av">${pip("awake", { size: 28 })}</span><div class="m-main"><div class="tq mem-card"><div class="tq-head"><b>Remember for next time?</b><span>From what you wrote</span></div>
+      <p class="tq-note">Later requests use what you keep. Change the words if you like. You can see and delete these in Settings.</p>
+      <ul class="mem-rows">${rows}</ul>
+      <input type="text" class="mem-note" maxlength="300" data-mem-note="${run}" value="${esc(d.note)}" placeholder="Something else to remember (optional)">
+      ${d.error ? `<p class="tq-err">${esc(d.error)}</p>` : ""}
+      <div class="acts"><button type="button" class="btn primary" data-mem-keep="${run}" ${d.busy ? "disabled" : ""}>Remember</button><button type="button" class="btn" data-mem-skip="${run}" ${d.busy ? "disabled" : ""}>No thanks</button></div></div></div></li>`;
+  }).join("");
+}
+function kindWord(c) {
+  return ({ preference: "How you like things", decision: "A decision", procedure: "How to do something", project: "About the project", fact: "About you", summary: "A summary" })[c] || "A note";
+}
+async function answerMemory(run, keepAny) {
+  const d = ui.memDraft[run], list = ui.memOffers.filter((o) => o.run === run);
+  if (!d || d.busy) return;
+  const keep = [], drop = [];
+  for (const o of list) {
+    if (!keepAny || d.off[o.id]) { drop.push(o.id); continue; }
+    const k = { id: o.id };
+    const t = (d.text[o.id] ?? o.content).trim();
+    if (t !== o.content) k.content = t;
+    if (d.every[o.id]) k.scope = "global";
+    keep.push(k);
+  }
+  const add = keepAny && d.note.trim() ? [{ content: d.note.trim() }] : [];
+  d.busy = true; d.error = ""; ui.chatKey = ""; drawChat();
+  try {
+    const r = await invoke("answer_memory", { run, answer: { keep, drop, add } });
+    if (r.refused && r.refused.length) { d.error = "Not kept: " + r.refused.join(" "); d.busy = false; }
+    else delete ui.memDraft[run];
+  } catch (e) { d.error = plain(String(e)); d.busy = false; }
+  await refreshSkills();
+}
+document.addEventListener("click", (e) => {
+  const k = e.target.closest("[data-mem-keep]");
+  if (k) { answerMemory(k.dataset.memKeep, true); return; }
+  const s = e.target.closest("[data-mem-skip]");
+  if (s) answerMemory(s.dataset.memSkip, false);
+});
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  const [run, id] = (t.dataset.memTick || t.dataset.memEvery || "").split(":");
+  if (!run || !ui.memDraft[run]) return;
+  if (t.dataset.memTick) ui.memDraft[run].off[id] = !t.checked;
+  else ui.memDraft[run].every[id] = t.checked;
+  t.closest(".mem-row")?.classList.toggle("off", !!ui.memDraft[run].off[id]);
+});
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.dataset.memText) { const [run, id] = t.dataset.memText.split(":"); if (ui.memDraft[run]) ui.memDraft[run].text[id] = t.value; }
+  else if (t.dataset.memNote && ui.memDraft[t.dataset.memNote]) ui.memDraft[t.dataset.memNote].note = t.value;
+});
+
+// Settings: what Bubs remembers. Edit the words, move one between a project and every chat, or forget it.
+async function refreshMemory() {
+  try { ui.memKept = await invoke("memory_kept"); } catch (e) { ui.memKept = { memories: [], error: plain(String(e)) }; }
+  drawMemory();
+}
+function scopeName(scope) {
+  if (!scope.startsWith("project:")) return "Every chat";
+  const p = (ui.appProjects || []).find((x) => "project:" + x.id === scope);
+  return p ? `Project: ${p.name}` : "One project";
+}
+function drawMemory() {
+  const box = $("#mem-list");
+  if (!box || !ui.memKept) return;
+  const k = ui.memKept;
+  $("#mem-offers").checked = k.offers_on !== false;
+  $("#mem-on").checked = k.memory_on !== false;
+  const html = k.memories.length ? k.memories.map((m) => `<li data-mem="${m.id}"><input type="text" maxlength="300" value="${esc(m.content)}" data-mem-edit="${m.id}" aria-label="Memory">
+      <div class="mem-meta"><small>${esc(kindWord(m.category))} · ${esc(scopeName(m.scope))}${m.used ? ` · used ${m.used} time${m.used === 1 ? "" : "s"}` : ""}</small>
+      <span class="acts">${m.scope.startsWith("project:") ? `<button type="button" class="btn small quiet" data-mem-global="${m.id}">Use in every chat</button>` : ""}<button type="button" class="btn small quiet" data-mem-forget="${m.id}">Forget</button></span></div></li>`).join("")
+    : `<li class="quiet">Nothing yet. At the end of a request Bubs may ask to remember something you said, like how you like things done.</li>`;
+  if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+  $("#mem-error").hidden = !k.error; $("#mem-error").textContent = k.error || "";
+}
+async function memoryDo(fn) {
+  try { await fn(); } catch (e) { ui.memKept = { ...(ui.memKept || { memories: [] }), error: plain(String(e)) }; drawMemory(); return; }
+  refreshMemory();
+}
+document.addEventListener("click", (e) => {
+  const f = e.target.closest("[data-mem-forget]");
+  if (f) { memoryDo(() => invoke("forget_memory", { id: Number(f.dataset.memForget) })); return; }
+  const g = e.target.closest("[data-mem-global]");
+  if (g) memoryDo(() => invoke("edit_memory", { id: Number(g.dataset.memGlobal), content: null, scope: "global" }));
+});
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.memEdit) {
+    const m = (ui.memKept?.memories || []).find((x) => String(x.id) === t.dataset.memEdit);
+    if (m && t.value.trim() && t.value.trim() !== m.content) memoryDo(() => invoke("edit_memory", { id: m.id, content: t.value.trim(), scope: null }));
+  } else if (t.id === "mem-offers") memoryDo(() => invoke("memory_setting", { what: "offers", on: t.checked }));
+  else if (t.id === "mem-on") memoryDo(() => invoke("memory_setting", { what: "memory", on: t.checked }));
+});
+
 function drawSkills() {
   const box = $("#skills-list");
   if (!box) return;
@@ -1100,7 +1228,7 @@ function showView(v) {
   document.body.classList.toggle("skills", v === "skills");
   $("#skills-view").hidden = v !== "skills";
   if (v === "skills") { sk.load(); sf.draw(); }
-  if (v === "settings") refreshSkills();
+  if (v === "settings") { refreshSkills(); refreshMemory(); }
   drawSetup();
   if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); }
   if (v === "project") drawProjectForm();

@@ -11,19 +11,60 @@
 export function shotsOf(rep) {
   if (!rep || !rep.ran) return [];
   const out = [];
-  for (const j of rep.journeys || []) if (j.shot) out.push({ name: j.shot, ok: !!j.ok, cap: j.name, kind: "journey" });
+  for (const j of rep.journeys || []) if (j.shot) out.push({ name: j.shot, ok: !!j.ok, unsure: resultOf(j) === "unsure", cap: j.name, kind: "journey" });
   for (const p of rep.pages || []) {
     if (p.phone_shot) out.push({ name: p.phone_shot, ok: !(p.problems || []).length, cap: `${p.title || p.path} (phone)`, kind: "page" });
   }
   return out.slice(0, 12);
 }
 
+/** The security check's counts (Bubs app 2.0.0b44): problems still there, fixed by the one fix round, notes. */
+export function securityCounts(sec) {
+  if (!sec) return null;
+  const all = sec.findings || [];
+  return {
+    left: all.filter((f) => f.level === "fix" && f.ours !== false).length + (sec.open || []).filter((o) => o.level === "fix").length,
+    fixed: (sec.fixed || []).length,
+    notes: all.filter((f) => f.level === "note" || f.ours === false).length,
+  };
+}
+
+/** The security check as part of the card. It never says the build is secure: a check, not a guarantee. */
+export function securityPart(sec, esc) {
+  const n = securityCounts(sec);
+  if (!n) return "";
+  const all = sec.findings || [];
+  const left = all.filter((f) => f.level === "fix" && f.ours !== false).concat((sec.open || []).filter((o) => o.level === "fix"));
+  const other = all.filter((f) => f.level === "note" || f.ours === false);
+  const row = (f) => `<li><b>${esc(f.title)}</b> <span class="muted">${esc(f.file ? `${f.file}:${f.line}` : f.path || "")}${f.evidence ? ` · ${esc(f.evidence)}` : ""}</span></li>`;
+  const head = n.left
+    ? `<span class="bt-n"><span class="bt-m" aria-hidden="true">✗</span> Security check: ${n.left} problem${n.left === 1 ? "" : "s"} left</span>`
+    : `<span class="bt-y"><span class="bt-m" aria-hidden="true">✓</span> Security check: none of the common mistakes found</span>`;
+  const fr = sec.fix_round || {};
+  let html = `<div class="bt-sec"><p class="bt-head">${head}${n.fixed ? ` <span class="muted">· the team fixed ${n.fixed} when Bubs sent them back</span>` : ""}</p>`;
+  html += `<p class="hint">Bubs read ${sec.files || 0} files for keys in the page or the code, data and admin pages open to anyone, and queries built from what visitors type${sec.probes ? `, then asked the running app for ${sec.probes} address${sec.probes === 1 ? "" : "es"} without signing in` : ""}.${fr.skipped ? ` The fix round didn't run: ${esc(fr.skipped)}.` : ""}</p>`;
+  if (left.length) html += `<ul class="bt-list">${left.map(row).join("")}</ul>`;
+  if ((sec.fixed || []).length) html += `<details class="bt-more"><summary>Fixed in this run (${sec.fixed.length})</summary><ul class="bt-list">${sec.fixed.map(row).join("")}</ul></details>`;
+  if (other.length) html += `<details class="bt-more"><summary>Worth a look (${other.length})</summary><ul class="bt-list">${other.map(row).join("")}</ul></details>`;
+  return html + `<p class="hint">${esc(sec.caveat || "This is a check for common mistakes, not a guarantee.")}</p></div>`;
+}
+
+/** passed, failed or unsure (Bubs' own test couldn't find its way: not a fault in the app). */
+export function resultOf(j) {
+  if (j && (j.result === "passed" || j.result === "failed" || j.result === "unsure")) return j.result;
+  return j && j.ok ? "passed" : "failed";
+}
+
+const MARK = { passed: ["✓", "worked", "bt-y"], failed: ["✗", "failed", "bt-n"], unsure: ["?", "couldn't test", "bt-u"] };
+
 /** One line on what happened, in plain words. */
 export function headline(rep) {
   if (!rep) return "";
   if (!rep.ran) return `Bubs didn't test it in a browser: ${rep.detail || "no reason given"}`;
   const j = (rep.journeys || []).length, pages = (rep.pages || []).length;
-  const tried = j ? `${rep.passed || 0} of ${j} thing${j === 1 ? "" : "s"} a customer would do worked` : "no customer journeys were tried";
+  const unsure = (rep.journeys || []).filter((x) => resultOf(x) === "unsure").length;
+  const tried = j ? `${rep.passed || 0} of ${j} thing${j === 1 ? "" : "s"} a customer would do worked` +
+    (unsure ? ` (${unsure} Bubs couldn't test, which isn't a fault in the app)` : "") : "no customer journeys were tried";
   return `Bubs opened it in ${rep.browser || "a browser"} and tried it itself: ${tried}, on ${pages} page${pages === 1 ? "" : "s"}.`;
 }
 
@@ -34,19 +75,20 @@ export function headline(rep) {
 export function browserCard(rid, data, shots, state, esc) {
   if (!data) return "";
   const rep = data.browser, gaps = (data.finish && data.finish.gaps) || [];
-  if (!rep && !gaps.length) return "";
-  let html = `<div class="bt-card" data-btrun="${esc(rid)}">`;
+  const sec = securityPart(data.security, esc);
+  if (!rep && !gaps.length && !sec) return "";
+  let html = `<div class="bt-card" data-btrun="${esc(rid)}">${sec}`;
   if (rep) {
     html += `<p class="bt-head">${esc(headline(rep))}${rep.journeys_note ? ` <span class="muted">${esc(rep.journeys_note)}.</span>` : ""}</p>`;
     if ((rep.journeys || []).length) {
-      html += `<ul class="bt-list">${rep.journeys.map((j) => `<li class="${j.ok ? "bt-y" : "bt-n"}"><span class="bt-m" aria-label="${j.ok ? "worked" : "failed"}">${j.ok ? "✓" : "✗"}</span> ${esc(j.name)}${j.ok ? "" : ` <span class="muted">stopped at “${esc(j.failed_at || "")}”: ${esc(j.why || "")}</span>`}</li>`).join("")}</ul>`;
+      html += `<ul class="bt-list">${rep.journeys.map((j) => { const r = resultOf(j), [m, say, cls] = MARK[r]; return `<li class="${cls}"><span class="bt-m" aria-label="${say}">${m}</span> ${esc(j.name)}${r === "passed" ? "" : ` <span class="muted">${r === "unsure" ? "couldn't test past" : "stopped at"} “${esc(j.failed_at || "")}”: ${esc(j.why || "")}</span>`}</li>`; }).join("")}</ul>`;
     }
     const probs = (rep.problems || []).filter((p) => !p.startsWith("journey "));
     if (probs.length) html += `<details class="bt-more"><summary>${probs.length} problem${probs.length === 1 ? "" : "s"} on the pages</summary><ul class="bt-list">${probs.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></details>`;
     if ((rep.notes || []).length) html += `<details class="bt-more"><summary>How it looks (${rep.notes.length})</summary><ul class="bt-list">${rep.notes.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></details>`;
     const s = shotsOf(rep);
     if (s.length) {
-      html += `<div class="bt-shots">${s.map((x) => `<figure class="${x.ok ? "bt-y" : "bt-n"}"><button type="button" class="bt-shot" data-btshot="${esc(x.name)}" data-btrun="${esc(rid)}" aria-label="${esc(x.cap)}, larger">${shots && shots[x.name] ? `<img alt="" src="${esc(shots[x.name])}">` : `<span class="bt-wait"></span>`}</button><figcaption>${x.ok ? "✓" : "✗"} ${esc(x.cap)}</figcaption></figure>`).join("")}</div>`;
+      html += `<div class="bt-shots">${s.map((x) => `<figure class="${x.ok ? "bt-y" : x.unsure ? "bt-u" : "bt-n"}"><button type="button" class="bt-shot" data-btshot="${esc(x.name)}" data-btrun="${esc(rid)}" aria-label="${esc(x.cap)}, larger">${shots && shots[x.name] ? `<img alt="" src="${esc(shots[x.name])}">` : `<span class="bt-wait"></span>`}</button><figcaption>${x.ok ? "✓" : x.unsure ? "?" : "✗"} ${esc(x.cap)}</figcaption></figure>`).join("")}</div>`;
     }
   }
   const st = state || {};

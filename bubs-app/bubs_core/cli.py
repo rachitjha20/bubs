@@ -14,7 +14,7 @@ from .orchestrator import card
 
 PROVIDERS = [("anthropic", "Anthropic (Claude)"), ("openai", "OpenAI (ChatGPT's models)"), ("gemini", "Google Gemini"),
              ("mistral", "Mistral"), ("deepseek", "DeepSeek"), ("xai", "xAI (Grok)"), ("groq", "Groq"),
-             ("openrouter", "OpenRouter (many makers' models with one key)"), ("together", "Together AI"),
+             ("qwen", "Qwen (Alibaba Cloud Model Studio)"), ("openrouter", "OpenRouter (many makers' models with one key)"), ("together", "Together AI"),
              ("ollama", "Ollama (local, no key)"), ("lmstudio", "LM Studio (local, no key)"),
              ("openai-compatible", "Any other OpenAI-compatible server"), ("mock", "Offline demo (no model, canned answers)")]
 
@@ -245,14 +245,16 @@ def main(argv=None, ask=input, say=print):
     m.add_argument("--over", type=int, help="with keep: the memory it replaces (kept in history as superseded)")
     sub.add_parser("workflows", help="the workflows a run can follow (run --workflow <id>)")
     sub.add_parser("usage", help="token usage, labelled actual / estimated / unknown, and its cost")
-    sub.add_parser("prices", help="the price per model that cost figures use (built-in Claude, OpenAI and Gemini list prices, yours)")
+    sub.add_parser("prices", help="the price per model that cost figures use (built-in list prices for Claude, OpenAI, Gemini, DeepSeek, Qwen and Groq, and yours)")
     lc = sub.add_parser("live-check", help="a short, capped test against the real AI services you have keys for")
     lc.add_argument("--provider", action="append", choices=["anthropic", "openai", "gemini", "mistral", "deepseek", "xai", "groq",
-                                                            "openrouter", "together", "ollama", "lmstudio",
+                                                            "qwen", "openrouter", "together", "ollama", "lmstudio",
                                                             "openai-compatible"],
                     help="which to check (repeatable); default: every cloud provider you have a key for")
     lc.add_argument("--model", action="append", default=[], metavar="PROVIDER=MODEL",
                     help="the model to use, e.g. openai=<model>; default: a cheap one where Bubs knows it")
+    lc.add_argument("--mix", metavar="PROVIDER=MODEL",
+                    help="also run one small job on two providers: the writer on the first --provider, the Judge on this one")
     lc.add_argument("--web", action="store_true", help="also try the provider's web search (billed by the provider)")
     lc.add_argument("--mcp", action="store_true", help="also start the MCP servers in config.json and list their tools")
     lc.add_argument("--out", help="where to write the report (default: live-check-<time>.md in this folder)")
@@ -601,9 +603,26 @@ def _open(a, say, opener=None, wait=10.0):
             say(f"Started the web app, but it isn't answering on {url} yet. Run `serve` to see why.")
             return 1
         say(f"Started the web app at {url} (it keeps running in the background; `service install` starts it at login).")
-    (opener or webbrowser.open)(url)
+    (opener or webbrowser.open)(url + _web_code_fragment(port))
     say(f"Opened {url}")
     return 0
+
+
+def _web_code_fragment(port):
+    """'#code=...': a one-time code that signs the browser in to the web page (2.0.0b41). It goes after #, so
+    it never reaches a server log, and works once. Empty when the app is older or doesn't answer: then the
+    page asks for the API token."""
+    import urllib.request
+    from . import service as svc
+    try:
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/web/code", data=b"{}", method="POST",
+                                     headers={"x-bubs-token": svc.api_token(), "content-type": "application/json"})
+        direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # loopback: never via a proxy
+        with direct.open(req, timeout=3) as r:
+            code = json.loads(r.read() or b"{}").get("code")
+        return f"#code={code}" if isinstance(code, str) and code.replace("-", "").replace("_", "").isalnum() else ""
+    except Exception:
+        return ""
 
 
 def _profile(a, say):
@@ -708,6 +727,15 @@ def _live_check(a, say, ask=input):
             say(f"{p}: name the model to try with --model {p}=<model> (Bubs doesn't pick one for {p}).")
             return 1
         plan.append((p, model))
+    mix = None
+    if getattr(a, "mix", None):
+        if "=" not in a.mix or not plan:
+            raise BubsError("--mix takes PROVIDER=MODEL, with at least one --provider for the writer")
+        mp, mm = (x.strip() for x in a.mix.split("=", 1))
+        from .providers import REGISTRY
+        if mp not in REGISTRY or not mm:
+            raise BubsError(f"--mix: {mp!r} isn't a provider Bubs knows, or the model is missing")
+        mix = (mp, mm)
     out = a.out or os.path.join(os.getcwd(), time.strftime("live-check-%Y%m%d-%H%M%S.md"))
     if os.path.exists(out):
         raise BubsError(f"{out} already exists; pick another --out")
@@ -716,6 +744,9 @@ def _live_check(a, say, ask=input):
         say(f"  {p} · {model}: up to 8 calls of at most {livecheck.REPLY_TOKENS} output tokens, plus one "
             f"one-role run capped at ${livecheck.RUN_COST_CAP} (or {livecheck.RUN_TOKEN_CAP:,} tokens without a price)"
             + ("; plus one web search" if a.web else ""))
+    if mix:
+        say(f"  two providers: one small job, the writer on {plan[0][0]} · {plan[0][1]} and the Judge on {mix[0]} · {mix[1]}, "
+            f"capped at ${livecheck.RUN_COST_CAP} (or {livecheck.RUN_TOKEN_CAP:,} tokens without a price)")
     if a.mcp:
         say(f"  MCP: start {len(cfg.get('mcp_servers') or {})} server(s) from config.json and list their tools")
     say(f"The report goes to {out}. It has no keys and none of your own prompts or files.")
@@ -731,6 +762,10 @@ def _live_check(a, say, ask=input):
             say(f"Checking {p} · {model} ...")
             c = livecheck.Check(p, model, ledger, web=a.web)
             for r in c.all():
+                say(f"  {r['stage']:13} {r['status']:8} {' '.join(livecheck.scrub(r['detail'] or '').split())[:110]}")
+            if mix and (p, model) == plan[0]:
+                c.stage("mixed", lambda: c.mixed(*mix))
+                r = c.results[-1]
                 say(f"  {r['stage']:13} {r['status']:8} {' '.join(livecheck.scrub(r['detail'] or '').split())[:110]}")
             checks.append(c)
         mcp_results = livecheck.mcp_check(cfg.get("mcp_servers")) if a.mcp else None

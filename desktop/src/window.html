@@ -104,6 +104,8 @@
             <label class="field" id="pj-run-ask-row"><span>Before running code</span><select id="pj-run-ask"></select></label>
             <label class="field" id="pj-tech-row"><span>Technology for builds</span><select id="pj-tech"></select></label>
             <label class="field" id="pj-style-row"><span>Look for builds</span><select id="pj-style"></select></label>
+            <label class="field" id="pj-db-row"><span>Data for builds</span><select id="pj-db"><option value="sqlite">SQLite (nothing to install)</option><option value="postgres">PostgreSQL</option></select></label>
+            <label class="field" id="pj-cache-row"><span>Cache for builds</span><select id="pj-cache"><option value="none">No cache</option><option value="redis">Redis (optional)</option></select></label>
             <p class="hint" id="pj-tech-note">Bubs asks once, on the project's first build, and every role sticks to the answer.</p>
             <p class="hint">Bubs keeps a copy of any file it replaces. Deleting a file, and anything that goes outside this computer, always asks.</p>
           </fieldset>
@@ -171,7 +173,29 @@
               <p class="hint" id="app-model-note"></p>
               <label class="field"><span>Limit per request, US$</span><input id="app-limit" type="number" min="0" max="1000" step="0.05" inputmode="decimal"></label>
               <p class="hint">The most one request may spend at your prices. 0 means no limit.</p>
-              <label class="field"><span>Key for</span><select id="app-key-for"></select></label>
+              <div class="ai-split" id="app-split-wrap">
+                <p class="sub-h">Who does the work</p>
+                <div class="ai-split-pick" role="radiogroup" aria-label="One AI or different AIs">
+                  <label class="choice"><input type="radio" name="app-split" id="app-split-one" value="one"><span><b>One AI for everything</b><small>The simplest. Every helper uses the AI above.</small></span></label>
+                  <label class="choice"><input type="radio" name="app-split" id="app-split-many" value="many"><span><b>Different AIs for different jobs</b><small>Pick an AI for a kind of job, or for one helper. The rest use the AI above.</small></span></label>
+                </div>
+                <div id="app-split-box" hidden>
+                  <p class="hint">Pip, the Captain, always plans and answers with the AI above. An AI from another provider needs its own key: pick it under Key for.</p>
+                  <p class="sub-h">By kind of job</p>
+                  <div id="app-team-ai" class="team-ai"></div>
+                  <div id="app-role-wrap">
+                    <p class="sub-h">For one helper</p>
+                    <p class="hint">A helper's own AI comes before its kind's.</p>
+                    <div id="app-role-ai" class="team-ai"></div>
+                    <label class="field"><span>Add a helper</span><select id="app-role-add" aria-label="Give one helper an AI of its own"></select></label>
+                  </div>
+                </div>
+                <div id="app-price-box" hidden>
+                  <p class="hint err" id="app-price-note"></p>
+                  <div id="app-price-rows"></div>
+                </div>
+              </div>
+                            <label class="field"><span>Key for</span><select id="app-key-for"></select></label>
               <label class="field key-field"><span>API key</span><input id="app-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the key"></label>
               <p class="hint" id="app-key-state"></p>
               <div class="row-btns"><button type="button" id="btn-key-save">Save key</button></div>
@@ -186,9 +210,6 @@
                 <label class="field"><span>Small tasks</span><input id="app-tier-small" type="text" spellcheck="false" autocomplete="off"></label>
                 <label class="field"><span>Medium tasks</span><input id="app-tier-medium" type="text" spellcheck="false" autocomplete="off"></label>
                 <label class="field"><span>Large tasks</span><input id="app-tier-large" type="text" spellcheck="false" autocomplete="off"></label>
-                <p class="sub-h">A different AI for each kind of task (optional)</p>
-                <p class="hint">Leave a kind on the main AI, or give it its own. Pip, the Captain, always uses the main AI. An AI from another provider needs its own key: pick it under Key for.</p>
-                <div id="app-team-ai" class="team-ai"></div>
                 <p class="sub-h">Backup AI (optional)</p>
                 <p class="hint">Used when the main one is busy, down or refuses. It needs its own key.</p>
                 <label class="field"><span>Provider</span><select id="app-fb-provider"></select></label>
@@ -213,6 +234,14 @@
               <select id="run-ask"><option value="never">Never, only in the chat's folder</option><option value="run">Once per chat</option><option value="each">Before every command</option></select></label>
             <p class="hint">After a build, Bubs opens it in Chrome, Edge, Brave or Firefox on this computer (hidden, with an empty profile, only the app's own pages) and shows screenshots of what worked.</p>
             <p class="hint" id="run-note">A project's own choice wins over this one.</p>
+          </fieldset>
+          <fieldset id="memory-set">
+            <legend>What Bubs remembers</legend>
+            <p class="hint">Only what you said yes to. Every request uses the ones that fit it. Passwords and keys are never kept.</p>
+            <label class="switch"><input id="mem-offers" type="checkbox" checked><span>Ask at the end of a request if Bubs should remember something</span></label>
+            <label class="switch"><input id="mem-on" type="checkbox" checked><span>Use what Bubs remembers</span></label>
+            <ul class="skills-list mem-list" id="mem-list"></ul>
+            <p class="error" id="mem-error" role="alert" hidden></p>
           </fieldset>
           <fieldset id="skills-set">
             <legend>Skills</legend>
