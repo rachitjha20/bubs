@@ -1046,10 +1046,15 @@ mod tests {
 
     #[test]
     fn a_folder_must_be_a_full_path() {
-        assert_eq!(super::check_folder(" /home/me/cafe ").unwrap(), "/home/me/cafe");
+        // A full path on this system: /home/me/cafe, or C:/home/me/cafe on Windows.
+        let base = if cfg!(windows) { "C:/home/me" } else { "/home/me" };
+        assert_eq!(super::check_folder(&format!(" {base}/cafe ")).unwrap(), format!("{base}/cafe"));
         assert!(super::check_folder("cafe").is_err());
         assert!(super::check_folder("").is_err());
-        assert!(super::check_folder("/home/me/\u{7}x").is_err());
+        assert!(super::check_folder(&format!("{base}/\u{7}x")).is_err());
+        if cfg!(windows) {
+            assert!(super::check_folder("/home/me/cafe").is_err(), "no drive: not a full path on Windows");
+        }
     }
     use super::*;
 

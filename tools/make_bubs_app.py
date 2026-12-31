@@ -22,7 +22,7 @@ def version():
 
 def files(root):
     for d, dirs, names in os.walk(root):
-        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS)
+        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS and not x.endswith(".egg-info"))
         for n in sorted(names):
             # Databases are never shipped, except the upgrade-test fixtures written by earlier releases.
             if not n.endswith(".pyc") and (not n.endswith(".db") or os.path.basename(d) == "fixtures"):

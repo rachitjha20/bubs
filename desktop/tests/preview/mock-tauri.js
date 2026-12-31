@@ -62,7 +62,12 @@
     offline: () => null,
     build: () => { const d = doneSquad(); d.run.status = "partial"; d.goal = "Build a cafe ordering site: menu, cart and checkout for tables, plus an admin side.";
       d.detail.final_output = "**The cafe site is built, but not finished.**\n\n- Customers can open the menu, add drinks and check out for a table.\n- The owner's sign-in page doesn't open yet, so the admin side couldn't be tried.\n- The About page has a script error and a missing picture."; return { kind: "app", data: d }; },
+    changes: () => { const d = doneSquad(); d.goal = "Add online ordering to the cafe site";
+      d.detail.final_output = "**Online ordering is in.** Customers pick drinks on the new Order page and pay at pickup. The menu links to it."; return { kind: "app", data: d }; },
+    files: () => scenes.build(),
     tech: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
+    // scene=memory: a finished request with "Remember for next time?" under it (app 2.0.0b43)
+    memory: () => { const d = doneSquad(); d.goal = "Plan the opening week for Crumb & Co. I run a small bakery in Koregaon Park, Pune. From now on always write prices in rupees with no decimals."; return { kind: "app", data: d }; },
   };
   const squad = (scenes[scene] || scenes.live)();
   const n = Number(q.get("projects") || 0);
@@ -106,16 +111,51 @@
         { path: "/checkout.html", title: "Checkout", phone_shot: "07-checkout-html-phone.png", problems: [] }],
       problems: ["/about.html: error in the page: Uncaught ReferenceError: nope is not defined", "/about.html: a file it needs failed to load: 404 /missing.png", "/about.html: on a phone the page is 908 px wide for a 390 px screen, so it scrolls sideways", "journey “Owner signs in and sees today's orders” failed"],
       notes: ["/: hard to read: “Light grey words” has contrast 1.61:1 (needs 4.5:1)"] },
-    finish: { gaps: [{ kind: "browser", what: "browser test", detail: "journey “Owner signs in and sees today's orders” failed at “Tap “Sign in””: nothing to click that says \"Sign in\"" },
+    finish: { gaps: [{ kind: "security", what: "security check (running app)", detail: "GET /api/orders gave 2 people's contact details to a visitor who hadn't signed in (HTTP 200, 2 record(s), fields: email, id, name, phone). Fix: Answer this list only to a signed-in owner or admin; customers see only their own." },
+      { kind: "browser", what: "browser test", detail: "journey “Owner signs in and sees today's orders” failed at “Tap “Sign in””: nothing to click that says \"Sign in\"" },
       { kind: "browser", what: "browser test", detail: "/about.html: error in the page: Uncaught ReferenceError: nope is not defined" },
       { kind: "browser", what: "browser test", detail: "/about.html: a file it needs failed to load: 404 /missing.png" },
       { kind: "browser", what: "browser test", detail: "/about.html: on a phone the page is 908 px wide for a 390 px screen" },
-      { kind: "look", what: "browser test (how it looks)", detail: "/: hard to read: “Light grey words” has contrast 1.61:1 (needs 4.5:1)" }] } };
+      { kind: "look", what: "browser test (how it looks)", detail: "/: hard to read: “Light grey words” has contrast 1.61:1 (needs 4.5:1)" }] },
+    // the security check (app 2.0.0b44)
+    security: { files: 14, probes: 3, caveat: "This is a check for common mistakes, not a guarantee: it reads the build's files (and, with running code on, asks the running app a few questions without signing in). It does not prove the app is secure.",
+      fix_round: { ran: true, found: 3, skipped: "" },
+      findings: [{ level: "note", kind: "open-database", title: "The policy \"menu\" on menu lets anyone read every row", file: "supabase/migrations/001.sql", line: 9, evidence: "create policy \"menu\" on menu for select using (true)", ours: true }],
+      fixed: [{ level: "fix", title: "An OpenAI key is in a file the browser loads, so anyone who opens the app can read it", file: "public/app.js", line: 3, evidence: "sk-p… (46 characters)" },
+        { level: "fix", title: "GET /admin is an admin route with no sign-in check", file: "server.js", line: 18, evidence: "app.get('/admin', (req, res) =>" }],
+      open: [{ level: "fix", kind: "open-data", path: "/api/orders", title: "GET /api/orders gave 2 people's contact details to a visitor who hadn't signed in", evidence: "HTTP 200, 2 record(s), fields: email, id, name, phone" }] } };
+  // scene=changes (and build): what the request changed, and undo (app 2.0.0b40)
+  const CHF = [
+    { path: "css/site.css", change: "added", now: "changed-since", undone: false, text: true, added_lines: 2, removed_lines: 0, by: "designer", can_undo: false },
+    { path: "index.html", change: "changed", now: "as-left", undone: false, text: true, added_lines: 3, removed_lines: 1, by: "developer", can_undo: true },
+    { path: "js/order.js", change: "added", now: "as-left", undone: false, text: true, added_lines: 4, removed_lines: 0, by: "developer", can_undo: true },
+    { path: "notes.txt", change: "deleted", now: "as-left", undone: false, text: true, added_lines: 0, removed_lines: 1, by: "developer", can_undo: true },
+    { path: "order.html", change: "added", now: "as-left", undone: false, text: true, added_lines: 6, removed_lines: 0, by: "developer", can_undo: true },
+    { path: "src/routes/orders.js", change: "changed", now: "as-left", undone: false, text: true, added_lines: 3, removed_lines: 0, by: "developer", can_undo: true }];
+  let CH = { state: "changes", running: false, files: CHF, more_files: 0, other: [{ path: "package-lock.json", change: "added" }],
+    can_undo: 4, changed_since: 1, redo: false, counts: { added: 3, changed: 1, deleted: 1 } };
+  const DIFF = { text: true, cut: false, note: "", diff: "--- before/index.html\n+++ after/index.html\n@@ -1,8 +1,10 @@\n <!doctype html>\n <html>\n-<head><title>Cafe</title></head>\n+<head><title>Cafe</title><link rel=\"stylesheet\" href=\"css/site.css\"></head>\n <body>\n <h1>Our menu</h1>\n <p>Coffee 3</p>\n+<p>Tea 2</p>\n+<a href=\"order.html\">Order online</a>\n </body>\n </html>" };
+  const FILES = [["public", 0, 1], ["public/index.html", 3000], ["public/menu.html", 120], ["public/styles.css", 90], ["public/app.js", 3000], ["public/img", 0, 1], ["public/img/chai.png", 3000],
+    ["src", 0, 1], ["src/server.js", 3000], ["src/db.js", 3000], ["src/routes", 0, 1], ["src/routes/orders.js", 100], ["src/routes/admin.js", 3000], ["tests", 0, 1], ["tests/orders.test.js", 80],
+    ["package.json", 3000], ["README.md", 3000], ["docs", 0, 1], ["docs/menu.md", 100]];
+  const FILE_TEXT = { "docs/menu.md": "# Chai Cafe menu\n\nPrices include tax. **Opening week:** a free cookie with any chai.\n\n## Hot\n- Masala chai, ₹60\n- Ginger chai, ₹70\n\n## Cold\n1. Iced chai, ₹90\n2. Cold coffee, ₹110\n\n> Ask about oat milk.\n", "src/routes/orders.js": "import { Router } from \"express\";\nimport { db } from \"../db.js\";\n\nexport const orders = Router();\n\n// A customer orders for a table\norders.post(\"/\", (req, res) => {\n  const { table, items } = req.body;\n  if (!table || !Array.isArray(items) || !items.length) {\n    return res.status(400).json({ error: \"Pick a table and at least one drink\" });\n  }\n  const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);\n  const id = db.prepare(\"INSERT INTO orders (table_no, total) VALUES (?, ?)\").run(table, total).lastInsertRowid;\n  res.status(201).json({ id, total });\n});\n" };
+  // The Skills page (app 2.0.0b45): a snapshot of the real catalog (tests/fixtures/skills-page.json).
+  const SK = (() => { const x = new XMLHttpRequest(); x.open("GET", "/__preview/skills-page.json", false); x.send(); return JSON.parse(x.responseText); })();
+  const LEARNED = [{ id: "0123456789ab", label: "Next.js + PostgreSQL + Prisma", status: "pending", sources: ["https://nextjs.org/docs", "https://www.prisma.io/docs"],
+    created_at: iso(60), run_id: "a41f0c22e9b1", chars: 900, body: "# Next.js\n## Version\n16\n## Set up\nnpx create-next-app@latest cafe" }];
   const answers = {
+    skills_page: () => ({ roles: SK.page.roles, learned: LEARNED }),
+    skill_pack: (a) => { const p = SK.packs[a.id]; if (!p) throw new Error("That isn't a skill Bubs knows."); return p; },
+    skill_off: (a) => { for (const r of SK.page.roles) for (const p of r.packs) if (p.id === a.id) p.off = a.off; return null; },
+    own_skill_save: (a) => { const id = `own:${a.role}-${(a.slug || a.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}`; const r = SK.page.roles.find((x) => x.id === a.role);
+      if (!r.packs.some((p) => p.id === id)) r.packs.push({ id, kind: "own", title: a.title, words: [], summary: "", credit: "", chars: a.text.length, off: false, slug: id.split("-").slice(1).join("-") });
+      SK.packs[id] = { id, role: a.role, kind: "own", title: a.title, text: `# ${a.title}\n\n${a.text}`, words: [] }; return { id }; },
+    own_skill_delete: (a) => { const r = SK.page.roles.find((x) => x.id === a.role); r.packs = r.packs.filter((p) => p.slug !== a.slug || p.kind !== "own"); return null; },
+    learned_skill: (a) => LEARNED.find((k) => k.id === a.id),
     snapshot: () => ({ settings, display: { session: "x11", desktop: "GNOME", backend: "x11", xwayland: false, composited: true, features: [] },
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
       connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects,
-      ...(scene === "tech" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
+      ...(scene === "tech" || scene === "files" || scene === "memory" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
     list_projects: () => projects,
     list_approvals: () => (q.get("approvals") ? approvals : []),
     answer_approval: (a) => { approvals = approvals.filter((x) => x.id !== a.id); return null; },
@@ -131,7 +171,29 @@
     browser_report: () => (scene === "build" ? BT : { browser: null, finish: null }),
     browser_shot: async (a) => { const r = await fetch(`/__preview/shots/${a.name}`); if (!r.ok) throw new Error("no shot");
       const b = await r.blob(); return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); },
+    run_changes: () => (["build", "changes", "files"].includes(scene) ? CH : null),
+    change_diff: (a) => (a.path === "src/routes/orders.js" ? { text: true, diff: "--- before/src/routes/orders.js\n+++ after/src/routes/orders.js\n@@ -6,4 +6,9 @@\n // A customer orders for a table\n orders.post(\"/\", (req, res) => {\n   const { table, items } = req.body;\n+  if (!table || !Array.isArray(items) || !items.length) {\n+    return res.status(400).json({ error: \"Pick a table and at least one drink\" });\n+  }\n" } : DIFF),
+    undo_run: () => { CH = { ...CH, state: "partly-undone", can_undo: 0, redo: true, files: CHF.map((f, i) => ({ ...f, undone: i > 0, can_undo: false })) };
+      return { files: 4, skipped: [{ path: "css/site.css", why: "it changed after this request (by you or a later request)" }], changes: CH }; },
+    redo_run: () => { CH = { ...CH, state: "changes", can_undo: 4, redo: false, files: CHF }; return { files: 4, skipped: [], changes: CH }; },
     finish_run: () => ({ id: "b52e1d33f0c2", gaps: BT.finish.gaps.length }),
+    // scene=build or files: the Files tab lists a small cafe site (desktop 0.10.0 editor)
+    list_runs: () => (scene === "files" ? [{ id: "a41f0c22e9b1", goal: "Build a chai cafe ordering site", status: "ok", started_at: now - 400000, ended_at: now - 30000, folder: "~/bubs-work/chai-cafe", workspace: "~/bubs-work/chai-cafe" }] : scene === "memory" ? [{ id: "a41f0c22e9b1", goal: squad.data.goal, status: "ok", started_at: iso(250), ended_at: iso(10), project: "0123456789ab" }] : null),
+    files_list: () => ({ root: "~/bubs-work/chai-cafe", name: "chai-cafe", truncated: false, entries: FILES.map(([path, ago, dir]) => ({ path, dir: !!dir, size: dir ? 0 : 1200, mtime: now - ago * 1000 })) }),
+    files_read: (a) => ({ path: a.path, mtime: now - 60000, text: FILE_TEXT[a.path] ?? "// " + a.path + "\n" }),
+    files_save: () => ({ saved: true, mtime: Date.now() }),
+    files_create: (a) => { FILES.push([a.path, 1, a.folder]); return { path: a.path, dir: !!a.folder, mtime: Date.now() }; },
+    files_rename: (a) => { for (const f of FILES) if (f[0] === a.path) f[0] = a.to; return { path: a.to }; },
+    files_delete: (a) => { const i = FILES.findIndex((f) => f[0] === a.path); if (i >= 0) FILES.splice(i, 1); return { deleted: a.path, kept: "~/.bubs/deleted/1767100000/" + a.path }; },
+    app_projects: () => (scene === "memory" ? [{ id: "0123456789ab", name: "Crumb & Co", color: "#FF7043", folder: null, items: 0, permissions: {} }] : null),
+    memory_offers: () => (scene === "memory" ? [
+      { id: 41, category: "preference", content: "From now on always write prices in rupees with no decimals.", scope: "project:0123456789ab", run: "a41f0c22e9b1", created_at: iso(8), used: 0 },
+      { id: 42, category: "fact", content: "I run a small bakery in Koregaon Park, Pune.", scope: "project:0123456789ab", run: "a41f0c22e9b1", created_at: iso(8), used: 0 }] : []),
+    answer_memory: () => ({ kept: 2, refused: [] }),
+    memory_kept: () => ({ offers_on: true, memory_on: true, memories: scene === "memory" ? [
+      { id: 12, category: "preference", content: "Write in plain, short sentences.", scope: "global", run: null, created_at: iso(86400 * 3), used: 7 },
+      { id: 15, category: "fact", content: "The bakery is called Crumb & Co and opens at 7 am.", scope: "project:0123456789ab", run: null, created_at: iso(86400), used: 2 }] : [] }),
+    edit_memory: () => ({}), forget_memory: () => null, memory_setting: () => ({ offers_on: true, memory_on: true, memories: [] }),
     keep_skill: () => null, tech_list: () => TECH_ASK.options.concat(TECH_ASK.more), stop_run: () => "Stop requested.", update_settings: (a) => Object.assign(settings, a.patch || {}),
   };
   window.__TAURI__ = {

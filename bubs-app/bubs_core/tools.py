@@ -2,6 +2,7 @@
 import inspect
 import json
 import os
+import threading
 
 from . import BubsError, security
 from .memory import now
@@ -44,6 +45,10 @@ class Registry:
         self.db, self.mode, self.tools = db, mode, {}
         self.rules = dict(rules or {})          # per-tool override: allow | ask | deny
         self.approver = approver or _no_one   # default: nobody to ask (the web app sets its own later)
+        self._who = threading.local()         # who is calling the running tool, for the change record
+
+    def actor(self):
+        return getattr(self._who, "actor", None)
 
     @property
     def can_ask(self):
@@ -138,7 +143,11 @@ class Registry:
             self.audit(actor, "tool", name, d, args)
             return {"error": f"{name} not permitted ({d}) in {self.mode} mode"}
         try:
-            out = tool.fn(**(args or {}))
+            self._who.actor = actor
+            try:
+                out = tool.fn(**(args or {}))
+            finally:
+                self._who.actor = None
             self.audit(actor, "tool", name, "ran", args)
             return {"result": out}
         except Exception as e:  # tool errors go back to the model, not up the stack
@@ -219,6 +228,10 @@ def builtin(registry, workspace, store=None):
     """File tools confined to one workspace folder, plus memory search."""
     os.makedirs(workspace, exist_ok=True)
     registry.workspace = workspace     # the code check (codecheck.py) reads what the tools wrote here
+    if getattr(registry, "changes", None) is None:
+        from .changes import Recorder
+        registry.changes = Recorder(registry.db)   # what each run changed, to show it and undo it (2.0.0b40)
+    rec = registry.changes
     s = {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}
 
     def read_file(path, start_line=1):
@@ -230,13 +243,22 @@ def builtin(registry, workspace, store=None):
 
     def write_file(path, content):
         full = _inside(workspace, path)
-        os.makedirs(os.path.dirname(full), exist_ok=True)
-        with open(full, "w", encoding="utf-8") as f:
-            f.write(content)
+        rec.before(workspace, full, registry.actor())
+        try:
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w", encoding="utf-8") as f:
+                f.write(content)
+        finally:
+            rec.after(workspace, full, registry.actor())
         return f"wrote {len(content)} characters to {path}"
 
     def delete_file(path):
-        os.remove(_inside(workspace, path))
+        full = _inside(workspace, path)
+        rec.before(workspace, full, registry.actor())
+        try:
+            os.remove(full)
+        finally:
+            rec.after(workspace, full, registry.actor())
         return f"deleted {path}"
 
     registry.register(Tool("read_file", "Read a text file in the workspace. A long file comes in parts: the "

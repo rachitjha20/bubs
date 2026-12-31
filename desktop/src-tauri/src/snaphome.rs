@@ -54,7 +54,8 @@ fn remap(raw: &str, user_data: Option<&Path>) -> String {
     if inner.as_os_str().is_empty() { ud.display().to_string() } else { ud.join(inner).display().to_string() }
 }
 
-#[cfg(test)]
+// Snaps exist only on Linux, and these paths are Linux paths.
+#[cfg(all(test, unix))]
 mod tests {
     use super::remap;
     use std::path::Path;

@@ -386,6 +386,11 @@ pub fn start_app(sh: &Shared, s: &Settings) -> Result<String, String> {
     let _ = std::fs::create_dir_all(bubs_home());
     let mut c = std::process::Command::new(&cmd);
     c.arg("serve").arg("--port").arg(port.to_string()).stdin(std::process::Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no console window for bubs-app.exe
+    }
     match std::fs::OpenOptions::new().create(true).append(true).open(&log).and_then(|f| Ok((f.try_clone()?, f))) {
         Ok((f, g)) => { c.stdout(f).stderr(g); }
         Err(_) => { c.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()); }

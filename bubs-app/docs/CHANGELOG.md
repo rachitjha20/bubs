@@ -1,6 +1,6 @@
 # Changelog (Bubs app)
 
-## 2.0.0b46 (planned): PostgreSQL and Redis for the apps Bubs builds
+## 2.0.0b46 (2026-12-31): PostgreSQL and Redis for the apps Bubs builds
 
 - Aditya chose (30 Dec) "In the apps Bubs builds": SQLite stays the default; a person can choose PostgreSQL,
   and Redis as an optional cache, for an app. Bubs' own storage stays on SQLite.
@@ -18,10 +18,106 @@
   `REDIS_URL` and `PG*`; `Runner.start()`, `run_script()` and `start_check()` get the servers and report
   `services`; without PostgreSQL they return "Not tested" (`started: None`), and the browser test reports
   "not run" with no problem found. Without Redis the app runs with no `REDIS_URL`, and the answer says so.
-- Desktop and web app: the card asks "Where does it keep its data?"; project settings have "Data for builds"
+- Desktop 0.22.0 and the web app: the card asks "Where does it keep its data?"; project settings have "Data for builds"
   and "Cache for builds". Rust `check_tech` accepts `db` / `cache`; `slim_ask` passes `data`.
 - Test: `tests/test_app_data_services.py` (the real-server test runs where PostgreSQL and Redis are installed
   and the user isn't root).
+
+## 2.0.0b45 (2026-12-31): Files and editor in the web app, and a Skills page
+
+- `bubs_core/workfiles.py`: list, read, raw (pictures only, 16 MB), save (mtime conflict, fresh hidden temp +
+  `os.replace`), create (never replaces), rename (never replaces, not into itself), delete (a copy first in
+  `BUBS_HOME/deleted/<stamp>/`; folders only when empty). Relative paths only, no `..`, no links.
+  API: `GET /api/files?run=`, `GET /api/files/read`, `GET /api/files/raw` (sandboxed CSP), `PUT /api/files`,
+  `POST /api/files`, `POST /api/files/rename`, `POST /api/files/delete`. Root: the run's workspace, else the
+  `workspace` setting. User actions are audited.
+- `bubs_core/skills.py`: `page()` (31 roles, packs with kind core/topic/own, load words, credit, off, `used` from
+  the run trace), own skills in `BUBS_HOME/skills/own/<role>/<slug>.md` (4000 bytes, 20 per role, optional
+  "Load words:" line), turned-off topic packs in `BUBS_HOME/skills/settings.json`. API: `GET /api/skills?runs=`,
+  `GET /api/skills/packs/{id}`, `PUT /api/skills/off`, `POST /api/skills/own/{role}`,
+  `DELETE /api/skills/own/{role}/{slug}`. The orchestrator skips off packs, adds own skills after the safety
+  policy, and traces `skills` (packs sent) per task.
+- `GET /vendor/{name}` serves `codemirror.js`, `fileshelp.js` and `skillsview.js`, byte-identical copies of
+  Desktop's (test). Web UI: Files and Skills sections. The run page's change card now signs in like the rest of
+  the page.
+- Desktop 0.21.0: `files_create/rename/delete`, `skills_*` commands, `fileshelp.js`, `skillsview.js`, CodeMirror
+  bundle adds search and gutter markers. Tests: `tests/test_app_files_skills.py`, `desktop/tests/skillsview.test.js`.
+
+## 2.0.0b44 (2026-12-30): a security check at the end of every build
+
+- `bubs_core/seccheck.py`: `check(root)` reads files only (no model, nothing run) and returns findings
+  `{level fix|note, kind, title, file, line, evidence (keys masked), fix}`: secret-in-page, secret-in-code,
+  env-not-ignored, env-served, files-served, open-admin, open-database (Supabase RLS / `using (true)`,
+  Firebase rules), sql-injection, debug-on (note). `probe_paths()` and `probe(port, paths)`: plain GETs with no
+  cookies to admin and `/api` routes from the build's own code (no parameters or data-changing words), judged by
+  `judge()`; a page equal to the app's answer for an unknown address is no evidence.
+- `orchestrator._security_check`: after the code and start checks, before the browser test, on runs that saved
+  files. Findings in files this run wrote (`ours`) get one `security-fix` task (the last builder role,
+  `fix_only`, inside `over_limit`), then the folder is read again; left findings make the run partial. The
+  browser test runs the probes after its journeys (`report["security"]`). Report in
+  `BUBS_HOME/security-checks/<run>.json`; `GET /api/runs/{id}/security`; `finish.gaps` kind `security`; the
+  Captain's answer gets a "Security check" section that never calls the build secure.
+- Desktop 0.20.0: `browsertest.rs` `slim_security`, `browsercard.js` `securityPart`. Web UI: `secBox`.
+  Tests: `tests/test_app_security_check.py`.
+
+## 2.0.0b43 (2026-12-30): memory that asks first
+
+- `bubs_core/remember.py`: `offer()` runs at the end of a run (before `run_end`, never on cancel) on the
+  person's words only (`plan["request"]`, else `plan["goal"]`; nothing for `finish` or `workflow` runs). Up to
+  `MAX_OFFERS` = 3 memories with status `candidate`, source `offer`, `source_ref` `run:<id>`, 30-day expiry.
+  Candidates are never retrieved into prompts. `ok_to_keep()` refuses secrets and, unless `allow_sensitive`,
+  personal details; a declined offer is recorded as `memory_declined.<hash>` and not offered again.
+- API: `GET/POST /api/memory-offers` (keep with edits and scope, drop, add a note), `GET /api/memory-kept`,
+  `PATCH /api/memory-kept/{id}`; setting `memory_offers` (default on). Project runs set the memory scope to
+  `project:<id>`.
+- Desktop 0.19.0: `src-tauri/src/memory.rs`, the card under a finished request and Settings' "What Bubs
+  remembers". Web UI: the card under a finished run. Tests: `tests/test_app_memory_offers.py`.
+
+## 2.0.0b42 (2026-12-30): the browser test's false alarms
+
+- `browsertest.py` HELPER: `words`/`squash`/`spaced` matching (case, punctuation, text split across tags);
+  `sender(form)`: a click whose words aren't found after a fill presses the form's one send button; `changed()`
+  (a send that changes nothing fails); `signals()` (script errors, 5xx requests); `map()` lists `forms[].send`.
+- `Tester`: `repair(ask)` callback, at most `MAX_REPAIRS` = 6 per test (`orchestrator._journey_repair`,
+  `REPAIR_PROMPT`, page text fenced as untrusted); every pick and quote is checked on the page. Journeys get
+  `result` passed/failed/unsure and steps a `cause` app/test; a guessed address that 404s is unsure; a
+  surveyed page's own load errors stay in the page checks. Survey opens one page per address shape.
+- Report: `unsure` list and `failed` count; only failed journeys are `problems` (so partial status and Finish
+  gaps). `result_of()` reads older reports. `finish.brief` says not to rename working buttons.
+- Desktop 0.18.0 and the web UI: "?" couldn't test. Tests: `tests/test_app_browser_false_alarms.py`.
+
+## 2.0.0b41 (2026-12-30): web page sign-in
+
+- `GET /` serves the page with no token in it. `POST /api/web/code` (token required) gives a one-time code
+  (`WebCodes`, 2 minutes, single use, at most 50 open). `POST /web/session` trades a code, or the token pasted
+  by hand, for the `bubs_web` cookie (HttpOnly, SameSite=Strict, 30 days), signed with HMAC-SHA256 of the
+  token, so it survives restarts and a rotated token ends it. `POST /web/signout` clears it.
+- `/api/` accepts the `X-Bubs-Token` header (scripts, Desktop, the MCP server) or the cookie together with an
+  `X-Bubs-Web` header, which the page sends.
+- `bubs-app open` opens `/#code=...` (the code stays in the address's fragment). `serve` in a terminal also
+  prints a sign-in link that works once, for 15 minutes; Desktop's engine and services don't print one.
+- Web UI: a "Sign in to Bubs" box when the page isn't signed in.
+- Test: `tests/test_app_web_signin.py`.
+
+## 2.0.0b40 (2026-12-30): see what a request changed, and undo it
+
+- `changes.py` and migration `009_changes.sql` (`change_sets`, `file_changes`, `change_blobs`). `tools.builtin()`
+  gives the registry a `Recorder`; `write_file` and `delete_file` call `before()` / `after()`, so the first
+  state of each path a run touches (bytes kept once each by SHA-256, up to `KEEP_BYTES`, 5 MB) and its last
+  state are kept, with the role that saved it (`Registry.actor()`). Folders a save created are rows too.
+  `Orchestrator.run()` and `retry()` call `begin()` / `end()`; both list the folder (size and time only,
+  skipping `SKIP_DIRS` such as `node_modules` and `.git`, up to `SCAN_FILES`) so other changes are shown.
+- `changes.summary()`, `diff()`, `undo()`, `redo()`. Undo restores a path only if it is still as the run left
+  it (by SHA-256, checked again just before a temporary file replaces it); a path changed since is skipped
+  unless it is in `anyway`. Every undo is a change set of its own, so `redo()` is an undo of the undo and a
+  forced undo loses nothing. Created folders are removed only when empty. Refused while the run is going
+  (a run stopped by a crash counts as ended once recovery marks it).
+- `Bubs.changes()`, `Bubs.undo()` (holds the run slot). Web API: `GET /api/runs/{id}/changes`,
+  `GET /api/runs/{id}/changes/diff`, `POST /api/runs/{id}/undo`, `POST /api/runs/{id}/redo`; a run can't
+  start during an undo. CLI: `changes <run> [path]`, `undo <run> [paths] [--anyway]`, `redo <run>`.
+- Web UI: "What this changed" under a finished run, with each file's lines, Undo this request, Undo anyway
+  for a file changed since, and Redo.
+- Test: `tests/test_app_undo.py`.
 
 ## 2.0.0b39 (2026-12-30): no name lookup in the local test server
 

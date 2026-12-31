@@ -215,6 +215,87 @@ pub async fn keep_skill(s: &Settings, id: &str, keep: bool) -> Result<(), String
     Ok(())
 }
 
+// ---------------------------------------------------------------- the Skills page (app 2.0.0b45)
+// What the app sends is checked and trimmed here like everything else from it: names, words and ids only.
+
+/// A pack or role id from the page or the app: `own:` and lower-case words with dashes.
+pub fn check_pack_id(raw: &str) -> Result<String, String> {
+    let body = raw.strip_prefix("own:").unwrap_or(raw);
+    let ok = !body.is_empty() && body.len() <= 90 && body.starts_with(|c: char| c.is_ascii_lowercase())
+        && body.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    if ok { Ok(raw.to_string()) } else { Err("That isn't a skill Bubs knows.".into()) }
+}
+
+fn slim_pack(k: &Value) -> Option<Value> {
+    let id = check_pack_id(k["id"].as_str().unwrap_or("")).ok()?;
+    let kind = k["kind"].as_str().filter(|x| ["core", "topic", "own"].contains(x))?;
+    Some(json!({
+        "id": id, "kind": kind,
+        "title": clip(k["title"].as_str().unwrap_or(""), 80),
+        "words": Value::Array(k["words"].as_array().map(|w| w.iter().take(40).filter_map(Value::as_str).map(|w| json!(clip(w, 30)))
+            .collect()).unwrap_or_default()),
+        "summary": clip(k["summary"].as_str().unwrap_or(""), 300),
+        "credit": clip(k["credit"].as_str().unwrap_or(""), 300),
+        "chars": k["chars"].as_u64().unwrap_or(0),
+        "off": k["off"].as_bool().unwrap_or(false),
+        "slug": k["slug"].as_str().map(|x| clip(x, 48)),
+    }))
+}
+
+pub async fn skills_page(s: &Settings, runs: &[String]) -> Result<Value, String> {
+    let ids: Vec<String> = runs.iter().filter(|r| r.len() <= 64 && r.chars().all(|c| c.is_ascii_alphanumeric())).take(20).cloned().collect();
+    let v = call(s, "GET", &format!("/api/skills?runs={}", ids.join(",")), None, 10).await?;
+    let roles = v["roles"].as_array().map(|l| l.iter().take(80).filter_map(|r| {
+        let id = check_pack_id(r["id"].as_str().unwrap_or("")).ok()?;
+        Some(json!({
+            "id": id,
+            "name": clip(r["name"].as_str().unwrap_or(""), 60),
+            "team": clip(r["team"].as_str().unwrap_or(""), 30),
+            "does": clip(r["does"].as_str().unwrap_or(""), 300),
+            "custom": r["custom"].as_bool().unwrap_or(false),
+            "packs": Value::Array(r["packs"].as_array().map(|p| p.iter().take(40).filter_map(slim_pack).collect()).unwrap_or_default()),
+            "used": Value::Array(r["used"].as_array().map(|u| u.iter().take(40).filter_map(Value::as_str)
+                .filter_map(|x| check_pack_id(x).ok()).map(Value::from).collect()).unwrap_or_default()),
+        }))
+    }).collect::<Vec<_>>()).unwrap_or_default();
+    let learned = v["learned"].as_array().map(|l| l.iter().take(100).map(slim_skill).collect::<Vec<_>>()).unwrap_or_default();
+    Ok(json!({"roles": roles, "learned": learned}))
+}
+
+pub async fn skill_pack(s: &Settings, id: &str) -> Result<Value, String> {
+    let id = check_pack_id(id)?;
+    let v = call(s, "GET", &format!("/api/skills/packs/{id}"), None, 10).await?;
+    let mut out = slim_pack(&json!({"id": id, "kind": v["kind"], "title": v["title"], "words": v["words"], "credit": v["credit"]}))
+        .ok_or("That isn't a skill Bubs knows.")?;
+    out["text"] = json!(clip(v["text"].as_str().unwrap_or(""), 20_000));
+    out["role"] = json!(check_pack_id(v["role"].as_str().unwrap_or("")).unwrap_or_default());
+    Ok(out)
+}
+
+pub async fn skill_off(s: &Settings, id: &str, off: bool) -> Result<(), String> {
+    let id = check_pack_id(id)?;
+    call(s, "PUT", "/api/skills/off", Some(json!({"pack": id, "off": off})), 10).await?;
+    Ok(())
+}
+
+pub async fn own_skill_save(s: &Settings, role: &str, title: &str, text: &str, slug: Option<&str>) -> Result<Value, String> {
+    let role = check_pack_id(role)?;
+    if role.starts_with("own:") { return Err("That isn't a teammate Bubs knows.".into()); }
+    if title.chars().count() > 80 || text.chars().count() > 4000 {
+        return Err("Keep a skill under 4000 characters: it is sent with every task of that teammate.".into());
+    }
+    let slug = slug.map(check_pack_id).transpose()?;
+    let v = call(s, "POST", &format!("/api/skills/own/{role}"), Some(json!({"title": title, "text": text, "slug": slug})), 10).await?;
+    Ok(json!({"id": check_pack_id(v["id"].as_str().unwrap_or(""))?}))
+}
+
+pub async fn own_skill_delete(s: &Settings, role: &str, slug: &str) -> Result<(), String> {
+    let role = check_pack_id(role)?;
+    let slug = check_pack_id(slug)?;
+    call(s, "DELETE", &format!("/api/skills/own/{role}/{slug}"), None, 10).await?;
+    Ok(())
+}
+
 pub fn check_knowledge(body: &Value) -> Result<Value, String> {
     let kind = body["kind"].as_str().unwrap_or("");
     if !["note", "message", "file"].contains(&kind) {
@@ -255,6 +336,7 @@ pub async fn call(s: &Settings, method: &str, path: &str, body: Option<Value>, s
         "GET" => c.get(&url),
         "POST" => c.post(&url),
         "PATCH" => c.patch(&url),
+        "PUT" => c.put(&url),
         "DELETE" => c.delete(&url),
         _ => return Err("unknown method".into()),
     };
