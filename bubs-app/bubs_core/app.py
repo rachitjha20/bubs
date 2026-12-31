@@ -21,17 +21,30 @@ def make_provider(cfg):
     return fallback.wrap(_one(cfg), cfg, lambda e: _one({**e, "num_ctx": cfg.get("num_ctx")}))
 
 
+def _own_ai(cfg, e):
+    """A provider for one team_ai or role_ai entry. It keeps the backup models; one on the main provider keeps
+    its address (base_url) too."""
+    same = e["provider"] == cfg.get("provider")
+    return make_provider({**cfg, "provider": e["provider"], "model": e.get("model"),
+                          "base_url": cfg.get("base_url") if same else None})
+
+
 def team_providers(cfg, main):
-    """An AI per kind of task, from team_ai. Each keeps the backup models; one on the main provider keeps its
-    address (base_url) too. A kind left out uses the main AI."""
-    out = {}
-    for g, e in (cfg.get("team_ai") or {}).items():
-        if g not in cfgmod.TEAM_GROUPS or not isinstance(e, dict) or not e.get("provider"):
-            continue
-        same = e["provider"] == cfg.get("provider")
-        out[g] = make_provider({**cfg, "provider": e["provider"], "model": e.get("model"),
-                                "base_url": cfg.get("base_url") if same else None})
-    return out
+    """An AI per kind of task, from team_ai, while "different AIs for different jobs" is on. A kind left
+    out uses the main AI."""
+    if not cfgmod.split_on(cfg):
+        return {}
+    return {g: _own_ai(cfg, e) for g, e in (cfg.get("team_ai") or {}).items()
+            if g in cfgmod.TEAM_GROUPS and isinstance(e, dict) and e.get("provider")}
+
+
+def role_providers(cfg, main):
+    """An AI for one helper, from role_ai (2.0.0b47), while "different AIs for different jobs" is on. It wins
+    over its kind's AI in team_ai. A role left out uses its kind's AI, else the main AI."""
+    if not cfgmod.split_on(cfg):
+        return {}
+    return {r: _own_ai(cfg, e) for r, e in (cfg.get("role_ai") or {}).items()
+            if r != "captain" and isinstance(e, dict) and e.get("provider")}
 
 
 def _one(cfg):
@@ -84,6 +97,7 @@ class Bubs:
                                  captain_plans_teams=bool(self.cfg.get("captain_plans_teams", True)),
                                  model_tiers=cfgmod.tiers_for(self.cfg, self.provider),
                                  team_providers=team_providers(self.cfg, self.provider),
+                                 role_providers=role_providers(self.cfg, self.provider),
                                  run_token_limit=int(self.cfg.get("run_token_limit") or 0),
                                  run_cost_limit=float(self.cfg.get("run_cost_limit") or 0),
                                  scheduler_settings=self.cfg.get("scheduler") or {})
@@ -121,8 +135,13 @@ class Bubs:
         provider = self.provider
         if {"provider", "model", "base_url", "num_ctx", "fallbacks", "fallback_on"} & set(clean):
             provider = make_provider(new)
-        if "team_ai" in clean:
+        if "role_ai" in clean:
+            unknown = sorted(set(clean["role_ai"]) - set(self.catalog.roles()))
+            if unknown:
+                raise BubsError(f"role_ai: Bubs has no role called {', '.join(unknown)}")
+        if {"team_ai", "role_ai", "split_ai"} & set(clean):
             team_providers(new, provider)        # a provider that can't be built fails here, before saving
+            role_providers(new, provider)
         cfgmod.save(new)
         self.cfg.update(clean)
         self.provider = self.orch.provider = provider
@@ -136,8 +155,9 @@ class Bubs:
                 setattr(self.orch, attr, clean[k])
         if {"model_tiers", "provider"} & set(clean):
             self.orch.model_tiers = cfgmod.tiers_for(self.cfg, provider)
-        if {"team_ai", "provider", "base_url", "num_ctx", "fallbacks", "fallback_on"} & set(clean):
+        if {"team_ai", "role_ai", "split_ai", "provider", "base_url", "num_ctx", "fallbacks", "fallback_on"} & set(clean):
             self.orch.team_providers = team_providers(self.cfg, provider)
+            self.orch.role_providers = role_providers(self.cfg, provider)
         if "scheduler" in clean:
             from . import scheduler
             self.orch.sched = scheduler.settings({"scheduler": clean["scheduler"]})
@@ -186,6 +206,7 @@ class Bubs:
         names = svc.load_env_file(override=True)
         self.provider = self.orch.provider = make_provider(self.cfg)
         self.orch.team_providers = team_providers(self.cfg, self.provider)
+        self.orch.role_providers = role_providers(self.cfg, self.provider)
         return {"loaded": names, "provider": self.cfg.get("provider"), "key": keys.where(self.cfg.get("provider"))}
 
     def _seed_legacy_settings(self):
@@ -235,6 +256,8 @@ def doctor(b):
         "mcp": b.mcp_status,
         "models_by_role_size": models_by_size(b),
         "ai_by_kind": ai_by_kind(b),
+        "ai_by_role": ai_by_role(b),
+        "split_ai": cfgmod.split_on(b.cfg),
         "custom_roles": custom_roles(b),
         "run_token_limit": b.orch.run_token_limit or "none",
         "run_cost_limit": (f"${b.orch.run_cost_limit:g}" + (f" (no price for {', '.join(b.orch.unpriced_models())}: runs are refused)"
@@ -349,6 +372,13 @@ def ai_by_kind(b):
         out[g] = ({"provider": p.name, "model": p.model or "", "key": keys.where(p.name)} if p
                   else {"provider": b.provider.name, "model": f"{b.provider.model or ''} (main)".strip(), "main": True})
     return out
+
+
+def ai_by_role(b):
+    """The helpers that have an AI of their own (role_ai), with where its key would come from (never the key)."""
+    from . import keys
+    return {r: {"provider": p.name, "model": p.model or "", "key": keys.where(p.name)}
+            for r, p in sorted(b.orch.role_providers.items())}
 
 
 def models_by_size(b):

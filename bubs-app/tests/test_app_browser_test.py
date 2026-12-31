@@ -168,7 +168,10 @@ class RealBrowser(Home):
         self.assertIn("scrolls sideways", text)
         home = rep["pages"][0]
         self.assertIn("Light grey words", " ".join(home["notes"]))
-        self.assertTrue(any("journey \u201cCustomer looks at photos\u201d failed" in p for p in rep["problems"]))
+        # a link the journey guessed ("Gallery") is Bubs' test losing its way, not a fault in the site (30 Dec 2026)
+        self.assertEqual(gallery["result"], "unsure")
+        self.assertFalse(any("Customer looks at photos" in p for p in rep["problems"]))
+        self.assertTrue(any("Customer looks at photos\u201d couldn't be tested" in p for p in rep["unsure"]))
         # every screenshot is a real PNG in the run's folder
         shots = [p.get("phone_shot") for p in rep["pages"]] + [j["shot"] for j in rep["journeys"]]
         for name in shots:
@@ -227,10 +230,13 @@ class AtTheEndOfABuild(RunBase):
         self.ws = os.path.join(self.tmp, "ws")
         write(self.ws, {k: v for k, v in SITE.items() if k != "index.html"})
         B.register(self.tools, self.ws)
-        self.journey_prompts = []
+        self.journey_prompts, self.repair_prompts = [], []
 
     def answer(self, req):
         first = req.full_system() + req.messages[0]["content"]
+        if "A browser test is following a customer journey" in first:
+            self.repair_prompts.append(first)
+            return json.dumps({"pick": "About"}) if "Gallery" in first else "{}"
         if "You test a web app the way its real users would" in first:
             self.journey_prompts.append(first)
             return json.dumps({"journeys": [ORDER, GALLERY]})
@@ -258,18 +264,41 @@ class AtTheEndOfABuild(RunBase):
         self.assertIn("PAGES BUBS FOUND", self.journey_prompts[0])
         self.assertIn("Chai Cafe", self.journey_prompts[0])
         self.assertIn("Browser test in", self.synthesis)
-        self.assertIn("FAILED: Customer looks at photos", self.synthesis)
+        self.assertIn("COULDN'T TEST: Customer looks at photos", self.synthesis)
+        self.assertIn("not a fault found in the app", self.synthesis)
         rep = B.load(out["id"])
         self.assertEqual(rep["journeys"][0]["name"], "Customer orders chai")
         # the journeys call is on the run's bill like any other
         tasks = {r["task_id"] for r in self.db.q("SELECT task_id FROM usage WHERE run_id = ?", (out["id"],))}
         self.assertIn("browser-test", tasks)
-        # and Finish this has the failed journey and the pages' problems to work on
+        # and Finish this has the pages' problems to work on, but not the journey Bubs couldn't follow
         pre = finish.preview(self.db, out["id"])
         kinds = {g["kind"] for g in pre["gaps"]}
         self.assertTrue({"browser", "look"} <= kinds, pre["gaps"])
-        self.assertIn("Customer looks at photos", pre["goal"])
+        self.assertNotIn("Customer looks at photos", pre["goal"])
         self.assertIn("in the same folder", pre["goal"])
+        self.assertIn("Don't rename or reword buttons", pre["goal"])
+
+    def test_a_guessed_link_is_matched_to_the_pages_own_words_by_one_small_call_on_the_bill(self):
+        out = self.run_plan(run_check=True, synthesize=True)
+        self.assertEqual(len(self.repair_prompts), 2, self.repair_prompts)        # the link, then the words to see
+        self.assertIn("expected the page to show \u201cPhotos\u201d", self.repair_prompts[1])
+        self.assertIn("wants to tap \u201cGallery\u201d", self.repair_prompts[0])
+        self.assertIn("<<UNTRUSTED PAGE", self.repair_prompts[0])
+        self.assertIn("- about", self.repair_prompts[0])
+        gallery = B.load(out["id"])["journeys"][1]
+        # the model's pick was a real link, so the step was taken; the page then didn't say "Photos"
+        self.assertIn("the journey said \u201cGallery\u201d", gallery["steps"][1]["detail"])
+        self.assertEqual(gallery["result"], "unsure")
+        calls = self.db.q("SELECT COUNT(*) AS n FROM usage WHERE run_id = ? AND task_id = 'browser-test'", (out["id"],))
+        self.assertGreaterEqual(calls[0]["n"], 2)        # the journeys call and the repair call
+
+    def test_past_the_cost_limit_there_is_no_repair_call(self):
+        o = self.orch(Mock(responder=self.answer), run_check=True)
+        o._limited = lambda: True
+        o.over_limit = lambda run_id, role=None, ahead=(0, 0.0): "run cost limit is reached"
+        self.assertIsNone(o._journey_repair("r", {"kind": "click", "want": "x", "options": ["a"]}))
+        self.assertEqual(self.repair_prompts, [])
 
     def test_off_nothing_is_started_or_opened(self):
         out = self.run_plan()

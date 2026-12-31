@@ -357,7 +357,8 @@ class WebTest(Home):
         self.assertEqual(self.c.get("/api/status", headers={**self.h, "host": "evil.example"}).status_code, 403)
         page = self.c.get("/")
         self.assertEqual(page.status_code, 200)
-        self.assertIn('const TOKEN="t0k"', page.text)
+        self.assertNotIn("t0k", page.text)               # the page holds no secret (2.0.0b41)
+        self.assertNotIn("__BUBS_TOKEN__", page.text)
         for sid in ("dashboard", "new", "runs", "approvals", "team", "workflows", "memory", "context", "usage",
                     "tools", "providers", "settings"):
             self.assertIn(f'<section id="{sid}"', page.text)
@@ -368,7 +369,7 @@ class WebTest(Home):
         self.assertNotIn("text", c["roles"][0])
         self.assertEqual(self.get("/status")["provider"], "mock")
         names = {p["name"] for p in self.get("/providers")}
-        self.assertEqual(len(names), 13)          # 6 built-in, 6 hosted OpenAI-compatible services, mock
+        self.assertEqual(len(names), 14)          # 6 built-in, 7 hosted OpenAI-compatible services, mock
         self.assertTrue(self.send("POST", "/providers/health", {"name": "mock"})["ok"])
 
     def test_run_with_approval_from_the_ui(self):

@@ -25,6 +25,27 @@ big job. Please tell us what breaks.
 - **App 2.0.0b40 and Bubs Desktop 0.17.0:** under every finished request, see which files it added, changed
   and deleted, line by line, and undo it in one tap. A file you changed since is left alone unless you pick it,
   and Redo brings back what an undo replaced.
+- **App 2.0.0b41:** `bubs-app open` opens the web app already signed in, and the browser stays signed in for
+  30 days. Opened another way, the page asks once for the app's token.
+- **App 2.0.0b42 and Bubs Desktop 0.18.0:** the browser test follows the page's own words instead of guessed
+  ones, and a journey it can't follow says "couldn't test" instead of reporting a working app as broken. Finish
+  no longer changes working buttons to suit a test.
+- **App 2.0.0b43 and Bubs Desktop 0.19.0:** at the end of a request Bubs may ask what to remember, showing
+  the exact words. Nothing is kept until you say yes, only your own words are offered, and you can edit or
+  forget each memory in Settings.
+- **App 2.0.0b44 and Bubs Desktop 0.20.0:** at the end of every build Bubs checks the files for keys left in
+  the page or the code and for data and admin pages open to anyone, sends the team back once to fix them inside
+  your cost limit, and lists what is left. It is a check for common mistakes, not a guarantee.
+- **App 2.0.0b45 and Bubs Desktop 0.21.0:** a bigger Files tab and editor, now in the web app too: find a file
+  with Ctrl+P, see only what this chat changed with the changed lines marked, edit in tabs that save by
+  themselves, make, rename and delete files, and ask the team about selected lines. A new Skills page shows what
+  each teammate knows and when it's read; you can add a skill of your own or turn one off.
+- **App 2.0.0b46 and Bubs Desktop 0.22.0:** choose PostgreSQL, and Redis as a cache, for the apps Bubs builds
+  (SQLite stays the default). Bubs tests them with a temporary PostgreSQL or Redis when one is installed, and
+  says "not tested" when it can't, instead of installing anything.
+- **App 2.0.0b47 and Bubs Desktop 0.23.0:** use one AI for everything, or a different AI per kind of job and per
+  helper (Claude, ChatGPT, Gemini, DeepSeek, Qwen, Groq and more). Qwen is a new choice, and spending limits keep
+  working when you mix providers.
 
 ## Which download
 

@@ -329,7 +329,7 @@ build in this project") and can be changed under the project's settings, **Techn
 doesn't ask when the request names a technology, when the folder already has code, or for a follow-up.
 
 When Bubs has no skill for the choice, the question also offers to read its official docs on the web first.
-What it learns shows as a card under the answer and in **Settings, Skills Bubs learned**: later requests
+What it learns shows as a card under the answer and in **Skills** (the page): later requests
 use it only after you keep it.
 
 ### Cost limit (0.12.1, bundles app 2.0.0b32)

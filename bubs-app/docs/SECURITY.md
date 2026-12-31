@@ -36,7 +36,16 @@
     thrown away and data that was already in the folder is never written to; only "install" and "build"
     run in the folder itself. A folder over 5,000 files or 200 MB runs in place, and the result says so.
     Database files (.db, .sqlite) that still appear during a run without a role saving them are moved out
-    to `BUBS_HOME/test-data/<run>/` at the end, never deleted, and the answer says which. After a build
+    to `BUBS_HOME/test-data/<run>/` at the end, never deleted, and the answer says which. Since 2.0.0b46, an
+    app that uses PostgreSQL or Redis (read from its package.json, requirements.txt, pyproject.toml or
+    .env.example) gets a temporary server of Bubs' own for these runs: started from a PostgreSQL or Redis
+    already installed on this computer, or from a postgres or redis Docker image already on it, in a new
+    temporary folder, on 127.0.0.1 only, with no password, and deleted with its data when the run ends.
+    Bubs never installs a server or downloads an image (`docker run --pull=never`). The computer's own
+    database server is never used, and `DATABASE_URL`, `REDIS_URL` and `PG*` variables set on this
+    computer never reach built code. Without PostgreSQL the app is not started or tested, and the answer
+    says "not tested"; without Redis it runs with no `REDIS_URL` (built apps must work without Redis), and
+    the answer says Redis wasn't tried. PostgreSQL refuses to run as the root user. After a build
     run Bubs also installs and starts the app for 15 seconds itself. Time limits: install 300 s, a script
     180 s; output is cut to its last lines and redacted. Any app a role started is stopped when the run
     ends. How often this asks is `run_check_ask`: "never" (the default once you turn running code on),
@@ -67,6 +76,9 @@
 - **API token**: `serve` keeps its token in `BUBS_HOME/api-token` (mode 600) so scripts work across restarts.
   Anyone who can read your files can read it, as they could your database. `token --rotate` replaces it.
   `GET /health` is the only call without a token, and returns only whether it's up and its version.
+- **Web page sign-in (2.0.0b41)**: the page holds no token. It signs in with a one-time code from `bubs-app open`
+  and keeps an HttpOnly, SameSite=Strict cookie signed with the token; page calls also need an `X-Bubs-Web`
+  header. Rotating the token signs every browser out.
 - **MCP server** (`bubs-app mcp-server`, see [MCP_SERVER.md](MCP_SERVER.md)): local only, over stdio, for AI
   apps on your computer. It reads the token itself, so the AI app never sees it. It has no tool that answers
   an approval or changes a setting, and it refuses to start a run that could bill you unless a cost limit is

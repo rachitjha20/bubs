@@ -55,10 +55,12 @@ class ContainerServeTest(unittest.TestCase):
 class OpenTest(unittest.TestCase):
     def test_opens_a_running_app_without_starting_another(self):
         opened, out = [], []
-        with mock.patch.object(cli, "running", return_value=True), mock.patch("subprocess.Popen") as popen:
+        with mock.patch.object(cli, "running", return_value=True), mock.patch("subprocess.Popen") as popen, \
+                mock.patch.object(cli, "_web_code_fragment", return_value="#code=abc"):
             code = cli._open(argparse.Namespace(port=8765), out.append, opener=opened.append)
         self.assertEqual(code, 0)
-        self.assertEqual(opened, ["http://127.0.0.1:8765/"])
+        self.assertEqual(opened, ["http://127.0.0.1:8765/#code=abc"])
+        self.assertNotIn("abc", " ".join(out))            # the code is opened, never printed
         popen.assert_not_called()
 
     def test_says_so_when_it_does_not_come_up(self):
