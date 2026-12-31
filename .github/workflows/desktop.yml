@@ -110,9 +110,6 @@ jobs:
     # macOS asks the first time: right-click Bubs, Open (or System Settings, Privacy & Security, Open Anyway).
     runs-on: macos-latest
     timeout-minutes: 60
-    # Not working yet: the app starts but doesn't start its engine (and GitHub often has no Mac free).
-    # It runs so its diagnostics show why; it doesn't block the Linux and Windows builds.
-    continue-on-error: true
     defaults:
       run:
         working-directory: desktop
@@ -145,7 +142,11 @@ jobs:
           echo "disk image: $dmg ($(du -h "$dmg" | cut -f1))"
           mnt=$(mktemp -d)
           hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mnt"
-          dest=$(mktemp -d)
+          # Into ~/Applications, as a person would. Not a mktemp folder: those sit under /var, a symlink to
+          # /private/var, and Tauri refuses to work out where its files are from a path with a symlink in it.
+          dest="$HOME/Applications"
+          mkdir -p "$dest"
+          rm -rf "$dest/Bubs.app"
           cp -R "$mnt/Bubs.app" "$dest/"
           hdiutil detach "$mnt"
           app="$dest/Bubs.app"

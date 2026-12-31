@@ -234,10 +234,13 @@ pub fn spawn(app: AppHandle) {
 
 fn supervise(app: AppHandle) {
     let resources = app.path().resource_dir().ok();
+    // One line per change on stderr, so a person (or CI) can see what Desktop did about its engine.
+    eprintln!("bubs-desktop: engine setting {:?}, resources at {:?}", app.state::<AppState>().settings.lock().unwrap().engine, resources);
     let mut restarts: u32 = 0;
     loop {
         if !wanted(&app) {
             if CHILD.lock().unwrap().is_some() || info().state != "off" {
+                eprintln!("bubs-desktop: the engine is off (setting engine = external)");
                 stop();
                 set(&app, |i| *i = Info { state: "off".into(), ..Default::default() });
                 restart_backend(&app);
@@ -247,6 +250,7 @@ fn supervise(app: AppHandle) {
         }
         let Some(l) = find(resources.as_deref()) else {
             if info().state != "missing" {
+                eprintln!("bubs-desktop: no engine found (looked for {:?})", resources.as_deref().map(|r| bundled_python(&r.join("engine"))));
                 set(&app, |i| *i = Info { state: "missing".into(), note: MISSING.into(), ..Default::default() });
                 restart_backend(&app);
             }
@@ -263,9 +267,11 @@ fn supervise(app: AppHandle) {
             i.url = Some(url.clone());
             i.source = l.source.into();
         });
+        eprintln!("bubs-desktop: starting the {} engine on port {port}: {}", l.source, l.program.display());
         let child = match command(&l, port, log_file()).spawn() {
             Ok(c) => c,
             Err(e) => {
+                eprintln!("bubs-desktop: couldn't start the engine: {e}");
                 set(&app, |i| { i.state = "restarting".into(); i.note = format!("Couldn't start the engine: {e}"); });
                 restarts += 1;
                 std::thread::sleep(Duration::from_secs(backoff(restarts)));
