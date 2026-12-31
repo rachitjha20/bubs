@@ -179,6 +179,7 @@ def gather(workspace, sheet, request="", request_pictures=(), ai=False, env=None
            recorder=None, actor="bubs:pictures", ai_model=AI_MODEL):
     """Fill the sheet's slots and write look/photos/, look/photos.json and look/CREDITS.md.
     Returns {"source", "pictures": [manifest entries], "files", "notes", "ai_calls"}."""
+    workspace = os.path.realpath(workspace)     # the recorder's form (Windows short names, links)
     want = slots(sheet)
     out = {"source": "drawn", "pictures": [], "files": [], "notes": [], "ai_calls": 0}
     if not want:

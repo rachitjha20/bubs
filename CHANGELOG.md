@@ -1,32 +1,34 @@
 # Changelog
 
-## Unreleased: app 2.0.0b54 (planned), a fence around the code Bubs runs, and changes that need you
+## Unreleased: app 2.0.0b54 and Bubs Desktop 0.28.0, put a finished app online, payments and messages in the apps Bubs builds, and safer running
 
-Aditya chose both parts after a misuse and safety check of Bubs.
+Three parts in one release (the planned b52 and b53 versions were folded into this one).
 
-- **A fence around code Bubs runs.** With Run code on, the build's own commands (install, tests, start) run
-  fenced off: they can read the system and their own tools, change only their project, its scratch copy,
-  temporary files and package caches, and can't open Bubs' own folder, the home folder's credential folders or
-  other programs. On Linux this is Landlock (kernel 5.13 and later, no admin rights) with a filter on local
-  sockets; on macOS the system sandbox. Where Bubs can't set up a fence (Windows for now), Run code asks before
-  every command, whatever the setting says.
-- **Changes need you.** Bubs' API token is for programs (the MCP server, scripts): it reads, starts a run with a
-  goal and stops one. Everything else that changes something also needs the person key, which Bubs Desktop
-  sends by itself and the web page gets when it is opened with `bubs-app open`. Every new endpoint that changes
-  something is person-only unless it is listed for programs, and a test checks every route.
-- **Run code asks once per run by default** when it is first turned on (it was "never"). A setting already
-  saved stays as it is.
-- The web page signed in with a pasted API token can look but not change things; `bubs-app token --person`
-  shows the key that signs it in fully.
-- **Skill finder fixes.** A skill's licence is read from the licence text in its own folder, and a skill with
-  terms of its own is shown as such, never as open. Bubs pins the version from the branch, reads large GitHub
-  answers whole, opens the skill that was searched for inside a bigger repository, checks the project when its
-  scope changes, and warns when a skill's text uses scripts that were left out.
-- **A key in the wrong box is refused.** An AI provider key typed into a model name or another plain setting is
-  refused with a pointer to the key box, and one saved there before is never used.
-- Pictures in the web page's chat load again with the page's own sign-in.
+### Put a finished app online in one step
 
-## Unreleased: app 2.0.0b53, payments, email and WhatsApp in the apps Bubs builds
+Aditya chose "Put it online in one step", with Cloudflare for static sites and Fly.io for apps with a server.
+Built on a branch and tested against fake hosts only; no real account has been used yet.
+
+- **Put it online.** Under a project chat's last answer, in Bubs Desktop and the web app. A static site goes to
+  Cloudflare (free, a workers.dev address). An app with a server goes to Fly.io, about $2.34 a month for a
+  small machine and a 1 GB disk, which Fly's free $5 a month may cover. Both use the person's own account.
+- **One review before anything goes:** the address, the host and a cost estimate (ticked when it isn't free),
+  what is uploaded, what is left out (`.env` and other secret files, local databases, `.git`, dependency
+  folders, what `.gitignore` names, links out of the project), the secrets the app needs (names only, values
+  go to the host's secret store and Bubs keeps no copy) and the security check on exactly those files. A
+  "fix" finding locks Publish; "Publish anyway" must name each one. Publish is refused if the files changed
+  since the review. Only the person's own press publishes: no role, plan step, schedule or MCP call can.
+- **SQLite data is kept.** On Fly.io a SQLite app always gets its own disk, and its data is snapshotted before
+  an update. A SQLite app is never sent to a host without a disk.
+- **Updates, failures, offline.** "Update online copy" shows what changed. A failed first deploy is removed so
+  it costs nothing; a failed update puts the previous version back. "Take offline" stops the address and keeps
+  the data; deleting from the host is a separate step where you type the app's name.
+- **Hosting in Settings.** Paste a Cloudflare API token or a Fly.io deploy token once. It goes to the OS
+  keyring or the private keys file, is never shown again, and never reaches the AI or code the team runs.
+  Fly.io's official flyctl can be downloaded into Bubs' own folder, checked against its release checksum.
+- After publishing, Bubs loads the live pages (GET only, no forms) and says what it saw.
+
+### Payments, email and WhatsApp in the apps Bubs builds
 
 Aditya chose "Payments and messages" on 30 Dec: apps Bubs builds can take payments and send real emails and
 WhatsApp messages. Stripe takes new Indian businesses by invite only, so Razorpay is offered as well.
@@ -51,29 +53,31 @@ WhatsApp messages. Stripe takes new Indian businesses by invite only, so Razorpa
   file tools no longer open `.env` files either. **Go live** is your own press: it needs live keys, a public
   address, a tick that you tried it in test mode there, and the words "I understand".
 
-## Unreleased: app 2.0.0b52 (planned), put a finished app online in one step
+### A fence around the code Bubs runs, and changes that need you
 
-Aditya chose "Put it online in one step", with Cloudflare for static sites and Fly.io for apps with a server.
-Built on a branch and tested against fake hosts only; no real account has been used yet.
+Hardening of how Bubs runs the code it builds and who can make changes.
 
-- **Put it online.** Under a project chat's last answer, in Bubs Desktop and the web app. A static site goes to
-  Cloudflare (free, a workers.dev address). An app with a server goes to Fly.io, about $2.34 a month for a
-  small machine and a 1 GB disk, which Fly's free $5 a month may cover. Both use the person's own account.
-- **One review before anything goes:** the address, the host and a cost estimate (ticked when it isn't free),
-  what is uploaded, what is left out (`.env` and other secret files, local databases, `.git`, dependency
-  folders, what `.gitignore` names, links out of the project), the secrets the app needs (names only, values
-  go to the host's secret store and Bubs keeps no copy) and the security check on exactly those files. A
-  "fix" finding locks Publish; "Publish anyway" must name each one. Publish is refused if the files changed
-  since the review. Only the person's own press publishes: no role, plan step, schedule or MCP call can.
-- **SQLite data is kept.** On Fly.io a SQLite app always gets its own disk, and its data is snapshotted before
-  an update. A SQLite app is never sent to a host without a disk.
-- **Updates, failures, offline.** "Update online copy" shows what changed. A failed first deploy is removed so
-  it costs nothing; a failed update puts the previous version back. "Take offline" stops the address and keeps
-  the data; deleting from the host is a separate step where you type the app's name.
-- **Hosting in Settings.** Paste a Cloudflare API token or a Fly.io deploy token once. It goes to the OS
-  keyring or the private keys file, is never shown again, and never reaches the AI or code the team runs.
-  Fly.io's official flyctl can be downloaded into Bubs' own folder, checked against its release checksum.
-- After publishing, Bubs loads the live pages (GET only, no forms) and says what it saw.
+- **A fence around code Bubs runs.** With Run code on, the build's own commands (install, tests, start) run
+  fenced off: they can read the system and their own tools, change only their project, its scratch copy,
+  temporary files and package caches, and can't open Bubs' own folder, the home folder's credential folders or
+  other programs. On Linux this is Landlock (kernel 5.13 and later, no admin rights) with a filter on local
+  sockets; on macOS the system sandbox. Where Bubs can't set up a fence (Windows for now), Run code asks before
+  every command, whatever the setting says.
+- **Changes need you.** Bubs' API token is for programs (the MCP server, scripts): it reads, starts a run with a
+  goal and stops one. Everything else that changes something also needs the person key, which Bubs Desktop
+  sends by itself and the web page gets when it is opened with `bubs-app open`. Every new endpoint that changes
+  something is person-only unless it is listed for programs, and a test checks every route.
+- **Run code asks once per run by default** when it is first turned on (it was "never"). A setting already
+  saved stays as it is.
+- The web page signed in with a pasted API token can look but not change things; `bubs-app token --person`
+  shows the key that signs it in fully.
+- **Skill finder fixes.** A skill's licence is read from the licence text in its own folder, and a skill with
+  terms of its own is shown as such, never as open. Bubs pins the version from the branch, reads large GitHub
+  answers whole, opens the skill that was searched for inside a bigger repository, checks the project when its
+  scope changes, and warns when a skill's text uses scripts that were left out.
+- **A key in the wrong box is refused.** An AI provider key typed into a model name or another plain setting is
+  refused with a pointer to the key box, and one saved there before is never used.
+- Pictures in the web page's chat load again with the page's own sign-in.
 
 ## Unreleased: app 2.0.0b51 and Bubs Desktop 0.27.0, the apps Bubs builds look finished
 

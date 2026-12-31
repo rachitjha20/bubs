@@ -597,6 +597,7 @@ with `k-row-title` + `k-row-meta`, `k-row-side` with a `k-badge` and a `k-meter`
 def write(workspace, sheet, recorder=None, actor="bubs:look-kit"):
     """Write the kit into workspace/look/. Returns the files written (relative paths). A recorder (the run's
     changes.Recorder) sees each write, so the request's change list and undo include the kit."""
+    workspace = os.path.realpath(workspace)     # the recorder's form (Windows short names, links)
     root = os.path.join(workspace, FOLDER)
     files = {"theme.css": theme_css(sheet), "kit.css": KIT_CSS, "LOOK.md": guide(sheet),
              "tailwind-theme.css": TAILWIND_V4, "tailwind-preset.cjs": TAILWIND_V3,

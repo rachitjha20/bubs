@@ -216,10 +216,10 @@ class WebApp(_tp.Home):
         super().setUp()
         from fastapi.testclient import TestClient
         from bubs_app.server import create_app
-        self.app = create_app(token="t0k", person="p-t0k")
+        self.app = create_app(token="t0k")
         self.addCleanup(self.app.state.bubs.close)
         self.c = TestClient(self.app)
-        self.h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
+        self.h = {"x-bubs-token": "t0k"}
 
     def test_where_pictures_come_from_names_keys_only(self):
         with mock.patch.dict(os.environ, {"PEXELS_API_KEY": "secret-pexels"}):
