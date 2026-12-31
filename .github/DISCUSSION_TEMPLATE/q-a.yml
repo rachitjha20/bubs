@@ -1,0 +1,13 @@
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      description: For example "Claude Code, plugin 1.6.6" or "Bubs Desktop 0.15.1 on Ubuntu 24.04 with Ollama". Never paste an API key.
