@@ -13,7 +13,8 @@ the checks before you hand back, and which approach to pick when.
    another style fails, however good it looks.
 1. Five-second test: can a stranger say what it is, who it's for and what to do next?
 2. One focal point per screen, and the primary action is the most prominent control.
-3. Shared alignment edges and a spacing rhythm; nothing touching the screen edge on phones.
+3. Shared alignment edges and a spacing rhythm; nothing touching the screen edge on phones, and no
+   headline jammed under the header or against a card edge (measure the gap: at least the text's size).
 4. Line length readable, two families at most, body 16 px or more.
 5. Contrast measured: 4.5:1 body, 3:1 large text and controls. Colour used for meaning.
 6. Fit with the subject. Generic signs: purple-to-blue gradients, glowing blobs, glass cards, emoji

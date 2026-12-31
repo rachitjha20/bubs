@@ -22,6 +22,8 @@ Checked in December 2026. The look the user chose still wins; here clarity beats
   No pie with more than 4 slices, no 3D.
 
 ## Tables and forms
+- Sticky parts (table header, totals row, sidebar) have a solid background and run their full length,
+  so rows never show through them.
 - Tables: sticky header, numbers right-aligned in tabular figures, status as a word with a colour,
   sort on the columns people sort by, search, filters with visible chips, bulk actions when 2 or more
   rows are selected, pagination or "load more" with the total.

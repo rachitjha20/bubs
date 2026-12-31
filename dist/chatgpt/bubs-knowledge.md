@@ -3604,7 +3604,8 @@ the checks before you hand back, and which approach to pick when.
    another style fails, however good it looks.
 1. Five-second test: can a stranger say what it is, who it's for and what to do next?
 2. One focal point per screen, and the primary action is the most prominent control.
-3. Shared alignment edges and a spacing rhythm; nothing touching the screen edge on phones.
+3. Shared alignment edges and a spacing rhythm; nothing touching the screen edge on phones, and no
+   headline jammed under the header or against a card edge (measure the gap: at least the text's size).
 4. Line length readable, two families at most, body 16 px or more.
 5. Contrast measured: 4.5:1 body, 3:1 large text and controls. Colour used for meaning.
 6. Fit with the subject. Generic signs: purple-to-blue gradients, glowing blobs, glass cards, emoji
@@ -3805,6 +3806,8 @@ Checked in December 2026. The look the user chose still wins; here clarity beats
   No pie with more than 4 slices, no 3D.
 
 ## Tables and forms
+- Sticky parts (table header, totals row, sidebar) have a solid background and run their full length,
+  so rows never show through them.
 - Tables: sticky header, numbers right-aligned in tabular figures, status as a word with a colour,
   sort on the columns people sort by, search, filters with visible chips, bulk actions when 2 or more
   rows are selected, pagination or "load more" with the total.
@@ -4426,6 +4429,8 @@ the checks before you hand back, and which approach to pick when.
 
 ## Numbers to design to
 - Spacing on a 4 or 8 px scale. Text columns 45 to 75 characters. Body 16 px or more.
+- Space above a heading at least its own font size; the first headline 48 px or more under the header
+  (32 on phones). Nothing touches the header, a card edge or the screen edge.
 - Contrast 4.5:1 for body text, 3:1 for text from 24 px and for control borders and icons.
 - Tap targets 44 by 44 px with 8 px between. Feedback within 100 ms; a progress sign past 1 second.
 

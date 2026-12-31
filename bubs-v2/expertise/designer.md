@@ -39,6 +39,8 @@ the checks before you hand back, and which approach to pick when.
 
 ## Numbers to design to
 - Spacing on a 4 or 8 px scale. Text columns 45 to 75 characters. Body 16 px or more.
+- Space above a heading at least its own font size; the first headline 48 px or more under the header
+  (32 on phones). Nothing touches the header, a card edge or the screen edge.
 - Contrast 4.5:1 for body text, 3:1 for text from 24 px and for control borders and icons.
 - Tap targets 44 by 44 px with 8 px between. Feedback within 100 ms; a progress sign past 1 second.
 
