@@ -103,6 +103,8 @@ class Ollama(Provider):
                     {"function": {"name": c["name"], "arguments": c["arguments"]}} for c in m["tool_calls"]]})
             else:
                 msgs.append({"role": m["role"], "content": m["content"]})
+                if m.get("images") and m["role"] == "user":
+                    msgs[-1]["images"] = [i["data"] for i in m["images"]]      # Ollama takes plain base64
         body = {"model": req.model, "messages": msgs, "stream": stream, "options": {"num_predict": req.max_tokens, "num_ctx": self._window_for(req)}}
         if req.tools:
             body["tools"] = [{"type": "function", "function": {

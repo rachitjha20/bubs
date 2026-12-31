@@ -55,6 +55,16 @@ def safe_env(extra=None):
     return env
 
 
+def _standins(workspace, public=None):
+    """The local payment and message stand-ins' addresses and throwaway keys (2.0.0b53), when this run
+    started them for the workspace. The app's own address stands in for its public one."""
+    from . import standins
+    env = standins.env_for(workspace)
+    if env and public:
+        env["APP_PUBLIC_URL"] = public
+    return env
+
+
 # ---------------------------------------------------------------- the scratch copy (2.0.0b38)
 # Tests and test servers add rows to the app's own data: the b31 cafe build was handed over with a test
 # order and test staff, the b36 booking build with QA's test bookings in data/studio.db. Bubs now runs a
@@ -229,7 +239,7 @@ def start_check(workspace, install_seconds=INSTALL_SECONDS, start_seconds=START_
     npm = npm or shutil.which("npm") or shutil.which("npm.cmd")
     if not npm:
         return {"ran": False, "started": None, "detail": "npm is not installed on this computer"}
-    env = safe_env({"CI": "1", "NODE_ENV": "development"})
+    env = safe_env({"CI": "1", "NODE_ENV": "development", **_standins(workspace)})
     try:
         cmd, fenv = fence.wrap([npm, "install", "--no-audit", "--no-fund"], workspace, workspace, env)
         inst = subprocess.run(cmd, cwd=workspace, env=fenv,
@@ -349,7 +359,7 @@ class Runner:
         For a Python project, "install" is pip install -r requirements.txt and "test" is pytest."""
         script = str(script or "test").strip()
         ws, scripts = self.workspace, _scripts(self.workspace)
-        env = safe_env({"CI": "1", "NODE_ENV": "development"})
+        env = safe_env({"CI": "1", "NODE_ENV": "development", **_standins(ws)})
         if scripts is not None:
             npm = self.npm()
             if not npm:
@@ -413,7 +423,8 @@ class Runner:
             return {"started": None, "missing": svc["missing"], "detail": services.not_tested(svc["missing"]),
                     "services": svc["notes"]}
         self.port = _free_port()
-        env = safe_env({"CI": "1", "NODE_ENV": "development", "PORT": str(self.port), **svc["env"]})
+        env = safe_env({"CI": "1", "NODE_ENV": "development", "PORT": str(self.port), **svc["env"],
+                        **_standins(self.workspace, f"http://127.0.0.1:{self.port}")})
         kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
         self.scratch = Scratch(self.workspace)      # a fresh copy each start, so it has the latest files
         self.log_path = os.path.join(self.scratch.cwd, ".bubs-app.log")

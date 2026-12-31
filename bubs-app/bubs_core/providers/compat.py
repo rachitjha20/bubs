@@ -29,6 +29,10 @@ class OpenAICompatible(Provider):
                 msgs.append({"role": "assistant", "content": m.get("content") or None, "tool_calls": [
                     {"id": c["id"], "type": "function",
                      "function": {"name": c["name"], "arguments": json.dumps(c["arguments"])}} for c in m["tool_calls"]]})
+            elif m.get("images") and m["role"] == "user":
+                msgs.append({"role": "user", "content": [
+                    {"type": "image_url", "image_url": {"url": f"data:{i['media_type']};base64,{i['data']}"}} for i in m["images"]]
+                    + ([{"type": "text", "text": m["content"]}] if m.get("content") else [])})
             else:
                 msgs.append({"role": m["role"], "content": m["content"]})
         body = {"model": req.model, "messages": msgs, "max_tokens": req.max_tokens}

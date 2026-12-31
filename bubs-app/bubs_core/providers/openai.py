@@ -46,6 +46,10 @@ class OpenAI(Provider):
                 for c in m["tool_calls"]:
                     items.append({"type": "function_call", "call_id": c["id"], "name": c["name"],
                                   "arguments": json.dumps(c["arguments"])})
+            elif m.get("images") and m["role"] == "user":
+                items.append({"role": "user", "content": [
+                    {"type": "input_image", "image_url": f"data:{i['media_type']};base64,{i['data']}"} for i in m["images"]]
+                    + ([{"type": "input_text", "text": m["content"]}] if m.get("content") else [])})
             else:
                 items.append({"role": m["role"], "content": m["content"]})
         body = {"model": req.model, "input": items, "max_output_tokens": req.max_tokens, "store": False}

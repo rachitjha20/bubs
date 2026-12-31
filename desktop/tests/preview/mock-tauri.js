@@ -66,6 +66,9 @@
       d.detail.final_output = "**Online ordering is in.** Customers pick drinks on the new Order page and pay at pickup. The menu links to it."; return { kind: "app", data: d }; },
     files: () => scenes.build(),
     tech: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
+    // Pictures (app 2.0.0b49): an empty chat with Bubs ready, so pictures can be added and sent.
+    pics: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
+    seeless: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
     // scene=memory: a finished request with "Remember for next time?" under it (app 2.0.0b43)
     memory: () => { const d = doneSquad(); d.goal = "Plan the opening week for Crumb & Co. I run a small bakery in Koregaon Park, Pune. From now on always write prices in rupees with no decimals."; return { kind: "app", data: d }; },
   };
@@ -84,7 +87,7 @@
 
   const listeners = {};
   let approvals = [{ id: "a1b2c3d4", kind: "task", summary: "t5 [marketer] Schedule the posts on Instagram", asked_at: now / 1000 - 30 }];
-  const settings = { ...(scene === "tech" ? { engine: "external" } : {}), theme: q.get("theme") || "light", animations: q.get("motion") || "full", backend_url: "http://127.0.0.1:8765", backend_kind: "auto",
+  const settings = { ...(["tech", "pics", "seeless"].includes(scene) ? { engine: "external" } : {}), theme: q.get("theme") || "light", animations: q.get("motion") || "full", backend_url: "http://127.0.0.1:8765", backend_kind: "auto",
     always_on_top: true, click_through: false, default_position: "bottom-right", widget_size: "regular", shortcut: "Ctrl+Alt+B", launch_on_startup: false, display_backend: "auto" };
   const conn = squad ? { state: "online", kind: squad.kind, live: scene === "live" || scene === "approval", url: "http://127.0.0.1:8765", version: "2.0.0b6" }
     : { state: "offline", message: "Nothing answered at http://127.0.0.1:8765", retry_in_ms: 4000, url: "http://127.0.0.1:8765" };
@@ -101,7 +104,30 @@
       { id: "custom", label: "Its own look", why: "Designed for this subject: its colours, type and one memorable touch.", recommended: true },
       { id: "material", label: "Material (Google)", why: "Google's design system: colour roles from one seed colour, familiar Android-style parts.", recommended: false },
       { id: "apple", label: "Apple style", why: "Apple's Human Interface Guidelines: system fonts, Dynamic Type, glass bars over content.", recommended: false },
-      { id: "astryx", label: "Astryx (Meta)", why: "Meta's open-source React design system, themed through tokens.", recommended: false }] };
+      { id: "astryx", label: "Astryx (Meta)", why: "Meta's open-source React design system, themed through tokens.", recommended: false }],
+    // Payments, email and WhatsApp (app 2.0.0b53)
+    services: { question: "Which services should the app use?",
+      note: "Everything starts in test mode. Bubs never charges a card or messages a real customer while it builds or tests; you switch each one to live yourself, in Services.",
+      parts: [
+        { id: "payments", label: "Payments", options: [{ id: "none", label: "None", why: "No payments in this app." },
+          { id: "razorpay", label: "Razorpay", why: "UPI, cards and netbanking on Razorpay's own page. Test mode right after sign-up; for India.", recommended: true },
+          { id: "stripe", label: "Stripe", why: "Cards and wallets on Stripe Checkout. New Indian businesses need an invite from Stripe." },
+          { id: "both", label: "Both", why: "Razorpay for India, Stripe for other countries." }] },
+        { id: "email", label: "Email", options: [{ id: "none", label: "None", why: "The app sends no email." },
+          { id: "resend", label: "Resend", why: "Free for 3,000 emails a month (100 a day); one API key.", recommended: true },
+          { id: "smtp", label: "My own SMTP", why: "Any mail service you already use." }] },
+        { id: "whatsapp", label: "WhatsApp", options: [{ id: "none", label: "None", why: "No WhatsApp." },
+          { id: "link", label: "Chat link", why: "Free. A button opens the customer's WhatsApp with a ready message.", recommended: true },
+          { id: "cloud", label: "Order updates", why: "Through Meta's WhatsApp Cloud API; Meta charges per message." }] }] } };
+  let SVC = { where: "a file only you can read in Bubs' own folder", public_url: null, chosen: { payments: "razorpay", email: "resend", whatsapp: "link" },
+    providers: [
+      { id: "razorpay", part: "payments", mode: "test", keys: {
+        test: [{ name: "RAZORPAY_KEY_ID", set: true, shown: "rzp_test_\u2022\u2022\u2022\u20227Qa2" }, { name: "RAZORPAY_KEY_SECRET", set: true, shown: "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u202291cd" }, { name: "RAZORPAY_WEBHOOK_SECRET", set: false, shown: "" }],
+        live: [{ name: "RAZORPAY_KEY_ID", set: false, shown: "" }, { name: "RAZORPAY_KEY_SECRET", set: false, shown: "" }, { name: "RAZORPAY_WEBHOOK_SECRET", set: false, shown: "" }] },
+        missing_test: ["RAZORPAY_WEBHOOK_SECRET"], live_blockers: ["live keys missing: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET", "the app has no public address yet (Put it online gives it one)"], webhook: "/webhooks/razorpay" },
+      { id: "resend", part: "email", mode: "test", keys: { test: [{ name: "RESEND_API_KEY", set: false, shown: "" }, { name: "EMAIL_FROM", set: true, shown: "Chai Cafe <orders@chaicafe.in>" }], live: [{ name: "RESEND_API_KEY", set: false, shown: "" }, { name: "EMAIL_FROM", set: false, shown: "" }] },
+        missing_test: ["RESEND_API_KEY"], live_blockers: ["live keys missing: RESEND_API_KEY, EMAIL_FROM", "the app has no public address yet (Put it online gives it one)"], webhook: null },
+      { id: "link", part: "whatsapp", mode: "on", keys: { test: [{ name: "WHATSAPP_NUMBER", set: true, shown: "+91 98765 43210" }] }, missing_test: [], live_blockers: ["the chat link sends nothing, so it has no live mode"], webhook: null }] };
   const BT = { browser: { ran: true, ok: false, browser: "Google Chrome", passed: 1, journeys_note: "", detail: "",
       journeys: [{ name: "Customer orders chai", ok: true, screen: "phone", shot: "09-customer-orders-chai.png", failed_at: null, why: null },
         { name: "Owner signs in and sees today's orders", ok: false, screen: "phone", shot: "10-find-the-gallery.png", failed_at: "Tap “Sign in”", why: "nothing to click that says \"Sign in\"" }],
@@ -160,15 +186,29 @@
     prices_known: true, priced: ["claude-opus-5-5", "gpt-6.3-astra", "deepseek-flash", "qwen4-max"], prices_yours: {}, keys_file: "~/.bubs/service.env" };
   const MODELS = { deepseek: ["deepseek-flash", "deepseek-v4-pro"], qwen: ["qwen4-max", "qwen3.8-max", "qwen3.7-plus", "qwen3.9-coder"],
     anthropic: ["claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6", "claude-haiku-5-5"], openai: ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6-luna"] };
+  // Find more skills: a snapshot of the real app's answers (tests/fixtures/skill-find.json).
+  const SF = (() => { const x = new XMLHttpRequest(); x.open("GET", "/__preview/skill-find.json", false); x.send(); return JSON.parse(x.responseText); })();
+  let INSTALLED = [];
   const answers = {
+    photo_keys: () => ({ keys: { pexels: true, unsplash: false }, file: "~/.bubs/service.env" }),
+    save_key: () => "Saved. Only you can read it. The next build that needs photos uses it.",
     ...(scene === "ai" ? {
       app_config: () => AI,
       provider_models: (a) => ({ ok: !!MODELS[a.provider], models: MODELS[a.provider] || [], detail: MODELS[a.provider] ? "" : "No key saved for it yet." }),
       set_app_config: (a) => (AI = { ...AI, ...a.patch }),
     } : {}),
-    skills_page: () => ({ roles: SK.page.roles, learned: LEARNED }),
-    skill_pack: (a) => { const p = SK.packs[a.id]; if (!p) throw new Error("That isn't a skill Bubs knows."); return p; },
-    skill_off: (a) => { for (const r of SK.page.roles) for (const p of r.packs) if (p.id === a.id) p.off = a.off; return null; },
+    skills_page: () => ({ roles: SK.page.roles, learned: LEARNED, installed: INSTALLED }),
+    skill_find: () => SF.find,
+    skill_find_ai_cost: () => ({ usd: 0.041, at_most: 0.093, provider: "anthropic", model: "claude-sonnet-5-6" }),
+    skill_find_ai: () => ({ ...SF.find, results: [], free: false, note: "" }),
+    skill_review: (a) => (a.repo === SF.review.repo ? SF.review : (() => { throw new Error("couldn't reach GitHub"); })()),
+    skill_suggest: (a) => { const said = String(a.goal || "").toLowerCase(); return { suggestions: SF.suggest.suggestions.filter((x) => (x.why || []).some((w) => said.includes(w))) }; },
+    skill_install: (a) => { INSTALLED = [{ id: "inst:pdf", kind: "installed", title: "pdf", slug: "pdf", summary: SF.review.about, words: ["pdf", "text", "table", "page", "watermark", "form"],
+      repo: a.repo, sha: a.sha, licence: "Apache-2.0", scope: a.scope === "all" ? "all" : [a.project], off: false, used: false }]; return INSTALLED[0]; },
+    skill_uninstall: () => { INSTALLED = []; return null; },
+    skill_pack: (a) => { if (a.id.startsWith("inst:")) return { id: a.id, kind: "installed", title: "pdf", text: SF.review.files["SKILL.md"], credit: "From anthropics/skills at " + SF.review.sha.slice(0, 7) + " (Apache-2.0)." };
+      const p = SK.packs[a.id]; if (!p) throw new Error("That isn't a skill Bubs knows."); return p; },
+    skill_off: (a) => { for (const k of INSTALLED) if (k.id === a.id) k.off = a.off; for (const r of SK.page.roles) for (const p of r.packs) if (p.id === a.id) p.off = a.off; return null; },
     own_skill_save: (a) => { const id = `own:${a.role}-${(a.slug || a.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}`; const r = SK.page.roles.find((x) => x.id === a.role);
       if (!r.packs.some((p) => p.id === id)) r.packs.push({ id, kind: "own", title: a.title, words: [], summary: "", credit: "", chars: a.text.length, off: false, slug: id.split("-").slice(1).join("-") });
       SK.packs[id] = { id, role: a.role, kind: "own", title: a.title, text: `# ${a.title}\n\n${a.text}`, words: [] }; return { id }; },
@@ -178,7 +218,7 @@
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
       connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects,
       ...(scene === "ai" ? { app_online: true, app_setup: { provider: "anthropic", model: "claude-opus-5-5", key_missing: false } } : {}),
-      ...(scene === "tech" || scene === "files" || scene === "memory" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
+      ...(scene === "tech" || scene === "files" || scene === "memory" || scene === "pics" || scene === "seeless" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
     list_projects: () => projects,
     list_approvals: () => (q.get("approvals") ? approvals : []),
     answer_approval: (a) => { approvals = approvals.filter((x) => x.id !== a.id); return null; },
@@ -186,12 +226,21 @@
     set_mode: (a) => { setTimeout(() => window.__preview.emit("bubs://mode", { mode: a.mode, anchor: { right: true, bottom: true } }), 10); return null; },
     select_project: (a) => { if (projects) { projects.selected = a.id; projects.auto = a.id == null; } return null; },
     // scene=tech: a build comes back with the technology question first (app 2.0.0b33).
-    start_run: (a) => (scene === "tech" && !(a.place && a.place.tech) ? { ask: TECH_ASK } : { id: "new-run" }),
+    pick_folder: () => (["pics", "seeless"].includes(scene) ? "/home/you/Projects/crumb-site" : null),
+    start_run: (a) => (window.__lastStart = a, 0) || (scene === "tech" && !(a.place && a.place.tech) ? { ask: TECH_ASK } : { id: "new-run" }),
     learned_skills: () => (scene === "tech" ? [{ id: "0123456789ab", label: "Next.js + PostgreSQL + Prisma", status: "pending",
       sources: ["https://nextjs.org/docs", "https://www.prisma.io/docs"], created_at: iso(60), run_id: "a41f0c22e9b1", chars: 900,
       body: "# Next.js\n## Version\n16\n## Set up\nnpx create-next-app@latest cafe" }] : []),
     // scene=build: the browser test and Finish this (app 2.0.0b36)
     browser_report: () => (scene === "build" ? BT : { browser: null, finish: null }),
+    // Pictures and Point at it (app 2.0.0b49). scene=seeless: the main AI can't look at pictures.
+    picture_support: () => ({ provider: scene === "seeless" ? "deepseek" : "anthropic", model: scene === "seeless" ? "DeepSeek V4 Flash" : "Claude Sonnet 5.6",
+      sees: scene !== "seeless", max_pictures: 4, max_bytes: 5242880, long_edge: 1568 }),
+    picture_estimate: (a) => ({ tokens: (a.sizes || []).reduce((n, s) => n + Math.max(1, Math.ceil(Math.min(1, 1568 / Math.max(s.w, s.h)) ** 2 * s.w * s.h / 750)), 0), usd_per_call: 0.0009 }),
+    preview_open: (a) => ({ kind: "local", url: /^(bubsfiles|http:\/\/bubsfiles)/.test(a.url) || !a.url ? `${location.origin}/__preview/site/index.html` : a.url }),
+    point_snapshot: async (a) => { const r = await fetch(`/__preview/point?address=${encodeURIComponent(a.address)}&w=${a.width}&h=${a.height}`); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; },
+    point_where: async (a) => (await fetch(`/__preview/where?info=${encodeURIComponent(JSON.stringify(a.info))}`)).json(),
+    run_pictures: () => ({ pictures: [] }),
     browser_shot: async (a) => { const r = await fetch(`/__preview/shots/${a.name}`); if (!r.ok) throw new Error("no shot");
       const b = await r.blob(); return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); },
     run_changes: () => (["build", "changes", "files"].includes(scene) ? CH : null),
@@ -200,6 +249,10 @@
       return { files: 4, skipped: [{ path: "css/site.css", why: "it changed after this request (by you or a later request)" }], changes: CH }; },
     redo_run: () => { CH = { ...CH, state: "changes", can_undo: 4, redo: false, files: CHF }; return { files: 4, skipped: [], changes: CH }; },
     finish_run: () => ({ id: "b52e1d33f0c2", gaps: BT.finish.gaps.length }),
+    services_view: () => SVC,
+    services_keys: () => SVC, services_test: () => SVC,
+    services_address: (a) => { SVC = { ...SVC, public_url: a.url || null, providers: SVC.providers.map((p) => ({ ...p, webhook: p.webhook && a.url ? a.url + p.webhook.replace(/^https?:\/\/[^/]+/, "") : p.webhook, live_blockers: p.live_blockers.filter((b) => !/public address/.test(b)) })) }; return SVC; },
+    services_live: () => { SVC = { ...SVC, providers: SVC.providers.map((p) => (p.id === "razorpay" ? { ...p, mode: "live", live_blockers: [] } : p)) }; return SVC; },
     // scene=build or files: the Files tab lists a small cafe site (desktop 0.10.0 editor)
     list_runs: () => (scene === "files" ? [{ id: "a41f0c22e9b1", goal: "Build a chai cafe ordering site", status: "ok", started_at: now - 400000, ended_at: now - 30000, folder: "~/bubs-work/chai-cafe", workspace: "~/bubs-work/chai-cafe" }] : scene === "memory" ? [{ id: "a41f0c22e9b1", goal: squad.data.goal, status: "ok", started_at: iso(250), ended_at: iso(10), project: "0123456789ab" }] : null),
     files_list: () => ({ root: "~/bubs-work/chai-cafe", name: "chai-cafe", truncated: false, entries: FILES.map(([path, ago, dir]) => ({ path, dir: !!dir, size: dir ? 0 : 1200, mtime: now - ago * 1000 })) }),

@@ -40,7 +40,7 @@ import tempfile
 import threading
 import time
 
-from . import runcheck, security
+from . import lookkit, runcheck, security
 
 PHONE = {"name": "phone", "width": 390, "height": 844, "mobile": True}
 DESKTOP = {"name": "desktop", "width": 1280, "height": 800, "mobile": False}
@@ -742,6 +742,7 @@ class Tester:
         self.deadline = time.monotonic() + deadline
         self.should_stop = should_stop or (lambda: False)
         self.shots = 0
+        self.look = None          # the project's look sheet (lookkit.load), for the look check
         os.makedirs(out_dir, exist_ok=True)
 
     # -- low level
@@ -820,6 +821,10 @@ class Tester:
                     page["problems"].append(f"didn't open: {e}")
                     break
                 c = self.call("window.__bubs.checks()") or {}
+                try:        # the look check (lookkit.py, 2.0.0b51): notes only, never a failure of the app
+                    page["notes"] += lookkit.notes(self.call(lookkit.probe(self.look)), vp["name"], key, self.look)
+                except BrowserError:
+                    pass
                 page[f"{vp['name']}_shot"] = self.shot(f"{'home' if path == '/' else path} {vp['name']}")
                 if vp is PHONE:
                     m = self.call("window.__bubs.map()") or {}
@@ -1039,7 +1044,7 @@ def _words(s):
 
 
 def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadline=TOTAL_SECONDS, repair=None,
-        browser=None, probes=None):
+        browser=None, probes=None, look=None):
     """The whole browser test against the app on port. plan_journeys(page_maps) -> (journeys, note) is the
     model's part; without it only Bubs' own page checks run. repair(ask) -> dict is the model's help with a
     step whose words aren't on the page (see Tester._ask). browser: one already started, which is left running
@@ -1054,6 +1059,7 @@ def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadlin
     try:
         with (contextlib.nullcontext(browser) if browser else Browser(found)) as b:
             t = Tester(port, out_dir, b, deadline=deadline, should_stop=should_stop, repair=repair)
+            t.look = look
             report["ran"] = True
             pages, maps = t.survey()
             report["pages"] = pages
@@ -1154,6 +1160,8 @@ def summary(report):
     lines += [f"- data: {n}" for n in report.get("services") or []]
     if report.get("detail"):
         lines.append(f"- stopped early: {report['detail']}")
+    if report.get("payments_messages"):
+        lines.append("- " + services_line(report))
     return "\n".join(lines)
 
 
@@ -1341,17 +1349,53 @@ def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=
                                     "know how to open this build", "pages": [], "journeys": [], "problems": [],
                                     "notes": []})
         report = run(port, out_dir, plan_journeys=plan_journeys, should_stop=should_stop, found=found, repair=repair,
-                     probes=probes)
+                     probes=probes, look=lookkit.load(workspace))
         if runner is not None and st.get("services"):
             report["services"] = st["services"]     # which database the app had (2.0.0b46)
             _write(out_dir, report)
-        return report
+        return _services_part(workspace, port, out_dir, report)
     finally:
         if runner is not None:
             runner.stop()
         if srv is not None:
             srv.shutdown()
             srv.server_close()
+
+
+def _services_part(workspace, port, out_dir, report):
+    """Payments and messages (2.0.0b53): with this run's stand-ins up, send each webhook route a notice with a
+    wrong signature (a 2xx answer is a hole anyone could use to mark orders paid), and add what the app did
+    with the stand-ins (payments created and paid, emails, WhatsApp messages) to the report."""
+    from . import standins
+    box = standins.active(workspace)
+    if box is None or not isinstance(report, dict):
+        return report
+    try:
+        probes = standins.probe_unsigned(f"http://127.0.0.1:{port}", box.services, box=box)
+    except Exception:
+        probes = []
+    for p in probes:
+        if p["hole"]:
+            report.setdefault("problems", []).append(
+                f"/webhooks/{p['service']} accepted a notice with a wrong signature (answered {p['answer']}): "
+                "anyone could mark an order paid")
+    report["payments_messages"] = {**box.report(), "unsigned_probe": probes}
+    return _write(out_dir, report)
+
+
+def services_line(report):
+    s = (report or {}).get("payments_messages")
+    if not s:
+        return ""
+    probe = s.get("unsigned_probe") or []
+    held = [p["service"] for p in probe if not p["hole"] and p.get("answer")]
+    holes = [p["service"] for p in probe if p["hole"]]
+    return ("Payments and messages (local stand-ins, test mode, nothing real sent): "
+            f"{s.get('payments_created', 0)} payment(s) started, {s.get('payments_paid', 0)} paid, "
+            f"{s.get('emails', 0)} email(s), {s.get('whatsapp', 0)} WhatsApp message(s). "
+            + (f"Refused a wrongly signed notice: {', '.join(held)}. " if held else "")
+            + (f"ACCEPTED a wrongly signed notice: {', '.join(holes)}. " if holes else "")
+            + (f"Stand-in refused: {'; '.join(s['refused'][:3])}." if s.get("refused") else ""))
 
 
 def _deps(workspace):
