@@ -136,13 +136,28 @@
       <div class="sk-list">
         <h2>Skills</h2>
         <p class="lede">What each teammate knows, and when it's read. Click a skill to read it, or add one of your own.</p>
+        <div class="sk-tabs" role="tablist" aria-label="Skills"><button type="button" role="tab" class="on" data-sk-tab="team">Your team's skills</button><button type="button" role="tab" data-sk-tab="find">Find more skills</button><button type="button" role="tab" data-sk-tab="installed">Installed <b id="sf-count"></b></button></div>
+        <div id="sk-team">
         <div id="sk-learned"></div>
         <div class="sk-top"><label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13.2 13.2 3.3 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           <input id="sk-q" type="search" placeholder="Search teammates, skills or a technology (try react)" autocomplete="off" spellcheck="false" aria-label="Search skills"></label></div>
         <div class="sk-chips" id="sk-chips" role="group" aria-label="Show"></div>
         <div id="sk-cards"></div>
+        </div>
+        <div id="sf-pane" hidden>
+          <div id="sf-find">
+            <div id="sf-sugg"></div>
+            <div class="sk-top"><label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13.2 13.2 3.3 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <input id="sf-q" type="search" placeholder="What skill do you need? (try stripe payments)" autocomplete="off" spellcheck="false" aria-label="Find skills"></label></div>
+            <div class="sf-cost" id="sf-cost"></div>
+            <div id="sf-confirm"></div>
+            <div id="sf-results" aria-live="polite"></div>
+          </div>
+          <div id="sf-inst" hidden></div>
+        </div>
       </div>
       <aside class="sk-reader" id="sk-reader" aria-live="polite"></aside>
+      <aside class="sk-reader" id="sf-reader" aria-live="polite" hidden></aside>
     </section>
 
     <section class="settings-view" id="settings-view" hidden>

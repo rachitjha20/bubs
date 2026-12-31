@@ -14,6 +14,7 @@ import { START_PROVIDERS, moreProviders, needsSetup, chatModels, pickModel, mode
 import { workspace } from "./workspace.js";
 import { shrink, picNote, cantSee, MAX_PICTURES } from "./pictures.js";
 import { skillsPage } from "./skillsview.js";
+import { findSkills } from "./skillfind.js";
 import { TEAM_COLORS, hashColor } from "./squad.js";
 import { techCard, answerFor, firstPick, STYLES } from "./techask.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
@@ -87,6 +88,15 @@ const sk = skillsPage({
   avatar: (r) => bot(TEAM_COLORS[r.team] || hashColor(r.id), "idle", { size: 30 }),
   pip: pip("awake", { size: 34 }),
   chatRuns: () => chatRuns().map((r) => r.id),
+  onError: (m) => { ui.askError = plain(m); drawComposer(); },
+});
+// Find more skills (tabs on the Skills page): suggestions come from the current chat's latest request.
+const sf = findSkills({
+  invoke, $,
+  project: () => { const p = currentProject(); return p ? { id: p.id, name: p.name } : null; },
+  projects: () => ui.appProjects,
+  lastGoal: () => { const r = chatRuns(), c = currentChat(); return (r.length && r[r.length - 1].goal) || (c && c.title) || ""; },
+  pip: pip("awake", { size: 30 }),
   onError: (m) => { ui.askError = plain(m); drawComposer(); },
 });
 
@@ -1328,7 +1338,7 @@ function showView(v) {
   $("#knowledge-view").hidden = v !== "knowledge";
   document.body.classList.toggle("skills", v === "skills");
   $("#skills-view").hidden = v !== "skills";
-  if (v === "skills") sk.load();
+  if (v === "skills") { sk.load(); sf.draw(); }
   if (v === "settings") { refreshSkills(); refreshMemory(); }
   drawSetup();
   if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); }

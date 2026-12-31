@@ -220,6 +220,10 @@ pub async fn keep_skill(s: &Settings, id: &str, keep: bool) -> Result<(), String
 
 /// A pack or role id from the page or the app: `own:` and lower-case words with dashes.
 pub fn check_pack_id(raw: &str) -> Result<String, String> {
+    if let Some(slug) = raw.strip_prefix("inst:") {
+        // An installed skill (Find more skills): its folder name, which may start with a digit.
+        return crate::skillfind::check_slug(slug).map(|_| raw.to_string()).map_err(|_| "That isn't a skill Bubs knows.".into());
+    }
     let body = raw.strip_prefix("own:").unwrap_or(raw);
     let ok = !body.is_empty() && body.len() <= 90 && body.starts_with(|c: char| c.is_ascii_lowercase())
         && body.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
@@ -228,7 +232,7 @@ pub fn check_pack_id(raw: &str) -> Result<String, String> {
 
 fn slim_pack(k: &Value) -> Option<Value> {
     let id = check_pack_id(k["id"].as_str().unwrap_or("")).ok()?;
-    let kind = k["kind"].as_str().filter(|x| ["core", "topic", "own"].contains(x))?;
+    let kind = k["kind"].as_str().filter(|x| ["core", "topic", "own", "installed"].contains(x))?;
     Some(json!({
         "id": id, "kind": kind,
         "title": clip(k["title"].as_str().unwrap_or(""), 80),
@@ -259,7 +263,19 @@ pub async fn skills_page(s: &Settings, runs: &[String]) -> Result<Value, String>
         }))
     }).collect::<Vec<_>>()).unwrap_or_default();
     let learned = v["learned"].as_array().map(|l| l.iter().take(100).map(slim_skill).collect::<Vec<_>>()).unwrap_or_default();
-    Ok(json!({"roles": roles, "learned": learned}))
+    // Skills the person installed from Find more skills: the same slim pack, plus where it came from.
+    let installed = v["installed"].as_array().map(|l| l.iter().take(60).filter_map(|k| {
+        let mut p = slim_pack(k)?;
+        p["repo"] = json!(clip(k["repo"].as_str().unwrap_or(""), 201));
+        p["sha"] = json!(clip(k["sha"].as_str().unwrap_or(""), 40));
+        p["licence"] = json!(k["licence"].as_str().map(|x| clip(x, 40)));
+        p["scope"] = if k["scope"].is_string() { json!("all") } else {
+            Value::Array(k["scope"].as_array().map(|a| a.iter().take(50).filter_map(Value::as_str).map(|x| json!(clip(x, 64))).collect()).unwrap_or_default())
+        };
+        p["used"] = json!(k["used"].as_bool().unwrap_or(false));
+        Some(p)
+    }).collect::<Vec<_>>()).unwrap_or_default();
+    Ok(json!({"roles": roles, "learned": learned, "installed": installed}))
 }
 
 pub async fn skill_pack(s: &Settings, id: &str) -> Result<Value, String> {

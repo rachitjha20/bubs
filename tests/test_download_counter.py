@@ -59,6 +59,13 @@ class DownloadCounter(unittest.TestCase):
             r = subprocess.run(["grep", "-rIl", "--exclude-dir=node_modules", "--exclude-dir=target", "api/dl", str(base)], capture_output=True, text=True)
             self.assertEqual(r.stdout.strip(), "", f"the Bubs apps must not report anything: {r.stdout}")
 
+    def test_every_page_loads_the_web_analytics_beacon_once(self):
+        token = "2e128731400d4eb88495d83a6d5a27fe"
+        for page in SITE.rglob("*.html"):
+            src = page.read_text(encoding="utf-8")
+            self.assertEqual(src.count("static.cloudflareinsights.com/beacon.min.js"), 1, f"{page}: needs exactly one Web Analytics beacon")
+            self.assertIn(token, src, page)
+
 
 if __name__ == "__main__":
     unittest.main()

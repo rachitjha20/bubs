@@ -60,6 +60,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.send_error(404)
         elif p == "/__preview/skills-page.json":
             self.send_file(os.path.join(FIXTURES, "skills-page.json"), "application/json")
+        elif p == "/__preview/skill-find.json":
+            self.send_file(os.path.join(FIXTURES, "skill-find.json"), "application/json")
         elif p == "/__preview/app-squad.json":
             self.send_file(os.path.join(FIXTURES, "app-squad.json"), "application/json")
         elif p.startswith("/__preview/site/"):

@@ -5,10 +5,11 @@ nothing. What visitors are told is on the website privacy page, `site/privacy/in
 
 ## Visits
 
-Cloudflare Web Analytics, switched on in the Cloudflare dashboard: Workers & Pages, the `bubs` project,
-Metrics, Enable under Web Analytics. Cloudflare adds its script to every page on the next deployment. The
-site sends no Content-Security-Policy header, so the script can load and report. If one is added later, it
-must allow `static.cloudflareinsights.com` (script) and `cloudflareinsights.com` (connect).
+Cloudflare Web Analytics, set up by hand for the site bubs.getarq.in (automatic setup off), and the
+Pages project's own Web Analytics switch left off, so the beacon isn't added twice. Every page carries the
+snippet just before `</body>` (a test checks there is exactly one). The site sends no
+Content-Security-Policy header, so the script can load and report. If one is added later, it must allow
+`static.cloudflareinsights.com` (script) and `cloudflareinsights.com` (connect).
 
 See the numbers in the dashboard: Analytics & Logs, Web Analytics, then the site.
 
