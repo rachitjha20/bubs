@@ -72,13 +72,21 @@ def _safe_root(p):
     return not any(_is_inside(p, os.path.join(_home(), n)) for n in CLOSED_NAMES)
 
 
+def _shared_tmp_ok(t):
+    """The shared temporary folder may be opened unless Bubs' folder or the home folder is inside it (tests,
+    containers). Then only the command's own temporary folder is open."""
+    return not (_is_inside(_bubs_home(), t) or _is_inside(_home(), t))
+
+
 def _tool_root(exe):
     """The install folder of a program (two levels above its real path: .../node-v22/bin/node -> .../node-v22)."""
     if not exe:
         return None
     real = os.path.realpath(exe)
-    root = os.path.dirname(os.path.dirname(real))
-    return root if _safe_root(root) else None
+    for root in (os.path.dirname(os.path.dirname(real)), os.path.dirname(real)):
+        if _safe_root(root):
+            return root
+    return None
 
 
 def paths(workspace, cwd=None, extra_tools=()):
@@ -93,7 +101,14 @@ def paths(workspace, cwd=None, extra_tools=()):
     for root in {_tool_root(e) for e in exes if e} | {os.path.realpath(sys.prefix), os.path.realpath(sys.base_prefix)}:
         if root and _safe_root(root) and root not in ro:
             ro.append(root)
-    rw = ["/dev", tempfile.gettempdir()]
+    for e in exes:     # the program itself, when its folder can't be opened (it sits beside Bubs' folder)
+        real = os.path.realpath(e) if e else None
+        if real and os.path.isfile(real) and not _is_inside(real, _bubs_home()) and real not in ro and \
+                not any(_is_inside(real, os.path.join(home, n)) for n in CLOSED_NAMES):
+            ro.append(real)
+    rw = ["/dev"]
+    if _shared_tmp_ok(tempfile.gettempdir()):
+        rw.append(tempfile.gettempdir())
     for name in HOME_CACHES:
         p = os.path.join(home, name)
         if os.path.isdir(p):
@@ -113,14 +128,14 @@ def _sb_quote(p):
     return '"' + p.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def mac_profile(workspace, cwd=None):
+def mac_profile(workspace, cwd=None, extra_rw=()):
     home = _home()
     closed = [_bubs_home()] + [os.path.join(home, n) for n in CLOSED_NAMES] + [
         os.path.join(home, "Library", "Application Support"), os.path.join(home, "Library", "Cookies"),
         os.path.join(home, "Library", "Mail"), os.path.join(home, "Library", "Messages")]
     writable = [p for p in (workspace, cwd) if p and _safe_root(p)] + [
-        os.path.join(home, n) for n in HOME_CACHES] + [os.path.join(home, "Library", "Caches"),
-                                                         tempfile.gettempdir(), "/private/tmp", "/private/var/folders"]
+        os.path.join(home, n) for n in HOME_CACHES] + [os.path.join(home, "Library", "Caches")] + [
+        t for t in (tempfile.gettempdir(), "/private/tmp", "/private/var/folders") if _shared_tmp_ok(t)]
     lines = ["(version 1)", "(allow default)",
              "(deny file-write* (subpath " + _sb_quote(home) + "))",
              "(allow file-write* " + " ".join(f"(subpath {_sb_quote(os.path.realpath(p))})" for p in writable) + ")",
@@ -129,7 +144,7 @@ def mac_profile(workspace, cwd=None):
              ' (global-name "com.apple.security.agent"))',
              "(deny process-info* (target others))",
              "(deny signal (target others))"]
-    own = [p for p in (workspace, cwd) if p and _safe_root(p)]
+    own = [p for p in (workspace, cwd) if p and _safe_root(p)] + list(extra_rw)
     if own:      # the project itself may sit in Bubs' folder (the default workspace): later rules win
         lines.append("(allow file-read* file-write* " + " ".join(f"(subpath {_sb_quote(os.path.realpath(p))})"
                                                                for p in own) + ")")
@@ -200,4 +215,4 @@ def wrap(cmd, workspace, cwd=None, env=None):
         spec["rw"].append(priv_tmp)
         return [sys.executable, "-I", RUNNER, json.dumps(spec), "--", *cmd], env
     sb = shutil.which("sandbox-exec") or "/usr/bin/sandbox-exec"
-    return [sb, "-p", mac_profile(workspace, cwd), *cmd], env
+    return [sb, "-p", mac_profile(workspace, cwd, extra_rw=[priv_tmp]), *cmd], env

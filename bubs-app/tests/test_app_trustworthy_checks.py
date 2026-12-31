@@ -11,6 +11,7 @@ Aditya chose "Fix the checks, then beta 9":
 - QA's test bookings stayed in the handed-over data/studio.db.
 Clearing test data must never touch data that was the user's own."""
 import json
+import shutil
 import os
 import sqlite3
 import stat
@@ -174,8 +175,12 @@ def bookings(path):
 class BookingBase(Home):
     def setUp(self):
         super().setUp()
-        self.npm = os.path.join(self.tmp, "npm")
-        serve = os.path.join(self.tmp, "booking.py")
+        # The stand-in npm and its server sit in a folder of their own, apart from Bubs' folder, like a real
+        # install: the fence (2.0.0b54) opens a tool's own folder but never one that holds Bubs' folder.
+        tools_dir = tempfile.mkdtemp(prefix="bubs-fake-npm-")
+        self.addCleanup(shutil.rmtree, tools_dir, True)
+        self.npm = os.path.join(tools_dir, "npm")
+        serve = os.path.join(tools_dir, "booking.py")
         with open(serve, "w") as f:
             f.write(BOOKING)
         with open(self.npm, "w") as f:
