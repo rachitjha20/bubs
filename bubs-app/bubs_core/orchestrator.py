@@ -362,7 +362,7 @@ class Orchestrator:
                 if tech.get("style"):
                     chosen["style"] = tech["style"]      # "You choose" is about the stack; the look stays the person's
                 if tech.get("services"):
-                    chosen["services"] = tech["services"]   # and so do payments, email and WhatsApp (2.0.0b53)
+                    chosen["services"] = tech["services"]   # and so do payments, email and WhatsApp (2.0.0b54)
             plan["tech"] = chosen
             if learn and "researcher" in self.catalog.roles():
                 techs.add_learning(plan, chosen)
@@ -2365,7 +2365,7 @@ class Orchestrator:
             self._live.pop(run_id, None)
 
     def _start_standins(self, plan, ws):
-        """Local stand-ins for the build's payments, email and WhatsApp (2.0.0b53), so the app's tests and the
+        """Local stand-ins for the build's payments, email and WhatsApp (2.0.0b54), so the app's tests and the
         browser test go through the whole flow and nothing real is charged or sent. None when the build has
         none, or nothing will be run."""
         tech = plan.get("tech") if isinstance(plan, dict) else None

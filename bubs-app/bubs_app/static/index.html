@@ -647,7 +647,7 @@ async function saveProject(){const f=PEDIT,body={name:$("pe-name").value.trim(),
 const tv=$("pe-tech").value,was=f.tech?f.tech.id:"",sv=$("pe-style")?$("pe-style").value:null,dv=$("pe-db")?$("pe-db").value:null,cv=$("pe-cache")?$("pe-cache").value:null;if(tv!==was||(sv&&sv!==(f.tech&&f.tech.style||"custom"))||(dv&&dv!==(f.tech&&f.tech.db||"sqlite"))||(cv&&cv!==(f.tech&&f.tech.cache||"none"))){body.tech=!tv?null:tv==="other"?{choice:"other",text:f.tech.label}:{choice:tv};if(body.tech&&sv)body.tech.style=sv;if(body.tech&&dv)body.tech.db=dv;if(body.tech&&cv)body.tech.cache=cv;if(body.tech&&f.tech&&f.tech.services)body.tech.services=f.tech.services}
 if(!body.name){$("pe-msg").textContent="Give the project a name.";return}const p=await api(f.id?"/projects/"+f.id:"/projects",{method:f.id?"PATCH":"POST",body});PEDIT=null;await loadProjects();openProjectWeb(p.id)}
 async function delProject(btn){if(btn.dataset.armed!=="1"){btn.dataset.armed="1";btn.textContent="Delete it? Click again";setTimeout(()=>{btn.dataset.armed="";btn.textContent="Delete project"},4000);return}await api("/projects/"+PEDIT.id,{method:"DELETE"});PEDIT=null;SVC=null;drawSvc();$("projKnow").innerHTML="";loadProjects()}
-/* Services of the app a project builds (2.0.0b53): keys go in, only masked text comes back; going live takes words and a tick. */
+/* Services of the app a project builds (2.0.0b54): keys go in, only masked text comes back; going live takes words and a tick. */
 const SVCL={stripe:"Payments · Stripe",razorpay:"Payments · Razorpay",resend:"Email · Resend",smtp:"Email · SMTP",link:"WhatsApp · Chat link",cloud:"WhatsApp · Order updates"};let SVC=null;
 async function loadSvc(id){try{SVC={id,v:await api("/projects/"+id+"/services"),edit:{},open:{}}}catch(_){SVC=null}drawSvc()}
 function drawSvc(){const b=$("projSvc");if(!SVC){b.innerHTML="";return}const v=SVC.v,ps=v.providers||[];
@@ -1105,7 +1105,7 @@ function zoomShot(img){if(!img.src)return;const d=document.createElement("div");
 /* What this request changed, and undo (2.0.0b40). Undo puts back only files still as the run left them;
    a file changed since (by you or a later request) is named and left alone unless you pick "Undo anyway". */
 const CHW={added:"new",changed:"changed",deleted:"deleted"};
-// ---------------------------------------------------------------- put it online (2.0.0b52 planned)
+// ---------------------------------------------------------------- put it online (2.0.0b54)
 // The person's own press, in this card only. Nothing a role does reaches it; the review must match what goes.
 const PUB={};
 async function publishBox(id){const host=$("pub-"+id),pid=PROJ_OF[id];if(!host)return;if(!pid){host.innerHTML="";return}let st;try{st=await api(`/projects/${pid}/publish`)}catch(_){return}if(CURRENT!==id||!$("pub-"+id))return;host.innerHTML=pubStateHTML(id,pid,st)}

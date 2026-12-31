@@ -58,7 +58,7 @@ def _row(r):
 
 def _tech(raw):
     """A project's technology answer, stored as JSON {"id", "label", "parts"} plus "style" (2.0.0b35) when a look
-    was chosen, "db" / "cache" (2.0.0b46) when a database or cache was, and "services" (2.0.0b53: payments,
+    was chosen, "db" / "cache" (2.0.0b46) when a database or cache was, and "services" (2.0.0b54: payments,
     email, WhatsApp) when any were, or None."""
     from .tech import check_saved
     t = check_saved(raw)

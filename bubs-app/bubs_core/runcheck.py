@@ -56,7 +56,7 @@ def safe_env(extra=None):
 
 
 def _standins(workspace, public=None):
-    """The local payment and message stand-ins' addresses and throwaway keys (2.0.0b53), when this run
+    """The local payment and message stand-ins' addresses and throwaway keys (2.0.0b54), when this run
     started them for the workspace. The app's own address stands in for its public one."""
     from . import standins
     env = standins.env_for(workspace)

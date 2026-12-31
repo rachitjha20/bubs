@@ -641,7 +641,7 @@ body.skills .right { display: none; }
 .sf-review .err, #sf-results .err { color: var(--bad, #b3261e); }
 .bad { color: #b3261e; }
 
-/* Put it online (app 2.0.0b52 planned): the review card under a project chat's last answer, and Settings, Hosting. */
+/* Put it online (app 2.0.0b54): the review card under a project chat's last answer, and Settings, Hosting. */
 .pub-card { margin: 8px 0 2px; padding: 11px 13px; border-radius: 12px; background: var(--ground); border: 1px solid var(--line); }
 .pub-card.review { border: 1.5px solid var(--ink); }
 .pub-card.failed { border-color: var(--bad); }

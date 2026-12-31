@@ -1,4 +1,4 @@
-"""Put it online (2.0.0b52 planned): a finished app gets a public address on the person's own hosting account.
+"""Put it online (2.0.0b54): a finished app gets a public address on the person's own hosting account.
 
 Everything here runs against fake hosts: a fake Cloudflare API on 127.0.0.1 and a fake flyctl. No real
 account is used. What matters most: nothing goes public without the person's press and a matching review;
@@ -491,7 +491,7 @@ class FlyTest(Base):
         mod = types.ModuleType("bubs_core.appsecrets")
         mod.values = lambda pid: {"MAIL_API_KEY": ("saved-test-value", "test")}
         mod.modes = lambda pid: {"payments": "test"}
-        # the real module (app 2.0.0b53) may already be imported: stand in for it in both places
+        # the real module (app 2.0.0b54) may already be imported: stand in for it in both places
         real_mod, real_attr = sys.modules.get("bubs_core.appsecrets"), getattr(bubs_core, "appsecrets", None)
         sys.modules["bubs_core.appsecrets"] = mod
         bubs_core.appsecrets = mod

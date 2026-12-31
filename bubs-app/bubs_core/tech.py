@@ -283,7 +283,7 @@ def from_choice(choice):
     if style:
         rec["style"] = style
     from . import appservices
-    services = appservices.check(choice.get("services"))   # payments, email, WhatsApp (2.0.0b53)
+    services = appservices.check(choice.get("services"))   # payments, email, WhatsApp (2.0.0b54)
     if services:
         rec["services"] = services
     return rec
@@ -671,7 +671,7 @@ def resolve(goal, answer=None, project=None, earlier=None, folder=None, knows=la
         if db or cache:
             out = ("use", with_data(out[1], db, cache), out[2])
     if out[0] == "use" and out[1] and out[1].get("id") is not None and not out[1].get("services"):
-        # Payments, email, WhatsApp (2.0.0b53): the card's answer, else the project's or earlier run's saved
+        # Payments, email, WhatsApp (2.0.0b54): the card's answer, else the project's or earlier run's saved
         # one, else what the request itself names ("with a payment gateway and WhatsApp").
         from . import appservices
         saved = next((s.get("services") for s in (project, earlier) if isinstance(s, dict) and s.get("services")), None)

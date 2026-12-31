@@ -108,14 +108,14 @@ pub fn check_tech(t: &Value) -> Result<Value, String> {
         }
         out["cache"] = json!(c);
     }
-    // Payments, email and WhatsApp (app 2.0.0b53), asked on the same card too.
+    // Payments, email and WhatsApp (app 2.0.0b54), asked on the same card too.
     if !t["services"].is_null() {
         out["services"] = check_services(&t["services"])?;
     }
     Ok(out)
 }
 
-/// The services parts and the ids each offers (app 2.0.0b53). The app checks them again.
+/// The services parts and the ids each offers (app 2.0.0b54). The app checks them again.
 pub const SERVICE_IDS: &[(&str, &[&str])] = &[
     ("payments", &["none", "razorpay", "stripe", "both"]),
     ("email", &["none", "resend", "smtp"]),

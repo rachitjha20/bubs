@@ -1354,7 +1354,7 @@ def create_app(bubs=None, token=None, person=None):
         appsecrets.forget(pid)
         return {"ok": True}
 
-    # ---------------------------------------------------------------- services of a built app (2.0.0b53)
+    # ---------------------------------------------------------------- services of a built app (2.0.0b54)
     # Keys for the app's payments, email and WhatsApp. They go in, never come out: answers show names,
     # whether each is set and the last 4 characters. Going live is the person's own press, with words.
     def _services_of(pid):
@@ -1399,7 +1399,7 @@ def create_app(bubs=None, token=None, person=None):
     def knowledge_add(pid: str, body: dict = Body(...)):
         return b.projects.add(pid, body)
 
-    # ---------------------------------------------------------------- put it online (2.0.0b52 planned)
+    # ---------------------------------------------------------------- put it online (2.0.0b54)
     # Only these endpoints publish, and only the person's own press in the web app or Bubs Desktop calls them:
     # there is no tool, plan step or MCP call for it. Tokens come in once and never go back out.
     from bubs_core import publish

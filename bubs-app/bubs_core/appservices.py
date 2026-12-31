@@ -1,4 +1,4 @@
-"""Payments, email and WhatsApp in the apps Bubs builds (2.0.0b53).
+"""Payments, email and WhatsApp in the apps Bubs builds (2.0.0b54).
 
 Which services a build uses is asked on the technology card (tech.question) and kept with the project's
 technology answer as ``tech["services"]``: ``{"payments": ..., "email": ..., "whatsapp": ...}``.

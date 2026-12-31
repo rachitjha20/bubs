@@ -1,4 +1,4 @@
-//! The Services panel of a project (app 2.0.0b53): keys for the payments, email and WhatsApp of the apps
+//! The Services panel of a project (app 2.0.0b54): keys for the payments, email and WhatsApp of the apps
 //! Bubs builds. Keys go from the page to the engine, which keeps them outside every project folder; what
 //! comes back is names, whether each is set and the last 4 characters, never a key. Going live is the
 //! person's own press, with words and a tick, and the engine checks it again.

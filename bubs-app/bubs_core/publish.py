@@ -1,4 +1,4 @@
-"""Put it online (app 2.0.0b52 planned): a finished app gets a public address on the user's own hosting account.
+"""Put it online (app 2.0.0b54): a finished app gets a public address on the user's own hosting account.
 
 Static sites go to Cloudflare (a Worker with static assets, through Cloudflare's documented direct-upload
 API, standard library only). Apps with a server go to Fly.io (the official flyctl, building on Fly's own

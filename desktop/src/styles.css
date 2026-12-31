@@ -629,14 +629,14 @@ legend { padding: 0 6px 0 0; font-size: 12px; font-weight: 600; color: var(--ink
 .tq-test { display: block; margin-top: 4px; color: var(--ink-2); font-style: italic; }
 .tq .acts { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
 .tq .linkish { margin-top: 6px; background: none; border: 0; padding: 0; color: var(--coral); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; }
-/* Payments, email and WhatsApp on the same card (app 2.0.0b53). */
+/* Payments, email and WhatsApp on the same card (app 2.0.0b54). */
 .tq-svc { margin-top: 6px; }
 .tq-svc-name { display: block; font-size: 12px; margin: 0 0 4px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; }
 .tq-svc-opts { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: start; }
 .tq-opt.sm { padding: 6px 9px; }
 .tq-opt.sm small { display: none; }
 .tq-opt.sm.on small { display: block; }
-/* The Services panel of a project (app 2.0.0b53). */
+/* The Services panel of a project (app 2.0.0b54). */
 .svc-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; margin: 0 0 10px; background: var(--ground); }
 .svc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
 .svc-badge { font-size: 10.5px; font-weight: 700; letter-spacing: .03em; border-radius: 6px; padding: 2px 8px; text-transform: uppercase; }

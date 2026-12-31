@@ -27,7 +27,7 @@ export function firstStyle(q) {
   return r ? r.id : null;
 }
 
-/** The services picked at first (app 2.0.0b53): the recommended option of each part. */
+/** The services picked at first (app 2.0.0b54): the recommended option of each part. */
 export function firstServices(q) {
   const out = {};
   for (const p of ((q.services || {}).parts || [])) {
@@ -68,7 +68,7 @@ export function answerFor(q, pick, state = {}) {
     if (db) out.db = db;
     if (cache) out.cache = cache;
   }
-  // Payments, email and WhatsApp (app 2.0.0b53), when the card asked.
+  // Payments, email and WhatsApp (app 2.0.0b54), when the card asked.
   if (q.services && (q.services.parts || []).length) out.services = { ...firstServices(q), ...(state.services || {}) };
   if (state.project) out.remember = state.remember !== false;
   return out;

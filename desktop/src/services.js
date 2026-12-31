@@ -1,4 +1,4 @@
-// A project's Services panel (app 2.0.0b53): the keys for the payments, email and WhatsApp of the apps
+// A project's Services panel (app 2.0.0b54): the keys for the payments, email and WhatsApp of the apps
 // Bubs builds. Keys are typed here and go to the app, which keeps them outside the project folder; what
 // comes back is names, whether each is set and the last 4 characters. Everything starts in test mode, and
 // only the person's own "Go live" (typed words and a tick) switches a service to live.

@@ -173,7 +173,7 @@ def _inside(root, path):
     return full
 
 
-# Service keys for the apps Bubs builds (2.0.0b53) live outside the workspace, in Bubs' own store
+# Service keys for the apps Bubs builds (2.0.0b54) live outside the workspace, in Bubs' own store
 # (appsecrets.py). A .env file in the workspace is where a person or an old build might still keep real ones,
 # so the AI's file tools neither read nor write it. The example file with names only stays open.
 _ENV_FILE = re.compile(r"^\.env(\..+)?$", re.I)

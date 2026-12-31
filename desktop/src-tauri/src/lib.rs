@@ -289,7 +289,7 @@ async fn add_knowledge(app: AppHandle, id: String, item: Value) -> Result<Value,
     appprojects::add_knowledge(&cfg(&app), &id, &item).await
 }
 
-/// A project's Services panel (app 2.0.0b53): keys go in, only masked text comes back.
+/// A project's Services panel (app 2.0.0b54): keys go in, only masked text comes back.
 #[tauri::command]
 async fn services_view(app: AppHandle, id: String) -> Result<Value, String> {
     appservices::view(&cfg(&app), &id).await
@@ -389,7 +389,7 @@ async fn redo_run(app: AppHandle, run_id: String) -> Result<Value, String> {
     changes::redo(&cfg(&app), &run_id).await
 }
 
-/// Put it online (Bubs app 2.0.0b52 planned): hosting accounts, the review card and the person's own press.
+/// Put it online (Bubs app 2.0.0b54): hosting accounts, the review card and the person's own press.
 #[tauri::command]
 async fn hosting_list(app: AppHandle) -> Result<Value, String> {
     publish::hosting(&cfg(&app)).await

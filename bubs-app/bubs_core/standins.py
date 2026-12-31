@@ -1,4 +1,4 @@
-"""Local stand-ins for payment and message services (2.0.0b53).
+"""Local stand-ins for payment and message services (2.0.0b54).
 
 While Bubs builds and tests an app that takes payments or sends messages, the app talks to these instead of
 Stripe, Razorpay, Resend, an SMTP server or WhatsApp's Cloud API. They run on 127.0.0.1, answer in the shape

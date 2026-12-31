@@ -1,4 +1,4 @@
-"""Keys for the services an app Bubs built uses (2.0.0b53): payments, email, WhatsApp.
+"""Keys for the services an app Bubs built uses (2.0.0b54): payments, email, WhatsApp.
 
 The person types them in the Services panel (Desktop, or the web app's project settings). They are kept
 here, outside every workspace, so no AI role, log, chat, plan or uploaded file can hold them:

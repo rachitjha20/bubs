@@ -1,4 +1,4 @@
-"""Payments, email and WhatsApp in the apps Bubs builds (2.0.0b53).
+"""Payments, email and WhatsApp in the apps Bubs builds (2.0.0b54).
 
 Aditya chose (30 Dec 2026) that apps Bubs builds can take payments and send real emails and WhatsApp
 messages. Stripe is invite-only for new Indian businesses, so Razorpay is offered too. Covered here,

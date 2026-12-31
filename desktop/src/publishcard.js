@@ -1,4 +1,4 @@
-// Put it online (Bubs app 2.0.0b52 planned), under a finished run's answer in a project chat, and the Hosting
+// Put it online (Bubs app 2.0.0b54), under a finished run's answer in a project chat, and the Hosting
 // part of Settings.
 //
 // A finished app gets a public address on the person's own hosting account: Cloudflare for a static site,

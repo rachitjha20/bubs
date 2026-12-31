@@ -647,7 +647,7 @@ $("#pj-cancel").onclick = () => { ui.pj = null; showView("chat"); };
 $("#pj-delete").onclick = deleteProject;
 $("#project-form").addEventListener("submit", (e) => { e.preventDefault(); saveProject(); });
 
-// ------------------------------------------------------------------ a project's services (app 2.0.0b53)
+// ------------------------------------------------------------------ a project's services (app 2.0.0b54)
 // Keys for the built app's payments, email and WhatsApp. Typed values live only in ui.svc.state.typed
 // until they are sent, and are cleared right after; the app answers with masked text only.
 async function openServices(id) {
@@ -1014,7 +1014,7 @@ async function undoChanges(rid, paths, redo) {
   finally { st.busy = false; redrawChanges(); }
 }
 
-// ------------------------------------------------------------------ put it online (app 2.0.0b52 planned)
+// ------------------------------------------------------------------ put it online (app 2.0.0b54)
 // Under the last answer of a project chat: one review, then the person's own press of Publish. The app does
 // the review, the security check and the deploy, on the person's own Cloudflare or Fly.io account.
 function pubPart(rid, chat, last) {

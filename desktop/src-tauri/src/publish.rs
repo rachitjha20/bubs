@@ -1,4 +1,4 @@
-//! Put it online (Bubs app 2.0.0b52 planned): a finished app gets a public address on the person's own
+//! Put it online (Bubs app 2.0.0b54): a finished app gets a public address on the person's own
 //! hosting account (Cloudflare for static sites, Fly.io for apps with a server). The app does the review, the
 //! security check and the deploy; Desktop shows the review card and sends the person's own press.
 //!

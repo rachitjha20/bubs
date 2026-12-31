@@ -1,4 +1,4 @@
-// Put it online (app 2.0.0b52 planned): the review card and Settings, Hosting.
+// Put it online (app 2.0.0b54): the review card and Settings, Hosting.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { publishCard, publishBlock, anywayIds, pressBody, hostingPart, fixGoal, isBusy } from "../src/publishcard.js";

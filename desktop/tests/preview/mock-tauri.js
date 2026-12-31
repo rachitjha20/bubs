@@ -105,7 +105,7 @@
       { id: "material", label: "Material (Google)", why: "Google's design system: colour roles from one seed colour, familiar Android-style parts.", recommended: false },
       { id: "apple", label: "Apple style", why: "Apple's Human Interface Guidelines: system fonts, Dynamic Type, glass bars over content.", recommended: false },
       { id: "astryx", label: "Astryx (Meta)", why: "Meta's open-source React design system, themed through tokens.", recommended: false }],
-    // Payments, email and WhatsApp (app 2.0.0b53)
+    // Payments, email and WhatsApp (app 2.0.0b54)
     services: { question: "Which services should the app use?",
       note: "Everything starts in test mode. Bubs never charges a card or messages a real customer while it builds or tests; you switch each one to live yourself, in Services.",
       parts: [

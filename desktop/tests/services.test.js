@@ -1,4 +1,4 @@
-// Payments, email and WhatsApp (app 2.0.0b53): the Services part of the technology card, and a project's
+// Payments, email and WhatsApp (app 2.0.0b54): the Services part of the technology card, and a project's
 // Services panel, where keys are typed, never shown again, and going live takes words and a tick.
 import { test } from "node:test";
 import assert from "node:assert/strict";

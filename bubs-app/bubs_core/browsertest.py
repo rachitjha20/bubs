@@ -1363,7 +1363,7 @@ def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=
 
 
 def _services_part(workspace, port, out_dir, report):
-    """Payments and messages (2.0.0b53): with this run's stand-ins up, send each webhook route a notice with a
+    """Payments and messages (2.0.0b54): with this run's stand-ins up, send each webhook route a notice with a
     wrong signature (a 2xx answer is a hole anyone could use to mark orders paid), and add what the app did
     with the stand-ins (payments created and paid, emails, WhatsApp messages) to the report."""
     from . import standins
