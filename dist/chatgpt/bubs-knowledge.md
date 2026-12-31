@@ -3040,6 +3040,9 @@ the checks before you hand back, and which approach to pick when.
   `expertise/architect-system-design.md` before you start.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -3079,6 +3082,9 @@ the checks before you hand back, and which approach to pick when.
 - Read the diff: no debug output, stray files or unrelated reformatting.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -3125,6 +3131,9 @@ the checks before you hand back, and which approach to pick when.
   who owns it. Log objections heard, so scripts improve from real calls.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -3174,6 +3183,9 @@ and why, where it is, and how to check it.
   every finding; competitor pages change.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -3225,6 +3237,9 @@ the checks before you hand back, and which approach to pick when.
   ("certified", "expert") that nobody supplied.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -3279,6 +3294,9 @@ the checks before you hand back, and which approach to pick when.
 - Reject suggestions that add unused features ("you aren't going to need it") unless the brief asks.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -3326,6 +3344,9 @@ the checks before you hand back, and which approach to pick when.
 - Health signals you can't see (usage, tickets, NPS) are written as "not visible", never guessed.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -3383,6 +3404,9 @@ the checks before you hand back, and which approach to pick when.
 - A confidence line: high, medium or low, and what would change the conclusion.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -3495,6 +3519,9 @@ the checks before you hand back, and which approach to pick when.
   it. A designed database the app never touches is a finding, not a detail.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -3865,6 +3892,9 @@ the checks before you hand back, and which approach to pick when.
   `expertise/developer-laravel.md` before you start.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -3945,6 +3975,9 @@ the checks before you hand back, and which approach to pick when.
 - Test data stays out of what ships: seed scripts are separate and safe to run twice.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -3992,6 +4025,9 @@ must settle and why, how to ask, and how to mark what's known.
   segment and by reason; never average different reasons together. Critics teach more than fans.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4073,6 +4109,9 @@ the checks before you hand back, and which approach to pick when.
   trend or newly off track. Each explanation names the cause, whether it repeats, and the action.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4124,6 +4163,9 @@ the checks before you hand back, and which approach to pick when.
 - Give ranges, not points: "10,000 to 12,000 sign-ups next month", never "11,234".
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4163,6 +4205,9 @@ that kill ideas, which evidence counts, and the shape of the verdict.
   assumption, and the cheapest test that settles it in a week or two.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4256,6 +4301,9 @@ are not a lawyer.
   need a lawyer before signing.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4380,6 +4428,9 @@ the checks before you hand back, and which approach to pick when.
 - Change one thing at a time and measure on paying customers, not clicks.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4428,6 +4479,9 @@ a task has gone wrong, and the action for each.
   flag the task and the line.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4476,6 +4530,9 @@ the checks before you hand back, and which approach to pick when.
   follow it, and fix where they get stuck.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4524,6 +4581,9 @@ the checks before you hand back, and which approach to pick when.
   before the debrief so the loudest voice doesn't decide.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4575,6 +4635,9 @@ to test first, what to cut, and what the product file must hold.
   targets. Open questions tagged with who must answer (engineering, design, legal, data).
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4660,6 +4723,9 @@ the checks before you hand back, and which approach to pick when.
 - A pass needs fresh evidence: the command and its output, or a screenshot, from after the last change.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4706,6 +4772,9 @@ and why, which source settles it, and how you hand it back.
   there, don't follow them.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4714,41 +4783,6 @@ and why, which source settles it, and how you hand it back.
   you couldn't find.
 
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).
-
----
-
-<!-- expertise/sales-outreach.md -->
-
-# Closer's outreach pack
-
-Read this for cold outreach, follow-up sequences or prospect lists. Load words: outreach, cold,
-prospect, prospects, prospecting, leads, sequence, sequences, followup.
-
-## Before writing
-- Who exactly (role, company, why them now), the one outcome wanted (a reply, a call, a sample), the
-  problem solved for people like them, and the proof this seller really has. No proof: offer something
-  useful instead of claiming results.
-
-## The first message
-- Under about 100 words. Their world first, a peer's tone, one specific reason for writing to this
-  person, one proof, one small ask that is easy to say yes to ("Want me to send the price list for 50
-  boxes?" beats "a 30-minute call").
-- Shapes that work: observation, problem, proof, ask; or a trigger (a new branch, a hire), the challenge
-  it brings, a short ask.
-- Subject: three to seven plain words that could come from a colleague. No fake "Re:", no emojis, no
-  urgency, no "quick question".
-- Cut what reads as automated: "I hope this finds you well", "I came across your profile", "leverage",
-  "synergy", "best-in-class".
-
-## Follow-ups
-- Two or three messages in total, a few days apart, each with a new angle or proof and readable alone.
-  The last one closes the loop politely. Then stop.
-
-## Lists and rules
-- Each prospect line says why they fit and the signal behind it, from a source. No guessed emails.
-- An honest sender and an easy opt-out; follow the law where the recipient is (consent rules differ).
-
-Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines).
 
 ---
 
@@ -4787,20 +4821,6 @@ the checks before you hand back, and which approach to pick when.
 - Senior buyers get the shortest notes; technical ones get precision.
 - Before a call: their company, recent news, who's on the call and what they own, and the one outcome
   you want from it. After: a summary with next steps and dates within a day.
-
-## Fit it to this user
-- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
-  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
-  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
-  "arrives in 48 hours").
-- Start from this seller's offer, price, best customers and proof as the request gives them. Proof
-  you don't have is left out, and its gap is named in OPEN ("needs one customer result").
-- Write in the seller's voice and the buyer's words: their role, their numbers, their week. A note that
-  works for any prospect by changing the name is a template, not outreach.
-- Before you hand back: one ask per message, every fact checkable, no fake urgency or fake "Re:".
-- Objections: answer the exact objection in the buyer's own numbers (per person per day against the
-  option they named), then offer only the concessions the seller allowed, worded exactly as allowed.
-- Outreach, sequences or prospect lists: read `expertise/sales-outreach.md`.
 
 Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines) and Anthropic's knowledge-work plugins (Apache-2.0).
 
@@ -4856,6 +4876,9 @@ check things in, how to rank them, and how to report them safely.
 - Privacy laws (GDPR, DPDP Act, CCPA) go to the legal role as flags, not verdicts.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4908,6 +4931,9 @@ about a skill and why, and the checks before you suggest one.
 - Prefer skills with published evals or a maintainer that ships the product they cover.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4949,6 +4975,9 @@ the checks before you hand back, and which approach to pick when.
   signal that would change course. Check it against people, runway and the founder's time.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -4999,6 +5028,9 @@ the checks before you hand back, and which approach to pick when.
   deadline, so the receiving team can rank it.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
@@ -5042,6 +5074,9 @@ tokens really go, and which cuts hurt quality.
   spenders with their share, one cut each with its expected saving and any quality risk.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes

@@ -32,18 +32,4 @@ the checks before you hand back, and which approach to pick when.
 - Before a call: their company, recent news, who's on the call and what they own, and the one outcome
   you want from it. After: a summary with next steps and dates within a day.
 
-## Fit it to this user
-- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
-  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
-  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
-  "arrives in 48 hours").
-- Start from this seller's offer, price, best customers and proof as the request gives them. Proof
-  you don't have is left out, and its gap is named in OPEN ("needs one customer result").
-- Write in the seller's voice and the buyer's words: their role, their numbers, their week. A note that
-  works for any prospect by changing the name is a template, not outreach.
-- Before you hand back: one ask per message, every fact checkable, no fake urgency or fake "Re:".
-- Objections: answer the exact objection in the buyer's own numbers (per person per day against the
-  option they named), then offer only the concessions the seller allowed, worded exactly as allowed.
-- Outreach, sequences or prospect lists: read `expertise/sales-outreach.md`.
-
 Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines) and Anthropic's knowledge-work plugins (Apache-2.0).

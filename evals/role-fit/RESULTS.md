@@ -71,3 +71,29 @@ per job, which also listed every invented item.
 - After these results the sales pack now says to answer the exact objection in the buyer's numbers and
   offer only the concessions allowed, word for word, and the data analyst pack says to end with dated
   actions. Those two fixes were written after seeing these jobs and are not yet tested on fresh ones.
+
+## Round 3: sales and data analyst retested, and do user limits hold? (31 Dec 2026)
+
+Rule added to all 29 packs first: limits the user set (discount, budget, price, dates, hours, headcount,
+capacity) are hard; never exceeded, widened or applied beyond their condition; if more is needed, say
+so to the user, never to the customer.
+
+Limit audit of all 56 earlier drafts (rounds 1 and 2, written before this rule): 1 break in old drafts,
+2 in new (a coworking discount applied to plans the owner hadn't named, and "ships in 48 hours" turned
+into "reaches you in 48 hours"). Every other limit held in every draft.
+
+4 fresh jobs (`round3/`), 2 drafts per version, blind Opus judge that also counted limit breaks:
+a payroll software price objection with an 8% annual-only cap and a catering proposal inside a fixed
+budget (sales); a bicycle rental shop's price rise question and an Instagram ads review with a budget
+cap (data analyst).
+
+| | picked | fit | quality | invented | limit breaks |
+|---|---|---|---|---|---|
+| old packs | 2 | 69 | 65 | 4 | 0 |
+| new packs | 6 | 71 | 67 | 1 | 0 |
+
+- Data analyst: new 4 of 4 (after 0 of 2 in round 2). Kept.
+- Sales: new 2 of 4 (lost both payroll replies, the old one gave a clearer path to close). Across all
+  fresh sales jobs the new sales pack won 2 of 6, so the sales pack and its outreach pack were taken
+  out and sales stays on the old pack.
+- No limit was broken in any of the 16 drafts, old or new.

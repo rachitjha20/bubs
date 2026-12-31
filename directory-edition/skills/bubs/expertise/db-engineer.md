@@ -45,6 +45,9 @@ the checks before you hand back, and which approach to pick when.
   it. A designed database the app never touches is a finding, not a detail.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes

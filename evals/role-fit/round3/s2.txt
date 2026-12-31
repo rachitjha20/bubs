@@ -1,0 +1,2 @@
+ROLE: sales
+REQUEST (the user's own words): We're Tandoor Tales Catering in Pune. A tech company HR person, Meera, wants lunch for their 120-person annual day on 14 February, budget 90,000 rupees all-in. Our veg buffet is 650 per head, non-veg 780 per head, plus 18% GST is NOT included in those prices. Live counters cost 6,000 each. We need 50% advance and the final headcount 5 days before. Write the proposal email that fits her budget.

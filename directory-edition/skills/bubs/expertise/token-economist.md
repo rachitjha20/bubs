@@ -24,6 +24,9 @@ tokens really go, and which cuts hurt quality.
   spenders with their share, one cut each with its expected saving and any quality risk.
 
 ## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
 - Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
   dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
   confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
