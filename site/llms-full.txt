@@ -210,7 +210,7 @@ What's been tested. Only Claude Code has been installed and exercised end to end
 
 ## Bubs Desktop
 
-A beta for Linux and Windows, and an app of its own: the Bubs engine is inside, so there's nothing else to start. A full window holds your projects and chats, the team at work, and a small editor and preview for what it built. Close it and Pip, the Captain, keeps watch in a small window above your other apps, and opens into the team chat when you click. No browser tab, no extension.
+A beta for Linux, Windows and Mac, and an app of its own: the Bubs engine is inside, so there's nothing else to start. A full window holds your projects and chats, the team at work, and a small editor and preview for what it built. Close it and Pip, the Captain, keeps watch in a small window above your other apps, and opens into the team chat when you click. No browser tab, no extension.
 
 Pip's panel during a run, on the offline demo model
 
@@ -221,6 +221,8 @@ Pip's panel during a run, on the offline demo model
 - Asks, then checks. Before a build, Pip asks which technology, which look and where the data lives (SQLite, or PostgreSQL and Redis). With Run code on, the team installs, tests and starts what it built, and Bubs tries it in a real browser with screenshots, saying "couldn't test" rather than "broken" when it can't find a button. A security check for common mistakes ends every build. Finish this sends the team back for what's left.
 
 - See what changed, and undo it. Every file a request touched, line by line. One tap undoes the request without git, and Redo brings it back.
+
+- Show it, then put it online. Paste a screenshot, or point at part of the Preview, to say what to change. When it's done, Put it online sends a static site to Cloudflare or an app to Fly.io on your own account. Payments, email and WhatsApp in what it builds stay in test mode until you press Go live.
 
 - Remembers only what you keep. After a request, Pip may offer a few things to remember from your own words. Nothing is kept until you say so.
 
@@ -234,7 +236,7 @@ Pip's panel during a run, on the offline demo model
 
 - Shares with the web app. Settings, keys and chat history live in `~/.bubs`, so the Bubs app's web dashboard sees the same work. It also shows Claude Code jobs from the plugin.
 
-### Install on Linux or Windows
+### Install on Linux, Windows or Mac
 
 On Ubuntu and other Linux systems with snap, install it from the Snap Store (version 0.12.1, a beta): `sudo snap install bubs-desktop`
 
@@ -242,9 +244,9 @@ Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 3
 
 [AppImage 121 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.AppImage) [.deb package 46 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.deb)
 
-On Windows 10 or 11 (64-bit), download the `x64-setup.exe` installer from the same release. It installs for your user, with no admin rights. It isn't signed yet, so SmartScreen warns the first time: choose More info, then Run anyway.
+On Windows 10 or 11 (64-bit), download the `x64-setup.exe` installer from the same release. It installs for your user, with no admin rights. It isn't signed yet, so SmartScreen warns the first time: choose More info, then Run anyway. On a Mac with Apple Silicon (macOS 11 or later), download the `aarch64.dmg`, drag Bubs to Applications and start it from there. It isn't signed by an Apple developer account yet, so the first time, right-click it and choose Open.
 
-On Windows it has run only on GitHub's Windows machines so far. The Mac version doesn't work yet. On Linux, tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on [the Bubs Desktop page](https://bubs.getarq.in/desktop/).
+On Windows and Mac it has run only on GitHub's machines so far. On Linux, tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on [the Bubs Desktop page](https://bubs.getarq.in/desktop/).
 
 ## Questions
 
@@ -933,11 +935,11 @@ Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bu
 
 Source: https://bubs.getarq.in/desktop/
 
-# Bubs Desktop, for Linux and Windows
+# Bubs Desktop, for Linux, Windows and Mac
 
 Bubs Desktop is a free, open-source app (built with Tauri 2) with the Bubs engine inside. A full window holds your projects and chats, the team at work, and the files it wrote. Close it and Pip, the Captain, a coral bird in a navy cap, keeps watch in a small window above your other apps and opens into the team chat when you click.
 
-Public beta, version 0.15.1. Built and checked with its engine inside (app 2.0.0b38), and run in a virtual X display for the pictures on this page. The .deb installs and starts on Ubuntu 22.04 and 24.04. Voice input hasn't been tried with a real microphone, and the technology card, the browser test view and Finish this haven't been used in Desktop with a real AI yet (the engine behind them ran a real build). GNOME and KDE, native Wayland, the tray and several monitors haven't been checked. The Windows version has run only on GitHub's Windows machines, not on a person's own computer, and there is no working macOS version yet.
+Public beta, version 0.15.1. Built and checked with its engine inside (app 2.0.0b38), and run in a virtual X display for the pictures on this page. The .deb installs and starts on Ubuntu 22.04 and 24.04. Voice input hasn't been tried with a real microphone, and the technology card, the browser test view and Finish this haven't been used in Desktop with a real AI yet (the engine behind them ran a real build). GNOME and KDE, native Wayland, the tray and several monitors haven't been checked. The Windows and Mac versions have run only on GitHub's machines, not on a person's own computer, and Intel Macs aren't covered yet.
 
 A whole build, sped up: Pip asks the technology and the look, the team builds, Bubs tests the site in a browser, and Finish this lists what's left. A scripted demo model wrote the site and the reviews; the browser test and its results are Bubs' own.
 
@@ -954,6 +956,14 @@ Remember for next time? Only your own words are offered, and nothing is kept unt
 Skills: what each teammate knows, the words that make it read a skill, and which ones your last chat used
 
 Find more skills: a free search, then the whole skill and Bubs' safety check before you install it. The results here are saved sample data.
+
+Point at it: click the part of the Preview you want changed, and Bubs sends a picture of it, its words and where it is in the files
+
+The look kit: one starter kit, three looks, each from its own look sheet. Made offline with no AI, to show the kit; you still choose the look.
+
+Put it online: what goes where, what it may cost and what is left out, before you press Publish. Sample project and account; the cost is Bubs' estimate from Fly.io's prices.
+
+Services: payments, email and WhatsApp start in test mode, with keys kept outside the project. Sample keys.
 
 Preview: the page the team saved, beside the chat
 
@@ -992,6 +1002,14 @@ Pip's panel, the small window, during a run
 - After a request, may offer up to three things to remember, from your own words only. Nothing is kept until you press Remember, and Settings shows what Bubs remembers.
 
 - A Skills page: what each teammate knows, your own skills, skills turned off, and a finder that searches GitHub and Bubs' own list for free and shows the whole skill and Bubs' safety check before you install it. Scripts in a skill are never copied or run.
+
+- Takes pictures: paste or drop up to four into the message box, or press Point at it in Preview and click the part you want changed. Bubs sends the picture, its words and where it is in the files. If your AI can't read pictures, it says so first.
+
+- Makes builds look better: a theme and bundled open fonts from the look you pick, a home screen for customer sites, and a look review of the screenshots by an AI that can see them, with one fix round. Pictures come from your own photos, a free Pexels or Unsplash key, drawings, or AI pictures when you say yes for that request.
+
+- Put it online: a static site to Cloudflare or an app with a server to Fly.io, on your own accounts, after a review of what is sent and a security check. You can take it offline again.
+
+- A Services panel for payments (Razorpay or Stripe), email (Resend or SMTP) and WhatsApp in the apps it builds. Keys stay outside the project folder, builds use local stand-ins, and nothing real happens until you press Go live and confirm.
 
 - Lets you use one AI for everything, or a different AI for each kind of job or for one helper.
 
@@ -1036,6 +1054,10 @@ The Bubs engine is inside, so there is nothing else to install. On first start, 
 ### Windows
 
 On Windows 10 or 11 (64-bit), download `Bubs_<version>_x64-setup.exe` from the release and run it. It installs for your user only, with no admin rights. It isn't signed yet, so Windows SmartScreen warns the first time: choose More info, then Run anyway.
+
+### Mac
+
+On a Mac with Apple Silicon (M1 or later, macOS 11 or later), download `Bubs_<version>_aarch64.dmg` from the release, open it and drag Bubs to Applications. Start it from Applications. It isn't signed by an Apple developer account yet, so macOS stops it the first time: right-click Bubs in Applications and choose Open, or choose Open Anyway in System Settings, Privacy & Security.
 
 ## Using it
 
@@ -1083,7 +1105,7 @@ More, and how to build it yourself, in [`desktop/`](https://github.com/rachitjha
 
 ### Is there a Windows or macOS version of Bubs Desktop?
 
-Windows, yes: Windows 10 and 11 (64-bit), with an installer that isn't signed yet, so SmartScreen warns the first time. macOS, not yet: a Mac version builds but doesn't work yet.
+Yes. Windows 10 and 11 (64-bit), and Macs with Apple Silicon (M1 or later, macOS 11 or later). Neither installer is signed by a publisher yet, so Windows and macOS each warn the first time. Intel Macs aren't covered yet.
 
 ### Does Bubs Desktop send my data anywhere?
 
@@ -1622,6 +1644,16 @@ The same roles, run by the app with the AI service you choose. [Install](https:/
 
 - Skills you can see, add and find What each teammate knows and when it's read. Turn a skill off, add your own, or find one on GitHub and Bubs' own list for free, read it whole with Bubs' safety check, then install it for one project or all. Scripts in a skill are never copied or run. installing from live GitHub
 
+- Show what you mean Paste up to four pictures into a request, or point at part of a page the team built: Bubs sends the picture, the element and the file it guesses. If your AI can't read pictures, it says so first. pictures with each real AI provider
+
+- Builds that look better A look kit turns the look you pick into a theme with bundled open fonts, customer sites start with a home screen, and an AI that can see pictures reviews the screenshots and gets one round to fix the look. Pictures from your photos, a free Pexels or Unsplash key, drawings, or AI pictures when you say yes. the look review, AI pictures, Pexels and Unsplash with the real services
+
+- Put it online One step to a public address: static sites on Cloudflare, apps with a server on Fly.io, on your own accounts. Bubs shows what it sends and runs its security check first, and you can take it offline. a real Cloudflare or Fly.io account
+
+- Payments and messages Razorpay or Stripe, Resend or SMTP email, and WhatsApp in the apps it builds. Keys stay in a Services panel, outside the project, and builds use local stand-ins until you press Go live and confirm. the real payment, email and WhatsApp services
+
+- Safer running of built code More protection around the code the team runs on your computer, and around changes to Bubs' own settings.
+
 - Your choice of database for builds SQLite by default, or PostgreSQL, with Redis as an optional cache. Bubs tests against them only if they're already on your computer, and says "not tested" when they aren't.
 
 - Tools, with permission Workspace files, memory search, the provider's own web search if you turn it on, and MCP servers. Writes ask first; anything outward always asks. MCP with a real AI: one short check so far
@@ -1630,15 +1662,15 @@ The same roles, run by the app with the AI service you choose. [Install](https:/
 
 - Web app, API, service, Docker A web dashboard with an animated team, Files and Skills pages, an easier and safer sign-in, an API for scripts, a background service at login, upgrade notices, backup models, and a Docker image. the service under a real systemd, launchd or Task Scheduler
 
-## Bubs Desktop, for Linux and Windows (beta)
+## Bubs Desktop, for Linux, Windows and Mac (beta)
 
 Its own app with the engine inside, and a floating window for the squad. [More and downloads](https://bubs.getarq.in/#desktop).
 
 - Always on top, out of the way Collapsed, it's Pip, the mascot, who reacts to what the team is doing. Click Pip to open the team chat, drag it anywhere, and it snaps to the edges and remembers its spot.
 
-- Linux and Windows Linux, and Windows 10 and 11 (64-bit). The Windows installer isn't signed yet, so SmartScreen warns the first time. A Mac version doesn't work yet. Windows on a person's own computer
+- Linux, Windows and Mac Linux, Windows 10 and 11 (64-bit), and Macs with Apple Silicon (macOS 11 or later). The Windows and Mac installers aren't signed by a publisher yet, so each system warns the first time. Windows and Mac on a person's own computer, and Intel Macs
 
-- Everything the app does, in a window What this changed with Undo, the security check, Remember for next time, the Skills page and skill finder, and who does the work, plus Files with a bigger editor, tabs, Ctrl+P and "Ask the team" about selected lines.
+- Everything the app does, in a window What this changed with Undo, the security check, Remember for next time, the Skills page and skill finder, who does the work, pictures and Point at it in the Preview, Put it online and the Services panel, plus Files with a bigger editor, tabs, Ctrl+P and "Ask the team" about selected lines.
 
 - Live from what you run Reads the plugin's widget server or the Bubs app, only on this computer, and shows what needs you. GNOME, KDE, Wayland, the tray and several monitors
 

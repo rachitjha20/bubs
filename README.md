@@ -24,7 +24,7 @@ reviewed; when Bubs works alone, its own check is labelled a self-check. Decisio
 between sessions, and the team goes quiet when there is nothing to do.
 
 It runs as a Claude Code plugin, as a skill for Claude.ai, ChatGPT, Gemini and other assistants, as a
-local app that works with the AI service you choose, and as a desktop app for Linux and Windows. It is free
+local app that works with the AI service you choose, and as a desktop app for Linux, Windows and Mac. It is free
 and open source under Apache 2.0, and it is in public beta.
 
 <div align="center">
@@ -81,7 +81,7 @@ what has been checked.
 | Codex, the OpenAI API and other assistants that read skills | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip); see [`bubs-v2/README.md`](bubs-v2/README.md) | the runtime-aware V2 skill |
 | Cursor, Copilot, Windsurf, Cline, OpenCode, Amp | `npx skills add rachitjha20/bubs` (the open [Agent Skills](https://agentskills.io) format; `-a cursor`, or `-g` for global) | the skills |
 | Your own computer, any model | the [Bubs app](#the-bubs-app) | the same roles, with local memory and a cost dashboard |
-| A Linux desktop | `sudo snap install bubs-desktop` ([Snap Store](https://snapcraft.io/bubs-desktop)), or see [Bubs Desktop](#bubs-desktop) | the team in a small floating window |
+| A Linux, Windows or Mac desktop | on Linux `sudo snap install bubs-desktop` ([Snap Store](https://snapcraft.io/bubs-desktop)); on Windows and Mac the installer from the release; see [Bubs Desktop](#bubs-desktop) | the team in its own app, with a small floating window |
 | Plain files | `./install.sh` (`--project`, `--install-mode=ask\|trusted\|direct`, `--yes`) | skills and agents in `~/.claude`; it shows the hooks and status line it would add to `settings.json` and asks first (`--yes` skips the question) |
 | Anything else | load `skills/bubs/SKILL.md` as the manager prompt and `skills/bubs/roles/*.md` as subagent prompts | the protocol |
 
@@ -226,6 +226,22 @@ What it adds to the roles:
   turn a skill off, add your own, or find one: the free search looks at GitHub and Bubs' own list, ranks by
   fit, and shows the whole skill and Bubs' safety check before you install it for one project or all. Scripts
   in a skill are never copied or run. A search that would use your AI tells you its cost first.
+- **Show what you mean.** Paste or drop up to four pictures into a request, or point at part of a page the
+  team built, and Bubs sends the picture with the words, the element and the file it guesses. If your AI
+  can't read pictures, Bubs says so first and names one you've set up that can.
+- **Better-looking builds.** A look kit turns the look you pick into a theme with bundled open fonts, and
+  customer sites start with a home screen. After the browser test, an AI that can see pictures reviews the
+  phone and desktop screenshots and the team gets one round to fix the look. Pictures come from your own
+  photos, your free Pexels or Unsplash key, simple drawings, or AI pictures when you say yes for that request.
+- **Put it online.** One step from a finished project to a public address: a static site goes to Cloudflare,
+  an app with a server to Fly.io, both on your own accounts and tokens. Bubs shows what it will send and runs
+  its security check first, and you can take it offline again.
+- **Payments and messages in the apps it builds.** Razorpay (recommended in India) or Stripe for payments,
+  Resend or SMTP for email, and a WhatsApp chat link or Meta's Cloud API. Keys go in the project's Services
+  panel, never in the project files. Builds and tests use local stand-ins, and an app takes real payments or
+  sends real messages only after you press Go live and confirm.
+- **Safer running of built code.** More protection around the code the team runs on your computer, and
+  around changes to Bubs' own settings.
 - **Your choice of database for what it builds.** SQLite by default, or PostgreSQL, with Redis as an optional
   cache. Bubs tests the app against a temporary PostgreSQL or Redis only if one is already on your computer,
   and says "not tested" when it isn't.
@@ -261,7 +277,8 @@ full window holds your projects and chats, the team at work, and Files and Previ
 editor for what the team wrote. Close it and Pip, the Captain, keeps watch in a small window above your other
 apps. Pick the AI, paste its key and pick a model on first start. Voice input (Ctrl+Space) runs on your
 computer or through your OpenAI or Gemini key; it hasn't been tried with a real microphone yet. It is a
-beta for Linux and for Windows 10 and 11 (64-bit), built with Tauri. A Mac version isn't ready yet.
+beta for Linux, Windows 10 and 11 (64-bit), and Macs with Apple Silicon (macOS 11 or later), built with Tauri.
+Intel Macs aren't covered yet.
 
 <img src="site/img/desktop-browser-test.png" width="720" alt="Bubs Desktop 0.15.1 after a build: Bubs opened the site in Chromium and tried it itself, with screenshots, then the gaps left and a Finish this button">
 
@@ -277,6 +294,8 @@ beta for Linux and for Windows 10 and 11 (64-bit), built with Tauri. A Mac versi
 - **Remember for next time?**: a card that offers what to keep from your own words. Settings shows what Bubs remembers.
 - **Skills**: what each teammate knows, your own skills, and a finder for published ones.
 - **Who does the work**: one AI for everything, or a different AI per kind of job or per helper.
+- **Pictures and Point at it**: paste a screenshot into the message box, or point at part of the Preview.
+- **Put it online**, and a **Services** panel for payments, email and WhatsApp in what it builds.
 - **Run code** (off by default): let the team install, test and start what it builds.
 - **Spending limit** per request, checked before every model call, with a fifth kept for the final reviews.
 
@@ -284,12 +303,17 @@ beta for Linux and for Windows 10 and 11 (64-bit), built with Tauri. A Mac versi
 
 <img src="site/img/desktop-undo.png" width="352" alt="Bubs Desktop under a finished request: What this changed, with each file's added and removed lines, a file changed since marked Undo anyway, and the Undo this request button"> <img src="site/img/desktop-security-check.png" width="352" alt="The security check in Bubs Desktop: 1 problem left, an orders address that gave contact details to a visitor who hadn't signed in, 2 fixed in this run, and the note that it is a check for common mistakes, not a guarantee">
 
+<img src="site/img/desktop-point-at-it.png" width="720" alt="Point at it in Bubs Desktop: the Preview of a bakery page with the Book a table button outlined and tagged index.html line 8, and a box asking what should change">
+
+<img src="site/img/desktop-put-online.png" width="352" alt="The Put it online card in Bubs Desktop for a sample pet food shop on Fly.io: address, estimated monthly cost, files uploaded and left out, the security check and Publish"> <img src="site/img/desktop-services.png" width="352" alt="The Services panel in Bubs Desktop: Razorpay payments and Resend email in test mode, Go live buttons, and a WhatsApp chat link">
+
 <img src="site/img/desktop-skill-finder.png" width="720" alt="The Skills page in Bubs Desktop, Find more skills: a free search for pdf forms, results sorted by fit with licence and stars, and the install panel with the source, exact copy, Bubs' safety check and the whole skill">
 
 <img src="site/img/desktop-reply.png" width="352" alt="A reply in Bubs Desktop: under a finished request, a message marked 'Reply about the marketer's part', and the Captain's plan for it"> <img src="site/img/desktop-settings.png" width="352" alt="Bubs Desktop settings: spending limit per request, file saves, Running code and voice">
 
 The pictures and the [screen recording](site/img/desktop-run.mp4) use demo models and sample data, not a
-real AI (the skill finder picture shows saved sample results): in the
+real AI (the skill finder picture shows saved sample results, and the Put it online and Services pictures
+use a sample project, account and keys): in the
 browser test picture a scripted model wrote the yoga site and the reviews, and the browser test and its
 results are Bubs' own. The menu page in the Files picture was put in the project folder for the picture.
 
@@ -309,7 +333,12 @@ Or download the AppImage or the `.deb` from the
 
 On Windows 10 or 11 (64-bit), download `Bubs_<version>_x64-setup.exe` from the same release. It installs for
 your user only, with no admin rights. It isn't signed yet, so Windows SmartScreen warns the first time: choose
-*More info*, then *Run anyway*. Setup and options are in [`desktop/README.md`](desktop/README.md).
+*More info*, then *Run anyway*.
+
+On a Mac with Apple Silicon (M1 or later, macOS 11 or later), download `Bubs_<version>_aarch64.dmg`, open it,
+drag Bubs to Applications and start it from there. It isn't signed by an Apple developer account yet, so macOS
+stops it the first time: right-click Bubs and choose *Open*. Setup and options are in
+[`desktop/README.md`](desktop/README.md).
 
 ## Evaluation
 
@@ -434,9 +463,14 @@ real installer. macOS jobs sometimes wait so long for a machine that they are ca
 - The background service under a real systemd, launchd or Task Scheduler.
 - Ollama with a real model.
 - Bubs Desktop on GNOME and KDE, on Wayland, with the tray, and across several monitors. On Windows it has
-  run only on GitHub's Windows machines, not on a person's own computer. The Mac version doesn't work yet.
+  run only on GitHub's Windows machines, not on a person's own computer, and the same goes for the Mac
+  version on GitHub's Macs. The Windows and Mac installers aren't signed by a publisher account yet.
 - Two AI providers in one real run. The "different AI per job" setting is tested against local stand-ins.
 - Installing a skill found by the skill finder from live GitHub.
+- These were tested only against local stand-ins, never with the real service: pictures sent to each AI
+  provider, the AI look review and its fix round, AI pictures and the Pexels and Unsplash downloads, putting
+  an app online on Cloudflare or Fly.io, and payments, email and WhatsApp (Razorpay, Stripe, Resend, SMTP and
+  Meta's Cloud API). Each needs one real try on a real account before it can be called working.
 - The PostgreSQL and Redis checks on other computers. They ran once for real, against PostgreSQL 16 and
   Redis 7 on Linux.
 - The routes for ChatGPT, the Gemini app, Gemini CLI and Antigravity in those products. They follow each

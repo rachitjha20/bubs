@@ -687,7 +687,7 @@
   <div class="wrap desk-grid">
     <header class="sec-head desk-head reveal">
       <h2 id="desktop-title">Bubs Desktop</h2>
-      <p class="sec-lede">A beta for Linux and Windows, and an app of its own: the Bubs engine is inside, so there's nothing else to start. A full window holds your projects and chats, the team at work, and a small editor and preview for what it built. Close it and Pip, the Captain, keeps watch in a small window above your other apps, and opens into the team chat when you click. No browser tab, no extension.</p>
+      <p class="sec-lede">A beta for Linux, Windows and Mac, and an app of its own: the Bubs engine is inside, so there's nothing else to start. A full window holds your projects and chats, the team at work, and a small editor and preview for what it built. Close it and Pip, the Captain, keeps watch in a small window above your other apps, and opens into the team chat when you click. No browser tab, no extension.</p>
     </header>
 
     <figure class="desk-shot reveal">
@@ -701,6 +701,7 @@
         <li><b>Projects, replies and voice.</b> Chats in a project share a folder, its permissions and what the team should know. Reply to one teammate's part and only that part is redone. Press <kbd>Ctrl</kbd>+<kbd>Space</kbd> and speak.</li>
         <li><b>Asks, then checks.</b> Before a build, Pip asks which technology, which look and where the data lives (SQLite, or PostgreSQL and Redis). With <em>Run code</em> on, the team installs, tests and starts what it built, and Bubs tries it in a real browser with screenshots, saying "couldn't test" rather than "broken" when it can't find a button. A security check for common mistakes ends every build. <em>Finish this</em> sends the team back for what's left.</li>
         <li><b>See what changed, and undo it.</b> Every file a request touched, line by line. One tap undoes the request without git, and Redo brings it back.</li>
+        <li><b>Show it, then put it online.</b> Paste a screenshot, or point at part of the Preview, to say what to change. When it's done, <em>Put it online</em> sends a static site to Cloudflare or an app to Fly.io on your own account. Payments, email and WhatsApp in what it builds stay in test mode until you press <em>Go live</em>.</li>
         <li><b>Remembers only what you keep.</b> After a request, Pip may offer a few things to remember from your own words. Nothing is kept until you say so.</li>
         <li><b>Files, Skills and Preview.</b> See and edit what the team wrote, with tabs and <kbd>Ctrl</kbd>+<kbd>P</kbd>, and ask the team about the lines you pick. The Skills page shows what each teammate knows and finds published skills to add, with Bubs' safety check first.</li>
         <li><b>No Bubs server.</b> Your requests go only to the AI you pick, with your key. The engine listens only on <code>localhost</code>, and its token is read and sent by the native side, never by the page.</li>
@@ -718,8 +719,8 @@
         <a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.AppImage">AppImage <span class="mono">121 MB</span></a>
         <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.deb">.deb package <span class="mono">46 MB</span></a>
       </div>
-      <p class="desk-note">On Windows 10 or 11 (64-bit), download the <code>x64-setup.exe</code> installer from the same release. It installs for your user, with no admin rights. It isn't signed yet, so SmartScreen warns the first time: choose <em>More info</em>, then <em>Run anyway</em>.</p>
-      <p class="hint">On Windows it has run only on GitHub's Windows machines so far. The Mac version doesn't work yet. On Linux, tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on <a href="desktop/">the Bubs Desktop page</a>.</p>
+      <p class="desk-note">On Windows 10 or 11 (64-bit), download the <code>x64-setup.exe</code> installer from the same release. It installs for your user, with no admin rights. It isn't signed yet, so SmartScreen warns the first time: choose <em>More info</em>, then <em>Run anyway</em>. On a Mac with Apple Silicon (macOS 11 or later), download the <code>aarch64.dmg</code>, drag Bubs to Applications and start it from there. It isn't signed by an Apple developer account yet, so the first time, right-click it and choose <em>Open</em>.</p>
+      <p class="hint">On Windows and Mac it has run only on GitHub's machines so far. On Linux, tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on <a href="desktop/">the Bubs Desktop page</a>.</p>
     </div>
   </div>
 </section>
