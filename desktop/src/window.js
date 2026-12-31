@@ -73,7 +73,7 @@ const ws = workspace({
   ask: (text) => { const a = $("#ask"); a.value = text; growAsk(); drawComposer(); sendAsk(); },
 });
 
-// The Skills page (app 2.0.0b42): every teammate's skills, which ones this chat used, your own.
+// The Skills page (app 2.0.0b45): every teammate's skills, which ones this chat used, your own.
 const sk = skillsPage({
   invoke, $,
   avatar: (r) => bot(TEAM_COLORS[r.team] || hashColor(r.id), "idle", { size: 30 }),

@@ -176,7 +176,7 @@ pub async fn keep_skill(s: &Settings, id: &str, keep: bool) -> Result<(), String
     Ok(())
 }
 
-// ---------------------------------------------------------------- the Skills page (app 2.0.0b41)
+// ---------------------------------------------------------------- the Skills page (app 2.0.0b45)
 // What the app sends is checked and trimmed here like everything else from it: names, words and ids only.
 
 /// A pack or role id from the page or the app: `own:` and lower-case words with dashes.

@@ -62,7 +62,7 @@ export function shownAddress(url, windows) {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-// ---------------------------------------------------------------- Files and editor round 2 (Desktop 0.18.0)
+// ---------------------------------------------------------------- Files and editor round 2 (Desktop 0.21.0)
 
 const KINDS = {
   js: ["JS", "js"], mjs: ["JS", "js"], cjs: ["JS", "js"], jsx: ["JSX", "js"], ts: ["TS", "ts"], tsx: ["TSX", "ts"],

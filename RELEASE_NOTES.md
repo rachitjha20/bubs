@@ -36,6 +36,10 @@ big job. Please tell us what breaks.
 - **App 2.0.0b44 and Bubs Desktop 0.20.0:** at the end of every build Bubs checks the files for keys left in
   the page or the code and for data and admin pages open to anyone, sends the team back once to fix them inside
   your cost limit, and lists what is left. It is a check for common mistakes, not a guarantee.
+- **App 2.0.0b45 and Bubs Desktop 0.21.0:** a bigger Files tab and editor, now in the web app too: find a file
+  with Ctrl+P, see only what this chat changed with the changed lines marked, edit in tabs that save by
+  themselves, make, rename and delete files, and ask the team about selected lines. A new Skills page shows what
+  each teammate knows and when it's read; you can add a skill of your own or turn one off.
 
 ## Which download
 

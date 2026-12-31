@@ -1,4 +1,4 @@
-"""The web app's Files tab (app 2.0.0b41): list, read and change the files in a chat's folder.
+"""The web app's Files tab (app 2.0.0b45): list, read and change the files in a chat's folder.
 
 The same rules as Bubs Desktop's Files tab (desktop/src-tauri/src/files.rs):
 - everything stays inside one folder, the run's workspace (or the configured one); the page names files only

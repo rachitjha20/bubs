@@ -884,7 +884,7 @@ def create_app(bubs=None, token=None):
         b.orch.learned.remove(sid)
         return {"removed": sid}
 
-    # ---------------------------------------------------------------- Skills page (2.0.0b41)
+    # ---------------------------------------------------------------- Skills page (2.0.0b45)
     from bubs_core import skills as skills_mod
 
     def _skills_call(fn, *a):
@@ -928,7 +928,7 @@ def create_app(bubs=None, token=None):
         _skills_call(skills_mod.delete_own, role, slug)
         return {"removed": slug}
 
-    # ---------------------------------------------------------------- Files tab (2.0.0b41)
+    # ---------------------------------------------------------------- Files tab (2.0.0b45)
     from bubs_core import workfiles
 
     def _files_root(run):

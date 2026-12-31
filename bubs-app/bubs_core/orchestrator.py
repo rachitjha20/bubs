@@ -699,14 +699,14 @@ class Orchestrator:
             words = set(re.findall(r"[a-z0-9]+", said.lower()))
             extras = self.cache.get_or_build(f"expertise-extras:{rid}", [f"role:{rid}"],
                                              lambda: self.catalog.expertise_extras(rid))
-            off = _skills.off_set()       # topic packs the person turned off on the Skills page (b41)
+            off = _skills.off_set()       # topic packs the person turned off on the Skills page (b45)
             for topic, text in extras.items():
                 if f"{rid}-{topic}" in off:
                     continue
                 if set(topic.split("-")) <= words or load_words(text) & words:
                     secs.append(context.Section(f"Expertise: expertise/{rid}-{topic}.md (included here; there is no "
                                                 "file to open)", text, "expertise", stable=True))
-            # Skills the person wrote for this role (Skills page, b41): their instructions for this role, like
+            # Skills the person wrote for this role (Skills page, b45): their instructions for this role, like
             # one of their own role cards. They come after the security policy, which still wins.
             for own in _skills.own_for_task(rid, words):
                 secs.append(context.Section(f"{_skills.OWN_PREFIX}{own['title']} ({own['id']})", own["text"],

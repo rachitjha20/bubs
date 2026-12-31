@@ -1,4 +1,4 @@
-"""2.0.0b41: the Files tab in the web app (list, read, save, new, rename, delete in a chat's folder) and the
+"""2.0.0b45: the Files tab in the web app (list, read, save, new, rename, delete in a chat's folder) and the
 Skills page (every teammate's skills, the words that load them, your own skills, turning one off, and which
 ones a run was really sent). Aditya asked on 30 Dec to improve the file system, the editor and the skills
 section. The files rules are Desktop's (files.rs): nothing leaves the folder, no link is followed, nothing is

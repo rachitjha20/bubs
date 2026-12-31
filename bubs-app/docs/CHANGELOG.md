@@ -1,5 +1,25 @@
 # Changelog (Bubs app)
 
+## 2.0.0b45 (2026-12-31): Files and editor in the web app, and a Skills page
+
+- `bubs_core/workfiles.py`: list, read, raw (pictures only, 16 MB), save (mtime conflict, fresh hidden temp +
+  `os.replace`), create (never replaces), rename (never replaces, not into itself), delete (a copy first in
+  `BUBS_HOME/deleted/<stamp>/`; folders only when empty). Relative paths only, no `..`, no links.
+  API: `GET /api/files?run=`, `GET /api/files/read`, `GET /api/files/raw` (sandboxed CSP), `PUT /api/files`,
+  `POST /api/files`, `POST /api/files/rename`, `POST /api/files/delete`. Root: the run's workspace, else the
+  `workspace` setting. User actions are audited.
+- `bubs_core/skills.py`: `page()` (31 roles, packs with kind core/topic/own, load words, credit, off, `used` from
+  the run trace), own skills in `BUBS_HOME/skills/own/<role>/<slug>.md` (4000 bytes, 20 per role, optional
+  "Load words:" line), turned-off topic packs in `BUBS_HOME/skills/settings.json`. API: `GET /api/skills?runs=`,
+  `GET /api/skills/packs/{id}`, `PUT /api/skills/off`, `POST /api/skills/own/{role}`,
+  `DELETE /api/skills/own/{role}/{slug}`. The orchestrator skips off packs, adds own skills after the safety
+  policy, and traces `skills` (packs sent) per task.
+- `GET /vendor/{name}` serves `codemirror.js`, `fileshelp.js` and `skillsview.js`, byte-identical copies of
+  Desktop's (test). Web UI: Files and Skills sections. The run page's change card now signs in like the rest of
+  the page.
+- Desktop 0.21.0: `files_create/rename/delete`, `skills_*` commands, `fileshelp.js`, `skillsview.js`, CodeMirror
+  bundle adds search and gutter markers. Tests: `tests/test_app_files_skills.py`, `desktop/tests/skillsview.test.js`.
+
 ## 2.0.0b44 (2026-12-30): a security check at the end of every build
 
 - `bubs_core/seccheck.py`: `check(root)` reads files only (no model, nothing run) and returns findings

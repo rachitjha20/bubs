@@ -344,7 +344,7 @@ async fn keep_skill(app: AppHandle, id: String, keep: bool) -> Result<(), String
     appprojects::keep_skill(&cfg(&app), &id, keep).await
 }
 
-/// The Skills page (app 2.0.0b41): every teammate's skills, which ones the given runs used, your own.
+/// The Skills page (app 2.0.0b45): every teammate's skills, which ones the given runs used, your own.
 #[tauri::command]
 async fn skills_page(app: AppHandle, runs: Option<Vec<String>>) -> Result<Value, String> {
     appprojects::skills_page(&cfg(&app), &runs.unwrap_or_default()).await

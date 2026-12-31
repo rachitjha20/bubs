@@ -1,4 +1,4 @@
-// The Skills page (Bubs app 2.0.0b42, Desktop 0.18.0): what each teammate knows, when it is read, and your
+// The Skills page (Bubs app 2.0.0b45, Desktop 0.21.0): what each teammate knows, when it is read, and your
 // own skills.
 //
 // Every teammate has a core skill (always sent with its tasks), topic skills that are sent only when a

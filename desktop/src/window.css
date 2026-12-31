@@ -254,7 +254,7 @@ body[data-ws="files"] .team, body[data-ws="preview"] .team, body:not([data-ws="f
 .ws-frame { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; }
 .ws-psafe { margin: 0; padding: 6px 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-3); margin-top: auto; }
 
-/* Files and editor, round 2 (Desktop 0.18.0): find, changed filter, file marks, menus, open-file tabs, tools,
+/* Files and editor, round 2 (Desktop 0.21.0): find, changed filter, file marks, menus, open-file tabs, tools,
    pictures and Markdown, ask the team, and the bigger layout. */
 .ws-tabs .ws-wide { margin: 0 0 9px auto; align-self: flex-end; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--ground);
   color: var(--ink-2); font: 500 12px var(--sans); display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; cursor: pointer; }
@@ -495,7 +495,7 @@ body.project .comp, body.project .conv, body.knowledge .comp, body.knowledge .co
 body.ws-big .bar .ws-btns { display: none; }
 body.ws-big .comp .row { flex-wrap: wrap; row-gap: 6px; }
 
-/* the Skills page (Desktop 0.18.0, app 2.0.0b42) */
+/* the Skills page (Desktop 0.21.0, app 2.0.0b45) */
 body.skills .comp, body.skills .conv { display: none; }
 body.skills .win { grid-template-columns: 264px minmax(0, 1fr) 0; }
 body.skills .right { display: none; }
