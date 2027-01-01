@@ -305,6 +305,8 @@ class StandIns:
         if path == "/resend/emails":
             if h.headers.get("Authorization", "") != "Bearer " + self.keys["RESEND_API_KEY"]:
                 return self._refuse(h, 401, "Resend call without the API key")
+            if not h.headers.get("User-Agent"):
+                return self._refuse(h, 403, "Resend call without a User-Agent header (the real Resend answers 403, error 1010)")
             try:
                 msg = json.loads(body or b"{}")
             except ValueError:

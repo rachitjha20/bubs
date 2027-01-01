@@ -119,7 +119,8 @@ class TheBrief(unittest.TestCase):
         b = tech.brief(t)
         for want in ("hosted page", "ONLY when the signed notice", "RAW", "constant-time", "STRIPE_API_BASE",
                      "RAZORPAY_API_BASE", "Stripe-Signature", "X-Razorpay-Signature", "X-Hub-Signature-256",
-                     "UNTICKED", "never write a .env file", "WHATSAPP_TEMPLATES.md", "300 seconds", ".env.example"):
+                     "UNTICKED", "never write a .env file", "WHATSAPP_TEMPLATES.md", "300 seconds", ".env.example",
+                     "User-Agent", "WHATSAPP_VERIFY_TOKEN", "/v25.0/"):
             self.assertIn(want, b)
         self.assertIn("SERVICES", tech.captain_rule(t))
 
@@ -368,7 +369,7 @@ class StandInsWork(unittest.TestCase):
                 s.login(u.username, u.password)
                 s.sendmail("orders@shop.example", ["guest@example.com"], "Subject: Order 7\r\n\r\nThanks")
             self.assertEqual(box.report()["emails"], 1)
-            url = f"{env['WHATSAPP_API_BASE']}/v21.0/{env['WHATSAPP_PHONE_NUMBER_ID']}/messages"
+            url = f"{env['WHATSAPP_API_BASE']}/v25.0/{env['WHATSAPP_PHONE_NUMBER_ID']}/messages"
             req = urllib.request.Request(url, data=json.dumps({"messaging_product": "whatsapp", "to": "919800000000",
                                                                "type": "template", "template": {"name": "order_ready"}}).encode(),
                                          headers={"Authorization": "Bearer " + env["WHATSAPP_TOKEN"],
@@ -384,6 +385,20 @@ class StandInsWork(unittest.TestCase):
             with urllib.request.urlopen(req):
                 pass
             self.assertEqual(box.report()["emails"], 1)
+            # The real Resend refuses a call without a User-Agent (403, error 1010); so does the stand-in.
+            import http.client
+            u = urllib.parse.urlsplit(env["RESEND_API_BASE"])
+            c = http.client.HTTPConnection(u.hostname, u.port, timeout=5)
+            c.putrequest("POST", u.path + "/emails", skip_accept_encoding=True)
+            body = json.dumps({"from": env["EMAIL_FROM"], "to": ["a@example.com"], "subject": "Hi"}).encode()
+            for k, v in (("Authorization", "Bearer " + env["RESEND_API_KEY"]), ("Content-Type", "application/json"),
+                         ("Content-Length", str(len(body)))):
+                c.putheader(k, v)
+            c.endheaders(body)
+            self.assertEqual(c.getresponse().status, 403)
+            c.close()
+            self.assertEqual(box.report()["emails"], 1)
+            self.assertIn("User-Agent", box.report()["refused"][-1])
 
     def test_runcheck_gives_the_app_the_stand_ins_only_for_its_run(self):
         ws = tempfile.mkdtemp()
@@ -437,10 +452,10 @@ class CodeCheck(unittest.TestCase):
         self.assertIn("plain ==", " ".join(appservices.scan(self.ws)))
 
     def test_whatsapp_sends_need_a_consent_check(self):
-        self.write("wa.js", "fetch((process.env.WHATSAPP_API_BASE||'https://graph.facebook.com') + '/v21.0/1/messages',"
+        self.write("wa.js", "fetch((process.env.WHATSAPP_API_BASE||'https://graph.facebook.com') + '/v25.0/1/messages',"
                    " {body: JSON.stringify({messaging_product: 'whatsapp', to})})")
         self.assertIn("consent", " ".join(appservices.scan(self.ws)))
-        self.write("wa.js", "if (!customer.whatsapp_consent) return;\nfetch(process.env.WHATSAPP_API_BASE + '/v21.0/1/messages',"
+        self.write("wa.js", "if (!customer.whatsapp_consent) return;\nfetch(process.env.WHATSAPP_API_BASE + '/v25.0/1/messages',"
                    " {body: JSON.stringify({messaging_product: 'whatsapp', to})})")
         self.assertEqual(appservices.scan(self.ws), [])
 

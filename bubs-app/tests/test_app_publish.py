@@ -34,6 +34,7 @@ class FakeCloudflare:
 
     def __init__(self, fail_upload=False):
         self.requests, self.fail_upload, self.scripts = [], fail_upload, {}
+        self.has_subdomain = True
         outer = self
 
         class H(http.server.BaseHTTPRequestHandler):
@@ -69,6 +70,8 @@ class FakeCloudflare:
                 return 403, {"success": False, "errors": [{"code": 9109, "message": "Invalid access token"}]}
             return 200, {"result": [{"id": ACC, "name": "my-apps"}]}
         if method == "GET" and p == f"/accounts/{ACC}/workers/subdomain":
+            if not self.has_subdomain:   # a new account that never opened Workers & Pages
+                return 404, {"success": False, "errors": [{"code": 10007, "message": "This subdomain does not exist"}]}
             return 200, {"result": {"subdomain": "my-apps"}}
         m = re.fullmatch(rf"/accounts/{ACC}/workers/scripts/([a-z0-9-]+)/assets-upload-session", p)
         if m and method == "POST":
@@ -392,6 +395,25 @@ class CloudflareTest(Base):
         self.assertIn("token hidden", st["job"]["error"])
         self.assertIsNone(st["online"])
         self.assertEqual(self.cf.scripts, {})
+
+    def test_a_new_account_without_a_workers_dev_address_is_told_before_any_upload(self):
+        self.static_site()
+        self.cf.has_subdomain = False
+        self.connect_cf()
+        rv = publish.review(self.project(), checker=no_problems)
+        self.assertEqual(rv["address"], "https://pet-food-shop.<your-subdomain>.workers.dev")
+        publish.start(self.project(), self.confirm(rv), checker=no_problems, background=False)
+        st = publish.state("p1")
+        self.assertEqual(st["job"]["status"], "failed")
+        self.assertIn("workers.dev address", st["job"]["error"])
+        self.assertFalse(any("assets-upload-session" in r["path"] or r["method"] == "PUT" for r in self.cf.requests))
+        self.assertEqual(self.cf.scripts, {})
+        # Once the person picks a subdomain, the same review publishes.
+        self.cf.has_subdomain = True
+        publish.start(self.project(), self.confirm(rv), checker=no_problems, background=False)
+        st = publish.state("p1")
+        self.assertEqual(st["job"]["status"], "online", st["job"])
+        self.assertEqual(st["online"]["address"], "https://pet-food-shop.my-apps.workers.dev")
 
     def test_take_offline_then_delete(self):
         self.static_site()

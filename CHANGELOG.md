@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: app 2.0.0b60 planned, work on GitHub projects
+## Unreleased: app 2.0.0b60 and Bubs Desktop 0.34.0, work on GitHub projects
 
 Aditya (1 Jan): Bubs opens an existing repository, makes changes and sends them as pull requests.
 
@@ -18,6 +18,15 @@ Aditya (1 Jan): Bubs opens an existing repository, makes changes and sends them 
   refused, and the AI's file tools can't change the `.git` folder. Commits are in your GitHub name with your
   private no-reply address.
 - Not yet: forks (for repositories you can't push to), GitLab and Bitbucket.
+
+## Unreleased: app 2.0.0b59 and Bubs Desktop 0.33.0, fixes found checking Put online, payments and messages against the services' own docs
+
+- **WhatsApp order updates** use Graph API v25.0. Apps built with v21.0 would have stopped sending when Meta
+  retires it on 21 Jan 2027. The webhook's WHATSAPP_VERIFY_TOKEN is now in the app's list of settings too.
+- **Email through Resend**: built apps send a User-Agent header on every service call. Resend refuses a call
+  without one (403, error 1010), and the local stand-in now does the same, so Bubs' own tests catch it.
+- **Cloudflare**: a new account with no workers.dev address gets a plain message before anything is uploaded,
+  instead of failing half way.
 
 ## Unreleased: app 2.0.0b58 and Bubs Desktop 0.32.0, seven more AI providers
 
