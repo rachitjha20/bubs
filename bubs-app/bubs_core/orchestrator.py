@@ -158,6 +158,27 @@ def _skills_sent(kept, role):
     return out
 
 
+# Topic packs a role gets at most, best match first (2.0.0b64: the 1 Jan plant shop's designer got five
+# design packs, dashboard, flows, marketplace and shop among them, and its brief blurred). None: no limit.
+MAX_TOPIC_PACKS = {"designer": 2, "design-critic": 2}
+
+
+def _pick_packs(rid, extras, words, off=()):
+    """The topic packs for this task: each whose topic or one of its Load words the request names, the best
+    matches first (the topic's own name counts most), at most MAX_TOPIC_PACKS for the role."""
+    scored = []
+    for n, (topic, text) in enumerate(extras.items()):
+        if f"{rid}-{topic}" in off:
+            continue
+        named = set(topic.split("-")) <= words
+        hits = load_words(text) & words
+        if named or hits:
+            scored.append((-(3 * named + len(hits)), n, topic, text))
+    scored.sort()
+    cap = MAX_TOPIC_PACKS.get(rid)
+    return [(t, x) for _, _, t, x in (scored[:cap] if cap else scored)]
+
+
 class Orchestrator:
     VERDICT_RE, TASK_VERDICT_RE = VERDICT, TASK_VERDICT
 
@@ -746,12 +767,9 @@ class Orchestrator:
             extras = self.cache.get_or_build(f"expertise-extras:{rid}", [f"role:{rid}"],
                                              lambda: self.catalog.expertise_extras(rid))
             off = _skills.off_set()       # topic packs the person turned off on the Skills page (b45)
-            for topic, text in extras.items():
-                if f"{rid}-{topic}" in off:
-                    continue
-                if set(topic.split("-")) <= words or load_words(text) & words:
-                    secs.append(context.Section(f"Expertise: expertise/{rid}-{topic}.md (included here; there is no "
-                                                "file to open)", text, "expertise", stable=True))
+            for topic, text in _pick_packs(rid, extras, words, off):
+                secs.append(context.Section(f"Expertise: expertise/{rid}-{topic}.md (included here; there is no "
+                                            "file to open)", text, "expertise", stable=True))
             # Skills the person wrote for this role (Skills page, b45): their instructions for this role, like
             # one of their own role cards. They come after the security policy, which still wins.
             for own in _skills.own_for_task(rid, words):
@@ -836,6 +854,16 @@ class Orchestrator:
             pass
         return context.Section("Look kit (look/LOOK.md, included here)", lookkit.brief(sheet) + extra + "\n\n" + guide,
                                "task", required=True)
+
+    def _design_saved(self, run_id, task, plan):
+        """A build's designer task that saved no design.md isn't done (2.0.0b64: on the 1 Jan plant shop the
+        designer's file came back as plain text, nothing was saved, and the task still showed as done)."""
+        if task.get("role") != "designer" or not self._look_on(plan):
+            return
+        ws = self.workspace()
+        if ws and not os.path.isfile(os.path.join(ws, "design.md")):
+            self.unfinished.setdefault((run_id, task["id"]), "the design wasn't saved: there is no design.md "
+                                       "(Bubs wrote the look kit from the chosen look's starting values instead)")
 
     def _look_default(self, run_id, task, plan):
         """Before the first code task of a build whose plan has no designer (no room in the size, or a plan the
@@ -923,16 +951,18 @@ class Orchestrator:
             return None
         roles = self.catalog.roles()
         role = "design-critic" if "design-critic" in roles else "critic"
-        prov = self.provider_for(role)
+        prov, model, who = self._seeing_provider(role)
         lr = {"ran": False}
+        if who:
+            lr["ai"] = who
         self._look_review[run_id] = lr
         picks = lookreview.pick(btest)
         if not picks:
             lr["detail"] = "the browser test kept no screenshots"
             return self._note_look(run_id, btest, lr)
-        if not self._sees(prov):
-            lr["detail"] = ("the AI that does reviews can't look at pictures; pick one that can in Settings to "
-                            "have Bubs review the screenshots")
+        if prov is None:
+            lr["detail"] = ("none of the AIs set up in Bubs can look at pictures, so no one reviewed the "
+                            "screenshots; add a key for one that can (Claude, GPT or Gemini) in Settings")
             return self._note_look(run_id, btest, lr)
         avg = self._average_call(run_id)
         if self._limited():
@@ -952,8 +982,8 @@ class Orchestrator:
                      f"{lookkit.FONTS.get(sheet['body'], ('system',))[0]}, primary {sheet['colors']['primary']})")
         text = lookreview.prompt(labels, look, plan.get("request") or plan.get("goal"), btest.get("notes"))
         first = {"role": "user", "content": text, "images": images, "image_tokens": tokens}
-        req = Request([first], max_tokens=1500, timeout=self.task_timeout, model=self.model_for(role))
-        task = {"id": "look-review", "role": role}
+        req = Request([first], max_tokens=1500, timeout=self.task_timeout, model=model)
+        task = {"id": "look-review", "role": role, "provider": prov}     # the AI picked above, which can see
         self.events.publish(run_id, "tool", task="look-review", role=role, tool="look_review")
         try:
             res = self._generate(run_id, task, req)
@@ -1225,6 +1255,27 @@ class Orchestrator:
         if self.run_ask_now is None:
             specs = [t for t in specs if t.get("name") not in TEAM_TOOLS]
         return specs
+
+    def _seeing_provider(self, role):
+        """(provider, model, who) for the look review: the reviewing role's own AI when it can see pictures,
+        else the first other AI already set up in Bubs (its key saved) that can: the main AI, then the team
+        and role AIs. (None, "", "") when none can. 2.0.0b64: the plant shop's reviewers ran on a model that
+        can't see, so the review would have been skipped even with the look fix on."""
+        own = self.provider_for(role)
+        if self._sees(own):
+            return own, self.model_for(role), ""
+        seen = {id(own)}
+        others = [(self.provider, "the main AI")] + [(p, f"the {k} AI") for d in (self.team_providers,
+                                                                             self.role_providers)
+                                                      for k, p in sorted(d.items())]
+        for p, who in others:
+            if p is None or id(p) in seen:
+                continue
+            seen.add(id(p))
+            if self._sees(p):
+                name = getattr(p, "name", "") or "an AI"
+                return p, "", f"{who} ({name}), because the reviewer's own AI can't look at pictures"
+        return None, "", ""
 
     def _sees(self, prov):
         """Whether pictures go to this AI: not when Bubs knows it can't, or its API refused them before."""
@@ -2044,7 +2095,8 @@ class Orchestrator:
         """One model call. Streams when the provider can, publishing each text chunk as a "text" event for
         this run and task, and falls back to a plain call when it can't. Between chunks it checks for a
         cancel or timeout and, if there is one, closes the stream (the provider stops sending) and stops."""
-        p = self.provider_for(task["role"]) if isinstance(task, dict) and task.get("role") else self.provider
+        p = (task.get("provider") if isinstance(task, dict) else None) or \
+            (self.provider_for(task["role"]) if isinstance(task, dict) and task.get("role") else self.provider)
         caps = getattr(p, "capabilities", {}) or {}
         with self.abandon_lock:
             self._call_no[(run_id, task["id"])] = self._call_no.get((run_id, task["id"]), 0) + 1
@@ -2245,6 +2297,7 @@ class Orchestrator:
             res = self._run_task(run_id, task, plan, results)
             change = {"status": "done", "output": res.text, "usage": res.usage.as_dict()}
             self._look_kit(run_id, task, plan, res.text)
+            self._design_saved(run_id, task, plan)
             why = self.unfinished.pop((run_id, i), None)
             if why:      # it answered, but the work isn't finished: never shown as done
                 change.update(status="unfinished", reason=why)

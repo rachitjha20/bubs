@@ -151,6 +151,13 @@ class Write(unittest.TestCase):
         rows = {r[0] for r in db.q("SELECT path FROM file_changes WHERE set_id = ?", ("r2",))}
         self.assertEqual(set(files) - rows, set())
 
+    def test_the_kit_has_shop_parts(self):
+        # 2.0.0b61: the 1 Jan plant shop was bordered boxes with full-width buttons; the kit had no shop parts
+        guide = L.guide(L.check(SHEET)[0])
+        for cls in ("k-product", "k-product-media", "k-price", "k-cart-count", "k-qty", "k-line", "k-summary"):
+            self.assertIn(cls, guide)
+            self.assertIn("." + cls + " ", L.KIT_CSS)
+
     def test_a_kit_class_used_in_the_guide_exists_in_kit_css(self):
         guide = L.guide(L.check(SHEET)[0])
         for cls in set(re.findall(r"`(?:[a-z]+\.)?(k-[a-z0-9-]+)", guide)):
