@@ -210,9 +210,9 @@ class ApprovalApiTest(unittest.TestCase):
         os.environ["BUBS_HOME"] = tmp
         try:
             from bubs_app.server import create_app
-            app = create_app(token="t")
+            app = create_app(token="t", person="p-t")
             c = TestClient(app)
-            h = {"x-bubs-token": "t"}
+            h = {"x-bubs-token": "t", "x-bubs-person": "p-t"}
             pend = {}
             th = threading.Thread(target=lambda: pend.update(v=app.state.approvals.ask("tool", "x", {})))
             th.start()

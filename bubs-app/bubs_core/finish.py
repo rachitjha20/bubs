@@ -87,6 +87,11 @@ def gaps(db, run_id):
             out.append({"kind": "browser", "what": "browser test", "detail": p[:400]})
         for n in (bt.get("notes") or [])[:6]:
             out.append({"kind": "look", "what": "browser test (how it looks)", "detail": n[:300]})
+        lr = bt.get("look_review") or {}
+        if (lr.get("fix") or {}).get("status") != "done":       # fixes the run's own fix round didn't make
+            for f in ((lr.get("review") or {}).get("fixes") or [])[:5]:
+                out.append({"kind": "look", "what": f"look review ({f.get('where') or 'page'})",
+                            "detail": f"{f.get('what')}: {f.get('how')}"[:400]})
     return security.redact(out[:MAX_GAPS])
 
 

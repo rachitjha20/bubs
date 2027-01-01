@@ -6,6 +6,7 @@ The shared task board (board.py) adds the Kanban view of the same run: owners, l
 """
 import concurrent.futures
 import hashlib
+import base64
 import json
 import os
 import re
@@ -14,7 +15,7 @@ import time
 import unicodedata
 import uuid
 
-from . import BubsError, board as _board, browsertest, codecheck, context, documents, planning, runcheck, scheduler, seccheck, security, services, tech as techs
+from . import BubsError, board as _board, browsertest, codecheck, context, documents, lookkit, lookreview, photos, pictures as pics, planning, runcheck, scheduler, seccheck, security, services, standins, tech as techs
 from . import skillfind as _skillfind, skills as _skills
 from .catalog import load_words
 from .events import EventBus
@@ -217,7 +218,15 @@ class Orchestrator:
         self._browser_report = {}     # run_id -> the browser test's report, while its final answer is written
         self._data_before = {}        # run_id -> database files the workspace had when the run started (the user's)
         self._swept = {}              # run_id -> database files Bubs' own test runs made, moved out at the end
+        self._look_report = {}        # run_id -> the look kit Bubs wrote after the designer (lookkit.apply)
         self._security_report = {}    # run_id -> the security check (seccheck.py), while its final answer is written
+        self._standins_report = {}    # run_id -> what the app did with the payment and message stand-ins
+        self._look_review = {}        # run_id -> the look review of the screenshots (lookreview.py)
+        self.look_review = True       # review the screenshots after the browser test, when the AI can see
+        self.look_fix = True          # ... and give its fixes to one developer task when the limit allows
+        self._look_photos = {}        # run_id -> the pictures Bubs put in look/photos (photos.py)
+        self.ai_pictures_ok = True    # a run may ask for AI pictures ("ai_pictures": the person's yes)
+        self.ai_picture_model = photos.AI_MODEL
         self._tech_report = {}        # run_id -> the technology check (tech.check), while its final answer is written
         self._learn_sources = {}      # run_id -> pages the learning task's web search used
         self._in_flight = {}          # (run_id, task_id) -> [provider, model, input estimate, output estimate] of its latest call
@@ -231,6 +240,8 @@ class Orchestrator:
         self.active_run = None
         self.pending_cancel = None            # a cancel for a run that has been reserved but not started yet
         self.last_context = {}
+        # (provider name, model) whose API refused pictures in this process: they get the words only.
+        self.pictures_refused = set()
         self._windows = {}                    # (provider, model, budget, max_tokens) -> plan_window result
         # Who runs what, and when (scheduler.py): workers, weights, resource limits, correction rounds.
         # An empty object keeps the defaults, which match how Bubs ran before the board existed.
@@ -321,7 +332,7 @@ class Orchestrator:
             plan["documents"] = documents.check(plan["documents"])
 
     def plan(self, goal, team=None, size="auto", docs=None, workflow=None, after=None, tech=None, learn=False,
-             finish=False):
+             finish=False, pictures=None, pictures_run=None):
         """Plan a goal (see _plan). docs: attached documents, kept on the plan for every task. after: an
         earlier run this one follows up on; every task, and the Captain, see that run's goal and answer.
         tech (2.0.0b33): the build's technology (tech.py), held for every task; "auto" lets the Captain pick.
@@ -331,11 +342,14 @@ class Orchestrator:
         prev = self.earlier(after, empty_ok=finish) if after else None     # Finish this works on any run
         self._planning.ids = []
         self._planning.tech = tech
+        # Pictures with the request (pictures.py): the Captain sees them when its AI can look at pictures.
+        self._planning.pictures = (pictures_run, list(pictures or [])) if pictures else None
         try:
             plan = self._plan(goal, team, size, docs, workflow, prev)
         finally:
             ids, self._planning.ids = self._planning.ids, []
             self._planning.tech = None
+            self._planning.pictures = None
         if tech:
             chosen = tech
             if tech.get("id") == techs.AUTO:
@@ -347,6 +361,8 @@ class Orchestrator:
                 chosen = techs.with_data(chosen, tech.get("db"), tech.get("cache"))
                 if tech.get("style"):
                     chosen["style"] = tech["style"]      # "You choose" is about the stack; the look stays the person's
+                if tech.get("services"):
+                    chosen["services"] = tech["services"]   # and so do payments, email and WhatsApp (2.0.0b54)
             plan["tech"] = chosen
             if learn and "researcher" in self.catalog.roles():
                 techs.add_learning(plan, chosen)
@@ -362,6 +378,9 @@ class Orchestrator:
             plan["documents"] = docs
         if prev:
             plan["after"] = prev
+        if pictures:
+            plan["pictures"] = list(pictures)
+            plan["pictures_run"] = pictures_run
         return plan
 
     def _plan(self, goal, team, size, docs, workflow=None, prev=None):
@@ -400,7 +419,7 @@ class Orchestrator:
             plan["team"] = team
             plan["trimmed"] = [r for r in preset if r != "critic" and r not in {t["role"] for t in plan["tasks"]}]
         # Roles, not tasks: a squad of 4 roles may well have 7 tasks (the b30 warning counted tasks as roles).
-        workers = {t["role"] for t in plan["tasks"] if t["role"] != "critic"}
+        workers = planning.workers(plan)
         if len(workers) > cap:
             plan["warning"] = f"the Captain used {len(workers)} roles where {size} allows {cap}"
         return plan
@@ -463,6 +482,11 @@ class Orchestrator:
                                    security.untrusted("EARLIER RUN", f"GOAL: {prev['goal']}\n{prev['answer'][:3000]}"))
         # The last word of the request: the planning call carries the whole skill as the Captain's text, and
         # its own plan layout (T1 lines, cards, a question) is what a model fell back on in the b31 cafe run.
+        shown = self._picture_parts(getattr(self._planning, "pictures", None), self.provider)
+        if shown:
+            msgs[0]["content"] += "\n\n" + shown["note"]
+            if shown.get("images"):
+                msgs[0]["images"], msgs[0]["image_tokens"] = shown["images"], shown["tokens"]
         msgs[0]["content"] += "\n\n" + planning.PLAN_LAST
         tech = getattr(self._planning, "tech", None)
         self._planning.schema_note = None
@@ -489,6 +513,9 @@ class Orchestrator:
                     res = self._bounded(lambda: self.provider.generate(req), deadline, "planning")
                 except ProviderError as e:
                     self._count_failed(e, None, tag, planning=True)
+                    if self._drop_refused_pictures(req, e, self.provider):
+                        msgs[0] = req.messages[0]
+                        continue
                     if req.json_schema and self._schema_refused(e):
                         schema = req.json_schema = None
                         self._planning.schema_note = f"structured output refused ({e.kind}), planned without it"
@@ -507,10 +534,13 @@ class Orchestrator:
                 plan = planning.extract_json(res.text)
                 tidied = planning.tidy(plan, allowed)
                 planning.validate(plan, allowed)
-                used = sorted({t["role"] for t in plan["tasks"] if t["role"] != "critic"})
+                used = sorted(planning.workers(plan))
                 if len(used) > cap and not attempt:     # asked once
                     raise BubsError(f"it gives the work to {len(used)} roles ({', '.join(used)}); use at most "
-                                    f"{cap}, and merge the rest into their tasks")
+                                    f"{cap}, and merge the rest into their tasks"
+                                    + ("; keep the designer's task, it sets the look the pages are built with"
+                                       if "designer" in used and planning.is_build(goal) else "")
+                                    + " (the critic and the design critic don't count)")
                 if len(used) > cap and planning.is_build(goal) and "developer" in allowed:
                     # Still too big after the ask (the fifth cafe run: 10 roles where a squad allows 4, so the
                     # money and time ran out before the critic's fixes): Bubs's own staged build plan fits.
@@ -519,6 +549,9 @@ class Orchestrator:
                                       "allowed, even after one ask, so Bubs used its staged build plan.")
                     return staged
                 if planning.is_build(goal):
+                    kept = planning.keep_designer(plan, allowed, cap)
+                    if kept:
+                        tidied = (tidied or []) + [kept]
                     chained = planning.chain_code(plan) + planning.critic_checks_code(plan)
                     if chained:
                         tidied = (tidied or []) + chained
@@ -660,6 +693,10 @@ class Orchestrator:
         req_sec = self.request_section(plan)
         if req_sec:
             secs.append(req_sec)
+        if plan.get("pictures"):
+            seen = self._sees(self.provider_for(rid))
+            secs.append(context.Section("Pictures from the person", pics.note(plan["pictures"], seen), "task",
+                                        required=True, compressible=False))
         if rid in REVIEW_ROLES or rid == "qa-tester":     # evidence, not opinion: does the code fit together?
             code = self.code_section()
             if code:
@@ -685,6 +722,9 @@ class Orchestrator:
                     secs.append(context.Section("Technology check", "Bubs looked at the files in the folder: "
                                                 + tc["detail"] + (" Move the code to the chosen technology." if rid in CODE_ROLES
                                                                   else ""), "task", required=True, compressible=False))
+        look = self._look_sections(task, plan)
+        if look:
+            secs.append(look)
         prof = self.profile_section()
         if prof:
             secs.append(prof)
@@ -758,6 +798,229 @@ class Orchestrator:
                 secs.append(context.Section(f"Output of {d} ({results[d]['role']})",
                                             security.untrusted(f"OUTPUT {d}", out), "dependencies"))
         return secs
+
+    LOOK_ROLES = CODE_ROLES | REVIEW_ROLES | {"design-critic"}
+
+    def _look_on(self, plan):
+        """The look kit (2.0.0b51) applies to builds that save files: a design there becomes real files."""
+        return self.can_write() and planning.is_build(plan.get("goal", "") + " " + str(plan.get("request") or ""))
+
+    def _look_sections(self, task, plan):
+        """The designer is told to end with a LOOK SHEET and shown the fonts Bubs ships; code roles and
+        reviewers get the kit Bubs wrote from it (look/LOOK.md), so the look reaches the page."""
+        rid = task["role"]
+        if task.get("learn") or not self._look_on(plan):
+            return None
+        if rid == "designer":
+            return context.Section("Look sheet and fonts (Bubs writes the kit from it)", lookkit.designer_section(),
+                                   "task", stable=True, required=True, compressible=False)
+        if rid not in self.LOOK_ROLES:
+            return None
+        ws = self.workspace()
+        sheet = lookkit.load(ws) if ws else None
+        if not sheet:
+            return None
+        try:
+            with open(os.path.join(ws, lookkit.FOLDER, "LOOK.md"), encoding="utf-8") as f:
+                guide = f.read()
+        except OSError:
+            guide = lookkit.guide(sheet)
+        extra = ""
+        try:
+            with open(os.path.join(ws, lookkit.FOLDER, "photos.json"), encoding="utf-8") as f:
+                got = json.load(f)
+            if isinstance(got, list) and got:
+                src = next((e.get("source") for e in got if isinstance(e, dict)), "")
+                extra = "\n" + photos.brief({"pictures": got, "source": src})
+        except (OSError, ValueError):
+            pass
+        return context.Section("Look kit (look/LOOK.md, included here)", lookkit.brief(sheet) + extra + "\n\n" + guide,
+                               "task", required=True)
+
+    def _look_default(self, run_id, task, plan):
+        """Before the first code task of a build whose plan has no designer (no room in the size, or a plan the
+        person sent): Bubs writes the kit from the chosen look's starting values, so the pages still get real
+        fonts, a theme and the kit's parts. Said in the answer."""
+        if task.get("role") not in CODE_ROLES or not self._look_on(plan):
+            return
+        if any(t.get("role") == "designer" for t in plan.get("tasks") or []):
+            return
+        ws = self.workspace()
+        if not ws or lookkit.load(ws) or run_id in self._look_report:
+            return
+        self._look_kit(run_id, {"id": task["id"], "role": "designer"}, plan, "", defaults=True)
+
+    def _look_kit(self, run_id, task, plan, text, defaults=False):
+        """After the designer's task in a build: Bubs reads its LOOK SHEET and writes the kit into look/.
+        Never fails the task; what happened is traced and told to the final answer."""
+        if task.get("role") != "designer" or not self._look_on(plan):
+            return
+        ws = self.workspace()
+        if not ws:
+            return
+        texts = []
+        try:
+            with open(os.path.join(ws, "design.md"), encoding="utf-8") as f:
+                texts.append(f.read())
+        except OSError:
+            pass
+        texts.append(text or "")
+        tech = plan.get("tech") if isinstance(plan.get("tech"), dict) else {}
+        try:
+            out = lookkit.apply(ws, texts, style=tech.get("style") or "custom",
+                                recorder=getattr(self.tools, "changes", None) if self.tools else None)
+        except Exception as e:          # the kit is a help; a failure must not cost the build
+            self.trace(run_id, "look_kit_error", {"error": f"{type(e).__name__}: {e}"})
+            return
+        if defaults:
+            out["from"] = "defaults"
+            out["notes"] = ["the plan had no designer, so Bubs wrote the kit from the chosen look's starting "
+                            "values before the first code task"] + [n for n in out["notes"] if "no LOOK SHEET" not in n]
+        self._look_report[run_id] = {k: out[k] for k in ("from", "notes")} | {"files": len(out["files"])}
+        self._look_pictures(run_id, task, plan, ws, out["sheet"])
+        self.trace(run_id, "look_kit", self._look_report[run_id])
+        self.events.publish(run_id, "tool", task=task["id"], role="designer", tool="look_kit")
+
+    def _look_pictures(self, run_id, task, plan, ws, sheet):
+        """Fill the look sheet's picture slots (photos.py): the person's photos, their stock photo key, AI
+        pictures only when they said yes for this run, else the kit's drawings."""
+        ai = plan.get("ai_pictures") is True and self.ai_pictures_ok
+        own = []
+        if plan.get("pictures") and plan.get("pictures_run"):
+            try:
+                for i, im in enumerate(pics.load(plan["pictures_run"], plan["pictures"]) or []):
+                    own.append((base64.b64decode(im["data"]), f"picture-{i + 1}"))
+            except Exception:
+                own = []
+        if ai and self._limited():
+            why = self.over_limit(run_id, ahead=self._average_call(run_id))
+            if why:
+                ai = False
+                self.trace(run_id, "look_pictures_ai_skipped", {"why": why})
+        try:
+            got = photos.gather(ws, sheet, request=plan.get("request") or plan.get("goal"), request_pictures=own,
+                                ai=ai, recorder=getattr(self.tools, "changes", None) if self.tools else None,
+                                ai_model=self.ai_picture_model)
+        except Exception as e:
+            self.trace(run_id, "look_pictures_error", {"error": f"{type(e).__name__}: {security.redact(str(e))[:200]}"})
+            return
+        if got.get("ai_calls") and self.ledger:
+            for _ in range(got["ai_calls"]):
+                self.ledger.record_unknown("openai", self.ai_picture_model, run_id, task["id"])
+        rep = {k: got[k] for k in ("source", "notes", "ai_calls")} | {"pictures": len(got["pictures"])}
+        self._look_report.setdefault(run_id, {})["pictures"] = rep
+        self._look_photos[run_id] = got
+        self.trace(run_id, "look_pictures", rep)
+
+    LOOK_FIX_ID = "look-fix"
+
+    def _review_look(self, run_id, plan, results, btest):
+        """After the browser test of a build: an AI that can see pictures reviews the screenshots
+        (lookreview.py) and, when it asks for fixes and the cost limit allows, one developer task makes them
+        and the browser test runs again. Returns the new browser report when it ran again, else None. What
+        happened is kept in self._look_review[run_id], the trace and the browser report."""
+        if not self.look_review or not planning.is_build(plan.get("goal", "") + " " + str(plan.get("request") or "")):
+            return None
+        roles = self.catalog.roles()
+        role = "design-critic" if "design-critic" in roles else "critic"
+        prov = self.provider_for(role)
+        lr = {"ran": False}
+        self._look_review[run_id] = lr
+        picks = lookreview.pick(btest)
+        if not picks:
+            lr["detail"] = "the browser test kept no screenshots"
+            return self._note_look(run_id, btest, lr)
+        if not self._sees(prov):
+            lr["detail"] = ("the AI that does reviews can't look at pictures; pick one that can in Settings to "
+                            "have Bubs review the screenshots")
+            return self._note_look(run_id, btest, lr)
+        avg = self._average_call(run_id)
+        if self._limited():
+            why = self.over_limit(run_id, ahead=(avg[0] * 2, avg[1] * 2))       # the review and the answer
+            if why:
+                lr["detail"] = f"the {why}"
+                return self._note_look(run_id, btest, lr)
+        images, tokens, labels = lookreview.load(run_id, picks, getattr(prov, "name", ""))
+        if not images:
+            lr["detail"] = "the screenshots couldn't be read"
+            return self._note_look(run_id, btest, lr)
+        tech = plan.get("tech") if isinstance(plan.get("tech"), dict) else {}
+        sheet = lookkit.load(self.workspace()) if self.workspace() else None
+        look = (techs.STYLE_BY_ID.get(tech.get("style") or "custom", {}).get("label") or "its own look")
+        if sheet:
+            look += (f" ({lookkit.FONTS.get(sheet['display'], ('system',))[0]} and "
+                     f"{lookkit.FONTS.get(sheet['body'], ('system',))[0]}, primary {sheet['colors']['primary']})")
+        text = lookreview.prompt(labels, look, plan.get("request") or plan.get("goal"), btest.get("notes"))
+        first = {"role": "user", "content": text, "images": images, "image_tokens": tokens}
+        req = Request([first], max_tokens=1500, timeout=self.task_timeout, model=self.model_for(role))
+        task = {"id": "look-review", "role": role}
+        self.events.publish(run_id, "tool", task="look-review", role=role, tool="look_review")
+        try:
+            res = self._generate(run_id, task, req)
+        except ProviderError as e:
+            self._count_failed(e, run_id, task["id"])
+            if self._drop_refused_pictures(req, e, prov, run_id, task):
+                lr["detail"] = "the AI's service refused the screenshots"
+            else:
+                lr["detail"] = f"the AI didn't answer ({security.redact(str(e))[:160]})"
+            return self._note_look(run_id, btest, lr)
+        if self.ledger:
+            self.ledger.record(res, run_id, task["id"])
+        self._count_fallback_spend(res, run_id, task["id"])
+        review = lookreview.parse(res.text)
+        if review is None:
+            lr["detail"] = "the review came back without the JSON Bubs asked for"
+            return self._note_look(run_id, btest, lr)
+        lr.update(ran=True, shots=len(images), review=review)
+        if review["verdict"] != "fix":
+            return self._note_look(run_id, btest, lr)
+        if not self.look_fix or not self.can_write():
+            lr["skipped"] = "the fix round is off" if not self.look_fix else "Bubs can't save files in this run"
+            return self._note_look(run_id, btest, lr)
+        if self._limited():
+            why = self.over_limit(run_id, role="developer", ahead=(avg[0] * 5, avg[1] * 5))   # a fix task + answer
+            if why:
+                lr["skipped"] = f"the {why}"
+                return self._note_look(run_id, btest, lr)
+        sheet_line = lookkit.brief(sheet) if sheet else ""
+        fix = {"id": self.LOOK_FIX_ID, "role": "developer", "deps": [], "task": lookreview.fix_task(review, sheet_line),
+               "check": "Every listed change is made; routes, labels and behaviour are unchanged."}
+        results[fix["id"]] = {"role": "developer", "status": "running", "attempts": 0, "started_at": now()}
+        self.events.publish(run_id, "task_start", task=fix["id"], role="developer", phase="look-fix")
+        got = self._await(run_id, fix["id"], lambda: self._run_task(run_id, fix, plan, results))
+        r = results[fix["id"]]
+        if got[0] == "ok":
+            r.update(status="done", output=got[1].text, usage=got[1].usage.as_dict(), ended_at=now())
+        else:
+            r.update(status="failed" if got[0] == "error" else "cancelled", reason=str(got[1]), ended_at=now())
+        files = self.written.get((run_id, fix["id"])) or []
+        if files:
+            r["files"] = list(files)
+        self._save(run_id, fix["id"], r)
+        self.events.publish(run_id, "task_end", task=fix["id"], role="developer", status=r["status"],
+                            reason=r.get("reason"), output=r.get("output"))
+        lr["fix"] = {"status": r["status"], "files": len(files), "detail": r.get("reason")}
+        again = None
+        if r["status"] == "done" and files and not self.cancelled.is_set():
+            again = self._browser_test(run_id, plan, results)
+            if again is not None and again.get("ran"):
+                lr["fix"]["after"] = (f"{again.get('passed', 0)} of {len(again.get('journeys') or [])} journeys passed, "
+                                      f"{len(again.get('problems') or [])} problem(s)")
+            else:
+                again = None
+        self._note_look(run_id, again or btest, lr)
+        return again
+
+    def _note_look(self, run_id, report, lr):
+        """Keep the look review with the browser report (Finish and the screens read it) and in the trace."""
+        self.trace(run_id, "look_review", lr)
+        try:
+            if report is not None and report.get("ran"):
+                report["look_review"] = lr
+                browsertest._write(browsertest.folder(run_id), report)
+        except (OSError, ValueError):
+            pass
+        return None
 
     # File names a role card or a task tells a role to read, that some other role writes (role contracts).
     HANDOFF_FILES = ("idea-verdict.md", "product.md", "design.md", "architecture.md", "research.md", "plan.md", "spec.md",
@@ -963,6 +1226,48 @@ class Orchestrator:
             specs = [t for t in specs if t.get("name") not in TEAM_TOOLS]
         return specs
 
+    def _sees(self, prov):
+        """Whether pictures go to this AI: not when Bubs knows it can't, or its API refused them before."""
+        if prov is None:
+            return False
+        if (getattr(prov, "name", ""), getattr(prov, "model", "") or "") in self.pictures_refused:
+            return False
+        return pics.provider_sees(prov) is not False
+
+    def _picture_parts(self, held, prov):
+        """{note, images?, tokens} for (run id, picture metadata), as this AI gets them; None without pictures."""
+        if not held or not held[1]:
+            return None
+        run, metas = held
+        seen = self._sees(prov)
+        out = {"note": pics.note(metas, seen)}
+        if seen and run:
+            imgs = pics.load(run, metas)
+            if imgs:
+                out["images"] = imgs
+                out["tokens"] = sum(pics.tokens_for(m.get("w"), m.get("h"), getattr(prov, "name", "")) for m in metas)
+            else:
+                out["note"] = pics.note(metas, False)
+        return out
+
+    def _drop_refused_pictures(self, req, e, prov, run_id=None, task=None):
+        """A provider that refused the pictures (bad request naming an image): remember it, take them off
+        the request and say so in it. True when the call should be made again."""
+        first = req.messages[0] if req.messages else {}
+        if not first.get("images") or e.kind != "bad_request":
+            return False
+        if not re.search(r"image|vision|multimodal|picture|input_image|image_url|inline_?data|content type", str(e), re.I):
+            return False
+        self.pictures_refused.add((getattr(prov, "name", ""), getattr(prov, "model", "") or ""))
+        first.pop("images", None)
+        first.pop("image_tokens", None)
+        first["content"] = str(first.get("content") or "") + ("\n\nThe AI's service refused the pictures, so only "
+                                                                 "the words about them came with this message.")
+        if run_id:
+            self.trace(run_id, "pictures_refused", {"task": task and task.get("id"), "provider": getattr(prov, "name", ""),
+                                                    "error": security.redact(str(e))[:300]})
+        return True
+
     def request_for(self, task, plan, results, run_id=None):
         tools = self.visible_specs()
         # The budget is an ESTIMATE of input content. Tool definitions are sent too, so they come off it first.
@@ -1000,7 +1305,12 @@ class Orchestrator:
             # Code roles start with more reply room (output is paid only when used): the b30 cafe run had 11
             # cut-off replies at 8,192, each one thrown away and paid for.
             room = max(room, min(self.CODE_REPLY, self.reply_ceiling()))
-        return Request([{"role": "user", "content": suffix}], cache_prefix=prefix, max_tokens=room,
+        first = {"role": "user", "content": suffix}
+        if plan.get("pictures"):
+            shown = self._picture_parts((plan.get("pictures_run") or run_id, plan["pictures"]), self.provider_for(task["role"]))
+            if shown and shown.get("images"):
+                first["images"], first["image_tokens"] = shown["images"], shown["tokens"]
+        return Request([first], cache_prefix=prefix, max_tokens=room,
                        tools=tools, timeout=self.task_timeout, context_window=w["window"],
                        web_search=self.web_search_on(task["role"]) or self.learn_search_on(task), model=model,
                        cache_shared=context.shared_len(kept), cache_rest=again)
@@ -1410,8 +1720,14 @@ class Orchestrator:
             return None
         ws = self.workspace()
         wrote = any(k[0] == run_id and v for k, v in self.written.items())
-        if not wrote or not browsertest.can_test(ws):
+        if not wrote:
             return None
+        if not browsertest.can_test(ws):
+            # said, not skipped in silence (the 1 Jan 2027 paid test: no browser test and no look review, and
+            # nothing in the answer said why)
+            why = browsertest.not_testable_why(ws)
+            self.trace(run_id, "browser_test_skipped", {"why": why})
+            return {"ran": False, "detail": why, "pages": [], "journeys": [], "problems": [], "notes": []}
         tool = self.tools.tools["browser_test"]
         try:
             probes = seccheck.probe_paths(ws)
@@ -1795,6 +2111,12 @@ class Orchestrator:
             r["attempts"] = attempt + 1
             try:
                 req = self.request_for(task, plan, results, run_id)
+                try:
+                    return self._call(run_id, task, req)
+                except ProviderError as e:
+                    if not self._drop_refused_pictures(req, e, self.provider_for(task["role"]), run_id, task):
+                        raise
+                req = self.request_for(task, plan, results, run_id)       # the same task, words only
                 return self._call(run_id, task, req)
             except ProviderError as e:
                 last = e
@@ -1919,8 +2241,10 @@ class Orchestrator:
         next looks, so a crash a moment later still keeps it. Never raises."""
         i = task["id"]
         try:
+            self._look_default(run_id, task, plan)
             res = self._run_task(run_id, task, plan, results)
             change = {"status": "done", "output": res.text, "usage": res.usage.as_dict()}
+            self._look_kit(run_id, task, plan, res.text)
             why = self.unfinished.pop((run_id, i), None)
             if why:      # it answered, but the work isn't finished: never shown as done
                 change.update(status="unfinished", reason=why)
@@ -2038,9 +2362,13 @@ class Orchestrator:
                    {k[1] for k in self.abandoned if isinstance(k, tuple) and len(k) == 4}
             for k in [k for k in self._call_no if k[0] != run_id and k[0] not in late]:
                 del self._call_no[k]
+        boxes = self._start_standins(plan, ws)
         try:
             return self._execute_inner(plan, run_id, tasks, results, todo)
         finally:
+            if boxes:
+                self._standins_report[run_id] = boxes.report()
+                standins.unregister(ws)          # never outlive the run
             beat.set()
             self._spent_base.pop(run_id, None)
             for k in [k for k in self.written if k[0] == run_id]:
@@ -2065,6 +2393,21 @@ class Orchestrator:
             self.run_ask_now = None
             self._cost_base.pop(run_id, None)
             self._live.pop(run_id, None)
+
+    def _start_standins(self, plan, ws):
+        """Local stand-ins for the build's payments, email and WhatsApp (2.0.0b54), so the app's tests and the
+        browser test go through the whole flow and nothing real is charged or sent. None when the build has
+        none, or nothing will be run."""
+        tech = plan.get("tech") if isinstance(plan, dict) else None
+        services = tech.get("services") if isinstance(tech, dict) else None
+        if not services or not ws or self.run_ask_now is None:
+            return None
+        try:
+            box = standins.StandIns(services).start()
+        except Exception:
+            return None
+        standins.register(ws, box)
+        return box
 
     def _execute_inner(self, plan, run_id, tasks, results, todo):
         from .dispatch import Dispatcher
@@ -2114,6 +2457,18 @@ class Orchestrator:
                                                                          "unsure")})
             if btest.get("ran") and btest.get("problems") and status == "ok":
                 status = "partial"          # a customer would hit these: the build isn't done
+        if btest is not None and btest.get("ran") and not self.cancelled.is_set():
+            again = self._review_look(run_id, plan, results, btest)
+            if again is not None:                    # the fix round ran and the browser test ran again
+                btest = again
+                if btest.get("ran") and btest.get("problems") and status == "ok":
+                    status = "partial"
+        elif self.look_review and self._look_on(plan) and any(k[0] == run_id and v for k, v in self.written.items()):
+            # a build whose pages nobody looked at: say so, as the look review's own line
+            self._look_review[run_id] = {"ran": False, "detail": (
+                "the browser test didn't run, so no one looked at the pages"
+                + (f" ({btest['detail']})" if btest and btest.get("detail") else
+                   " (it needs running code on in Settings)" if self.run_ask_now is None else ""))}
         self._browser_report[run_id] = btest
         if sec is not None:
             probed = (btest or {}).get("security") if (btest or {}).get("ran") or (btest or {}).get("security") else None
@@ -2195,6 +2550,15 @@ class Orchestrator:
                                      "note": sec.get("note", 0), "fixed": len(sec.get("fixed") or []),
                                      "open": len(sec.get("open") or []),
                                      "fix_round": (sec.get("fix_round") or {}).get("ran", False)}
+        look = self._look_report.pop(run_id, None)
+        if look:
+            out["look_kit"] = look
+        self._look_photos.pop(run_id, None)
+        lv = self._look_review.pop(run_id, None)
+        if lv:
+            out["look_review"] = lv
+            if self.LOOK_FIX_ID in results:
+                out["tasks"][self.LOOK_FIX_ID] = results[self.LOOK_FIX_ID]
         if learned:
             out["learned_skill"] = {k: learned[k] for k in ("id", "label", "status")}
         if offer:
@@ -2308,6 +2672,22 @@ class Orchestrator:
                     "reports. Give them as they are near the top; where a team member claimed something works and "
                     "the browser test failed it, say so. Screenshots are shown to the person next to your answer.")
             secs.append(context.Section("Browser test", body, "task", required=True, compressible=False))
+        lv = self._look_review.get(run_id)
+        if lv:
+            secs.append(context.Section("Look review", lookreview.summary(lv) + "\nSay this briefly, as it is.",
+                                        "task", required=True, compressible=False))
+        lp = self._look_photos.get(run_id)
+        if lp:
+            secs.append(context.Section("Pictures", photos.summary(lp) + "\nSay this in one or two lines.",
+                                        "task", required=True, compressible=False))
+        lk = self._look_report.get(run_id)
+        if lk:
+            body = ("Bubs wrote the look kit into look/ (fonts, theme, components, drawings) from "
+                    + ("the designer's LOOK SHEET." if lk["from"] == "design" else
+                       "the chosen look's starting values, because the design had no LOOK SHEET.")
+                    + "".join("\n- " + n for n in lk["notes"][:6])
+                    + "\nSay this in one or two lines, with any colour Bubs corrected.")
+            secs.append(context.Section("Look kit", body, "task", required=True, compressible=False))
         sc = self._security_report.get(run_id)
         if sc is not None:
             secs.append(context.Section("Security check", seccheck.summary(sc), "task", required=True,
@@ -2334,7 +2714,10 @@ class Orchestrator:
             return {"status": "skipped", "reason": "no task produced any output to combine", "roles": []}
         if len(tasks) == 1 and workers:
             i = workers[0]
-            return {"status": "done", "output": results[i]["output"], "roles": roles,
+            bt = self._browser_report.get(run_id) or {}
+            said = (f"\n\nBubs didn't test this in a browser: {bt['detail']}."
+                    if bt and not bt.get("ran") and bt.get("detail") else "")
+            return {"status": "done", "output": results[i]["output"] + said, "roles": roles,
                     "reason": "single task: its output is the answer (no synthesis call)"}
         why = self._limited() and self.over_limit(run_id, ahead=self._average_call(run_id))
         if why:

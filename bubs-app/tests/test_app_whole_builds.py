@@ -139,7 +139,9 @@ class TheCriticSendsTheCodeBack(RunBase):
                     return tool_call("server.js", "// fixed\n") if not tools_done(req) else "Fixed server.js."
                 return tool_call("server.js", "// first\n") if not tools_done(req) else "Wrote server.js."
             if role == "critic":
-                if "second" in first or "review 2" in first:
+                # the second review (counted: the look kit's guide, in every build since 2.0.0b56, says "second")
+                seen["critic"] = seen.get("critic", 0) + 1
+                if seen["critic"] > 1:
                     return "PASS t2: fixed\nPASS t3: ok\nVERDICT: PASS"
                 return "FIX t2: the order route has no status change\nPASS t3: ok\nVERDICT: FIX"
             return "Security: fine."
@@ -156,6 +158,8 @@ class TheCriticSendsTheCodeBack(RunBase):
         self.assertEqual(r["tasks"]["t2"]["status"], "verified", r["tasks"]["t2"])
 
     def test_a_correction_that_finishes_unfinished_work_makes_it_done(self):
+        reviews = []
+
         def answer(req):
             role, _ = role_of(req)
             first = req.messages[0]["content"]
@@ -165,7 +169,8 @@ class TheCriticSendsTheCodeBack(RunBase):
                     return tool_call("admin.js", "x\n") if not tools_done(req) else "Wrote the admin panel."
                 return "Ran out before writing anything."
             if role == "critic":
-                return "PASS t1: done\nVERDICT: PASS" if "second" in first else "FIX t1: nothing written\nVERDICT: FIX"
+                reviews.append(1)
+                return "PASS t1: done\nVERDICT: PASS" if len(reviews) > 1 else "FIX t1: nothing written\nVERDICT: FIX"
             return "done"
         r = self.orch(Mock(responder=answer), revise=True).run({"goal": CAFE, "tasks": [
             {"id": "t1", "role": "developer", "task": "admin panel", "deps": []},

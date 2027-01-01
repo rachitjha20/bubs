@@ -123,6 +123,28 @@ class MixedLiveCheck(unittest.TestCase):
             db.close()
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_a_judge_asking_for_a_fix_still_passes_the_routing_check_and_says_so(self):
+        # 31 Dec live test: Groq's Judge gave a FIX, the run came out partial, and the check said fail
+        # although each task had gone to its own provider.
+        from bubs_core import livecheck
+        from bubs_core.providers.mock import Mock
+        real = Mock.default
+
+        def fix(req):
+            last = req.messages[-1]["content"] if req.messages else ""
+            return "VERDICT: FIX\nSay sourdough." if "ROLE: critic" in last else real(req)
+        tmp = tempfile.mkdtemp(prefix="bubs-mix-")
+        db = Database(os.path.join(tmp, "c.db"))
+        try:
+            with mock.patch.object(Mock, "default", staticmethod(fix)):
+                c = livecheck.Check("mock", "writer-1", Ledger(db))
+                self.assertEqual(c.stage("mixed", lambda: c.mixed("mock", "judge-9")), "ok", c.results)
+            self.assertIn("Judge's verdict FIX", c.results[-1]["detail"])
+            self.assertIn("mock ", c.results[-1]["detail"])
+        finally:
+            db.close()
+            shutil.rmtree(tmp, ignore_errors=True)
+
 
 class Settings(unittest.TestCase):
     def setUp(self):

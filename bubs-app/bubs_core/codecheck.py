@@ -392,6 +392,9 @@ def check(root):
                         problems.append(f"{rel} imports {n} from {mod}, but {target} does not define it")
     for name, rel in sorted(missing_pkgs.items()):
         problems.append(f"{rel} requires the package {name}, which package.json does not list")
+    # Payment and message code (2.0.0b54): keys in code, unsigned webhooks, paid-from-return-page, own card fields.
+    from . import appservices
+    problems += appservices.scan(root)
     return {"files": len(files), "problems": problems}
 
 

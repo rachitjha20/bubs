@@ -273,9 +273,16 @@ class RevisionTest(Base):
                        {"id": "cab", "role": "critic", "task": "check both", "deps": ["a", "b"]}))
         revised = sorted(body(c).split("TASK: ")[1].split()[0] for c in self.calls(is_revision))
         self.assertEqual(revised, ["a", "b"])                             # once each, though three critics said FIX
-        self.assertIn("ca says fix", r["tasks"]["a"]["revision"]["feedback"])
-        self.assertIn("cb says fix", r["tasks"]["b"]["revision"]["feedback"])
-        self.assertEqual(r["tasks"]["cab"].get("second_review"), None)    # it had nothing left to revise
+        # The critics review at the same time, so whichever finishes first gives the feedback for a task.
+        used = set()
+        for task, own in (("a", "ca"), ("b", "cb")):
+            rev = r["tasks"][task]["revision"]
+            self.assertIn(rev["critic"], (own, "cab"), task)
+            self.assertIn(f"{rev['critic']} says fix", rev["feedback"], task)
+            used.add(rev["critic"])
+        for critic in ("ca", "cb", "cab"):                                 # a critic with nothing to revise
+            if critic not in used:                                         # gets no second review
+                self.assertEqual(r["tasks"][critic].get("second_review"), None, critic)
         self.assertEqual(len(self.revisions(r["id"])), 2)
 
     def test_side_effect_tasks_are_never_rerun(self):
@@ -358,9 +365,9 @@ class CliTest(Home):
 class WebTest(Home):
     def test_run_api_returns_the_final_answer_and_revision_history(self):
         from bubs_app.server import create_app
-        app = create_app(token="t")
+        app = create_app(token="t", person="p-t")
         try:
-            c, h = TestClient(app), {"x-bubs-token": "t"}
+            c, h = TestClient(app), {"x-bubs-token": "t", "x-bubs-person": "p-t"}
             b = app.state.bubs
 
             def responder(req):

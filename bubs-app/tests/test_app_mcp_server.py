@@ -228,7 +228,7 @@ class LiveAppTest(unittest.TestCase):
             os.environ.pop(k, None)
         from bubs_app.server import create_app, _write_address
         from bubs_core import service as svc
-        self.web = create_app(token=svc.api_token())
+        self.web = create_app(token=svc.api_token(), person=svc.person_key())
         self.b = self.web.state.bubs
         self.port = free_port()
         self.uv = uvicorn.Server(uvicorn.Config(self.web, host="127.0.0.1", port=self.port, log_level="error"))
@@ -290,7 +290,8 @@ class LiveAppTest(unittest.TestCase):
         plan = {"goal": "Post the launch", "tasks": [
             {"id": "a", "role": "marketer", "task": "post the launch", "side_effect": True}]}
         req = urllib.request.Request(f"http://127.0.0.1:{self.port}/api/runs", data=json.dumps({"plan": plan}).encode(),
-                                     headers={"x-bubs-token": svc.api_token(), "content-type": "application/json"})
+                                     headers={"x-bubs-token": svc.api_token(), "x-bubs-person": svc.person_key(),
+                                              "content-type": "application/json"})
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         rid = json.load(opener.open(req))["id"]
         r = self.ok("bubs_get_run", {"run_id": rid, "wait_seconds": 10})

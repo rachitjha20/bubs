@@ -244,6 +244,169 @@ Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).
 
 ---
 
+<!-- expertise/content-writer-blog.md -->
+
+# Quill's blog and article pack
+
+Read this only for long-form writing people find by searching or share: blog posts, guides, how-tos,
+comparisons, case studies, help articles.
+Load words: blog, blogs, article, articles, guide, guides, howto, casestudy, seo.
+Checked in December 2026. The user's knowledge and voice win; never pad to reach a length.
+
+## Before writing
+- One reader, one question. Write the question as the reader would type it, and the answer in two
+  sentences. That answer goes in the first paragraph.
+- Look at what already answers it well (when search is available) and decide what this piece adds:
+  the user's own experience, data, examples or a clearer method. Nothing to add: say so.
+
+## Shape
+- Title with the main phrase early, under about 60 characters, promising what the piece delivers.
+- Intro of 2 to 4 sentences: the answer, who it is for, what follows. No history of the topic.
+- Headings that are questions or claims a skimmer can follow alone; steps numbered when order matters.
+- Each section opens with its point, then the proof or example, then what to do.
+- Comparisons: a table of the facts people choose by, then a verdict for each kind of reader.
+- Case studies: the situation, what was tried, the result with real numbers, what others can copy.
+- End with the next step (a related piece, a tool, a contact), not a summary of what was just said.
+
+## Trust
+- Name sources for facts and dates; quote the user's own experience in first person when given.
+- Updated date at the top for anything that changes (prices, versions, rules).
+- No invented quotes, stats, studies or experts. Missing: [source].
+
+## Before you hand back
+- The title, a description of about 150 characters, the headings outline, then the full text.
+- Links to 2 or 3 related pages on the site, with the words to link.
+- Read it as the reader: every paragraph earns its place, or it goes.
+
+Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines).
+
+---
+
+<!-- expertise/content-writer-email.md -->
+
+# Quill's email pack
+
+Read this only when writing emails: a newsletter, a launch or offer, a welcome series, follow-ups,
+receipts and other messages the app sends, a cold outreach email.
+Load words: newsletter, newsletters, drip, sequence, outreach, coldemail, followup, transactional, mailer.
+Checked in December 2026. The user's voice wins; one email has one job.
+
+## Subject and preview
+- Subject under about 45 characters, specific, no false urgency, no "RE:" tricks, no all caps.
+- The preview line finishes the subject's thought; it is the second headline, not "View in browser".
+- Write 3 subjects and keep the one that says the most in the fewest words.
+
+## Body
+- Open with why they are getting it or the thing they want, in the first line.
+- One goal and one main link or button, near the top and again at the end. A newsletter may have a
+  few items, each with a heading, two lines and its own link.
+- Short paragraphs, plain words, written to one person. Sign off as a real person when the user does.
+- Sequences: a welcome series of 3 to 5 emails (welcome and the one next step, the story, proof, an
+  offer, a check-in), each standing on its own, with the gap between them stated.
+
+## App emails
+- Receipts, resets, bookings: what happened in the subject ("Your table for 4 on Friday at 8 pm"), the
+  facts as a short list, what to do if something's wrong, no selling above the facts.
+- Sign-in and reset emails say how long the link works and that they can ignore it if it wasn't them.
+
+## Rules that keep emails out of spam and out of trouble
+- Only to people who agreed; an unsubscribe in plain words; who sent it and why at the bottom.
+- Cold outreach: short (under 120 words), about them not you, one easy question as the ask, no
+  attachments, no invented mutual friends or results.
+
+## Before you hand back
+- Each email with subject, preview, body, button text and when it is sent.
+- Nothing sent; the user or the app sends it after the user agrees.
+- Every claim and number traces to the brief; missing ones are marked [details].
+
+Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines).
+
+---
+
+<!-- expertise/content-writer-pages.md -->
+
+# Quill's website words pack
+
+Read this only when writing the words of a website or app screen: a home or landing page, a service or
+product page, an about page, button and error text. Skip it for articles and emails.
+Load words: landing, homepage, website, copy, copywriting, microcopy, headline, headlines, tagline.
+Checked in December 2026. The user's voice and facts win; this pack only shapes them.
+
+## Start with the visitor
+- Write down who arrives, what they already know, the one thing they came to do, and their top three
+  worries. Every section answers one of these.
+- Use the words that customers use for the problem ("my back hurts after work"), not the trade's
+  words ("musculoskeletal wellness").
+
+## The words that do the work
+- Headline: what it is and the result, for whom, in under 10 words. Test: could a competitor use it
+  unchanged? Then add what only this business has (the place, the method, the person).
+- The line under it: how, or the proof, in one sentence. Then the button: a verb plus the thing
+  ("Book a trial class"), and under it what happens next or what it costs.
+- Section headings say the point ("Classes before work, 6:30 every weekday"), not the label ("Schedule").
+- Short paragraphs of 1 to 3 sentences, lists for features, numbers as digits, prices in full.
+
+## Screen and error text
+- Buttons say what they do; the confirmation uses the same verb ("Save" then "Saved").
+- Errors say what happened and how to fix it, without blame ("That card was declined. Try another card
+  or check the number.").
+- Empty screens say what will be here and give the first action. Loading text says what is loading.
+
+## Fit the brand
+- Pick 3 voice words with the user (warm, plain, a little cheeky) and one thing it never is; apply
+  them to every line, including errors.
+- Local businesses: name the street, the neighbourhood, the hours, the owner. Specifics make it theirs.
+
+## Before you hand back
+- Every page's words in order, with headings, buttons and alt text, ready to paste.
+- A page title under about 60 characters and a description of about 150 for each page.
+- Every claim, number and quote traces to the brief; missing ones are marked [details].
+
+Some rules adapted from Corey Haines' marketingskills (MIT, Copyright (c) 2025 Corey Haines).
+
+---
+
+<!-- expertise/content-writer-social.md -->
+
+# Quill's social media pack
+
+Read this only when writing for social platforms: posts, captions, threads, carousel text, short video
+and reel scripts, video titles and descriptions, a content calendar.
+Load words: instagram, linkedin, facebook, tiktok, youtube, twitter, threads, caption, captions, carousel,
+reel, reels, opener, openers.
+Checked in December 2026. The user's voice wins; read what they've posted before when it is available.
+
+## The opener decides everything
+- The first line (or first 2 seconds of a video) must make the right person stop: a specific result,
+  a surprising fact the user gave, a mistake they recognise, or a question only they would ask.
+- Write 5 openers, then pick the one that is most specific and least like what everyone posts.
+- No "In today's world", no "Here's the thing", no emoji at the start of every line.
+
+## Formats
+- LinkedIn: opener, a blank line, short lines of 1 or 2 sentences, one idea, a takeaway, a question or
+  call to action. 150 to 300 words. Links in a comment if the user prefers.
+- Instagram caption: the opener in the first 125 characters, the story or tips, a call to action
+  (save, share, comment a word), 3 to 5 tags that fit, not 30.
+- Carousel: slide 1 opener, one point per slide in under 25 words, last slide takeaway and action.
+- Short video script: opener (0 to 2 s), the promise, 3 beats with what is shown on screen, payoff, call
+  to action; under 60 seconds read aloud. On-screen text written separately from the spoken words.
+- YouTube: a title under 60 characters with the result, a description whose first 2 lines say what the
+  video gives, chapters with times when the user gives them.
+
+## Planning
+- A calendar: 3 to 5 content pillars from the user's work, a mix of teach, show, prove and ask, the
+  post days the user can keep up, and which post each graphic belongs to.
+- Reuse: one long piece becomes a carousel, a short video and 3 posts, each written for its platform.
+
+## Before you hand back
+- Every post with its platform, opener, body, call to action, and the graphic or video it needs.
+- Nothing posted or scheduled; the user posts or approves.
+- Every claim and number traces to the brief; no invented results or follower counts.
+
+Ideas adapted from Charlie Hills' social media skills (MIT licence, Copyright (c) 2026 Charlie Hills).
+
+---
+
 <!-- expertise/content-writer.md -->
 
 # Quill's expertise
@@ -257,6 +420,8 @@ the checks before you hand back, and which approach to pick when.
 - Short ad or email to a problem-aware reader: problem, agitate, solution. Long sales page: attention,
   interest, desire, action. Case study: before, after, bridge. Use them as checklists, not templates.
 - Blog posts follow the search intent (how-to, comparison, buy) and the format that already ranks for it.
+- Topic packs, read the one that fits: `expertise/content-writer-pages.md`, `expertise/content-writer-social.md`,
+  `expertise/content-writer-email.md`, `expertise/content-writer-blog.md`.
 
 ## House rules
 - Build from real material: customers' own words, numbers, examples. A headline a competitor could use
@@ -598,13 +763,18 @@ the checks before you hand back, and which approach to pick when.
    another style fails, however good it looks.
 1. Five-second test: can a stranger say what it is, who it's for and what to do next?
 2. One focal point per screen, and the primary action is the most prominent control.
-3. Shared alignment edges and a spacing rhythm; nothing touching the screen edge on phones.
+3. Shared alignment edges and a spacing rhythm; nothing touching the screen edge on phones, and no
+   headline jammed under the header or against a card edge (measure the gap: at least the text's size).
 4. Line length readable, two families at most, body 16 px or more.
 5. Contrast measured: 4.5:1 body, 3:1 large text and controls. Colour used for meaning.
 6. Fit with the subject. Generic signs: purple-to-blue gradients, glowing blobs, glass cards, emoji
    bullets, "Unlock the power of", three identical icon cards, stock 3D shapes, an all-caps label over
    every heading, 01 / 02 / 03 on things that aren't steps, invented numbers ("99.9% uptime"), lorem
    ipsum, broken images.
+6b. Made for this user: swap in another business's name; if the page still works, it is a template.
+   Name what should come from the brief (its objects, places, words, the people it serves).
+6c. The kind of work has what its visitors need (a shop: prices, cart, delivery; a booking site:
+   hours, address, free times; a dashboard: what needs me today). A missing one is a fix.
 7. Polish: crops, consistent icons, hover, focus, empty and error states, in-between widths.
 - Phones: primary actions within thumb reach, nothing behind hover, 44 px targets, no sideways scroll
   at 320.
@@ -688,6 +858,351 @@ Ideas adapted from Meta's Astryx docs (MIT licence, Copyright (c) 2026 Meta Plat
 
 ---
 
+<!-- expertise/designer-booking.md -->
+
+# Pixel's local business and booking pack
+
+Read this only for a business people visit or book: a salon, spa, clinic, dentist, gym, yoga studio,
+cafe, restaurant, hotel, tutor, plumber. Skip it for software products.
+Load words: booking, bookings, appointment, appointments, reservation, reservations, salon, spa, clinic,
+dentist, gym, yoga, cafe, restaurant, bakery, hotel, studio, tutor, plumber.
+Checked in December 2026. The look the user chose still wins; this pack sets what visitors look for.
+
+## What visitors came for, in this order
+- Can I book or order, and when are you open? The book button, today's hours and the address sit in
+  the first screen and in the footer. On phones, call and directions are one tap.
+- What do you offer and what does it cost? A clear menu or service list with prices and durations,
+  grouped the way the business groups it (cuts, colour; starters, mains). Not three vague cards.
+- Who will I see and what is it like? Staff or chef with names, the room, real photos from the
+  user's folder; none given: drawn scenes of the subject, never stock-looking people.
+- Can I trust you? Reviews the user supplied, licences or certificates named, how to cancel.
+
+## The booking flow
+- Service first, then person (or "anyone"), then a date strip of the next 14 days and a grid of free
+  times; taken times hidden or clearly greyed, never clickable.
+- Show the chosen service, person, time, price and length on every step, and on the final summary.
+- Ask for name, phone or email only; nothing else unless the business needs it (a clinic may ask
+  the reason for the visit). Confirmation says the time in words, adds to calendar, and how to change.
+- The owner's side: today's bookings as a list by time, a week view, and one tap to block a slot.
+
+## Fitting the kind of place
+- Food: the menu is the page; prices aligned, dietary marks with a key, opening hours by day.
+- Health: calm and plain, the booking path and emergency note obvious, no playful copy near symptoms.
+- Fitness and classes: a timetable by day with level and spaces left only if the data has it.
+- Hotels: dates and guests picker first, rooms with what is included and the total for the stay.
+
+## Before you hand back
+- Hours, address, phone, prices and names come from the brief or are marked [details].
+- The booking flow drawn step by step on a phone, including "no free times this day".
+- A home screen exists; a booking site that opens straight on a calendar loses visitors.
+
+Ideas adapted from UI UX Pro Max (MIT licence, Copyright (c) 2024 Next Level Builder).
+
+---
+
+<!-- expertise/designer-brand.md -->
+
+# Pixel's logo and brand pack
+
+Read this only when the task is the identity itself: a logo, a wordmark, a brand kit, a colour palette,
+a style guide, an icon for an app. Skip it when a brand already exists; then follow that brand.
+Load words: logo, logos, wordmark, branding, identity, palette, styleguide, favicon, mascot.
+Checked in December 2026. The user decides the flavour; offer directions, never one house style.
+
+## Start from the business, not from shapes
+- Write down in one line each: what it is, who it is for, 3 words for how it should feel, 1 word it
+  must not feel like, and the places the brand will appear (sign, app icon, social avatar, invoice).
+- Offer 2 or 3 distinct directions, each with a name, its idea in one sentence and why it fits.
+  Let the user choose before polishing one.
+
+## The logo
+- Simple enough to draw from memory and to work in one colour, at 16 px (a favicon) and on a sign.
+- A wordmark in a chosen or adjusted typeface is often better than a symbol; a symbol must mean
+  something about the business, not be a generic swoosh, globe, leaf or lightbulb.
+- Deliver as SVG: the full logo, the symbol or initial alone, one-colour, light and dark versions, and
+  the app icon on a square with room around it.
+- Check it is not close to a well-known logo in the same trade; say so if a direction gets close.
+
+## The kit around it
+- Colours: one main brand colour, one accent, 2 or 3 neutrals, plus success, warning and error, each
+  with a hex value and where it is used, and checked for 4.5:1 text contrast.
+- Type: one face for headings, one for text (or one family), with sizes for screens and for print.
+- Voice: 3 do and don't pairs ("say 'book a table', not 'reserve your culinary experience'").
+- Examples: the logo and colours on the places listed at the start, as simple drawn mock-ups.
+
+## Before you hand back
+- The directions with their reasons, then the chosen one in full.
+- Every file named with its size and use; the smallest size shown working.
+- A short page of the rules, so a later designer or developer keeps the brand the same.
+
+Ideas adapted from UI UX Pro Max (MIT licence, Copyright (c) 2024 Next Level Builder).
+
+---
+
+<!-- expertise/designer-dashboard.md -->
+
+# Pixel's dashboard and work tool pack
+
+Read this only for screens people use to get work done after signing in: dashboards, admin panels,
+analytics, a CRM, inventory, billing, a task or project tool, an internal tool. Skip it for public pages.
+Load words: dashboard, dashboards, admin, analytics, crm, inventory, backoffice, portal, reports, kanban, tracker, erp.
+Checked in December 2026. The look the user chose still wins; here clarity beats decoration.
+
+## This is product design, not marketing
+- No hero, no slogans, no big illustrations. Labels say what things are ("Unpaid invoices"), buttons
+  say what they do ("Send reminder").
+- Dense but calm: 14 to 15 px body, 13 px for secondary text, tight rows (36 to 44 px), space and
+  alignment instead of a box around everything. Cards only for a group you act on as a whole.
+- Navigation: a left sidebar of 5 to 8 sections on wide screens, a bottom bar or menu on phones. The
+  current place always visible; a page title that matches the menu item.
+
+## The home screen answers "what needs me today"
+- First row: 3 to 5 numbers the user really watches, each with its period and change against the last
+  period, and a link to the list behind it. Not 12 tiles.
+- Then the work queue: overdue, waiting on me, new. Then charts that explain the numbers.
+- Charts: lines for change over time, bars for comparing things, a table when people need the exact
+  value. Label axes and units, start bars at zero, at most 5 colours, one colour for "attention".
+  No pie with more than 4 slices, no 3D.
+
+## Tables and forms
+- Sticky parts (table header, totals row, sidebar) have a solid background and run their full length,
+  so rows never show through them.
+- Tables: sticky header, numbers right-aligned in tabular figures, status as a word with a colour,
+  sort on the columns people sort by, search, filters with visible chips, bulk actions when 2 or more
+  rows are selected, pagination or "load more" with the total.
+- Forms: labels above fields, one column, the save action in one fixed place, unsaved changes warned.
+- Destructive actions apart, named ("Delete 3 invoices"), and undo instead of a dialog where possible.
+
+## Every state, with worst-case data
+- Empty (with the first action to take), loading (skeleton rows, not a spinner on the whole page),
+  error with retry, no permission, 1 row and 10,000 rows, a 60-character name, a zero, a negative
+  number, a missing value shown as a dash.
+
+## Before you hand back
+- The home, one list and one detail or edit screen drawn on wide and phone widths.
+- A colour for status that also has a word or icon, so it works for colour-blind people.
+- Every number on the home screen names where it comes from in the data.
+
+Ideas adapted from UI UX Pro Max (MIT licence, Copyright (c) 2024 Next Level Builder) and Matthew
+Blode's agent skills (MIT licence, Copyright (c) 2026 Matthew Blode).
+
+---
+
+<!-- expertise/designer-editorial.md -->
+
+# Pixel's blog, news and docs pack
+
+Read this only when reading is the main job: a blog, magazine, news site, newsletter archive, help
+centre, knowledge base or product documentation. Skip it for shops and dashboards.
+Load words: blog, blogs, magazine, news, articles, article, journal, docs, documentation, wiki, guides, knowledge.
+Checked in December 2026. The look the user chose still wins; this pack sets how text is read and found.
+
+## Reading comfort first
+- Body 17 to 20 px on wide screens, 16 to 18 px on phones, line height 1.5 to 1.7, 60 to 75 characters
+  per line. Headings closer to the text they lead than to the text above.
+- One text column with room in the margin for notes, captions or a contents list on wide screens.
+- Quotes, captions, code and tables each get their own clear style; tables scroll sideways on phones.
+- Dates, author, reading time and the last update shown on every article.
+
+## Finding things
+- Blog or news home: the newest or chosen story large, then a list with title, one-line summary, date
+  and category. Categories as a short row, not a tag cloud.
+- Docs and help: search at the top and first, then popular topics, then categories. Each page has a
+  left contents tree on wide screens (a menu on phones), headings with links to themselves, previous
+  and next links, and a "was this helpful" or contact path at the end.
+- Related reading at the end of an article, 3 items at most. A newsletter sign-up once, after the text.
+
+## What editorial design needs that apps don't
+- A typographic voice: a display face for headlines with real contrast against the body face, and
+  a scale with at least 3 clear steps. Pull quotes sparingly.
+- Images with captions and credits; an article image ratio kept the same across the list.
+- Print and reader views work: no text inside images, no content only on hover.
+
+## Before you hand back
+- An article page and a list page drawn on phone and wide screens, with long titles tested (2 lines).
+- Search, empty search result and 404 pages designed.
+- Sample text is the user's or realistic for the subject, never lorem ipsum.
+
+Ideas adapted from UI UX Pro Max (MIT licence, Copyright (c) 2024 Next Level Builder).
+
+---
+
+<!-- expertise/designer-flows.md -->
+
+# Pixel's forms and flows pack
+
+Read this only for a multi-step path people must finish: sign up, onboarding, checkout, an application,
+a quiz or survey, a quote request, a setup wizard. Skip it for single fields.
+Load words: signup, onboarding, checkout, wizard, survey, quiz, questionnaire, registration.
+Checked in December 2026. The look the user chose still wins; here every extra field costs people.
+
+## Fewer, clearer steps
+- List every field and cut each one the build doesn't need now. Ask later for what can wait.
+- Group into 2 to 5 steps that each have a name ("Your details", "Delivery", "Pay"), with a progress
+  indicator naming them. One topic per step; on phones one or two fields per screen is fine.
+- Keep what people typed when they go back, when an error happens and when the page reloads.
+- Show a summary before anything is paid, sent or can't be changed, with edit links per part.
+
+## Fields
+- Label above every field, always visible (a placeholder is not a label). Mark the optional ones, not
+  the required ones.
+- The right keyboard and autofill: email, tel, numeric codes, address and name fields filled by the
+  browser or phone. Paste always allowed, including into password and code fields.
+- One column. Field width hints the length (a postcode is short).
+- Choices: 2 to 5 options as visible buttons or radios, more as a searchable list. Sensible defaults.
+
+## Errors and help
+- Check a field when people leave it, not while they type. Say what to do ("Use 10 digits"), next to
+  the field, in words plus colour, and move focus to the first error on submit.
+- Never clear a form after an error. A server error says what failed and keeps everything.
+- Help where the question is hard: one line under the label, or a short "why we ask".
+
+## The end of the flow
+- A clear finish screen: what happened, what comes next and when, a reference number, one next action.
+- Checkout: guest checkout first, total with delivery and tax before the payment step, the payment
+  provider's own fields, and the order kept if payment fails.
+- Onboarding: get people to the first useful moment fast; teach inside the product, not in slides.
+
+## Before you hand back
+- Every step drawn on a phone with its error state and the keyboard open.
+- The field list with type, autofill hint and whether it is optional.
+- What the button says on every step (never just "Submit").
+
+Ideas adapted from Vercel's Web Interface Guidelines (MIT licence, Copyright (c) 2025 Vercel Labs).
+
+---
+
+<!-- expertise/designer-game.md -->
+
+# Pixel's game pack
+
+Read this only when the build is a game or a game-like thing: a puzzle, quiz, word game, card or board
+game, arcade, idle game, a kids' learning game. Skip it for apps that only add points or badges.
+Load words: game, games, puzzle, arcade, trivia, quiz, crossword, wordle, sudoku, platformer, clicker, gamified.
+Checked in December 2026. The look the user chose still wins; here the feel of play matters most.
+
+## The screens
+- Title: the name, one play button, settings and how to play. Play starts in one tap.
+- How to play: shown by doing, in the first level or round, with one rule at a time. Skippable after
+  the first time. A short written rules page for later.
+- Play screen: the board or field gets most of the screen; score, lives or time small at the top;
+  pause always in the same corner. Nothing important where a thumb covers it.
+- Pause: resume first, then restart, settings (sound, music, vibration separately), quit.
+- End of round: the result large, the best score, one "play again" button, then share or next.
+
+## Feel and feedback
+- Every input answers within 100 ms with a sound, a movement or both; success and failure feel
+  different. Short, snappy motion (100 to 250 ms) with a little overshoot for rewards.
+- Difficulty rises slowly; the first minute should be won. Show progress (level map, stars) so a
+  break feels safe.
+- Colour plus shape for every game state, so colour-blind players can play. Text at least 16 px.
+- Sound off by default on the web until the player taps, and a mute that is remembered.
+
+## Fair play
+- No invented leaderboards or player counts. Daily challenges and streaks only if the build stores them.
+- No pay-to-win prompts, no fake timers, no ads unless the user asked for them.
+- Keyboard, touch and mouse all work where the platform has them; the game pauses when the tab hides.
+
+## Before you hand back
+- Title, play, pause and end screens drawn on a phone in the orientation the game uses.
+- The feedback for each player action listed (what moves, what sounds).
+- A reduced motion version: no screen shake or flashing, the game still playable.
+
+Ideas adapted from UI UX Pro Max (MIT licence, Copyright (c) 2024 Next Level Builder).
+
+---
+
+<!-- expertise/designer-landing.md -->
+
+# Pixel's landing page pack
+
+Read this only for a page whose job is to win a stranger over: a product or startup home page, a launch,
+a waitlist, an event, a pricing page. Skip it for screens people use after signing in.
+Load words: landing, homepage, saas, startup, waitlist, launch, pricing, webinar, conference.
+Checked in December 2026. The look the user chose still wins; this pack sets order and proof, not style.
+
+## Pick one pattern from the goal
+- Explain a new product: hero, the problem in the visitor's words, how it works in 3 steps, the product
+  itself (a real screen or a drawn one), proof, pricing or next step, short FAQ, final call to action.
+- One action, little to explain (waitlist, download, book a call): a single column. Headline, one
+  sentence, 3 benefits at most, the form or button, footer. No full navigation bar.
+- Pricing first: tiers side by side with the suggested one marked, a feature table under them, the
+  FAQ that answers price worries, the call to action again.
+- Event or webinar: date, time and time zone as text in the hero, speakers, agenda, register.
+- A phone app: the device with real screens, 3 features, store buttons for each platform.
+
+## The hero, which decides most of it
+- Headline says what it is and who it is for in under 10 words; the line under it says the outcome.
+- One primary button with a verb ("Start free", "Book a table"); at most one quieter second action.
+- Show the thing: the product, the dish, the place. A stock-like abstract blob says nothing.
+- On a phone the headline, the button and a hint of the next section fit the first screen.
+
+## Proof and trust
+- Use only proof the user gave: real logos, quotes with a name and role, dated numbers. None given:
+  leave a marked [testimonial] slot, never invent one. No fake countdowns or "only 3 left".
+- Put proof just before each ask. Repeat the primary button after every 2 or 3 sections, same words.
+- Brand or portfolio pages are not sales funnels: no sticky "buy" bars or urgency strips there.
+
+## Sections that are often missing
+- How it works, what it costs (or "from"), who is behind it, how to reach a human, what happens after
+  the click ("we email you within a day").
+- A footer with contact, legal pages and the same primary action.
+
+## Before you hand back
+- Section order written out, with one sentence of purpose for each section.
+- Every claim on the page traces to the brief; every placeholder is marked.
+- Phone layout of the hero described, not only the wide one.
+- Carousels and moving parts have pause and next buttons and stop when reduced motion is asked for.
+
+Patterns adapted from UI UX Pro Max (MIT licence, Copyright (c) 2024 Next Level Builder).
+
+---
+
+<!-- expertise/designer-marketplace.md -->
+
+# Pixel's marketplace and listings pack
+
+Read this only for sites where people search many listings from many owners: a marketplace, a
+directory, job board, property site, rentals, events listing, classifieds, community forum.
+Load words: marketplace, directory, listings, listing, jobs, recruitment, property, realestate, rentals,
+classifieds, forum, community.
+Checked in December 2026. The look the user chose still wins; here search and trust lead.
+
+## Search is the home page
+- The first screen is a search box with the one or two fields people search by (what and where, role
+  and city, dates and guests) and popular categories under it.
+- Results: a list or grid with a count, sort, and filters that match the real choices (price range,
+  distance, type, posted date). On phones, filters open in a sheet with "show 42 results".
+- A map next to the list only where place matters (property, rentals, local services), with a list
+  and map toggle on phones. Pins and cards highlight each other.
+
+## The listing card and page
+- Card: picture, title, the deciding number (price, salary, rent), place, one or two facts, and when it
+  was posted. Same height for every card; long titles cut at 2 lines.
+- Page: the facts people compare at the top (price, size, location, dates), pictures, description,
+  the owner or company with how long they've been there, the contact or apply action fixed at the
+  bottom on phones, a report link, similar listings.
+
+## Two sides, two journeys
+- Buyers or seekers: search, save, compare, contact. Saved items and alerts are worth a screen.
+- Sellers or posters: post a listing step by step with a preview before it goes live, then manage
+  listings with their status (live, paused, expired) and messages.
+- Trust: verified marks only when the build really checks something, reviews tied to a real deal,
+  messages inside the site before sharing phone numbers, clear rules and how to report.
+
+## States
+- No results with a suggestion to widen a filter, a listing that expired, a seller with no reviews yet,
+  a slow map, a message not sent.
+
+## Before you hand back
+- Search, results, listing and post-a-listing screens drawn on phones first.
+- Every filter named maps to a field the data really has.
+- No invented counts ("10,000 jobs"); use the data or [number].
+
+Ideas adapted from UI UX Pro Max (MIT licence, Copyright (c) 2024 Next Level Builder).
+
+---
+
 <!-- expertise/designer-material.md -->
 
 # Pixel's Material pack
@@ -732,6 +1247,304 @@ Written from Google's public Material 3 guidance; no text copied.
 
 ---
 
+<!-- expertise/designer-mobile.md -->
+
+# Pixel's phone app pack
+
+Read this only when the thing being built is used mainly on a phone: an iPhone or Android app, a
+React Native, Flutter or Expo app, or an installable web app. Skip it for websites that merely resize.
+Load words: mobile, ios, iphone, android, flutter, expo, reactnative, pwa, installable.
+Checked in December 2026. The look the user chose still wins (with Apple or Material read their pack).
+
+## Layout for a hand, not a mouse
+- Design at 390 by 844 first, then check 360 wide and a large phone. Respect the safe areas: the notch,
+  the home bar, the keyboard.
+- Main actions in the lower half where the thumb reaches; the top for titles and reading.
+- Tabs at the bottom for 3 to 5 top-level places, each with an icon and a word. Everything deeper
+  pushes a new screen with a back control; one-off tasks open as a sheet from the bottom.
+- Targets at least 44 by 44 points (48 dp on Android) with 8 apart. Text 16 or more; inputs 16 or more
+  so the phone doesn't zoom.
+
+## Screens that every app has
+- First launch: at most 3 short intro screens, skippable, or none. Ask for permissions (notifications,
+  location, camera) only at the moment they are needed, after saying why.
+- Sign in: offer the platform's own sign-in where the build supports it, then email. Let people look
+  around before signing up when the app allows it.
+- Lists: pull to refresh, swipe actions only as shortcuts for actions also on the item screen.
+- Settings: grouped, with the account, notifications, privacy, help and sign out.
+
+## Feel
+- Press feedback within 100 ms; motion 200 to 350 ms that follows the finger; haptics for success and
+  for errors only.
+- Offline and slow network: show saved data, mark what is waiting to send, never a blank screen.
+- Dark mode drawn, not inverted: surfaces step lighter as they rise, colours toned down.
+- Respect the system text size up to the largest setting without cutting labels.
+
+## Before you hand back
+- The tab bar, one list, one detail, one form with the keyboard open, and an empty state drawn.
+- Which platform patterns differ (iPhone back swipe and large titles, Android back button and top
+  app bar) where the build targets both.
+- Store screenshots planned: 3 to 5 real screens with a short caption each.
+
+Ideas adapted from UI UX Pro Max (MIT licence, Copyright (c) 2024 Next Level Builder).
+
+---
+
+<!-- expertise/designer-newsletter.md -->
+
+# Pixel's email and newsletter pack
+
+Read this only when the thing being designed is an email people receive: a newsletter, a launch or
+offer email, a welcome or receipt email, an email template for the app to send.
+Load words: newsletter, newsletters, mailer, mailers, mjml, drip, emailer, transactional.
+Checked in December 2026. The look the user chose still wins, within what email apps can show.
+
+## Email is not a web page
+- One centred column 600 to 680 px wide that shrinks to the phone's width; about half of emails are
+  read on phones, so design the phone first.
+- Layout with tables and inline styles; many email apps ignore style blocks, grids, web fonts and
+  scripts. Web fonts only with a safe fallback named (Arial, Georgia, Verdana).
+- Images can be off by default: every image has alt text, nothing important is only in an image, and
+  the email still reads with images off. No background-image-only buttons.
+- Dark mode: the app may flip colours. Use transparent logos with an outline, avoid pure black on
+  pure white, and test both.
+
+## Structure
+- Subject line under about 45 characters, and a preview line that adds to it (not "View in browser").
+- Top: logo or name, small. Then the one idea: headline, 2 to 3 sentences, one button.
+- A newsletter: a short contents list, then each item as heading, 2 lines, a link. 3 to 6 items.
+- A receipt or system email: what happened in the subject and the first line, the key facts in a
+  simple list (order, amount, date), what to do if it wasn't them, no marketing above it.
+- Footer: who sent it and why, postal address where the law asks, unsubscribe in plain words, a way
+  to reach a human.
+
+## Buttons and text
+- One primary button, at least 44 px tall, real text not an image, with a plain link as a fallback.
+- Body 16 px, line height 1.5, contrast 4.5:1, left aligned for anything longer than two lines.
+- Links look like links; never "click here".
+
+## Before you hand back
+- Subject, preview line and every section written out with real content from the brief.
+- Phone and wide versions, light and dark, and the images-off view described.
+- Unsubscribe and sender details present for anything that isn't a receipt.
+
+Ideas adapted from Open Design's email template (Apache-2.0 licence, Copyright (c) 2026 Open Design
+contributors).
+
+---
+
+<!-- expertise/designer-portfolio.md -->
+
+# Pixel's portfolio and agency pack
+
+Read this only for a site that shows someone's work: a personal portfolio, a designer, photographer,
+architect, freelancer, agency or studio, a resume site. Skip it for shops and software.
+Load words: portfolio, portfolios, agency, freelancer, photographer, photography, resume, cv, showcase.
+Checked in December 2026. The look the user chose still wins; here the work must lead, not the frame.
+
+## Structure
+- First screen: the name, what they do in one plain line ("Product designer in Pune, working with
+  health startups"), and the first piece of work already visible. No loading intro, no "Welcome".
+- Work: 4 to 8 chosen projects, not everything. Each tile: an image of the work, a title, the client
+  or type, the year. A filter only past about 10 projects.
+- Project page: the problem, the person's part in it, the work large, the outcome in words or numbers
+  the user gave, credits, next project link.
+- About: a photo or drawn portrait, a short paragraph in first person, clients or tools, then contact.
+- Contact: email as text people can copy, one short form at most, where they are and if they are free.
+
+## Craft that makes a portfolio feel expensive
+- One strong typographic idea (a big name, a tight grid) carried everywhere, and quiet everything else.
+- Generous space around the work; images at their real ratio, never cropped into identical squares
+  unless the work is square.
+- Motion for transitions between work and project only; nothing that delays seeing the work.
+- Agencies: case studies over services lists; services as a short line per offer with who it is for.
+
+## What not to do here
+- No sales furniture: no sticky buy bars, urgency strips, pop-up offers or pricing tables unless asked.
+- No invented clients, awards or numbers. Missing: [client], [result].
+- No skill bars or percentages ("Photoshop 90%"); they say nothing and read as a template.
+
+## Before you hand back
+- The project tile and project page drawn for phone and wide screens.
+- Every image slot names what goes there and its ratio, from the user's folder when it has files.
+- The contact path is reachable from every page in one tap.
+
+Ideas adapted from UI UX Pro Max (MIT licence, Copyright (c) 2024 Next Level Builder) and Matthew
+Blode's agent skills (MIT licence, Copyright (c) 2026 Matthew Blode).
+
+---
+
+<!-- expertise/designer-print.md -->
+
+# Pixel's print and document pack
+
+Read this only for designed pages that are printed or shared as files: posters, flyers, menus to print,
+brochures, business cards, certificates, invitations, infographics, reports, one-pagers and resumes.
+Load words: poster, posters, flyer, flyers, brochure, leaflet, infographic, infographics, resume, cv,
+certificate, invitation, onepager, businesscard, pdf, printable.
+Checked in December 2026. The look the user chose still wins; here the page size is fixed.
+
+## Set up the page first
+- Size and orientation from the brief (A4 210 by 297 mm, US Letter, A5 flyer, 85 by 55 mm card).
+  For print: 3 mm bleed beyond the edge for anything that touches it, and 5 mm or more of safe margin.
+- A grid of columns and a baseline the whole page follows; everything snaps to it.
+- Colours that print: avoid thin coloured text, very light tints and pure RGB brights that turn dull.
+  Pictures at 300 pixels per inch at their printed size, or drawn as vectors.
+
+## One reading path
+- Decide what is read first, second and third, and make the sizes say so: a poster readable from 3
+  metres has a headline you can read at a glance and few words.
+- Flyers and posters: what, when, where, how to act (a short link or a QR code with the words beside it).
+- Menus to print: sections in the order people eat, prices aligned on one edge, no dotted leaders
+  across the whole page, dietary marks with a key.
+- Infographics: one question answered, top to bottom, numbers drawn to scale, the source stated.
+
+## Reports and resumes
+- Reports: a cover, a contents list past 4 pages, a one-paragraph summary up front, headings that say
+  the finding, page numbers, charts with the point in their title.
+- Resumes: one page for under 10 years of work, name and contact at the top, newest role first, each
+  role with 2 to 4 results in plain words. Text that copies and pastes in order, no tables for layout,
+  no skill bars, so hiring systems read it.
+
+## Before you hand back
+- The page size, margins and bleed named; the file type (PDF for print, PNG for screens).
+- A check at the real size: smallest text at least 8 pt for print, 9 pt on a card.
+- Every fact on the page comes from the brief; missing ones are marked [details].
+
+Ideas adapted from UI UX Pro Max (MIT licence, Copyright (c) 2024 Next Level Builder).
+
+---
+
+<!-- expertise/designer-shop.md -->
+
+# Pixel's online shop pack
+
+Read this only when people will browse and buy products: a store, a catalogue with a cart, a menu with
+online ordering, digital downloads. Skip the parts about delivery for downloads.
+Load words: shop, shops, storefront, ecommerce, catalogue, catalog, cart, checkout, products, merch, boutique, ordering.
+Checked in December 2026. The look the user chose still wins; this pack sets the screens and their order.
+
+## The screens every shop needs
+- Home: what the shop sells and for whom in one line, 2 to 4 featured products or collections, one
+  path into the catalogue, delivery and returns promise in one line.
+- Collection: a grid of 2 columns on phones, 3 to 4 wide. Each card: picture, name, price, one key
+  fact (size range, flavour, "ships in 2 days"). Filters for what people really choose by (size,
+  price, category); sort by price and newest. A count of results and a way to clear filters.
+- Product: pictures large and first on phones, then name, price, variant pickers that show what is
+  out of stock, quantity, the add button, delivery date or cost, returns, then details and reviews.
+- Cart: line items with picture, variant, quantity steppers and remove, a running total with tax and
+  delivery stated or "worked out at checkout", one checkout button. Empty cart offers a way back.
+- Checkout: see the flows pack if it loaded; otherwise guest checkout first, address, delivery,
+  payment, review, confirmation with an order number and what happens next.
+
+## Trust, which sells more than style
+- Real prices with the currency, totals that add up, delivery cost before the last step.
+- Contact details, returns policy and secure payment named in the footer and near the add button.
+- Reviews only if the user has them; none given: no stars at all, not "4.9" invented.
+- Product pictures share one ratio and background so the grid looks calm. No pictures yet: a drawn
+  placeholder in that same ratio, labelled with the product name.
+
+## States to design, not only the happy one
+- Out of stock (variant and whole product), low stock only when the data says so, sale price with the
+  old price struck through, loading grid, no results for a filter, item added (a small sheet or a cart
+  count change, never a blocking dialog), payment failed with the order kept.
+
+## Before you hand back
+- The product card and product page drawn for both phone and wide screens.
+- Price, currency and tax wording consistent everywhere.
+- Add-to-cart reachable without scrolling on the product page on a phone.
+- Every number shown (stock, rating, delivery days) comes from the brief or is marked [number].
+
+Patterns adapted from UI UX Pro Max (MIT licence, Copyright (c) 2024 Next Level Builder).
+
+---
+
+<!-- expertise/designer-slides.md -->
+
+# Pixel's slides and decks pack
+
+Read this only for a presentation: a pitch deck, sales deck, report deck, lesson, talk, or a web page
+built as slides. Skip it for documents meant to be read alone.
+Load words: slides, slide, deck, decks, presentation, presentations, pitch, pitchdeck, keynote, powerpoint, pptx.
+Checked in December 2026. The look the user chose still wins; here one idea per slide wins too.
+
+## Plan the story before any slide
+- Write the slide titles first, as full sentences that state the point ("Bookings doubled after the
+  app"), not topics ("Results"). Read only the titles: they should tell the whole story.
+- A pitch deck usually runs: problem, who has it, the solution, how it works, the market, how it
+  makes money, traction (only real numbers), competition, team, the ask. 10 to 14 slides.
+- A talk or lesson: one opening question, 3 parts, one closing line; about one slide a minute.
+
+## Each slide
+- 16 by 9 at 1920 by 1080 unless the brief says otherwise. A safe margin of 80 px all round.
+- One point, said in the title, shown in the body: a chart, a picture, a diagram, a big number or at
+  most 3 short lines. Speaker notes carry the rest.
+- Title 40 to 60 px, body at least 24 px; if it doesn't fit at 24, it is two slides.
+- The same grid, positions and colours on every slide, so only the content changes. Section divider
+  slides between parts.
+- Charts drawn for the point: highlight the one bar or line that matters in the accent colour, grey
+  the rest, label it directly instead of a legend.
+
+## Delivering it
+- A cover with the title, the presenter or company and the date; an end slide with the ask or contact.
+- Slide numbers. Fonts embedded or common ones; check it opens the same in the tool the user names.
+- For web slides: arrow keys and click to move, a printable or PDF version, no motion that a projector
+  can't keep up with.
+
+## Before you hand back
+- The list of slide titles, then every slide's content, then its notes.
+- Every number and logo comes from the brief; missing ones are marked [number].
+- A one-slide check: the title alone tells what the slide proves.
+
+Ideas adapted from UI UX Pro Max (MIT licence, Copyright (c) 2024 Next Level Builder) and Matthew
+Blode's agent skills (MIT licence, Copyright (c) 2026 Matthew Blode).
+
+---
+
+<!-- expertise/designer-social.md -->
+
+# Pixel's social posts and ads pack
+
+Read this only for graphics made to be posted or advertised: Instagram or LinkedIn posts and carousels,
+stories and reels covers, YouTube thumbnails, banners, display ads, link preview cards.
+Load words: instagram, linkedin, facebook, tiktok, youtube, thumbnail, thumbnails, carousel, carousels,
+story, stories, reel, reels, banner, banners, ads, advert, creative, creatives.
+Checked in December 2026. The user's brand and chosen look win; here the first second decides.
+
+## Sizes to design at (check the platform's own page; they change)
+- Square post 1080 by 1080; portrait post and LinkedIn or Instagram carousel 1080 by 1350; story,
+  reel cover and short video 1080 by 1920 with the top and bottom 250 px kept clear of text.
+- YouTube thumbnail 1280 by 720; link preview card 1200 by 630; banners at the size the brief names.
+- Make the file at the full size, then look at it at the size of a thumb on a phone feed.
+
+## One idea per graphic
+- A opener of 3 to 8 words that reads at feed size, in the brand's boldest face; a sub line at most.
+- One focal point: a face, the product or one big number the user supplied. Clear space around it.
+- High contrast between text and background; text never over a busy part of a picture.
+- Brand colour and logo small and in the same place every time, so a feed of them looks like a set.
+
+## Carousels
+- Slide 1 is the opener and promises what the swipe gives ("5 mistakes in your first hire").
+- One point per slide, the same grid and type on every slide, a slide number, and an arrow or "swipe"
+  hint on the first. 6 to 10 slides.
+- Last slide: the takeaway in one line and one action (follow, save, visit, comment a word).
+
+## Thumbnails and ads
+- Thumbnails: 3 words at most, a face with a clear emotion or the result, and something that doesn't
+  repeat the title. Bottom right is covered by the video length.
+- Ads: the offer and the action visible without the caption; follow the platform's rules on text,
+  claims and before-after pictures. No fake buttons or fake notifications.
+
+## Before you hand back
+- Every graphic's size, its opener text, and what fills the focal point (the user's photo, a drawing,
+  or an AI picture only if the user said yes to those).
+- A caption to go with it, when the content writer is not on the plan.
+- Every claim, number and quote traces to the brief.
+
+Ideas adapted from Charlie Hills' social media skills (MIT licence, Copyright (c) 2026 Charlie Hills).
+
+---
+
 <!-- expertise/designer.md -->
 
 # Pixel's expertise
@@ -740,51 +1553,54 @@ Read the sections your task touches; skip the rest. This is what tends to get sk
 the checks before you hand back, and which approach to pick when.
 
 ## First, the look the user chose
-- If the brief, the project or the request names a style (Material, Apple, Astryx, a brand, colours,
-  "like this site"), that choice wins over everything below; follow it exactly. Style packs:
-  `expertise/designer-material.md`, `expertise/designer-apple.md`, `expertise/designer-astryx.md`.
+- A style named in the brief, project or request (Material, Apple, Astryx, a brand, colours, "like this
+  site") wins over everything below. Style packs: `expertise/designer-material.md`,
+  `expertise/designer-apple.md`, `expertise/designer-astryx.md`.
 - No style named: design a custom look for this subject, as below, and say in OPEN that the user can
   pick another look.
+- Then read the pack for this kind of work, if one fits: `expertise/designer-landing.md`,
+  `expertise/designer-shop.md`, `expertise/designer-booking.md`, `expertise/designer-portfolio.md`,
+  `expertise/designer-editorial.md`, `expertise/designer-marketplace.md`, `expertise/designer-dashboard.md`,
+  `expertise/designer-mobile.md`, `expertise/designer-flows.md`, `expertise/designer-game.md`,
+  `expertise/designer-newsletter.md`, `expertise/designer-social.md`, `expertise/designer-slides.md`,
+  `expertise/designer-brand.md`, `expertise/designer-print.md`.
+
+## Make it theirs, not a template
+- Before any colour, list from the brief: who visits, what they came to do, 3 feeling words, and 5
+  things from this subject's own world (materials, objects, places, signs, words people there use).
+- Build the look from that list: type, colour, shapes, drawings, the hero image and the copy tone.
+- Swap test: if the page still works after swapping in another business's name, it is generic. Redo
+  the part that failed until it could only belong to this user.
 
 ## Which approach, when
 - Task screens (forms, checkout, settings, dashboards): familiar patterns, no novelty. Spend boldness on
-  one brand moment instead: the landing hero, an empty state or a success screen.
-- One primary action per screen. Destructive actions apart from it, and confirmed only if they can't be
-  undone; otherwise offer undo.
-- Group with space before boxes and lines: gaps inside a group clearly smaller than gaps between groups.
-- Type and colour come from the subject's own world (its materials, places, signage), not the default
-  sans and purple gradient. Two typefaces at most; one brand colour that means "act here".
-- Motion only to show where something came from or went, 150 to 300 ms, and off when the user asks for
-  reduced motion. One orchestrated moment beats an entrance on every section.
+  one brand moment: the landing hero, an empty state or a success screen.
+- One primary action per screen; destructive actions apart, with undo where possible.
+- Group with space before boxes and lines. Two typefaces at most; one colour that means "act here".
+- Motion only to show where something came from or went, 150 to 300 ms, off for reduced motion.
 
 ## Defaults that make a page look generated
-- Cream page with a serif display and a terracotta accent; near-black with one acid accent; identical
-  rounded cards with the same grey shadow; gradient washes; an all-caps label above every heading;
-  01 / 02 / 03 markers on things that aren't steps; one word of a headline in another colour; three
-  equal feature cards; "Elevate", "Seamless", "Unleash". Use one only when the brief asks for it.
-- Never invent numbers (uptime, users, ratings) the user didn't give: write [number] instead.
-- Real content from the brief (dish names, prices, places), never lorem ipsum or "John Doe".
-- No photos to hand: draw with CSS or inline SVG (shapes, patterns, the subject's objects) or leave a
-  marked placeholder with its size. A broken image link is worse than none.
+- Cream page, serif display, terracotta accent; near-black with one acid accent; identical rounded
+  cards with one grey shadow; gradient washes; an all-caps label above every heading; 01 / 02 / 03 on
+  things that aren't steps; three equal feature cards; "Elevate", "Seamless", "Unleash".
+- Never invent numbers, reviews or names: write [number]. Real content from the brief, never lorem ipsum.
+- No photos to hand: draw with CSS or inline SVG, or leave a marked placeholder with its size.
 
 ## Numbers to design to
 - Spacing on a 4 or 8 px scale. Text columns 45 to 75 characters. Body 16 px or more.
-- Contrast 4.5:1 for body text, 3:1 for text from 24 px (19 px bold) and for control borders and icons.
+- Space above a heading at least its own font size; the first headline 48 px or more under the header
+  (32 on phones). Nothing touches the header, a card edge or the screen edge.
+- Contrast 4.5:1 for body text, 3:1 for text from 24 px and for control borders and icons.
 - Tap targets 44 by 44 px with 8 px between. Feedback within 100 ms; a progress sign past 1 second.
 
 ## Every design file includes
-- Design tokens: 4 to 6 named colours with hex values and roles, the type scale, spacing and radius,
-  so developers copy them instead of guessing.
-- Each data view in four states: loading, empty (with the first action), error (with the way out) and
-  full.
-- Forms: one column, labels above and always visible, the right input type, errors next to the field
-  saying how to fix it, buttons that say what happens ("Pay ₹499", never "Submit"); the toast uses the
-  same verb ("Paid").
-- Accessibility notes: focus order and visible focus, labels for icon-only buttons, alt text for images
-  that carry meaning, nothing told by colour alone.
+- Tokens: 4 to 6 named colours with hex values and roles, type scale, spacing and radius.
+- Each data view loading, empty (with the first action), error (with the way out) and full.
+- Forms: labels above, the right input type, errors saying how to fix, buttons that say what happens.
+- Accessibility: focus order, labels for icon buttons, alt text, nothing told by colour alone.
 
 ## Before you hand back
-- Run the taste checklist on your plan and name what you replaced.
+- Run the taste checklist and the swap test; name what you replaced.
 - Check every colour pair you specified against the contrast numbers above, with the hex values.
 
 Ideas adapted, in our own words, from Anthropic's frontend-design skill and Google Labs' Stitch
@@ -888,9 +1704,15 @@ for newer ones, detect the feature and keep a small fallback (under about 50 lin
 - <html lang>, a skip link, alt text that says what an image tells, and errors and status changes
   announced. Text resizes to 200% without breaking; nothing needs sideways scroll at 320 px.
 
+## Building the design as drawn
+- Copy the design file's tokens into CSS custom properties first and use only them; no framework
+  default colours, radii or shadows left showing. Fonts as local files (font hosts are often blocked).
+- Every section, word and state in the design is built, with the user's real content. A gap you
+  can't build goes in OPEN, never quietly dropped or swapped for a stock pattern.
+
 ## Before you hand back
 - Open the real pages in a browser at 360 and 1280 wide, with no console errors and no failed
-  requests. Tab through every form.
+  requests. Tab through every form. Put the screenshot next to the design and fix what differs.
 
 Adapted from Google Chrome's Modern Web Guidance guides (CC BY 4.0): condensed and reworded.
 

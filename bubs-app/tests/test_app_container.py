@@ -41,9 +41,10 @@ class ContainerServeTest(unittest.TestCase):
             self.skipTest("needs the web extra")
         seen = {}
         with mock.patch("uvicorn.run", lambda app, host, port, log_level: seen.update(host=host)), \
-                mock.patch.object(server, "create_app", lambda token=None: object()), \
+                mock.patch.object(server, "create_app", lambda token=None, person=None: object()), \
                 mock.patch("bubs_core.service.load_env_file", return_value=[]), \
-                mock.patch("bubs_core.service.api_token", return_value="t" * 32):
+                mock.patch("bubs_core.service.api_token", return_value="t" * 32), \
+                mock.patch("bubs_core.service.person_key", return_value="p" * 32):
             with mock.patch.dict(os.environ, {"BUBS_CONTAINER": "1"}):
                 server.serve(service=True)
             self.assertEqual(seen["host"], "0.0.0.0")

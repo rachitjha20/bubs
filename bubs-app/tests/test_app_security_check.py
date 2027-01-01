@@ -357,10 +357,10 @@ class WebApp(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
         from bubs_app.server import create_app
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.addCleanup(self.app.state.bubs.close)
         self.c = TestClient(self.app)
-        self.h = {"x-bubs-token": "t0k"}
+        self.h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
 
     def test_the_report_over_the_api_carries_the_caveat(self):
         S.save("aaaaaaaaaaaa", {"files": 3, "findings": [], "fix": 0, "note": 0})

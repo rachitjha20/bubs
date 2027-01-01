@@ -2,6 +2,7 @@
 import inspect
 import json
 import os
+import re
 import threading
 
 from . import BubsError, security
@@ -25,6 +26,11 @@ class Tool:
 
     def spec(self):
         return {"name": self.name, "description": self.description, "parameters": self.parameters}
+
+
+def _fenced():
+    from . import fence
+    return fence.available()
 
 
 def _no_one(tool, args):
@@ -105,7 +111,9 @@ class Registry:
             if ask_mode is None:
                 d = "deny"           # run tools only work in a run whose person turned running code on
             elif d != "deny":
-                d = "allow" if ask_mode == "never" else "ask"
+                # Without a fence on this computer (fence.py: Windows, or a kernel without Landlock), code the
+                # AI wrote would run as the person, so every command asks, whatever the setting says (b54).
+                d = "allow" if ask_mode == "never" and _fenced() else "ask"
         if d == "ask" and not self.can_ask:
             self.audit(actor, "tool", name, "no-one-to-ask", args)
             return {"error": f"{name} needs a person's yes in {self.mode} mode, and nobody is here to ask (this run "
@@ -163,6 +171,21 @@ def _inside(root, path):
     if not (full == os.path.realpath(root) or full.startswith(os.path.realpath(root) + os.sep)):
         raise PermissionError(f"{path} is outside the workspace")
     return full
+
+
+# Service keys for the apps Bubs builds (2.0.0b54) live outside the workspace, in Bubs' own store
+# (appsecrets.py). A .env file in the workspace is where a person or an old build might still keep real ones,
+# so the AI's file tools neither read nor write it. The example file with names only stays open.
+_ENV_FILE = re.compile(r"^\.env(\..+)?$", re.I)
+_ENV_OPEN = {".env.example", ".env.sample", ".env.template", ".env.dist"}
+
+
+def _not_secrets(path):
+    name = os.path.basename(str(path).replace("\\", "/").rstrip("/"))
+    if _ENV_FILE.match(name) and name.lower() not in _ENV_OPEN:
+        raise PermissionError(f"{path} may hold real keys, so Bubs' AI helpers can't open it. Keys are typed in "
+                              "Bubs' Services panel; write names only in .env.example")
+    return path
 
 
 def check_workspace(raw):
@@ -235,14 +258,14 @@ def builtin(registry, workspace, store=None):
     s = {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}
 
     def read_file(path, start_line=1):
-        with open(_inside(workspace, path), encoding="utf-8") as f:
+        with open(_inside(workspace, _not_secrets(path)), encoding="utf-8") as f:
             return read_window(f.read(), path, start_line)
 
     def list_files(path="."):
         return sorted(os.listdir(_inside(workspace, path)))
 
     def write_file(path, content):
-        full = _inside(workspace, path)
+        full = _inside(workspace, _not_secrets(path))
         rec.before(workspace, full, registry.actor())
         try:
             os.makedirs(os.path.dirname(full), exist_ok=True)
@@ -253,7 +276,7 @@ def builtin(registry, workspace, store=None):
         return f"wrote {len(content)} characters to {path}"
 
     def delete_file(path):
-        full = _inside(workspace, path)
+        full = _inside(workspace, _not_secrets(path))
         rec.before(workspace, full, registry.actor())
         try:
             os.remove(full)

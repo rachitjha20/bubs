@@ -183,7 +183,7 @@ class WebTest(unittest.TestCase):
         self.old = os.environ.get("BUBS_HOME")
         os.environ["BUBS_HOME"] = self.tmp
         from bubs_app.server import create_app
-        self.app = create_app(token="t")
+        self.app = create_app(token="t", person="p-t")
         self.c = TestClient(self.app)
 
     def tearDown(self):
@@ -195,13 +195,13 @@ class WebTest(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_providers_say_where_the_key_goes_and_the_default_model(self):
-        rows = {r["name"]: r for r in self.c.get("/api/providers", headers={"x-bubs-token": "t"}).json()}
+        rows = {r["name"]: r for r in self.c.get("/api/providers", headers={"x-bubs-token": "t", "x-bubs-person": "p-t"}).json()}
         self.assertEqual(rows["mistral"]["key_env"], "MISTRAL_API_KEY")
         self.assertEqual(rows["openai"]["default_model"], DEFAULT_MODELS["openai"])
         self.assertIsNone(rows["groq"]["default_model"])
 
     def test_health_of_the_active_provider_checks_the_model(self):
-        h = self.c.post("/api/providers/health", headers={"x-bubs-token": "t"}, json={}).json()
+        h = self.c.post("/api/providers/health", headers={"x-bubs-token": "t", "x-bubs-person": "p-t"}, json={}).json()
         self.assertIn("model_check", h)
 
 

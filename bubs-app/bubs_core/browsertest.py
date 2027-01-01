@@ -40,7 +40,7 @@ import tempfile
 import threading
 import time
 
-from . import runcheck, security
+from . import lookkit, runcheck, security
 
 PHONE = {"name": "phone", "width": 390, "height": 844, "mobile": True}
 DESKTOP = {"name": "desktop", "width": 1280, "height": 800, "mobile": False}
@@ -742,6 +742,7 @@ class Tester:
         self.deadline = time.monotonic() + deadline
         self.should_stop = should_stop or (lambda: False)
         self.shots = 0
+        self.look = None          # the project's look sheet (lookkit.load), for the look check
         os.makedirs(out_dir, exist_ok=True)
 
     # -- low level
@@ -820,6 +821,10 @@ class Tester:
                     page["problems"].append(f"didn't open: {e}")
                     break
                 c = self.call("window.__bubs.checks()") or {}
+                try:        # the look check (lookkit.py, 2.0.0b51): notes only, never a failure of the app
+                    page["notes"] += lookkit.notes(self.call(lookkit.probe(self.look)), vp["name"], key, self.look)
+                except BrowserError:
+                    pass
                 page[f"{vp['name']}_shot"] = self.shot(f"{'home' if path == '/' else path} {vp['name']}")
                 if vp is PHONE:
                     m = self.call("window.__bubs.map()") or {}
@@ -1039,7 +1044,7 @@ def _words(s):
 
 
 def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadline=TOTAL_SECONDS, repair=None,
-        browser=None, probes=None):
+        browser=None, probes=None, look=None):
     """The whole browser test against the app on port. plan_journeys(page_maps) -> (journeys, note) is the
     model's part; without it only Bubs' own page checks run. repair(ask) -> dict is the model's help with a
     step whose words aren't on the page (see Tester._ask). browser: one already started, which is left running
@@ -1054,6 +1059,7 @@ def run(port, out_dir, plan_journeys=None, should_stop=None, found=None, deadlin
     try:
         with (contextlib.nullcontext(browser) if browser else Browser(found)) as b:
             t = Tester(port, out_dir, b, deadline=deadline, should_stop=should_stop, repair=repair)
+            t.look = look
             report["ran"] = True
             pages, maps = t.survey()
             report["pages"] = pages
@@ -1154,6 +1160,8 @@ def summary(report):
     lines += [f"- data: {n}" for n in report.get("services") or []]
     if report.get("detail"):
         lines.append(f"- stopped early: {report['detail']}")
+    if report.get("payments_messages"):
+        lines.append("- " + services_line(report))
     return "\n".join(lines)
 
 
@@ -1275,8 +1283,10 @@ def tried_main_job(report):
 
 # ------------------------------------------------------------------ as a tool Bubs calls at the end of a build
 
-def _static_server(folder_path):
-    """A plain local server for a build with no start script but an index.html (a static site)."""
+def _static_server(folder_path, look_from=None):
+    """A plain local server for a build with no start script but an index.html (a static site). look_from: the
+    project folder, when the site sits in a subfolder of it: /look/ is then served from the project's look kit
+    too, where the site has no look/ of its own."""
     import functools
     import http.server
     import socketserver
@@ -1284,6 +1294,15 @@ def _static_server(folder_path):
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
+
+        def translate_path(self, path):
+            p = super().translate_path(path)
+            if look_from and path.split("?")[0].startswith("/look/") and not os.path.exists(p):
+                kit = os.path.realpath(os.path.join(look_from, "look"))
+                alt = os.path.realpath(os.path.join(look_from, *path.split("?")[0].lstrip("/").split("/")))
+                if alt.startswith(kit + os.sep):
+                    return alt
+            return p
     class Server(http.server.ThreadingHTTPServer):
         # HTTPServer.server_bind looks up this computer's full name (socket.getfqdn), which can take
         # seconds to minutes where reverse DNS is slow (the macOS CI runners). A local test server needs
@@ -1296,12 +1315,53 @@ def _static_server(folder_path):
     return srv
 
 
-def can_test(workspace):
-    """True when Bubs knows how to start what's in the folder: a package.json start script or an index.html."""
+def _startable(folder_path):
+    scripts = runcheck._scripts(folder_path)
+    return bool(scripts and scripts.get("start")) or os.path.isfile(os.path.join(folder_path, "index.html"))
+
+
+_NOT_APPS = {"node_modules", "look", "dist", "build", "coverage", "venv", ".venv", "__pycache__", "tests", "test"}
+
+
+def app_root(workspace):
+    """The folder Bubs starts for the browser test: the project folder when it has a package.json start script
+    or an index.html, else the one subfolder (up to two levels down) that has one. The 1 Jan 2027 paid test
+    built its site in yoga/shanti-yoga/, and the test was skipped. None when there is none, or more than one
+    (Bubs doesn't guess between two apps)."""
     if not workspace or not os.path.isdir(workspace):
-        return False
-    scripts = runcheck._scripts(workspace)
-    return bool(scripts and scripts.get("start")) or os.path.isfile(os.path.join(workspace, "index.html"))
+        return None
+    if _startable(workspace):
+        return workspace
+    found, level = [], [workspace]
+    for _ in range(2):
+        nxt = []
+        for d in level:
+            try:
+                names = sorted(os.listdir(d))
+            except OSError:
+                continue
+            for n in names:
+                p = os.path.join(d, n)
+                if n.startswith(".") or n in _NOT_APPS or os.path.islink(p) or not os.path.isdir(p):
+                    continue
+                (found if _startable(p) else nxt).append(p)
+        if found:
+            return found[0] if len(found) == 1 else None
+        level = nxt
+    return None
+
+
+def can_test(workspace):
+    """True when Bubs knows how to start what's in the folder, or in one subfolder of it (app_root)."""
+    return app_root(workspace) is not None
+
+
+def not_testable_why(workspace):
+    """Why the browser test can't open this build, in plain words (for the answer), or None when it can."""
+    if can_test(workspace):
+        return None
+    return ("there is no start script (package.json) or index.html in the project folder or one subfolder of it, "
+            "so Bubs didn't know how to open the build in a browser")
 
 
 def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=None, found=None, repair=None,
@@ -1310,6 +1370,8 @@ def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=
     stop it again. The report is kept in folder(run_id)."""
     out_dir = folder(run_id)
     shutil.rmtree(out_dir, ignore_errors=True)
+    look_ws = workspace
+    workspace = app_root(workspace) or workspace          # a site built in a subfolder is opened there
     scripts = runcheck._scripts(workspace)
     srv = runner = None
     try:
@@ -1334,24 +1396,63 @@ def test_workspace(workspace, run_id, plan_journeys=None, should_stop=None, npm=
                                         "notes": []})
             port = runner.port
         elif os.path.isfile(os.path.join(workspace, "index.html")):
-            srv = _static_server(workspace)
+            srv = _static_server(workspace, look_from=look_ws if workspace != look_ws else None)
             port = srv.server_address[1]
         else:
             return _write(out_dir, {"ran": False, "detail": "there is no start script or index.html, so Bubs doesn't "
                                     "know how to open this build", "pages": [], "journeys": [], "problems": [],
                                     "notes": []})
         report = run(port, out_dir, plan_journeys=plan_journeys, should_stop=should_stop, found=found, repair=repair,
-                     probes=probes)
+                     probes=probes, look=lookkit.load(workspace) or lookkit.load(look_ws))
+        if workspace != look_ws:
+            report["root"] = os.path.relpath(workspace, look_ws).replace(os.sep, "/")
+            _write(out_dir, report)
         if runner is not None and st.get("services"):
             report["services"] = st["services"]     # which database the app had (2.0.0b46)
             _write(out_dir, report)
-        return report
+        return _services_part(look_ws, port, out_dir, report)
     finally:
         if runner is not None:
             runner.stop()
         if srv is not None:
             srv.shutdown()
             srv.server_close()
+
+
+def _services_part(workspace, port, out_dir, report):
+    """Payments and messages (2.0.0b54): with this run's stand-ins up, send each webhook route a notice with a
+    wrong signature (a 2xx answer is a hole anyone could use to mark orders paid), and add what the app did
+    with the stand-ins (payments created and paid, emails, WhatsApp messages) to the report."""
+    from . import standins
+    box = standins.active(workspace)
+    if box is None or not isinstance(report, dict):
+        return report
+    try:
+        probes = standins.probe_unsigned(f"http://127.0.0.1:{port}", box.services, box=box)
+    except Exception:
+        probes = []
+    for p in probes:
+        if p["hole"]:
+            report.setdefault("problems", []).append(
+                f"/webhooks/{p['service']} accepted a notice with a wrong signature (answered {p['answer']}): "
+                "anyone could mark an order paid")
+    report["payments_messages"] = {**box.report(), "unsigned_probe": probes}
+    return _write(out_dir, report)
+
+
+def services_line(report):
+    s = (report or {}).get("payments_messages")
+    if not s:
+        return ""
+    probe = s.get("unsigned_probe") or []
+    held = [p["service"] for p in probe if not p["hole"] and p.get("answer")]
+    holes = [p["service"] for p in probe if p["hole"]]
+    return ("Payments and messages (local stand-ins, test mode, nothing real sent): "
+            f"{s.get('payments_created', 0)} payment(s) started, {s.get('payments_paid', 0)} paid, "
+            f"{s.get('emails', 0)} email(s), {s.get('whatsapp', 0)} WhatsApp message(s). "
+            + (f"Refused a wrongly signed notice: {', '.join(held)}. " if held else "")
+            + (f"ACCEPTED a wrongly signed notice: {', '.join(holes)}. " if holes else "")
+            + (f"Stand-in refused: {'; '.join(s['refused'][:3])}." if s.get("refused") else ""))
 
 
 def _deps(workspace):

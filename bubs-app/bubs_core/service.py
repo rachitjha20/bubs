@@ -73,6 +73,36 @@ def api_token(rotate=False):
     return tok
 
 
+def person_key_path():
+    return os.path.join(home(), "person-key")
+
+
+def person_key(rotate=False):
+    """The person key (2.0.0b54), made on first use (exclusive create, mode 600). The API token lets a program
+    read Bubs and start or stop runs; actions only the person may take (Publish, Go live, installing skills,
+    answering approvals, changing settings) also need this key, or the web page's own sign-in. Bubs Desktop
+    and `bubs-app open` read it; code Bubs runs can't, because the fence (fence.py) closes Bubs' folder."""
+    p = person_key_path()
+    os.makedirs(home(), exist_ok=True)
+    if rotate and os.path.exists(p):
+        os.remove(p)
+    try:
+        with open(p, encoding="utf-8") as f:
+            key = f.read().strip()
+        if len(key) >= 32 and not looks_like_provider_key(key):
+            return key
+        os.remove(p)
+    except FileNotFoundError:
+        pass
+    key = secrets.token_urlsafe(32)
+    while looks_like_provider_key(key):
+        key = secrets.token_urlsafe(32)
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(key + "\n")
+    return key
+
+
 # ---------------------------------------------------------------- env file
 def env_file():
     return os.path.join(home(), "service.env")
@@ -89,8 +119,10 @@ def load_env_file(path=None, environ=None, override=False):
         mode = os.stat(path).st_mode
         if mode & (stat.S_IRWXG | stat.S_IRWXO):
             raise BubsError(f"{path} can be read by other users; run: chmod 600 {path}")
-    allowed = {n for n in keys.ENV_NAMES.values() if n} | {"GOOGLE_API_KEY", "BUBS_HOME"} | {
-        f"BUBS_{p.upper().replace('-', '_')}_BASE_URL" for p in keys.ENV_NAMES}
+    from . import photos
+    allowed = {n for n in keys.ENV_NAMES.values() if n} | {"GOOGLE_API_KEY", "BUBS_HOME"} | set(photos.PHOTO_KEYS.values()) | {
+        f"BUBS_{p.upper().replace('-', '_')}_BASE_URL" for p in keys.ENV_NAMES} | {
+        "CLOUDFLARE_API_TOKEN", "FLY_API_TOKEN"}   # hosting tokens for Put it online (2.0.0b54)
     done = []
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -104,6 +136,8 @@ def load_env_file(path=None, environ=None, override=False):
             if name in allowed and value and (override or not environ.get(name)):
                 environ[name] = value
                 done.append(name)
+    from . import publish
+    publish.remember_loaded(done)
     return done
 
 

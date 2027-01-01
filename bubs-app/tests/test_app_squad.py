@@ -100,7 +100,7 @@ class SquadRoute(unittest.TestCase):
         self.old = os.environ.get("BUBS_HOME")
         os.environ["BUBS_HOME"] = self.tmp
         from bubs_app.server import create_app
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.c = TestClient(self.app)
 
     def tearDown(self):
@@ -116,7 +116,7 @@ class SquadRoute(unittest.TestCase):
         self.assertEqual(self.c.get("/api/squad", headers={"x-bubs-token": "wrong"}).status_code, 401)
 
     def test_answers_after_a_real_run(self):
-        h = {"x-bubs-token": "t0k"}
+        h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
         r = self.c.get("/api/squad", headers=h)
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()["source"], "bubs-app")

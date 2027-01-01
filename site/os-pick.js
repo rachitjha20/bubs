@@ -5,9 +5,7 @@
 (function () {
   "use strict";
 
-  var REL = "https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/";
-  var PS1 = "irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex";
-  var SH = "curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh";
+  var REL = "https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/";
 
   function detect() {
     var forced = /[?&]os=(linux|windows|mac|phone)\b/.exec(location.search);
@@ -30,7 +28,7 @@
 
   function others(base, os) {
     var links = [];
-    if (os !== "linux") links.push('<a href="' + base + 'desktop/#install">Bubs Desktop for Linux</a>');
+    links.push('<a href="' + base + 'desktop/#install">Bubs Desktop for Linux, Windows and Mac</a>');
     links.push('<a href="' + base + 'install/#i-bubs-app">the Bubs app for Windows, Mac and Linux</a>');
     links.push('<a href="' + base + 'install/">every way to install</a>');
     var last = links.pop();
@@ -41,22 +39,30 @@
   function content(os, base) {
     if (os === "linux") {
       return '<h3 class="desk-sub" style="margin-top:0">For your Linux computer: Bubs Desktop</h3>' +
-        '<p class="desk-note">On Ubuntu and other Linux systems with snap:</p>' +
-        cmd("sudo snap install bubs-desktop", "Copy the snap command") +
         '<div class="desk-dl" style="margin:12px 0 8px">' +
-        '<a class="btn" href="' + REL + 'Bubs_0.15.1_amd64.deb">.deb package <span class="mono">46 MB</span></a> ' +
-        '<a class="btn btn-ghost" href="' + REL + 'Bubs_0.15.1_amd64.AppImage">AppImage <span class="mono">121 MB</span></a></div>' +
-        '<p class="hint">Bubs Desktop 0.15.1 from the v2.0.0b38 release. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later.</p>' +
+        '<a class="btn" href="' + REL + 'Bubs_0.28.0_amd64.deb">.deb package <span class="mono">51 MB</span></a> ' +
+        '<a class="btn btn-ghost" href="' + REL + 'Bubs_0.28.0_amd64.AppImage">AppImage <span class="mono">129 MB</span></a></div>' +
+        '<p class="hint">Bubs Desktop 0.28.0 from the v2.0.0b54 release. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later.</p>' +
+        '<p class="desk-note">The Snap Store still has an older beta, 0.12.1:</p>' +
+        cmd("sudo snap install bubs-desktop", "Copy the snap command") +
         others(base, os);
     }
-    if (os === "windows" || os === "mac") {
-      var win = os === "windows";
-      return '<h3 class="desk-sub" style="margin-top:0">For your ' + (win ? "Windows" : "Mac") + ' computer: the Bubs app</h3>' +
-        '<p class="desk-note">' + (win
-          ? "Bubs Desktop for Windows comes with the next beta. Today, the Bubs app runs on Windows: the same team, with a web dashboard in your browser and the AI you pick. In PowerShell:"
-          : "Bubs Desktop for Mac isn't ready yet. Today, the Bubs app runs on a Mac: the same team, with a web dashboard in your browser and the AI you pick. In Terminal:") + '</p>' +
-        cmd(win ? PS1 : SH, win ? "Copy the Windows install command" : "Copy the macOS install command") +
-        '<p class="hint">It checks the download before running it. Then pick your AI and open the dashboard: <a href="' + base + 'install/#i-bubs-app">the steps</a>. Using Claude Code? <a href="' + base + 'install/#i-claude-code">Add the plugin</a> instead.</p>' +
+    if (os === "windows") {
+      return '<h3 class="desk-sub" style="margin-top:0">For your Windows computer: Bubs Desktop</h3>' +
+        '<div class="desk-dl" style="margin:12px 0 8px">' +
+        '<a class="btn" href="' + REL + 'Bubs_0.28.0_x64-setup.exe">Windows installer <span class="mono">27 MB</span></a></div>' +
+        '<p class="hint">Bubs Desktop 0.28.0 for Windows 10 and 11 (64-bit), from the v2.0.0b54 release. It installs for you only, with no admin rights. ' +
+        'It isn\'t signed yet, so SmartScreen warns the first time: choose More info, then Run anyway. ' +
+        'Prefer a web dashboard? <a href="' + base + 'install/#i-bubs-app">The Bubs app</a> runs on Windows too.</p>' +
+        others(base, os);
+    }
+    if (os === "mac") {
+      return '<h3 class="desk-sub" style="margin-top:0">For your Mac: Bubs Desktop</h3>' +
+        '<div class="desk-dl" style="margin:12px 0 8px">' +
+        '<a class="btn" href="' + REL + 'Bubs_0.28.0_aarch64.dmg">Mac disk image <span class="mono">34 MB</span></a></div>' +
+        '<p class="hint">Bubs Desktop 0.28.0 for Macs with Apple Silicon (M1 or later, macOS 11 or later), from the v2.0.0b54 release. ' +
+        'Drag Bubs to Applications and start it from there. It isn\'t signed by an Apple developer account yet: the first time, open System Settings, Privacy &amp; Security and choose Open Anyway next to Bubs. ' +
+        'On an Intel Mac, use <a href="' + base + 'install/#i-bubs-app">the Bubs app</a> instead.</p>' +
         others(base, os);
     }
     if (os === "phone") {

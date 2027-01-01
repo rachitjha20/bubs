@@ -29,7 +29,8 @@ assumptions in the tasks. Return ONLY a JSON object, no prose and no code fence,
 {"goal": "...", "tasks": [{"id": "t1", "role": "<role id>", "task": "...", "deps": [],
  "check": "how the result is judged", "needs_web": false, "side_effect": false}]}
 Use the fewest roles: at most {max_roles} roles doing the work, plus one critic if checking is
-needed. Known roles: {roles}. Mark side_effect true for anything that publishes, sends,
+needed (the critic and the design critic don't count toward that limit). A build of something people use
+(a website, an app) keeps one designer task before the screens are coded. Known roles: {roles}. Mark side_effect true for anything that publishes, sends,
 deletes, deploys, pays or changes something outside this run. End with a critic task when the work
 needs checking; the critic depends on what it checks. Keep the plan short: one or two sentences per task.
 For a large build (an app, a system, a website), split it into stages that each deliver something usable
@@ -203,6 +204,42 @@ ROLE_ALIASES = {"qa": "qa-tester", "tester": "qa-tester", "qa-engineer": "qa-tes
 
 
 BUILDERS = ("developer", "builder", "db-engineer", "devops")   # roles that write the app's code itself
+# Reviewers check others' work and don't count toward a size's role limit (2.0.0b56: the 1 Jan 2027 paid test's
+# plan had a designer and a design critic; to fit 4 roles the Captain dropped both, and the look kit never ran).
+REVIEWERS = ("critic", "design-critic")
+
+
+def workers(plan):
+    """The roles doing the work in a plan, which a size's limit counts (not its reviewers)."""
+    return {t["role"] for t in plan.get("tasks") or [] if t.get("role") not in REVIEWERS}
+
+
+DESIGN_TASK = ("Design the look of the screens people use: fonts from Bubs' list, colours, spacing, the start "
+               "page and the main screens, as design.md ending with the LOOK SHEET (Bubs turns it into fonts, a "
+               "theme and a kit the developers build with). Short; no code.")
+
+
+def keep_designer(plan, allowed, cap):
+    """A build keeps one designer task before the screens are coded, when the catalogue has a designer and the
+    size leaves room for one more role (the look kit is written from the designer's LOOK SHEET). Returns a note
+    for plan["tidied"], or None when nothing changed."""
+    tasks = plan.get("tasks") or []
+    if not tasks or "designer" not in allowed or any(t.get("role") == "designer" for t in tasks):
+        return None
+    if not any(t.get("role") in BUILDERS for t in tasks):
+        return None
+    if cap and len(workers(plan) | {"designer"}) > cap:
+        return None
+    ids = {t["id"] for t in tasks}
+    tid = next(f"d{n}" for n in range(1, 99) if f"d{n}" not in ids)
+    first = next(i for i, t in enumerate(tasks) if t.get("role") in BUILDERS)
+    plans = [t["id"] for t in tasks[:first] if t.get("role") not in REVIEWERS]
+    tasks.insert(first, {"id": tid, "role": "designer", "task": DESIGN_TASK, "deps": plans,
+                         "check": "design.md exists and ends with a LOOK SHEET"})
+    for t in tasks[first + 1:]:
+        if t.get("role") in BUILDERS and tid not in (t.get("deps") or []):
+            t["deps"] = list(t.get("deps") or []) + [tid]
+    return "added a designer task before the code, so the look the person chose reaches the pages"
 
 
 def chain_code(plan):

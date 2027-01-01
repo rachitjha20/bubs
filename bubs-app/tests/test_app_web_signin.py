@@ -32,7 +32,7 @@ class WebSignInTest(unittest.TestCase):
         self.env.start()
         from bubs_app import server
         self.server = server
-        self.app = server.create_app(token="t0k-" + "x" * 30)
+        self.app = server.create_app(token="t0k-" + "x" * 30, person="p3rson-" + "y" * 30)
         self.c = TestClient(self.app)
 
     def tearDown(self):
@@ -41,7 +41,8 @@ class WebSignInTest(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def code(self):
-        r = self.c.post("/api/web/code", headers={"x-bubs-token": self.app.state.token})
+        r = self.c.post("/api/web/code", headers={"x-bubs-token": self.app.state.token,
+                                                 "x-bubs-person": self.app.state.person})
         self.assertEqual(r.status_code, 200)
         return r.json()["code"]
 
@@ -114,7 +115,7 @@ class OpenSignsInTest(unittest.TestCase):
         tmp = tempfile.mkdtemp(prefix="bubs-open-")
         self.addCleanup(shutil.rmtree, tmp, True)
         with mock.patch.dict(os.environ, {"BUBS_HOME": tmp}):
-            app = server.create_app(token=svc.api_token())
+            app = server.create_app(token=svc.api_token(), person=svc.person_key())
             with socket.socket() as so:
                 so.bind(("127.0.0.1", 0))
                 port = so.getsockname()[1]

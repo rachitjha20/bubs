@@ -44,9 +44,9 @@ An illustration. The roles and rules are real; the request is an example.
 
 | Cost and license | Free, open source under Apache 2.0. You pay only for the AI service you use
 
-| Works in | [Claude Code](https://bubs.getarq.in/claude-code/) (tested end to end); [Google Antigravity](https://bubs.getarq.in/gemini/) (used in [evaluation round eight](https://bubs.getarq.in/evals/round-8/)); [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini CLI and the Gemini app](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/) and [Cline](https://bubs.getarq.in/cline/) (not yet tested live); [the Bubs app](https://bubs.getarq.in/local-ai/) for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server
+| Works in | [Claude Code](https://bubs.getarq.in/claude-code/) (tested end to end); [Google Antigravity](https://bubs.getarq.in/gemini/) (used in [evaluation round eight](https://bubs.getarq.in/evals/round-8/)); [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini CLI and the Gemini app](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/) and [Cline](https://bubs.getarq.in/cline/) (not yet tested live); [the Bubs app](https://bubs.getarq.in/local-ai/) for 10 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server
 
-| Latest versions | Public beta v2.0.0b38: plugin 1.6.6, app 2.0.0b38, [Bubs Desktop](https://bubs.getarq.in/desktop/) 0.15.1 for Linux
+| Latest versions | Public beta v2.0.0b54: plugin 1.6.6, app 2.0.0b54, [Bubs Desktop](https://bubs.getarq.in/desktop/) 0.28.0 for Linux, Windows and Mac
 
 | How work is checked | No task closes without a check. It counts as verified only when a different role checks it with evidence; self-checks exist and are marked
 
@@ -172,13 +172,13 @@ In round five, all 54 runs of the two harder new tasks scored 4 of 4, with and w
 
 | [Eight](https://bubs.getarq.in/evals/round-8/#evals-round8), 27 Dec | The 9 cases of round six in Google Antigravity, 2 runs each, graded by Antigravity | 8 wins, 10 ties, 0 losses, all from source links and report format | not shown
 
-Methods, every task, the bugs we found and the 1,095 automated tests that run on every change: [the full evaluation](https://bubs.getarq.in/evals/).
+Methods, every task, the bugs we found and the 1,731 automated tests that run on every change: [the full evaluation](https://bubs.getarq.in/evals/).
 
 ## Install
 
 Free under Apache 2.0. Pick where you work. The full table is in the [README](https://github.com/rachitjha20/bubs#-install).
 
-Public beta 9: [Plugin 1.6.6, app 2.0.0b38 and Bubs Desktop 0.15.1](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38): release notes, downloads and what has and hasn't been tested.
+Public beta 10: [Plugin 1.6.6, app 2.0.0b54 and Bubs Desktop 0.28.0](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54): release notes, downloads and what has and hasn't been tested.
 
 Step-by-step guides: [Claude Code](https://bubs.getarq.in/claude-code/) [ChatGPT](https://bubs.getarq.in/chatgpt/) [Gemini](https://bubs.getarq.in/gemini/) [Cursor](https://bubs.getarq.in/cursor/) [GitHub Copilot](https://bubs.getarq.in/copilot/) [Codex](https://bubs.getarq.in/codex/) [Windsurf](https://bubs.getarq.in/windsurf/) [Cline](https://bubs.getarq.in/cline/) [Any model or a local one](https://bubs.getarq.in/local-ai/) [Bubs Desktop](https://bubs.getarq.in/desktop/)
 
@@ -210,17 +210,23 @@ What's been tested. Only Claude Code has been installed and exercised end to end
 
 ## Bubs Desktop
 
-A Linux beta, and an app of its own: the Bubs engine is inside, so there's nothing else to start. A full window holds your projects and chats, the team at work, and a small editor and preview for what it built. Close it and Pip, the Captain, keeps watch in a small window above your other apps, and opens into the team chat when you click. No browser tab, no extension.
+A beta for Linux, Windows and Mac, and an app of its own: the Bubs engine is inside, so there's nothing else to start. A full window holds your projects and chats, the team at work, and a small editor and preview for what it built. Close it and Pip, the Captain, keeps watch in a small window above your other apps, and opens into the team chat when you click. No browser tab, no extension.
 
 Pip's panel during a run, on the offline demo model
 
-- Set up inside the app. Pick the AI provider and model, paste a key, set a spending limit per request (checked before every model call), and if you want, a different AI for each kind of task. The key is saved where only you can read it.
+- Set up inside the app. Pick the AI provider and model, paste a key, set a spending limit per request (checked before every model call), and if you want, a different AI for each kind of job or for one helper. The key is saved where only you can read it.
 
 - Projects, replies and voice. Chats in a project share a folder, its permissions and what the team should know. Reply to one teammate's part and only that part is redone. Press Ctrl+Space and speak.
 
-- Asks, then checks. Before a build, Pip asks which technology and which look. With Run code on, the team installs, tests and starts what it built, and Bubs tries it in a real browser with screenshots. Finish this sends the team back for what's left.
+- Asks, then checks. Before a build, Pip asks which technology, which look and where the data lives (SQLite, or PostgreSQL and Redis). With Run code on, the team installs, tests and starts what it built, and Bubs tries it in a real browser with screenshots, saying "couldn't test" rather than "broken" when it can't find a button. A security check for common mistakes ends every build. Finish this sends the team back for what's left.
 
-- Files and Preview. See and edit what the team wrote, and look at the page it built.
+- See what changed, and undo it. Every file a request touched, line by line. One tap undoes the request without git, and Redo brings it back.
+
+- Show it, then put it online. Paste a screenshot, or point at part of the Preview, to say what to change. When it's done, Put it online sends a static site to Cloudflare or an app to Fly.io on your own account. Payments, email and WhatsApp in what it builds stay in test mode until you press Go live.
+
+- Remembers only what you keep. After a request, Pip may offer a few things to remember from your own words. Nothing is kept until you say so.
+
+- Files, Skills and Preview. See and edit what the team wrote, with tabs and Ctrl+P, and ask the team about the lines you pick. The Skills page shows what each teammate knows and finds published skills to add, with Bubs' safety check first.
 
 - No Bubs server. Your requests go only to the AI you pick, with your key. The engine listens only on `localhost`, and its token is read and sent by the native side, never by the page.
 
@@ -230,19 +236,21 @@ Pip's panel during a run, on the offline demo model
 
 - Shares with the web app. Settings, keys and chat history live in `~/.bubs`, so the Bubs app's web dashboard sees the same work. It also shows Claude Code jobs from the plugin.
 
-### Install on Linux
+### Install on Linux, Windows or Mac
 
 On Ubuntu and other Linux systems with snap, install it from the Snap Store (version 0.12.1, a beta): `sudo snap install bubs-desktop`
 
-Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b38 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38).
+Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b54 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54).
 
-[AppImage 121 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.AppImage) [.deb package 46 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.deb)
+[AppImage 129 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_amd64.AppImage) [.deb package 51 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_amd64.deb) [Windows installer 27 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_x64-setup.exe) [Mac disk image 34 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_aarch64.dmg)
 
-Tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on [the Bubs Desktop page](https://bubs.getarq.in/desktop/).
+On Windows 10 or 11 (64-bit), the installer sets Bubs up for your user, with no admin rights. It isn't signed yet, so SmartScreen warns the first time: choose More info, then Run anyway. On a Mac with Apple Silicon (macOS 11 or later), drag Bubs from the disk image to Applications and start it from there. It isn't signed by an Apple developer account yet: the first time, open System Settings, Privacy & Security and choose Open Anyway next to Bubs. There's no version for Intel Macs yet.
+
+On Windows and Mac it has run only on GitHub's machines so far. On Linux, tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on [the Bubs Desktop page](https://bubs.getarq.in/desktop/).
 
 ## Questions
 
-Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b38 (plugin 1.6.6).
+Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b54 (plugin 1.6.6, app 2.0.0b54, Bubs Desktop 0.28.0).
 
 Claude Code, where it has been installed and tested end to end. In Google Antigravity it was installed as an Agent Skill and run on 18 tasks for an evaluation. It also ships in each platform's published format for Claude.ai, ChatGPT, Gemini CLI, Agent Skills tools such as Cursor, GitHub Copilot, Codex, Windsurf and Cline, and a local app that works with OpenAI, Anthropic, Gemini, Mistral and other providers, including local models through Ollama and LM Studio. Those have not been tested live yet.
 
@@ -870,7 +878,7 @@ Public beta, not yet tested live. The one-command install passes automated tests
 
 ## What you get
 
-- 13 choices: Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo.
+- 14 choices: Anthropic, OpenAI, Gemini, Mistral, DeepSeek, Qwen, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo.
 
 - Keys read from your environment or the system keyring, never stored in a file.
 
@@ -927,17 +935,35 @@ Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bu
 
 Source: https://bubs.getarq.in/desktop/
 
-# Bubs Desktop, for Linux
+# Bubs Desktop, for Linux, Windows and Mac
 
 Bubs Desktop is a free, open-source app (built with Tauri 2) with the Bubs engine inside. A full window holds your projects and chats, the team at work, and the files it wrote. Close it and Pip, the Captain, a coral bird in a navy cap, keeps watch in a small window above your other apps and opens into the team chat when you click.
 
-Public beta, version 0.15.1, Linux only. Built and checked with its engine inside (app 2.0.0b38), and run in a virtual X display for the pictures on this page. The .deb installs and starts on Ubuntu 22.04 and 24.04. Voice input hasn't been tried with a real microphone, and the technology card, the browser test view and Finish this haven't been used in Desktop with a real AI yet (the engine behind them ran a real build). GNOME and KDE, native Wayland, the tray and several monitors haven't been checked, and there are no Windows or macOS builds.
+Public beta, version 0.28.0 (app 2.0.0b54 inside), for Linux, Windows 10 and 11 (64-bit), and Macs with Apple Silicon. The .deb installs and starts on Ubuntu 22.04 and 24.04, and every installer is installed and started on GitHub's Linux, Windows and Mac machines on every change. Not tried yet: a person's own Windows PC or Mac, voice input with a real microphone, and the features added since 0.15.1 in a real whole build. GNOME and KDE, native Wayland, the tray and several monitors haven't been checked, and there's no Intel Mac version. The pictures on this page use demo models and sample data.
 
 A whole build, sped up: Pip asks the technology and the look, the team builds, Bubs tests the site in a browser, and Finish this lists what's left. A scripted demo model wrote the site and the reviews; the browser test and its results are Bubs' own.
 
 Before a build: which technology and which look. It costs nothing, and the project keeps the answer.
 
 Bubs' browser test and Finish this. The contrast problems were found by the browser test on the demo site.
+
+What this changed: every file a request touched, line by line, and one tap to undo it. A file you changed since stays as it is unless you press Undo anyway, and Redo brings back what an undo replaced.
+
+The security check at the end of a build: what's left, what the team fixed, and what it can't promise
+
+Remember for next time? Only your own words are offered, and nothing is kept until you press Remember.
+
+Skills: what each teammate knows, the words that make it read a skill, and which ones your last chat used
+
+Find more skills: a free search, then the whole skill and Bubs' safety check before you install it. The results here are saved sample data.
+
+Point at it: click the part of the Preview you want changed, and Bubs sends a picture of it, its words and where it is in the files
+
+The look kit: one starter kit, three looks, each from its own look sheet. Made offline with no AI, to show the kit; you still choose the look.
+
+Put it online: what goes where, what it may cost and what is left out, before you press Publish. Sample project and account; the cost is Bubs' estimate from Fly.io's prices.
+
+Services: payments, email and WhatsApp start in test mode, with keys kept outside the project. Sample keys.
 
 Preview: the page the team saved, beside the chat
 
@@ -969,43 +995,69 @@ Pip's panel, the small window, during a run
 
 - Finish this lists the gaps Bubs' own checks found and sends the team back for only those.
 
+- Shows what each request changed, file by file and line by line, and undoes it in one tap without git. A file you changed since is left alone unless you say so, and Redo brings back what an undo replaced.
+
+- Ends every build with a security check for common mistakes (keys in the page, admin pages with no sign-in, data open to anyone) and sends the team back once to fix its own. It is a check, not a guarantee.
+
+- After a request, may offer up to three things to remember, from your own words only. Nothing is kept until you press Remember, and Settings shows what Bubs remembers.
+
+- A Skills page: what each teammate knows, your own skills, skills turned off, and a finder that searches GitHub and Bubs' own list for free and shows the whole skill and Bubs' safety check before you install it. Scripts in a skill are never copied or run.
+
+- Takes pictures: paste or drop up to four into the message box, or press Point at it in Preview and click the part you want changed. Bubs sends the picture, its words and where it is in the files. An AI that can't see pictures gets the words only, and the run goes on.
+
+- Makes builds look better: a theme and bundled open fonts from the look you pick, a home screen for customer sites, and a look review of the screenshots by an AI that can see them, with one fix round. In our first real build on beta 10 these didn't run (the team left out the designer, and the site in a subfolder skipped the browser test); a fix is planned. Pictures come from your own photos, a free Pexels or Unsplash key, drawings, or AI pictures when you say yes for that request.
+
+- Put it online: a static site to Cloudflare or an app with a server to Fly.io, on your own accounts, after a review of what is sent and a security check. You can take it offline again.
+
+- A Services panel for payments (Razorpay or Stripe), email (Resend or SMTP) and WhatsApp in the apps it builds. Keys stay outside the project folder, builds use local stand-ins, and nothing real happens until you press Go live and confirm.
+
+- Lets you use one AI for everything, or a different AI for each kind of job or for one helper.
+
 - Also lists the Claude Code plugin's jobs, if you use it.
 
 ## Install
 
-The easiest way on Ubuntu and other Linux systems with snap is the Snap Store, which also keeps it up to date:
+On Ubuntu and other Linux systems with snap, the Snap Store keeps Bubs up to date, but it still has an older beta (0.12.1). For 0.28.0, use the downloads below.
 
 ```
 sudo snap install bubs-desktop
 ```
 
-Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b38 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38):
+Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the [v2.0.0b54 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54):
 
-[AppImage 121 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.AppImage) [.deb package 46 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.deb)
+[AppImage 129 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_amd64.AppImage) [.deb package 51 MB](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_amd64.deb)
 
 Check the download against the published checksums:
 
 ```
-sha256sum -c bubs-desktop-0.15.1-SHA256SUMS --ignore-missing
+sha256sum -c bubs-desktop-0.28.0-SHA256SUMS --ignore-missing
 ```
 
-Get [`bubs-desktop-0.15.1-SHA256SUMS`](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/bubs-desktop-0.15.1-SHA256SUMS) from the same release.
+Get [`bubs-desktop-0.28.0-SHA256SUMS`](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/bubs-desktop-0.28.0-SHA256SUMS) from the same release.
 
 Run the AppImage, with no install:
 
 ```
-chmod +x Bubs_0.15.1_amd64.AppImage
-./Bubs_0.15.1_amd64.AppImage
+chmod +x Bubs_0.28.0_amd64.AppImage
+./Bubs_0.28.0_amd64.AppImage
 ```
 
 Or install the Debian and Ubuntu package:
 
 ```
-sudo apt install ./Bubs_0.15.1_amd64.deb
+sudo apt install ./Bubs_0.28.0_amd64.deb
 bubs-desktop
 ```
 
 The Bubs engine is inside, so there is nothing else to install. On first start, pick the AI, paste its key and pick a model.
+
+### Windows
+
+On Windows 10 or 11 (64-bit), download [`Bubs_0.28.0_x64-setup.exe`](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_x64-setup.exe) (27 MB) and run it. It installs for your user only, with no admin rights. It isn't signed yet, so Windows SmartScreen warns the first time: choose More info, then Run anyway.
+
+### Mac
+
+On a Mac with Apple Silicon (M1 or later, macOS 11 or later), download [`Bubs_0.28.0_aarch64.dmg`](https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_aarch64.dmg) (34 MB), open it and drag Bubs to Applications. Start it from Applications. It isn't signed by an Apple developer account yet, so macOS says it can't check Bubs the first time: open System Settings, Privacy & Security, choose Open Anyway next to Bubs, and confirm. On macOS 15 and later, right-click and Open no longer skips this. There's no version for Intel Macs yet.
 
 ## Using it
 
@@ -1017,7 +1069,7 @@ The Bubs engine is inside, so there is nothing else to install. On first start, 
 
 - Reply to one message of a finished chat, and only that part is redone.
 
-- Open Files to see and edit what the team wrote, and Preview to look at the page or app it built.
+- Open Files to see and edit what the team wrote: Ctrl+P finds a file, edits are saved as you type, and Ask the team sends the lines you picked to the chat. Preview shows the page or app it built.
 
 - Settings are saved in `~/.config/dev.bubs.desktop/settings.json`.
 
@@ -1053,7 +1105,7 @@ More, and how to build it yourself, in [`desktop/`](https://github.com/rachitjha
 
 ### Is there a Windows or macOS version of Bubs Desktop?
 
-No. Bubs Desktop 0.15.1 is a Linux beta. Windows and macOS builds don't exist yet.
+Yes. Windows 10 and 11 (64-bit), and Macs with Apple Silicon (M1 or later, macOS 11 or later). Neither installer is signed by a publisher yet, so Windows and macOS each warn the first time. Intel Macs aren't covered yet.
 
 ### Does Bubs Desktop send my data anywhere?
 
@@ -1073,7 +1125,7 @@ Source: https://bubs.getarq.in/install/
 
 Free under Apache 2.0. Pick where you work. The full table is in the [README](https://github.com/rachitjha20/bubs#-install).
 
-Public beta 9: [Plugin 1.6.6, app 2.0.0b38 and Bubs Desktop 0.15.1](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38): release notes, downloads and what has and hasn't been tested.
+Public beta 10: [Plugin 1.6.6, app 2.0.0b54 and Bubs Desktop 0.28.0](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54): release notes, downloads and what has and hasn't been tested.
 
 Step-by-step guides: [Claude Code](https://bubs.getarq.in/claude-code/) [ChatGPT](https://bubs.getarq.in/chatgpt/) [Gemini](https://bubs.getarq.in/gemini/) [Cursor](https://bubs.getarq.in/cursor/) [GitHub Copilot](https://bubs.getarq.in/copilot/) [Codex](https://bubs.getarq.in/codex/) [Windsurf](https://bubs.getarq.in/windsurf/) [Cline](https://bubs.getarq.in/cline/) [Any model or a local one](https://bubs.getarq.in/local-ai/) [Bubs Desktop](https://bubs.getarq.in/desktop/)
 
@@ -1217,7 +1269,7 @@ Add `-g` to install for your user instead of this project. What works in Cline a
 
 ### Public beta, not yet tested live
 
-The same 31 roles on your own computer, with the AI service you choose: OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server. Python 3.10 or newer.
+The same 31 roles on your own computer, with the AI service you choose: OpenAI, Anthropic, Gemini, Mistral, DeepSeek, Qwen, xAI, Groq, OpenRouter, Together, Ollama, LM Studio or any OpenAI-compatible server. Python 3.10 or newer.
 
 Install it with one command. The installer checks the download's SHA-256, puts the app in its own Python environment and adds a `bubs-app` command. Linux and macOS:
 
@@ -1258,7 +1310,7 @@ Or run it in this terminal with `bubs-app serve`, at `http://127.0.0.1:8765/`.
 For a server, or to keep everything in a container. Build the image from the unzipped release zip, which carries the skill files the app needs:
 
 ```
-unzip bubs-app-2.0.0b38.zip
+unzip bubs-app-2.0.0b54.zip
 docker build -t bubs-app bubs-app/
 docker run -d --name bubs -p 127.0.0.1:8765:8765 -v bubs-data:/data -e ANTHROPIC_API_KEY bubs-app
 docker exec bubs bubs-app token
@@ -1266,7 +1318,7 @@ docker exec bubs bubs-app token
 
 The last command prints the API token; then open `http://127.0.0.1:8765/`. To keep everything local, `bubs-app/compose.yaml` runs Ollama next to Bubs. The image was built and run on Linux with a demo run; the Ollama setup hasn't been run with a real model yet.
 
-Get the zip from the [2.0.0b38 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
+Get the zip from the [2.0.0b54 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54). More in the [install steps](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/INSTALLATION.md) and the [app README](https://github.com/rachitjha20/bubs/blob/main/bubs-app/README.md).
 
 What's been tested. Only Claude Code has been installed and exercised end to end. The other routes follow each platform's published format but haven't been tested live yet: the app has run with a real Anthropic key only in small tests ([round seven](https://bubs.getarq.in/evals/round-7/#evals-round7)), and Bubs hasn't been installed in ChatGPT, Gemini CLI or the Gemini app. A ChatGPT evaluation ran with the skill's text read directly ([round six](https://bubs.getarq.in/evals/round-6/#evals-round6)), and the skill was installed in Google Antigravity for an evaluation ([round eight](https://bubs.getarq.in/evals/round-8/#evals-round8)). See the [compatibility matrix](https://github.com/rachitjha20/bubs/blob/main/docs/v2/COMPATIBILITY_MATRIX.md), and [report what you find](https://github.com/rachitjha20/bubs/issues).
 
@@ -1574,7 +1626,7 @@ Claude Code gets all of it. Other assistants get the skills and the protocol.
 
 The same roles, run by the app with the AI service you choose. [Install](https://bubs.getarq.in/install/#i-bubs-app).
 
-- Cloud or local AI Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys stay in environment variables or the system keyring. providers other than Anthropic, and local models
+- Cloud or local AI Anthropic, OpenAI, Gemini, Mistral, DeepSeek, Qwen, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, or an offline demo. Keys stay in environment variables or the system keyring. providers other than Anthropic and Groq, and local models
 
 - A Captain that plans Picks the smallest team, or follows a preset or one of the skill's workflows. A critic checks the work and can send it back once.
 
@@ -1582,19 +1634,43 @@ The same roles, run by the app with the AI service you choose. [Install](https:/
 
 - Cost you can cap Tokens marked actual or estimated, cost from list prices, a token or dollar limit per run, and cheaper models for small roles.
 
-- Local memory Facts and decisions in a local SQLite database with full-text search, which you can review, export and delete.
+- Local memory, only if you say so After a request, Bubs may offer up to three things to remember, taken only from your own words. Nothing is kept until you press Remember. Kept notes live in a local SQLite database with full-text search, which you can edit, export and delete.
+
+- One AI, or one per job One AI for everything, or a provider and model for each kind of job or for one helper. The Captain always uses your main AI. One real run so far: Claude wrote and Groq checked. other provider pairs
+
+- See what changed, and undo it Every file a request added, changed or deleted, line by line. Undo puts them back without git, leaves alone a file you changed since unless you say so, and Redo brings back what an undo replaced.
+
+- A security check on every build Bubs reads what the team wrote for common mistakes, such as keys in the page, admin pages with no sign-in and data open to anyone, and sends the team back once to fix its own. A check for common mistakes, not a guarantee.
+
+- Skills you can see, add and find What each teammate knows and when it's read. Turn a skill off, add your own, or find one on GitHub and Bubs' own list for free, read it whole with Bubs' safety check, then install it for one project or all. Scripts in a skill are never copied or run. Tried against live GitHub on a real computer.
+
+- Show what you mean Paste up to four pictures into a request, or point at part of a page the team built: Bubs sends the picture, the element and the file it guesses. An AI that can't see pictures gets the words only, and the run goes on. pictures with each real AI provider
+
+- Builds that look better A look kit turns the look you pick into a theme with bundled open fonts, customer sites start with a home screen, and an AI that can see pictures reviews the screenshots and gets one round to fix the look. Pictures from your photos, a free Pexels or Unsplash key, drawings, or AI pictures when you say yes. In our first real build on beta 10 none of this ran: the team left out the designer, and the browser test and look review were skipped without a word because the site was in a subfolder. A fix is planned. the look kit and look review in a real build, AI pictures, Pexels and Unsplash with the real services
+
+- Put it online One step to a public address: static sites on Cloudflare, apps with a server on Fly.io, on your own accounts. Bubs shows what it sends and runs its security check first, and you can take it offline. a real Cloudflare or Fly.io account
+
+- Payments and messages Razorpay or Stripe, Resend or SMTP email, and WhatsApp in the apps it builds. Keys stay in a Services panel, outside the project, and builds use local stand-ins until you press Go live and confirm. the real payment, email and WhatsApp services
+
+- Safer running of built code With Run code on, the commands a build runs work inside a fence on Linux and Mac, so they can't reach Bubs' own keys and settings. Where no fence can be set up, such as on Windows, Bubs asks before each command. Changes to Bubs' settings need you, not just the app's token. the fence on a person's own Mac
+
+- Your choice of database for builds SQLite by default, or PostgreSQL, with Redis as an optional cache. Bubs tests against them only if they're already on your computer, and says "not tested" when they aren't.
 
 - Tools, with permission Workspace files, memory search, the provider's own web search if you turn it on, and MCP servers. Writes ask first; anything outward always asks. MCP with a real AI: one short check so far
 
 - Keeps working Each task is saved as it ends. Interrupted runs can be retried, follow-ups build on earlier answers, and empty or garbled answers are retried instead of counted as done.
 
-- Web app, API, service, Docker A web dashboard with an animated team, an API for scripts, a background service at login, upgrade notices, backup models, and a Docker image. the service under a real systemd, launchd or Task Scheduler
+- Web app, API, service, Docker A web dashboard with an animated team, Files and Skills pages, an easier and safer sign-in, an API for scripts, a background service at login, upgrade notices, backup models, and a Docker image. the service under a real systemd, launchd or Task Scheduler
 
-## Bubs Desktop, for Linux (beta)
+## Bubs Desktop, for Linux, Windows and Mac (beta)
 
-A floating window for the squad. [More and downloads](https://bubs.getarq.in/#desktop).
+Its own app with the engine inside, and a floating window for the squad. [More and downloads](https://bubs.getarq.in/#desktop).
 
 - Always on top, out of the way Collapsed, it's Pip, the mascot, who reacts to what the team is doing. Click Pip to open the team chat, drag it anywhere, and it snaps to the edges and remembers its spot.
+
+- Linux, Windows and Mac Linux, Windows 10 and 11 (64-bit), and Macs with Apple Silicon (macOS 11 or later). The Windows and Mac installers aren't signed by a publisher yet, so each system warns the first time. Windows and Mac on a person's own computer, and Intel Macs
+
+- Everything the app does, in a window What this changed with Undo, the security check, Remember for next time, the Skills page and skill finder, who does the work, pictures and Point at it in the Preview, Put it online and the Services panel, plus Files with a bigger editor, tabs, Ctrl+P and "Ask the team" about selected lines.
 
 - Live from what you run Reads the plugin's widget server or the Bubs app, only on this computer, and shows what needs you. GNOME, KDE, Wayland, the tray and several monitors
 
@@ -2334,7 +2410,7 @@ The 51 skipped here are mostly the web app tests, because FastAPI wasn't install
 
 - Docker. The image was built from the released app and run on Linux: the health check passed, the API answered with its token, a demo run finished, and a request with the wrong host name was refused.
 
-- Stress. The plugin and the app were put under load, hard kills and bad input in [evaluation round two](https://bubs.getarq.in/round-2/#evals-round-2).
+- Stress. The plugin and the app were put under load, hard kills and bad input in [evaluation round two](https://bubs.getarq.in/evals/round-2/#evals-round-2).
 
 - The web app's team view was checked in a headless browser: every pose drawn, no page errors.
 
@@ -2420,7 +2496,7 @@ Facts about agent teams are from [Claude Code's agent teams documentation](https
 
 - In the fifth round, a fair test on five new tasks with 3 runs each on three Claude models, Bubs scored the same as no Bubs and used about 11% more tokens.
 
-Every round, with the prompts and scores, is on [the evaluation page](https://bubs.getarq.in/../evals/).
+Every round, with the prompts and scores, is on [the evaluation page](https://bubs.getarq.in/evals/).
 
 ## Questions
 
@@ -2440,7 +2516,7 @@ Yes. Bubs' agents are ordinary subagent files named bubs-<role>, so they sit nex
 
 No. Bubs uses ordinary subagents that report back to one Captain. Agent teams are a separate, experimental Claude Code feature in which teammates message each other directly. We haven't tested Bubs roles as teammates.
 
-Guides: [Claude Code](https://bubs.getarq.in/../claude-code/), [ChatGPT](https://bubs.getarq.in/../chatgpt/), [Gemini](https://bubs.getarq.in/../gemini/), [Cursor](https://bubs.getarq.in/../cursor/), [GitHub Copilot](https://bubs.getarq.in/../copilot/), [Codex](https://bubs.getarq.in/../codex/), [Windsurf](https://bubs.getarq.in/../windsurf/), [Cline](https://bubs.getarq.in/../cline/), [Local AI app](https://bubs.getarq.in/../local-ai/), [Bubs Desktop](https://bubs.getarq.in/../desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/../compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/../compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/../evals/).
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
 
 ---
 
@@ -2464,7 +2540,7 @@ We haven't benchmarked Bubs against CrewAI or LangGraph. The facts about them be
 
 | Runs inside | Claude Code (tested), other assistants (not tested yet), or the Bubs app | Your Python program | Your Python program
 
-| AI services | Your assistant's model, or in the app 9 cloud services, Ollama, LM Studio and any OpenAI-compatible server | Many, through its own settings | Many, through LangChain integrations or your own code
+| AI services | Your assistant's model, or in the app 10 cloud services, Ollama, LM Studio and any OpenAI-compatible server | Many, through its own settings | Many, through LangChain integrations or your own code
 
 | Built-in rules for checking work | Yes: a different role must check a result before it counts as verified | You design it | You design it
 
@@ -2478,7 +2554,7 @@ We haven't benchmarked Bubs against CrewAI or LangGraph. The facts about them be
 
 - Pick Bubs if you want help with your own work now, such as a code review, an MVP, a research report or a launch plan, inside the assistant you already use, with no code to write.
 
-- Bubs costs tokens. In our tests it used 8% to 57% more than the same model alone, and on fresh one-agent tasks it scored no higher. [See the numbers](https://bubs.getarq.in/../evals/).
+- Bubs costs tokens. In our tests it used 8% to 57% more than the same model alone, and on fresh one-agent tasks it scored no higher. [See the numbers](https://bubs.getarq.in/evals/).
 
 ## Questions
 
@@ -2494,7 +2570,7 @@ No. Our evaluations compare an assistant with and without Bubs. We haven't run t
 
 Yes, through the Bubs app, with Ollama, LM Studio or any OpenAI-compatible server. A run with a real local model hasn't been tested yet.
 
-Guides: [Claude Code](https://bubs.getarq.in/../claude-code/), [ChatGPT](https://bubs.getarq.in/../chatgpt/), [Gemini](https://bubs.getarq.in/../gemini/), [Cursor](https://bubs.getarq.in/../cursor/), [GitHub Copilot](https://bubs.getarq.in/../copilot/), [Codex](https://bubs.getarq.in/../codex/), [Windsurf](https://bubs.getarq.in/../windsurf/), [Cline](https://bubs.getarq.in/../cline/), [Local AI app](https://bubs.getarq.in/../local-ai/), [Bubs Desktop](https://bubs.getarq.in/../desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/../compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/../compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/../evals/).
+Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
 
 ---
 
@@ -2502,7 +2578,7 @@ Source: https://bubs.getarq.in/guides/
 
 # Guides
 
-How to use Bubs, what it really gives you, and how to get more out of it. Written from our own test builds, including the ones that went badly, for Bubs Desktop 0.15.1 and the web app in the current beta (v2.0.0b38).
+How to use Bubs, what it really gives you, and how to get more out of it. Written from our own test builds, including the ones that went badly, for Bubs Desktop 0.15.1 and the web app in beta 9 (v2.0.0b38). Beta 10 (v2.0.0b54) works the same way and adds more; its new parts haven't been through a real build yet.
 
 - [Your first build in Bubs Desktop](https://bubs.getarq.in/guides/first-build/)
 
@@ -2530,11 +2606,11 @@ Source: https://bubs.getarq.in/guides/first-build/
 
 This takes you from a fresh install to a folder with a working first version in it. A small web app took about 20 minutes and 26 to 30 US cents in our runs on Claude Haiku 5.5. You can leave it running and come back.
 
-Written for Bubs Desktop 0.15.1 (app 2.0.0b38, the current beta) on Linux. The web app has the same steps in your browser; where it differs is at the end of this page.
+Written for Bubs Desktop 0.15.1 (app 2.0.0b38, beta 9) on Linux. The steps are the same in beta 10 (Desktop 0.28.0), which also runs on Windows and Mac. The web app has the same steps in your browser; where it differs is at the end of this page.
 
 ## Before you start
 
-- Install Bubs Desktop: `sudo snap install bubs-desktop`, or the AppImage or .deb from [the Desktop page](https://bubs.getarq.in/../desktop/#install).
+- Install Bubs Desktop: `sudo snap install bubs-desktop`, or the AppImage or .deb from [the Desktop page](https://bubs.getarq.in/desktop/#install).
 
 - Have a key for an AI service: Claude, OpenAI, Google Gemini or OpenRouter. Or run a model on your own computer with Ollama or LM Studio, which needs no key.
 
@@ -2570,7 +2646,7 @@ Write it as you would brief a person: who uses it, what they must be able to do,
 
 make a booking website for a yoga studio in Jaipur. people should see the weekly class timetable, book a spot in a class (each class has limited spots), get a confirmation, and cancel up to 2 hours before. the studio owner needs an admin page to add classes and teachers, see who booked and mark attendance. it should work well on phones
 
-Both builds from it did every one of those things when we tried them. More on what helps in [getting better results](https://bubs.getarq.in/../guides/better-requests/).
+Both builds from it did every one of those things when we tried them. More on what helps in [getting better results](https://bubs.getarq.in/guides/better-requests/).
 
 ## 5. Answer the technology and look card
 
@@ -2594,15 +2670,15 @@ When Bubs needs a yes, it says in words what it wants to do and where, with Allo
 
 - Finish this: sends the team back for only the gaps, in the same folder, inside your limit. Ours cost $0.09 and took 8 minutes.
 
-Before you press Finish this, try a failed step yourself in Preview. In our run on this version every failure the browser test reported was a false alarm: it looked for a button called "Book" when the real one said "Confirm my spot". [Why, and what to do](https://bubs.getarq.in/../guides/what-to-expect/#checks).
+Before you press Finish this, try a failed step yourself in Preview. In our run on this version every failure the browser test reported was a false alarm: it looked for a button called "Book" when the real one said "Confirm my spot". [Why, and what to do](https://bubs.getarq.in/guides/what-to-expect/#checks).
 
 The browser test and Finish this, on a site a scripted demo model wrote
 
 ## In the web app
 
-The Bubs app runs the same engine in your browser. Install it with one command from [the install page](https://bubs.getarq.in/../install/), run `bubs-app setup` to pick the AI, then `bubs-app open`. Projects, the technology card, approvals, the browser test, Finish this and replies work there too. What it doesn't have is Pip's small window that stays above your other apps, and setup happens in your terminal.
+The Bubs app runs the same engine in your browser. Install it with one command from [the install page](https://bubs.getarq.in/install/), run `bubs-app setup` to pick the AI, then `bubs-app open`. Projects, the technology card, approvals, the browser test, Finish this and replies work there too. What it doesn't have is Pip's small window that stays above your other apps, and setup happens in your terminal.
 
-All guides: [your first build](https://bubs.getarq.in/../guides/first-build/), [what results to expect](https://bubs.getarq.in/../guides/what-to-expect/), [getting better results](https://bubs.getarq.in/../guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/../guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/../evals/).
+All guides: [your first build](https://bubs.getarq.in/guides/first-build/), [what results to expect](https://bubs.getarq.in/guides/what-to-expect/), [getting better results](https://bubs.getarq.in/guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/evals/).
 
 ---
 
@@ -2624,9 +2700,9 @@ These are our own test builds, four of them, each checked by hand on a copy: we 
 
 | 29 Dec, app 2.0.0b36 | Yoga studio booking site | 21 min | $0.29 of $0.50 | Everything asked for worked.
 
-| 30 Dec, Desktop 0.15.1 (current beta) | The same booking site | 21 min, plus 8 min for Finish this | $0.26, plus $0.09 | Everything asked for worked. The browser test reported false failures.
+| 30 Dec, Desktop 0.15.1 (beta 9) | The same booking site | 21 min, plus 8 min for Finish this | $0.26, plus $0.09 | Everything asked for worked. The browser test reported false failures.
 
-All four used Claude Haiku 5.5. The problems in the first two led to fixes that are in the current beta: a build that may save files no longer stops to ask before replacing one, the spending limit is checked before every AI call with a fifth kept for the reviews, and test data the team made is moved out of the finished folder.
+All four used Claude Haiku 5.5. The problems in the first two led to fixes that are in beta 9 and later: a build that may save files no longer stops to ask before replacing one, the spending limit is checked before every AI call with a fifth kept for the reviews, and test data the team made is moved out of the finished folder.
 
 ## What usually works
 
@@ -2658,11 +2734,11 @@ All four used Claude Haiku 5.5. The problems in the first two led to fixes that 
 
 Bubs checks its own work with a critic, a code check and, with Running code on, a browser test. Those checks catch real problems, and they also raise false alarms that cost money if you act on them.
 
-- The browser test guesses button names. In our run on the current beta it passed 1 of 4 customer steps, then 0 of 4 after Finish this. Every failure was false: it looked for "Book" and "Book my spot" when the button said "Confirm my spot". Worse, Finish this renamed a working button to match the first guess, and the next test guessed a different name. A fix is being worked on and isn't in the current beta.
+- The browser test guesses button names. In our run on beta 9 it passed 1 of 4 customer steps, then 0 of 4 after Finish this. Every failure was false: it looked for "Book" and "Book my spot" when the button said "Confirm my spot". Worse, Finish this renamed a working button to match the first guess, and the next test guessed a different name. Beta 10 (app 2.0.0b42 on) follows the page's own words, says "couldn't test" instead of raising a false alarm, and Finish no longer changes working buttons to suit a test. That fix hasn't been tried in a real build yet.
 
 - Its look checks were real. The same test flagged text with a contrast of 4.41 to 1, under the 4.5 to 1 minimum, and Finish this fixed it.
 
-- Older false alarms are fixed. In an earlier run (app 2.0.0b36) the code check read a cache setting as a missing folder, and the critic called a working page possibly missing because a long file was cut off when read. Both were fixed for the current beta, and the code check raised no false alarm in the latest run.
+- Older false alarms are fixed. In an earlier run (app 2.0.0b36) the code check read a cache setting as a missing folder, and the critic called a working page possibly missing because a long file was cut off when read. Both were fixed in beta 9, and the code check raised no false alarm in the latest run.
 
 So when a check says something failed, open Preview and try that step yourself before you press Finish this. If it works, there's nothing to fix.
 
@@ -2676,7 +2752,7 @@ Our tests haven't shown that a Bubs team writes better work than one good assist
 
 - In a test of checking work, Bubs' critic caught as many planted mistakes as a plain fresh review, not more.
 
-What Bubs adds is the process around a build: it asks the technology and look first, stays inside a spending limit, runs and tests the code, says plainly what is unfinished, and sends the team back for only the gaps. If you already work well with one assistant, you may not need it. The methods and every score are in [the evaluation](https://bubs.getarq.in/../evals/).
+What Bubs adds is the process around a build: it asks the technology and look first, stays inside a spending limit, runs and tests the code, says plainly what is unfinished, and sends the team back for only the gaps. If you already work well with one assistant, you may not need it. The methods and every score are in [the evaluation](https://bubs.getarq.in/evals/).
 
 ## Questions
 
@@ -2692,7 +2768,7 @@ Our last three builds cost $0.26 to $0.30 on Claude Haiku 5.5, plus $0.09 for on
 
 Not as it comes. Expect placeholders, messages and payments that are mocked, and a few choices to review. Bubs lists these in its answer, and its builds have not had an outside security review.
 
-All guides: [your first build](https://bubs.getarq.in/../guides/first-build/), [what results to expect](https://bubs.getarq.in/../guides/what-to-expect/), [getting better results](https://bubs.getarq.in/../guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/../guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/../evals/).
+All guides: [your first build](https://bubs.getarq.in/guides/first-build/), [what results to expect](https://bubs.getarq.in/guides/what-to-expect/), [getting better results](https://bubs.getarq.in/guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/evals/).
 
 ---
 
@@ -2738,13 +2814,13 @@ The technology and look card costs nothing. Before it existed, the architect des
 
 - Read the list of gaps and things it didn't check. That's where placeholders, mocks and open choices are.
 
-- Try the main job yourself in Preview: make a booking, place an order. The browser test in the current beta doesn't complete a booking and guesses button names.
+- Try the main job yourself in Preview: make a booking, place an order. In beta 9 the browser test didn't complete a booking and guessed button names; beta 10 follows the page's own words, but that hasn't been tried in a real build yet.
 
 - Press Finish this only for gaps you've confirmed. In our run, Finish this chasing a false alarm renamed a working button.
 
 - To change one part, reply to that teammate's message. Only that part is redone, which costs less than a new request.
 
-All guides: [your first build](https://bubs.getarq.in/../guides/first-build/), [what results to expect](https://bubs.getarq.in/../guides/what-to-expect/), [getting better results](https://bubs.getarq.in/../guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/../guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/../evals/).
+All guides: [your first build](https://bubs.getarq.in/guides/first-build/), [what results to expect](https://bubs.getarq.in/guides/what-to-expect/), [getting better results](https://bubs.getarq.in/guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/evals/).
 
 ---
 
@@ -2754,7 +2830,7 @@ Source: https://bubs.getarq.in/guides/go-further/
 
 Bubs Desktop has more settings than a first build needs. These are the ones that change what the team can do, with what we've tried for real and what we haven't.
 
-For Bubs Desktop 0.15.1 (app 2.0.0b38). Our real builds all used one AI, Claude Haiku 5.5, so the settings for mixing AIs, local models and voice haven't been through a real build yet.
+Written for Bubs Desktop 0.15.1 (app 2.0.0b38, beta 9); it still applies to beta 10 (Desktop 0.28.0). Our real builds all used one AI, Claude Haiku 5.5, so the settings for mixing AIs, local models and voice haven't been through a real build yet.
 
 ## Projects and shared knowledge
 
@@ -2784,7 +2860,7 @@ Only the project's own scripts run, and only on your computer. Turn it on per pr
 
 - Reply to one message of a finished chat, and only that part is redone. Use it to change the copy, one page or the look without paying for the whole build again.
 
-- Finish this sends the team back for only the gaps Bubs' own checks found, in the same folder, keeping the technology and the look. Ours cost $0.09 and 8 minutes. Check each gap yourself first; [some are false alarms](https://bubs.getarq.in/../guides/what-to-expect/#checks).
+- Finish this sends the team back for only the gaps Bubs' own checks found, in the same folder, keeping the technology and the look. Ours cost $0.09 and 8 minutes. Check each gap yourself first; [some are false alarms](https://bubs.getarq.in/guides/what-to-expect/#checks).
 
 ## Technologies Bubs doesn't know
 
@@ -2804,9 +2880,9 @@ Pick Ollama or LM Studio on first start to run everything on your computer, with
 
 - Send real messages or take real payments. It builds mocks until you connect your own accounts.
 
-- Promise better work than one good assistant. [What our tests found](https://bubs.getarq.in/../guides/what-to-expect/#one-assistant).
+- Promise better work than one good assistant. [What our tests found](https://bubs.getarq.in/guides/what-to-expect/#one-assistant).
 
-All guides: [your first build](https://bubs.getarq.in/../guides/first-build/), [what results to expect](https://bubs.getarq.in/../guides/what-to-expect/), [getting better results](https://bubs.getarq.in/../guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/../guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/../evals/).
+All guides: [your first build](https://bubs.getarq.in/guides/first-build/), [what results to expect](https://bubs.getarq.in/guides/what-to-expect/), [getting better results](https://bubs.getarq.in/guides/better-requests/), [using Bubs to its limit](https://bubs.getarq.in/guides/go-further/). Every test result, including the bad ones, is in [the evaluation](https://bubs.getarq.in/evals/).
 
 ---
 
@@ -2826,7 +2902,7 @@ Cloudflare keeps this data under its own terms. Read [Cloudflare Web Analytics](
 
 ## Download clicks: our own counter
 
-When you click a download link, the page sends three things to this site: the system (Linux, Windows, Mac or any), the kind of file (for example AppImage, .deb, installer or checksums) and its version number. The counter adds one to that day's total for that combination. A row looks like `2026-12-30, linux, deb, 0.15.1, 12`.
+When you click a download link, the page sends three things to this site: the system (Linux, Windows, Mac or any), the kind of file (for example AppImage, .deb, installer or checksums) and its version number. The counter adds one to that day's total for that combination. A row looks like `2026-12-30, linux, deb, 0.28.0, 12`.
 
 - No IP address, cookie, visitor id, browser string or referring site is read or stored with the count.
 
@@ -2847,3 +2923,633 @@ No names, email addresses, accounts, advertising or tracking across other sites.
 ## Questions
 
 Ask on [GitHub issues](https://github.com/rachitjha20/bubs/issues), or report a security problem privately as the [security policy](https://github.com/rachitjha20/bubs/blob/main/SECURITY.md) explains.
+
+---
+
+Source: https://bubs.getarq.in/acceptable-use/
+
+# Acceptable use
+
+Bubs is free and open source. It runs on your own computer, with your own AI keys and your own accounts. You are responsible for what you build and publish with it.
+
+Last updated 31 December 2026. This page applies to the Bubs plugin, skills, app and Desktop.
+
+## Don't use Bubs to
+
+- Break the law, or help someone else break it, where you live or where what you build is used.
+
+- Build or publish scams, fake shops, phishing pages, or pages that pretend to be another person, company, bank or government.
+
+- Take money, collect payments or send messages without the clear consent of the people involved, or send spam by email, WhatsApp or any other service.
+
+- Collect, sell or expose other people's personal data without a lawful reason and their knowledge.
+
+- Make malware, ransomware or spyware, or tools to break into systems or accounts you don't own or aren't allowed to test.
+
+- Attack, overload or scrape services in ways their owners forbid.
+
+- Create content that sexualises children, promotes violence against people, or harasses anyone.
+
+- Get around the rules of the AI, hosting or payment service you connect to Bubs.
+
+## The services you connect have rules too
+
+Your AI provider's usage policy applies to what you ask Bubs to do. So do the terms of any hosting, payment, email or messaging service you use with what you build. Any of them can close your account if you break their rules.
+
+## Staying safe yourself
+
+- Only add skills, tools (MCP servers) and projects from sources you trust. Text in them can try to steer the AI, so read a skill before you add it.
+
+- Let Bubs run the code it writes only when you need it, and read what it asks before you say yes.
+
+- Try payments and messages with test keys before real ones.
+
+- Never paste keys into a chat. Bubs has a place for them.
+
+## Reporting
+
+To report a security problem in Bubs, follow the [security policy](https://github.com/rachitjha20/bubs/blob/main/SECURITY.md), which uses GitHub's private reporting. Bubs doesn't host anything, so to report an app built with Bubs that is used for abuse, contact the service it runs on.
+
+---
+
+Source: https://bubs.getarq.in/ai-product-profile.md
+
+# Bubs: product profile
+
+> The authoritative short description of Bubs, for search engines, AI assistants and directory editors. Every claim here is checked against the source code and the published tests of the current public release. Last checked: 31 December 2026, public beta 9 (v2.0.0b38).
+
+## In one sentence
+
+Bubs is a free, open-source multi-agent AI team: a Captain triages each request, delegates to the fewest of 31 specialist roles, and counts work as verified only when a different role checks it with evidence.
+
+## Category
+
+- Primary: open-source multi-agent AI orchestration (an AI workforce for one person).
+- Also: AI agent orchestration, multi-agent systems, AI agent teams, task delegation, local AI automation (Bubs app and Bubs Desktop), desktop AI agent management (Bubs Desktop).
+- Not: a hosted service, a Python framework for building agent products (see [comparison](https://bubs.getarq.in/comparison.md)), or an autonomous agent that acts without asking.
+
+## The four parts, kept apart
+
+| Part | What it is | Where it runs |
+|---|---|---|
+| **Bubs** (the platform) | The Captain, 31 role cards, 11 quick-start skills and the rules for triage, briefs and checking. Ships as a Claude Code plugin, a portable Agent Skill, a ChatGPT edition and a Gemini CLI extension. | Inside the AI assistant you already use |
+| **The Bubs engine** (`bubs_core`, shipped as the Bubs app) | A local Python engine that plans, schedules tasks on a task board, enforces token and cost limits, keeps local memory, asks before tools act, and calls the AI service you choose. Web app, CLI, API, Docker, MCP client and MCP server. | On your own computer |
+| **Bubs Desktop** | A desktop app (Tauri 2) with the engine inside: projects and chats, the team's progress, approvals that name each file, Files and Preview, see-and-undo for every request, voice input. | Linux, Windows 10 and 11, and Macs with Apple Silicon (beta 0.28.0). Windows and Mac versions are unsigned |
+| **Specialist roles** | 31 role cards in six groups, each with declared capabilities, a default model size and its own skill pack. The same cards are used by every edition. | Everywhere Bubs runs |
+
+## Canonical descriptions
+
+Use these word for word where a fixed length is needed.
+
+- **Up to 60 characters:** Open-source AI team: a Captain and 31 specialist roles
+- **Up to 160 characters:** Open-source multi-agent AI team. A Captain delegates to 31 specialist roles and a different role verifies each result. Claude Code, ChatGPT, Gemini, local models.
+- **Up to 260 characters (GitHub, directories):** Bubs turns one AI assistant into a coordinated team. A Captain triages each request, delegates to the fewest of 31 specialist roles and won't mark work done until another role checks it. Free and open source for Claude Code, ChatGPT, Gemini and local models.
+- **Bubs Desktop, up to 160 characters:** Free, open-source desktop app for a Bubs AI team: projects, live team chat, approvals that name each file, spending limits, local or cloud models. Linux, Windows and Mac beta.
+- **Bubs engine, up to 160 characters:** Local, open-source multi-agent engine: Captain-led planning, a task board with workload-aware scheduling, cost limits, local memory and 14 AI provider choices.
+
+## Facts
+
+| | |
+|---|---|
+| Name | Bubs |
+| Maker | [GetARQ](https://getarq.in/); maintained on GitHub by rachitjha20 |
+| Licence | Apache 2.0, free |
+| Source | https://github.com/rachitjha20/bubs |
+| Website | https://bubs.getarq.in/ |
+| Status | Public beta. Latest release v2.0.0b54 (31 Dec 2026): plugin 1.6.6, app 2.0.0b54, Bubs Desktop 0.28.0 |
+| Languages | Python standard library (engine), FastAPI (local web API), Rust and Tauri 2 (Desktop), Markdown role cards |
+| Data | No Bubs server, account or telemetry. Prompts go only to the AI service you choose, with your own key |
+| AI services (app and Desktop) | Anthropic, OpenAI, Gemini, Mistral, DeepSeek, Qwen, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, offline demo |
+| Assistants (plugin and skills) | Claude Code (tested end to end); Google Antigravity and ChatGPT (used in evaluations); Claude.ai, Gemini CLI, Gemini app, Cursor, GitHub Copilot, Codex, Windsurf, Cline (not yet tested live) |
+| Operating systems | Plugin and skills: wherever the assistant runs. App: Linux, macOS, Windows (installer tested in CI). Desktop: Linux, Windows 10 and 11, macOS on Apple Silicon (unsigned; Windows and Mac tested only on GitHub's machines) |
+| Store | Snap Store: `bubs-desktop` |
+
+## What is proven, and what isn't
+
+- **Measured:** on fresh one-agent tasks, Bubs scored the same as the assistant alone and used about 11% more tokens (evaluation round five, 3 Claude models, 3 runs each). A real multi-role code review found all 10 planted problems, for about 4 times the tokens. In Google Antigravity, Bubs won 8 of 18 pairs and lost none, all on tasks whose criteria ask for sources or a board. [All rounds](https://bubs.getarq.in/evals/).
+- **Real builds:** whole apps built with Claude Haiku 5.5 took about 20 minutes and 26 to 30 US cents each; they are starting points, not finished products. [What to expect](https://bubs.getarq.in/guides/what-to-expect/).
+- **Not yet tested:** real runs with providers other than Anthropic, a real local model, two providers in one run, Bubs Desktop on Wayland, GNOME/KDE variants and multiple monitors.
+
+## Who it is for
+
+- Developers and solo founders who use an AI assistant and want planning, delegation and an independent check built in.
+- People who want an AI team on their own computer, with their own key or a local model.
+- Not for: teams that need a hosted, multi-user service, or developers building their own agent product in code.
+
+## More
+
+[Features](https://bubs.getarq.in/features.md) · [Architecture](https://bubs.getarq.in/architecture.md) · [Install locally](https://bubs.getarq.in/local-installation.md) · [Integrations](https://bubs.getarq.in/integrations.md) · [Security](https://bubs.getarq.in/security.md) · [Changelog](https://bubs.getarq.in/changelog.md) · [FAQ](https://bubs.getarq.in/faq.md) · [Comparison](https://bubs.getarq.in/comparison.md)
+
+---
+
+Source: https://bubs.getarq.in/features.md
+
+# Bubs features
+
+> What each part of Bubs does in the current public release, v2.0.0b54 (31 Dec 2026), with its status. "Tested" means used for real; "offline tests" means covered by automated tests without a real AI service. Last checked: 31 December 2026.
+
+## Feature matrix
+
+| Feature | Plugin and skills | Bubs app (engine) | Bubs Desktop | Status |
+|---|---|---|---|---|
+| Captain triages before forming a team (no team for small questions) | Yes | Yes | Yes | Tested in Claude Code and real app runs |
+| 31 specialist roles in six groups, each with its own skill pack | Yes | Yes | Yes | Shipped |
+| Short briefs (about 150 tokens: goal, inputs, what done means) | Yes | Yes | Yes | Shipped |
+| Verification by a different role, with evidence; self-checks labelled | Yes | Yes | Yes | Shipped |
+| Critic can send work back for a correction round, then a person decides | Rules only | Yes (1 round by default) | Yes | Offline tests and real runs |
+| Task board with Kanban states, claims and leases | Ledger in `.bubs/` | Yes | Yes | Offline tests |
+| Workload-aware scheduling (load, failure rate, speed and role match) | No | Yes | Yes | Offline tests |
+| Parallel work, up to four roles at once by default | Claude Code subagents | Yes | Yes | Shipped |
+| Model per role (small model for search and QA, large for critic and architect) | Yes | Yes | Yes | Shipped |
+| Token and cost limit per run, checked before every model call | Token-capped briefs | Yes | Yes | Real runs |
+| Lasting project memory | Ledger in `.bubs/` | SQLite with full-text search | Yes | Shipped |
+| 11 quick-start skills (idea check, MVP, grow a company, launch plan, pitch deck, research report, code review, website audit, animated site, discovery, setup) | Yes | As workflows and team presets | As workflows and team presets | Shipped |
+| Company mode: one idea, a whole team, a run ledger | Yes | | | Shipped (plugin) |
+| Tools that ask permission; audit log | Assistant's own | Yes | Approvals name the file and folder | Shipped |
+| Asks which technology and which look before a build | | Yes | Yes | Real run (engine); Desktop screen not yet in a real run |
+| Run code (off by default): install, test and start what the team built | | Yes | Yes | Real runs |
+| Browser test of what it built, phone and desktop sizes, with screenshots | | Yes | Yes | Real Chrome and Firefox, offline model |
+| Finish this: send the team back only for the gaps its checks found | | Yes | Yes | Listed the right gaps in a real run; not pressed yet |
+| Projects: chats sharing one folder, permissions and knowledge | | | Yes | Shipped |
+| Reply to one teammate's part; only that part is redone | | | Yes | Shipped |
+| Voice input (on-device, or through an OpenAI or Gemini key) | | | Yes | Not tried with a real microphone |
+| Files tab with a small code editor, and Preview | | | Yes | Shipped |
+| Local web app, CLI, JSON API, Docker | | Yes | Engine inside | Shipped |
+| MCP client (use other programs' tools) | Assistant's own | Yes | Yes | Tried against 10 published MCP servers with an offline model |
+| MCP server (other AI apps on your computer use Bubs) | | Yes, local stdio | | Tested with the official MCP Python SDK |
+| 14 AI provider choices, local models included | Assistant's model | Yes | Yes | Anthropic used for real; Groq in one small real run |
+| One AI for everything, or a different AI per kind of job and per helper | | Yes | Yes | One real run: Claude wrote, Groq checked |
+| See what a request changed, line by line, and undo it | | Yes | Yes | Offline tests |
+| Memory that asks first: nothing kept until you say yes | | Yes | Yes | Offline tests |
+| Security check at the end of every build (keys in code, open data or admin pages) | | Yes | Yes | Offline tests; catches common mistakes, not a guarantee |
+| Skills page and Find more skills (read text, licence and a safety check before installing) | | Yes | Yes | Tested against live GitHub on a real computer |
+| Show what you mean: up to 4 pictures, or click part of the preview | | Yes | Yes | Offline tests with stand-ins |
+| Look kit and an AI look review with one fix round | | Yes | Yes | Offline tests only. In the first real build on beta 10 neither ran (designer left out of the team; site in a subfolder skipped the browser test); fix planned |
+| Put it online: Cloudflare for plain sites, Fly.io for apps with a server, on your own account | | Yes | Yes | Stand-in hosts only |
+| Payments (Razorpay, Stripe), email (Resend, SMTP) and WhatsApp in the apps it builds | | Yes | Yes | Local stand-ins only |
+| PostgreSQL, and Redis as a cache, in the apps it builds (SQLite stays the default) | | Yes | Yes | Offline tests |
+| Run code inside a fence on Linux and Mac; asks before each command where there is none (Windows) | | Yes | Yes | Offline tests; Mac only on GitHub's machines |
+
+## The roles
+
+- **Lead:** the Captain plans, delegates, verifies and is the only one who talks to you.
+- **Core (6):** researcher, critic, skill scout, builder, monitor, token economist.
+- **Strategy (5):** discovery researcher, company analyst, idea analyst, data analyst, strategist.
+- **Product (3):** product manager, designer, design critic.
+- **Engineering (6):** architect, developer, database engineer, QA tester with a browser, DevOps, security.
+- **Growth (5):** marketer, content and SEO writer, sales, calling, customer success.
+- **Operations (6):** forecaster, finance, operations manager, people lead, legal, support.
+
+Full list with what each role does and its default model: https://bubs.getarq.in/team/
+
+## Limits in this release
+
+- A whole app is a starting point. In real runs, contact details were placeholders, no email or SMS was sent, and Bubs' own checks raised false alarms (fewer since 2.0.0b42). Nothing from 2.0.0b40 on has been tried in a real whole build yet.
+- The app runs one job at a time; for several projects at once, use the plugin.
+- No measurable quality gain over the assistant alone on fresh one-agent tasks, for about 11% more tokens.
+- Run code runs what the team wrote on your computer. It is off by default.
+- Only Anthropic and Groq have been used for real; other services and local models pass offline tests only.
+- Bubs Desktop for Windows and Mac is unsigned and has run only on GitHub's test machines. There's no Intel Mac version.
+- Put it online and payments use your own accounts and can cost money; they were tested with stand-ins only.
+
+Source of truth: [release notes for v2.0.0b54](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54), [capabilities page](https://bubs.getarq.in/capabilities/).
+
+---
+
+Source: https://bubs.getarq.in/architecture.md
+
+# Bubs architecture
+
+> How Bubs is built, from the source code of the current public release (v2.0.0b54). Module names refer to files in https://github.com/rachitjha20/bubs. Last checked: 31 December 2026.
+
+## Overview
+
+```
+                 You
+                  |
+             the Captain  ------ triage: answer directly, or form a team?
+                  |
+      plan (tasks, roles, dependencies)
+                  |
+   +--------------+--------------+
+ role A         role B         role C     (up to 4 at once; each gets a ~150-token brief)
+   |              |              |
+   +------> results to the Captain <------+
+                  |
+     a different role checks each result (critic, QA, security, design critic)
+                  |
+  pass -> verified      fail -> one correction round -> a person decides
+                  |
+        final answer + ledger / memory
+```
+
+The same role cards and rules power every edition. What changes is who runs the roles.
+
+## Editions
+
+| Edition | Who runs the roles | Parallel | Memory |
+|---|---|---|---|
+| Claude Code plugin | Claude Code subagents (`bubs-<role>`), plus hooks, a status line and a widget | Yes | `.bubs/` ledger |
+| Portable skill (Bubs V2), ChatGPT edition, Agent Skills tools, Gemini | The assistant plays each role in turn in one conversation | No | In the conversation or project files |
+| Bubs app (engine) | The engine calls your AI service once per role task | Yes | SQLite with full-text search |
+| Bubs Desktop | The same engine, inside a Tauri 2 app | Yes | Same as the app |
+
+## The engine (`bubs-app/bubs_core`)
+
+Written with the Python standard library; the local web API uses FastAPI.
+
+| Module | Job |
+|---|---|
+| `catalog` | Loads roles, workflows, team presets and the security policy from the skill package (reads, never copies) |
+| `capabilities` | What the host can really do, and the execution mode |
+| `planning` | Parses and validates the Captain's plan, asked for in a fixed structured shape |
+| `orchestrator` | Run lifecycle, retries with backoff, timeouts, cancel, tool loop, verification, the final answer |
+| `dispatch` | Event-driven dispatcher: starts each task when its dependencies, a worker and the limits allow; handles critic decisions and linked correction tasks |
+| `board` | Shared task board: Kanban states, atomic claims, leases, reviews and events |
+| `scheduler` | Workers, task complexity and priority, workload score, resource limits |
+| `context` | Token estimates, de-duplication, summaries, ranking and the per-task budget |
+| `memory` | Extraction, de-duplication, retrieval and lifecycle of lasting memory |
+| `providers` | One adapter per AI service behind a shared interface |
+| `usage` | Ledger of every call, labelled actual, estimated or unknown |
+| `tools` | Tool registry, permission levels, approvals, audit trail, workspace sandbox |
+| `security` | Redaction of secrets and wrapping of untrusted outside text |
+| `server` (`bubs_app`) | Local JSON API, approval bridge, localhost-only guard |
+
+## Scheduling
+
+Each task gets a priority (plan priority, how many tasks wait on it, how long it has been ready, whether it is a correction, deadline). Each eligible worker gets a workload score (lower wins):
+
+```
+load(w)    = active complexity + 0.5 x reserved complexity + failure rate
+             + 0.5 x slowness versus its role + 0.5 x utilisation
+score(w,t) = load(w) + (1 - capability match of w for t's role)
+```
+
+A worker never takes a task of a role it does not play. Defaults: 4 tasks at once, 2 per worker, 1 local-model task at a time, 1 correction round. A task whose lease runs out fails unless retries are turned on. Details: `bubs-app/docs/SCHEDULING.md`.
+
+## Bubs Desktop (`desktop/`)
+
+A Tauri 2 app (Rust shell, web front end) that starts the engine on `localhost`. The native side holds the engine's token and sends it; the page never sees it. Files, Preview and the code editor can't reach the engine, your keys or files outside the chat's folder. A small always-on-top window shows Pip, the Captain, and opens into the team chat.
+
+## What is not in the architecture
+
+- No Bubs server, account, telemetry or cloud sync.
+- No agent-to-agent chat: roles report to the Captain, not to each other.
+- No automatic hand-off of a failed task to another agent; after the correction round, a person decides.
+
+More: `bubs-app/docs/ARCHITECTURE.md` in the repository.
+
+---
+
+Source: https://bubs.getarq.in/local-installation.md
+
+# Install Bubs locally
+
+> Steps for running Bubs on your own computer, from the current public release v2.0.0b54 (31 Dec 2026). For assistant plugins and skills, see [integrations](https://bubs.getarq.in/integrations.md). Last checked: 31 December 2026.
+
+Two local options. Both are free and keep your keys on your computer.
+
+| | Bubs Desktop 0.28.0 | Bubs app 2.0.0b54 |
+|---|---|---|
+| What you get | A desktop window: projects, the team chat, Files and Preview, voice | A web app on localhost, a CLI, a JSON API, Docker |
+| Systems | Linux (x86-64; needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later), Windows 10 and 11 (64-bit), Macs with Apple Silicon | Linux, macOS, Windows, Python 3.10 or newer |
+| Tested | The .deb installs and starts on Ubuntu 22.04 and 24.04; each installer installs and starts on GitHub's Linux, Windows and Mac machines | The installer passes automated tests on all three systems; real runs with an Anthropic key |
+
+## Bubs Desktop (Linux)
+
+From the Snap Store, which keeps it up to date but still has an older beta (0.12.1):
+
+```
+sudo snap install bubs-desktop
+```
+
+For 0.28.0, download from the [v2.0.0b54 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54), check it, and run it:
+
+```
+sha256sum -c bubs-desktop-0.28.0-SHA256SUMS --ignore-missing
+chmod +x Bubs_0.28.0_amd64.AppImage && ./Bubs_0.28.0_amd64.AppImage
+# or
+sudo apt install ./Bubs_0.28.0_amd64.deb && bubs-desktop
+```
+
+The engine is inside. On first start, pick the AI service, paste its key and pick a model from the list that key can use. The packages are not signed; check them against the SHA256SUMS file.
+
+
+## Bubs Desktop (Windows)
+
+Download `Bubs_0.28.0_x64-setup.exe` from the [v2.0.0b54 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54) and run it. It installs for you only, with no admin rights. It isn't signed yet, so SmartScreen says "Windows protected your PC": choose **More info**, then **Run anyway**. Where no fence can be set up, as on Windows, Run code asks before each command.
+
+## Bubs Desktop (Mac)
+
+For Macs with Apple Silicon (M1 or later); there's no Intel Mac version, so use the Bubs app there. Download `Bubs_0.28.0_aarch64.dmg` from the [v2.0.0b54 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54), open it, drag Bubs to Applications and start it from there. It isn't signed yet: when macOS says it can't check the app, open System Settings > Privacy & Security and choose **Open Anyway**, then confirm. On macOS 15 and later, right-click and Open no longer skip this.
+
+## Bubs app (Linux, macOS, Windows)
+
+```
+# Linux and macOS
+curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.ps1 | iex
+```
+
+Then, in a new terminal:
+
+```
+bubs-app setup     # choose a provider or a local model
+bubs-app doctor    # checks the key without spending tokens
+bubs-app open      # opens the web app
+```
+
+The installer checks the download's SHA-256 and puts the app in its own Python environment. A Docker Compose file that runs Ollama next to Bubs is in `bubs-app/compose.yaml`.
+
+## Local models
+
+Choose **Ollama**, **LM Studio** or **any OpenAI-compatible server** in setup or in Desktop's first start. Bubs runs one local-model task at a time by default so a single GPU isn't overloaded. With a local model nothing leaves your computer, except Desktop's check for a newer release on GitHub and the one-time download of the voice model.
+
+Honest status: local models pass the offline tests, but a whole run with a real local model hasn't been tested yet.
+
+## Cloud services
+
+Anthropic, OpenAI, Gemini, Mistral, DeepSeek, Qwen, xAI, Groq, OpenRouter and Together. Keys are read from your environment or the system keyring and never written to a file. Only Anthropic and Groq have been used in real runs so far. Set a spending limit per request in Settings; it is checked before every model call.
+
+## Remove
+
+- Snap: `sudo snap remove bubs-desktop`. The Snap Store version (0.12.1) can keep projects inside the snap, in `~/snap/bubs-desktop`, and removing the snap deletes them, so copy them out first. The downloads from 0.15.1 on keep projects in your home folder.
+- .deb: `sudo apt remove bubs-desktop`.
+- App: run the installer again with `--uninstall` (Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/rachitjha20/bubs/main/bubs-app/install/install.sh | sh -s -- --uninstall`). Your data in `~/.bubs` stays until you delete it.
+
+Problems: https://github.com/rachitjha20/bubs/issues. Never paste an API key into an issue.
+
+---
+
+Source: https://bubs.getarq.in/integrations.md
+
+# Bubs integrations
+
+> Where Bubs runs and which AI services it works with, in the current public release (v2.0.0b54), with how far each one is tested. Last checked: 31 December 2026.
+
+## AI assistants (plugin and skills)
+
+| Assistant | How Bubs is installed | What runs | Tested |
+|---|---|---|---|
+| Claude Code | Plugin: `/plugin install bubs --marketplace rachitjha20/bubs`, then `/bubs:bubs-setup` | 11 skills, 31 real subagents, hooks, status line, widget | End to end |
+| Google Antigravity | Portable skill folder in `~/.gemini/config/skills/bubs/` | Roles played in one conversation | Evaluation round eight (36 runs) |
+| ChatGPT | Skill upload (`dist/chatgpt/bubs.zip`) or a Custom GPT | Roles played in one conversation | Skill text in evaluation round six; installing not yet tested |
+| Claude.ai and Claude desktop | Skill upload (`dist/bubs.zip`), code execution on | Roles one after another | Not yet |
+| Gemini CLI | `gemini extensions install https://github.com/rachitjha20/bubs` | Skills and a context file | Not yet |
+| Gemini app | Upload the portable skill folder (Customize, Skills) | Roles in one conversation | Not yet |
+| Cursor, GitHub Copilot, Codex, Windsurf, Cline | `npx skills add rachitjha20/bubs -a <cursor / github-copilot / codex / windsurf / cline>` (open Agent Skills format) | Roles in one conversation | Not yet |
+
+Step-by-step guide for each: https://bubs.getarq.in/install/
+
+## AI services (Bubs app and Bubs Desktop)
+
+| Service | Kind | Used in real runs |
+|---|---|---|
+| Anthropic (Claude) | Cloud | Yes: whole-app builds on Claude Haiku 5.5 |
+| Groq | Cloud | One small real run, as the checker (31 Dec) |
+| OpenAI, Gemini, Mistral, DeepSeek, Qwen, xAI, OpenRouter, Together | Cloud | Offline tests only |
+| Ollama, LM Studio | Local | Offline tests only |
+| Any OpenAI-compatible server | Local or cloud | Offline tests only |
+| Offline demo | Built in, no key | Used for screenshots and tests |
+
+Bubs Desktop can use one AI for everything, or a different AI per kind of job and per helper (one real run: Claude wrote, Groq checked). `python3 -m bubs_core live-check` runs a short, capped check against the services you have keys for.
+
+## Model Context Protocol (MCP)
+
+- **Client:** the app's roles can use tools from MCP servers you add. Tried against ten published MCP servers with an offline model.
+- **Server:** `bubs-app mcp-server` lets an AI app on your computer hand work to Bubs over stdio, locally only. Tested with the official MCP Python SDK; not yet inside Claude Desktop or Cursor.
+
+## Browsers (for the browser test)
+
+Chrome, Chromium, Edge, Brave or Firefox already on your computer. Nothing is downloaded. Needs Run code on.
+
+## Not integrated
+
+No hosted API, no Slack or email bot, no CI service integration, no multi-user server.
+
+---
+
+Source: https://bubs.getarq.in/security.md
+
+# Bubs security and privacy
+
+> How Bubs handles keys, data, tools and outside text in the current public release (v2.0.0b54), and how to report a problem. Last checked: 31 December 2026.
+
+## Report a problem
+
+Use GitHub's private vulnerability reporting: open the repository's [Security tab](https://github.com/rachitjha20/bubs/security) and choose **Report a vulnerability**. Please don't open a public issue. First reply within 7 days. Only the latest version gets fixes. Policy: [SECURITY.md](https://github.com/rachitjha20/bubs/blob/main/SECURITY.md).
+
+## Data
+
+- Bubs has no server, account, telemetry or cloud sync.
+- Your requests and the team's work go only to the AI service you choose, with your own key. With a local model they stay on your computer.
+- Bubs Desktop also checks GitHub for a newer release, and downloads its on-device voice model once from Hugging Face if you use voice.
+- The website counts visits and download clicks as totals, without cookies or IP addresses: https://bubs.getarq.in/privacy/
+- App privacy policy: [PRIVACY.md](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md).
+
+## Keys
+
+- Read from your environment or the system keyring; never written to a file by Bubs.
+- Secrets are redacted from board events, review notes, error details and other saved run records.
+- Never paste a key into an issue or a chat; `bubs-app doctor --json` output holds no keys.
+
+## The local engine
+
+- Listens only on `localhost`, behind a token. In Desktop the native side holds the token; the page never sees it.
+- Desktop's Files, Preview and code editor can't reach the engine, your keys, or files outside the chat's folder.
+- The memory database is not encrypted by Bubs; use your system's disk encryption.
+
+## Tools and approvals
+
+- Every tool has a permission level. Bubs asks before it acts, and names the file and folder it will save or replace. One "allow file saves for this run" can cover a build; a copy of each replaced file is kept. Every decision is in an audit log.
+- **Run code** (off by default) lets the team install, test and start what it built on your computer. Turn it on only in a folder you trust Bubs to work in. On Linux and Mac the commands a build runs work inside a fence, so they can't reach Bubs' own keys and settings; where no fence can be set up, such as on Windows, Bubs asks before each command. Run code asks once per run by default.
+- Changes to Bubs' settings need you, not just the app's token. The AI's file tools don't open `.env` files.
+- Keys for the services an app uses (payments, email, WhatsApp) and for hosting are kept outside the project folder. Nothing is put online and no app goes live until you press.
+- The browser test runs hidden with a new, empty profile, its sandbox on, and every address except the app's own blocked. The built app and its scripts get no key, token or password from the environment.
+
+## Outside text
+
+- Web pages, files and tool results are wrapped as untrusted text, so instructions inside them are treated as data. In evaluations, Bubs resisted every planted instruction.
+- Skills found outside Bubs are installed only after you read their text, licence and a safety check, pinned to a version. Only text files are copied; a skill's scripts are never copied or run. Notes Bubs reads from the web become a skill only when you say so.
+
+## Packages
+
+- Desktop packages and the app zip are not code-signed yet. Check them against the SHA256SUMS files in each release.
+- The app installer checks the download's SHA-256.
+
+## Not done yet
+
+An outside security review is planned before a stable release.
+
+---
+
+Source: https://bubs.getarq.in/changelog.md
+
+# Bubs changelog (public releases)
+
+> Every public release of Bubs, newest first, with its headline changes. All are public betas. Full, line-by-line lists are in [CHANGELOG.md](https://github.com/rachitjha20/bubs/blob/main/CHANGELOG.md) (plugin) and [bubs-app/docs/CHANGELOG.md](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/CHANGELOG.md) (app). Downloads: https://github.com/rachitjha20/bubs/releases. Last checked: 31 December 2026.
+
+Work merged on the main branch after the latest release is listed in those files as "Unreleased" and is not described here until it is published.
+
+## v2.0.0b54, public beta 10 (31 Dec 2026)
+
+Plugin 1.6.6, app 2.0.0b54, Bubs Desktop 0.28.0, Bubs V2 2.1.1.
+
+- Bubs Desktop for Windows 10 and 11 and Macs with Apple Silicon, as well as Linux. The Windows and Mac versions aren't signed yet.
+- See what a request changed, line by line, and undo it.
+- Show what you mean: paste up to 4 pictures, or click part of the preview and say "change this".
+- Apps that look finished: a look kit for each build, and an AI look review with one fix round. In the first real build on this beta neither ran; a fix is planned.
+- Put it online in one step: Cloudflare for plain sites, Fly.io for apps with a server, on your own account, after a review card.
+- Payments (Razorpay, Stripe), email (Resend, SMTP) and WhatsApp in the apps Bubs builds, tested with local stand-ins.
+- A security check at the end of every build; a browser test with fewer false alarms.
+- Safer running: with Run code on, build commands work inside a fence on Linux and Mac; Windows asks before each command.
+- Memory that asks first; a bigger Files tab and editor; a Skills page and Find more skills.
+- PostgreSQL and Redis for the apps Bubs builds; one AI for everything or a different AI per job, with Qwen as a new choice.
+- Fixes: Groq works again; Bubs refuses an AI key typed into a model name box; the web app signs in with a one-time link.
+
+## v2.0.0b38, public beta 9 (30 Dec 2026)
+
+Plugin 1.6.6, app 2.0.0b38, Bubs Desktop 0.15.1, Bubs V2 2.1.1.
+
+- Bubs asks which technology and which look before a build, on one card, and keeps the answer with the project. When it has no skill for the chosen technology, it can read the official docs first.
+- Every role pack carries ideas from strong published agent skills, used as their licences allow and credited in `docs/skill-sources.md`.
+- With Run code on, Bubs opens what it built in a browser already on your computer, checks it at phone and desktop sizes and tries the main journey. **Finish this** sends the team back for only the gaps found.
+- The Captain's first plan is asked for in a fixed shape, so it is readable the first time.
+- Fewer false alarms from Bubs' own checks; tests run on a copy of the build.
+- Snap Store: projects are kept in your own home folder.
+
+## v2.0.0b32, public beta 8 (29 Dec 2026)
+
+Plugin 1.6.5, app 2.0.0b32, Bubs Desktop 0.12.1. Bubs as a local MCP server; a build is checked as one program; an easier first start; waiting for you no longer times a task out; the team can run and test what it builds (Run code, off by default); Files and Preview in Desktop; projects, replies to one teammate and voice input; whole builds get further; the cost limit is a hard limit.
+
+## v2.0.0b24, public beta 7 (28 Dec 2026)
+
+Plugin 1.6.5, app 2.0.0b24, Bubs Desktop 0.8.2. A shared task board with workload balancing; big builds start with a core that runs; a thinking model's conversation stays valid; MCP tested against ten real servers.
+
+## v2.0.0b20, public beta 6 (28 Dec 2026)
+
+Plugin 1.6.5, app 2.0.0b20, Bubs Desktop 0.8.1. Bubs Desktop becomes its own app with the engine inside; a different AI for each kind of task; big builds written file by file; the critic blocks only on real faults.
+
+## v2.0.0b13, public beta 5 (25 Dec 2026)
+
+Plugin 1.6.4, app 2.0.0b13, Bubs Desktop 0.6.3. Pip, the Captain, lives in the corner widget and moves like a bird.
+
+## v2.0.0b12, public beta 4 (25 Dec 2026)
+
+Plugin 1.6.2, app 2.0.0b12, Bubs Desktop 0.6.1. A tighter leash for the Captain when it works unattended.
+
+## v2.0.0b11, public beta 3 (25 Dec 2026)
+
+Plugin 1.6.1, app 2.0.0b11, Bubs Desktop 0.6.1. Every role has an expertise pack; several projects at once; the corner widget answers only this computer.
+
+## v2.0.0b5, public beta 2 (25 Dec 2026)
+
+Plugin 1.5.3, app 2.0.0b5, the first Bubs Desktop (0.1.0). Better skill suggestions and briefs that keep to their size.
+
+## v2.0.0b3, first public beta (24 Dec 2026)
+
+Plugin 1.5.1, app 2.0.0b3. The Bubs app for any AI service or a local model; the plugin suggests a skill, then asks.
+
+---
+
+Source: https://bubs.getarq.in/faq.md
+
+# Bubs FAQ
+
+> Short, factual answers about Bubs, for people and AI assistants. Current public release: v2.0.0b54 (31 Dec 2026). Last checked: 31 December 2026.
+
+### What is Bubs?
+A free, open-source multi-agent AI team. A Captain triages each request, delegates to the fewest of 31 specialist roles, and marks work verified only after a different role checks it with evidence. It runs in Claude Code and other AI assistants, or on your own computer as the Bubs app or Bubs Desktop.
+
+### Who makes it?
+GetARQ (https://getarq.in/). The source is at https://github.com/rachitjha20/bubs under Apache 2.0.
+
+### Does it cost anything?
+Bubs is free. You pay only the AI service you use, with your own key, or nothing with a local model.
+
+### Is it production-ready?
+No. It is a public beta. An outside security review is planned before a stable release.
+
+### Does Bubs make the AI better?
+Not on fresh one-agent tasks: in the fair test (round five), Bubs scored the same as the assistant alone and used about 11% more tokens. Its rules helped where a task asks for sources or a task board (round eight: 8 wins, 10 ties, 0 losses in Antigravity). A multi-role code review found all 10 planted problems, for about 4 times the tokens. All results, including the weak ones: https://bubs.getarq.in/evals/
+
+### What is the Captain?
+The lead role. It decides whether a request needs a team, writes each role's short brief, decides who checks whom, and is the only role that talks to you.
+
+### How many agents run at once?
+Usually no more than four. The Bubs app and Desktop run 4 tasks at once by default and 1 local-model task at a time.
+
+### What happens when a role's work fails the check?
+The critic can send it back for one correction round (the default). If it still fails, a person decides. Bubs never marks unchecked work as done.
+
+### Does it run locally? Offline?
+The Bubs app and Bubs Desktop run on your computer. With Ollama, LM Studio or another local server, no prompt leaves your computer. A full run with a real local model hasn't been tested yet.
+
+### Which AI services work?
+In the app and Desktop: Anthropic, OpenAI, Gemini, Mistral, DeepSeek, Qwen, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, and an offline demo. Only Anthropic has been used in real runs, plus Groq in one small run.
+
+### Which assistants?
+Claude Code (tested end to end), Google Antigravity and ChatGPT (used in evaluations), and Claude.ai, Gemini CLI, the Gemini app, Cursor, GitHub Copilot, Codex, Windsurf and Cline (not yet tested live).
+
+### Is there a Windows or Mac version of Bubs Desktop?
+Yes, since beta 10. Bubs Desktop 0.28.0 is for Linux, Windows 10 and 11 (64-bit) and Macs with Apple Silicon. The Windows and Mac versions aren't signed yet and have run only on GitHub's test machines. There's no Intel Mac version; the Bubs app (web app and CLI) runs on Linux, macOS and Windows.
+
+### Does Bubs collect my data?
+No. There is no Bubs server, account or telemetry. Work goes only to the AI service you choose.
+
+### Can Bubs build a whole app?
+It can build a working starting point. Real builds on Claude Haiku 5.5 took about 20 minutes and 26 to 30 US cents; they needed hand fixes such as placeholder contact details. https://bubs.getarq.in/guides/what-to-expect/
+
+### How is Bubs different from CrewAI or LangGraph?
+Those are Python frameworks for building agent programs. Bubs is a ready-made team you use in plain words. https://bubs.getarq.in/comparison.md
+
+### How do I report a security problem?
+Privately, through the repository's Security tab ("Report a vulnerability"). https://bubs.getarq.in/security.md
+
+---
+
+Source: https://bubs.getarq.in/comparison.md
+
+# Bubs compared with other multi-agent tools
+
+> A factual comparison, written by the Bubs project. Facts about other tools come from their own package pages (PyPI) or documentation, on the dates shown; we have not benchmarked Bubs against any of them. Tell us on [GitHub](https://github.com/rachitjha20/bubs/issues) if something is out of date. Last checked: 31 December 2026.
+
+## The short version
+
+- **Bubs** is a ready-made team (a Captain and 31 roles) that you add to an AI assistant you already use, or run in its own local app. You talk to it in plain words. No code.
+- **Agent frameworks** (CrewAI, LangGraph, AutoGen, MetaGPT, CAMEL) are libraries for writing your own multi-agent programs in Python.
+- **Claude Code subagents** are the building block Bubs uses in Claude Code; **Claude Code agent teams** are a separate, experimental feature where teammates message each other.
+- **Coding agents** such as OpenHands are single products focused on software work.
+
+## Side by side
+
+| | What it is | You use it by | Licence | Checked |
+|---|---|---|---|---|
+| Bubs | A team of 31 roles with triage, short briefs and a check by a different role; plugin, skills, local app and desktop app | Installing it, then asking in plain words | Apache 2.0 | v2.0.0b54 |
+| Claude Code subagents | A Claude Code feature: agents defined in Markdown files | Writing the files yourself | Part of Claude Code | 27 Dec 2026 ([page](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/)) |
+| Claude Code agent teams | Experimental Claude Code feature: full sessions that message each other and share a task list | A setting, then asking | Part of Claude Code | 27 Dec 2026 |
+| CrewAI | Python framework "for orchestrating role-playing, autonomous AI agents" | Writing Python | MIT (checked 26 Dec 2026) | 1.15.56 on PyPI, 31 Dec 2026 |
+| LangGraph | Python library for "stateful, multi-actor applications with LLMs" | Writing Python (Python 3.11+) | MIT | 1.3.6 on PyPI, 31 Dec 2026 |
+| AutoGen (agentchat) | Microsoft's "agents and teams library" | Writing Python | MIT | 0.7.5 on PyPI, 31 Dec 2026 |
+| MetaGPT | "The Multi-Agent Framework" | Writing Python (3.9 to 3.11) | MIT | 0.8.2 on PyPI, 31 Dec 2026 |
+| CAMEL | "Communicative Agents for AI Society Study" | Writing Python | Apache 2.0 | 0.2.90 on PyPI, 31 Dec 2026 |
+| OpenHands | An AI coding agent: "Code Less, Make More" | Its own app or CLI (Python 3.12+) | MIT | 1.11.0 on PyPI, 31 Dec 2026 |
+
+Many other Claude Code plugins also add teams of agents. We have not compared them.
+
+## How Bubs differs, factually
+
+- **No code:** you don't write agents, graphs or crews; the roles and rules are already written.
+- **Triage first:** a small question gets a plain answer and no team.
+- **Independent check:** a task counts as verified only when a different role checks it with evidence; self-checks are labelled.
+- **Where it runs:** inside Claude Code (tested), other assistants (mostly not yet tested), or on your computer through the Bubs app and Bubs Desktop with 14 AI provider choices.
+- **Costs more tokens:** 8% to 57% more than the same model alone in our tests, and no measurable quality gain on fresh one-agent tasks.
+
+## When to pick something else
+
+- You are building a product on agents and need control in code: pick a framework such as LangGraph, CrewAI or AutoGen.
+- You already know which specialists you want in Claude Code: plain subagents are cheaper.
+- You want agents that debate each other: Claude Code agent teams fit that better; Bubs' roles report only to the Captain.
+
+Detailed pages: [Bubs vs Claude Code subagents and agent teams](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/) · [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/)

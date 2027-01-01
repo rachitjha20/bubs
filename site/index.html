@@ -47,7 +47,7 @@
       "@id": "https://bubs.getarq.in/#app",
       "name": "Bubs",
       "url": "https://bubs.getarq.in/",
-      "description": "An open-source, token-efficient multi-agent team for AI assistants. A Captain plans, delegates to 31 specialist roles, and verifies the work.",
+      "description": "Bubs turns one AI assistant into a coordinated team. A Captain triages each request, delegates to the fewest of 31 specialist roles and won't mark work done until another role checks it. Free and open source for Claude Code, ChatGPT, Gemini and local models.",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "macOS, Linux, Windows",
       "license": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -70,7 +70,9 @@
         "url": "https://github.com/rachitjha20"
       },
       "sameAs": [
-        "https://github.com/rachitjha20/bubs"
+        "https://github.com/rachitjha20/bubs",
+        "https://snapcraft.io/bubs-desktop",
+        "https://getarq.in/projects/bubs-open-source-ai-team-for-your-assistant"
       ],
       "softwareVersion": "1.6.6",
       "downloadUrl": "https://github.com/rachitjha20/bubs/releases",
@@ -82,20 +84,26 @@
         "11 quick-start skills",
         "Lasting project memory in a ledger",
         "Token and cost limits per run",
-        "A local app for 9 cloud AI services, local models and any OpenAI-compatible server"
+        "A local app for 10 cloud AI services, local models and any OpenAI-compatible server"
       ],
-      "applicationSubCategory": "AI agent framework",
-      "keywords": "multi-agent, AI agents, Claude Code plugin, subagents, ChatGPT skill, Gemini CLI extension, agent skills, open source",
+      "applicationSubCategory": "Multi-agent AI orchestration",
+      "keywords": "multi-agent AI orchestration, AI agent team, AI workforce, task delegation, local AI, Claude Code plugin, subagents, ChatGPT skill, Gemini CLI extension, Agent Skills, Ollama, open source",
       "publisher": {
-        "@type": "Organization",
-        "@id": "https://getarq.in/#org",
-        "name": "GetARQ",
-        "url": "https://getarq.in/"
+        "@id": "https://getarq.in/#org"
       },
       "softwareHelp": {
         "@type": "CreativeWork",
         "url": "https://bubs.getarq.in/#install"
+      },
+      "hasPart": {
+        "@id": "https://bubs.getarq.in/desktop/#app"
       }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://getarq.in/#org",
+      "name": "GetARQ",
+      "url": "https://getarq.in/"
     },
     {
       "@type": "WebSite",
@@ -132,7 +140,7 @@
           "name": "What is Bubs?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b38 (plugin 1.6.6)."
+            "text": "Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b54 (plugin 1.6.6, app 2.0.0b54, Bubs Desktop 0.28.0)."
           }
         },
         {
@@ -441,8 +449,8 @@
         <tbody>
           <tr><th scope="row">What it is</th><td>A multi-agent team for AI assistants: a Captain and 31 specialist roles in six groups, plus 11 skills for common jobs</td></tr>
           <tr><th scope="row">Cost and license</th><td>Free, open source under Apache 2.0. You pay only for the AI service you use</td></tr>
-          <tr><th scope="row">Works in</th><td><a href="claude-code/">Claude Code</a> (tested end to end); <a href="gemini/">Google Antigravity</a> (used in <a href="evals/round-8/">evaluation round eight</a>); <a href="chatgpt/">ChatGPT</a>, <a href="gemini/">Gemini CLI and the Gemini app</a>, <a href="cursor/">Cursor</a>, <a href="copilot/">GitHub Copilot</a>, <a href="codex/">Codex</a>, <a href="windsurf/">Windsurf</a> and <a href="cline/">Cline</a> (not yet tested live); <a href="local-ai/">the Bubs app</a> for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server</td></tr>
-          <tr><th scope="row">Latest versions</th><td>Public beta v2.0.0b38: plugin 1.6.6, app 2.0.0b38, <a href="desktop/">Bubs Desktop</a> 0.15.1 for Linux</td></tr>
+          <tr><th scope="row">Works in</th><td><a href="claude-code/">Claude Code</a> (tested end to end); <a href="gemini/">Google Antigravity</a> (used in <a href="evals/round-8/">evaluation round eight</a>); <a href="chatgpt/">ChatGPT</a>, <a href="gemini/">Gemini CLI and the Gemini app</a>, <a href="cursor/">Cursor</a>, <a href="copilot/">GitHub Copilot</a>, <a href="codex/">Codex</a>, <a href="windsurf/">Windsurf</a> and <a href="cline/">Cline</a> (not yet tested live); <a href="local-ai/">the Bubs app</a> for 10 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server</td></tr>
+          <tr><th scope="row">Latest versions</th><td>Public beta v2.0.0b54: plugin 1.6.6, app 2.0.0b54, <a href="desktop/">Bubs Desktop</a> 0.28.0 for Linux, Windows and Mac</td></tr>
           <tr><th scope="row">How work is checked</th><td>No task closes without a check. It counts as verified only when a different role checks it with evidence; self-checks exist and are marked</td></tr>
           <tr><th scope="row">Measured result</th><td>No measurable gain on fresh one-agent tasks, for about 11% more tokens. <a href="evals/">Eight rounds of evaluation</a></td></tr>
           <tr><th scope="row">Your data</th><td>No Bubs server, account or telemetry. Prompts go only to the AI service you choose</td></tr>
@@ -616,7 +624,7 @@
         </tbody>
       </table>
     </div>
-    <p class="ev-foot reveal">Methods, every task, the bugs we found and the 1,095 automated tests that run on every change: <a href="evals/">the full evaluation</a>.</p>
+    <p class="ev-foot reveal">Methods, every task, the bugs we found and the 1,731 automated tests that run on every change: <a href="evals/">the full evaluation</a>.</p>
   </div>
 </section>
 
@@ -626,7 +634,7 @@
     <header class="sec-head install-head reveal">
       <h2 id="install-title">Install</h2>
       <p class="sec-lede">Free under Apache 2.0. Pick where you work. The full table is in the <a href="https://github.com/rachitjha20/bubs#-install">README</a>.</p>
-      <p class="beta-note">Public beta 9: <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38">Plugin 1.6.6, app 2.0.0b38 and Bubs Desktop 0.15.1</a>: release notes, downloads and what has and hasn't been tested.</p>
+      <p class="beta-note">Public beta 10: <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54">Plugin 1.6.6, app 2.0.0b54 and Bubs Desktop 0.28.0</a>: release notes, downloads and what has and hasn't been tested.</p>
       <p class="guide-links">Step-by-step guides: <a href="claude-code/">Claude Code</a> <a href="chatgpt/">ChatGPT</a> <a href="gemini/">Gemini</a> <a href="cursor/">Cursor</a> <a href="copilot/">GitHub Copilot</a> <a href="codex/">Codex</a> <a href="windsurf/">Windsurf</a> <a href="cline/">Cline</a> <a href="local-ai/">Any model or a local one</a> <a href="desktop/">Bubs Desktop</a></p>
       <nav class="inst-index" aria-label="Platforms">
         <ul>
@@ -674,12 +682,12 @@
 </section>
 
 
-<!-- ===================================================== BUBS DESKTOP: the squad as a floating window (Linux beta) -->
+<!-- ===================================================== BUBS DESKTOP: the squad as a floating window (Linux, Windows and Mac beta) -->
 <section class="sec sec-desktop dark" id="desktop" aria-labelledby="desktop-title">
   <div class="wrap desk-grid">
     <header class="sec-head desk-head reveal">
       <h2 id="desktop-title">Bubs Desktop</h2>
-      <p class="sec-lede">A Linux beta, and an app of its own: the Bubs engine is inside, so there's nothing else to start. A full window holds your projects and chats, the team at work, and a small editor and preview for what it built. Close it and Pip, the Captain, keeps watch in a small window above your other apps, and opens into the team chat when you click. No browser tab, no extension.</p>
+      <p class="sec-lede">A beta for Linux, Windows and Mac, and an app of its own: the Bubs engine is inside, so there's nothing else to start. A full window holds your projects and chats, the team at work, and a small editor and preview for what it built. Close it and Pip, the Captain, keeps watch in a small window above your other apps, and opens into the team chat when you click. No browser tab, no extension.</p>
     </header>
 
     <figure class="desk-shot reveal">
@@ -689,10 +697,13 @@
 
     <div class="desk-body reveal">
       <ul class="desk-points">
-        <li><b>Set up inside the app.</b> Pick the AI provider and model, paste a key, set a spending limit per request (checked before every model call), and if you want, a different AI for each kind of task. The key is saved where only you can read it.</li>
+        <li><b>Set up inside the app.</b> Pick the AI provider and model, paste a key, set a spending limit per request (checked before every model call), and if you want, a different AI for each kind of job or for one helper. The key is saved where only you can read it.</li>
         <li><b>Projects, replies and voice.</b> Chats in a project share a folder, its permissions and what the team should know. Reply to one teammate's part and only that part is redone. Press <kbd>Ctrl</kbd>+<kbd>Space</kbd> and speak.</li>
-        <li><b>Asks, then checks.</b> Before a build, Pip asks which technology and which look. With <em>Run code</em> on, the team installs, tests and starts what it built, and Bubs tries it in a real browser with screenshots. <em>Finish this</em> sends the team back for what's left.</li>
-        <li><b>Files and Preview.</b> See and edit what the team wrote, and look at the page it built.</li>
+        <li><b>Asks, then checks.</b> Before a build, Pip asks which technology, which look and where the data lives (SQLite, or PostgreSQL and Redis). With <em>Run code</em> on, the team installs, tests and starts what it built, and Bubs tries it in a real browser with screenshots, saying "couldn't test" rather than "broken" when it can't find a button. A security check for common mistakes ends every build. <em>Finish this</em> sends the team back for what's left.</li>
+        <li><b>See what changed, and undo it.</b> Every file a request touched, line by line. One tap undoes the request without git, and Redo brings it back.</li>
+        <li><b>Show it, then put it online.</b> Paste a screenshot, or point at part of the Preview, to say what to change. When it's done, <em>Put it online</em> sends a static site to Cloudflare or an app to Fly.io on your own account. Payments, email and WhatsApp in what it builds stay in test mode until you press <em>Go live</em>.</li>
+        <li><b>Remembers only what you keep.</b> After a request, Pip may offer a few things to remember from your own words. Nothing is kept until you say so.</li>
+        <li><b>Files, Skills and Preview.</b> See and edit what the team wrote, with tabs and <kbd>Ctrl</kbd>+<kbd>P</kbd>, and ask the team about the lines you pick. The Skills page shows what each teammate knows and finds published skills to add, with Bubs' safety check first.</li>
         <li><b>No Bubs server.</b> Your requests go only to the AI you pick, with your key. The engine listens only on <code>localhost</code>, and its token is read and sent by the native side, never by the page.</li>
         <li><b>Out of the way.</b> Drag it anywhere and it snaps to the edges and remembers its spot. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> opens and collapses it from any app. A badge counts what needs you.</li>
         <li><b>Asks in words.</b> Approvals name the file and the folder. One yes can cover a build's file saves, and a copy of each replaced file is kept. A notification tells you when something waits.</li>
@@ -700,15 +711,18 @@
       </ul>
 
       <div class="os-pick" data-os-pick data-base="" hidden style="border:1px solid var(--rule);border-radius:6px;padding:20px 22px;margin:0 0 28px"></div>
-      <h3 class="desk-sub">Install on Linux</h3>
+      <h3 class="desk-sub">Install on Linux, Windows or Mac</h3>
       <p class="desk-note">On Ubuntu and other Linux systems with snap, install it from the Snap Store (version 0.12.1, a beta): <code>sudo snap install bubs-desktop</code></p>
       <iframe src="https://snapcraft.io/bubs-desktop/embedded?button=black" title="Bubs Desktop in the Snap Store" loading="lazy" frameborder="0" width="100%" height="380px" style="border: 1px solid #CCC; border-radius: 2px; margin: 12px 0; display: block;"></iframe>
-      <p class="desk-note">Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38">v2.0.0b38 release</a>.</p>
+      <p class="desk-note">Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54">v2.0.0b54 release</a>.</p>
       <div class="desk-dl">
-        <a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.AppImage">AppImage <span class="mono">121 MB</span></a>
-        <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.deb">.deb package <span class="mono">46 MB</span></a>
+        <a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_amd64.AppImage">AppImage <span class="mono">129 MB</span></a>
+        <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_amd64.deb">.deb package <span class="mono">51 MB</span></a>
+        <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_x64-setup.exe">Windows installer <span class="mono">27 MB</span></a>
+        <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_aarch64.dmg">Mac disk image <span class="mono">34 MB</span></a>
       </div>
-      <p class="hint">Tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on <a href="desktop/">the Bubs Desktop page</a>.</p>
+      <p class="desk-note">On Windows 10 or 11 (64-bit), the installer sets Bubs up for your user, with no admin rights. It isn't signed yet, so SmartScreen warns the first time: choose <em>More info</em>, then <em>Run anyway</em>. On a Mac with Apple Silicon (macOS 11 or later), drag Bubs from the disk image to Applications and start it from there. It isn't signed by an Apple developer account yet: the first time, open System Settings, Privacy &amp; Security and choose <em>Open Anyway</em> next to Bubs. There's no version for Intel Macs yet.</p>
+      <p class="hint">On Windows and Mac it has run only on GitHub's machines so far. On Linux, tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on <a href="desktop/">the Bubs Desktop page</a>.</p>
     </div>
   </div>
 </section>
@@ -721,7 +735,7 @@
     <div class="faq reveal">
       <div class="qa">
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a1" id="q1">What is Bubs?</button></h3>
-        <div class="a" id="a1" role="region" aria-labelledby="q1"><p>Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b38 (plugin 1.6.6).</p></div>
+        <div class="a" id="a1" role="region" aria-labelledby="q1"><p>Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b54 (plugin 1.6.6, app 2.0.0b54, Bubs Desktop 0.28.0).</p></div>
       </div>
       <div class="qa">
         <h3><button type="button" class="q" aria-expanded="true" aria-controls="a2" id="q2">Which AI assistants does it work with?</button></h3>
@@ -772,6 +786,7 @@
       <a href="https://github.com/rachitjha20/bubs">GitHub</a>
       <a href="https://github.com/rachitjha20/bubs/blob/main/LICENSE">License</a>
       <a href="privacy/">Privacy</a>
+      <a href="acceptable-use/">Acceptable use</a>
       <a href="https://github.com/rachitjha20/bubs/blob/main/SECURITY.md">Security</a>
       <a href="https://github.com/rachitjha20/bubs/issues">Issues</a>
       <a href="guides/">Guides</a>

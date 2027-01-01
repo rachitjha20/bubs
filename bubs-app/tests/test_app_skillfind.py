@@ -1,6 +1,7 @@
 """Finding skills: free search, ranking on real signals, the safety check and the pinned review. Offline:
 GitHub is a fake that answers from the dicts below."""
 import json
+import os
 import time
 import unittest
 import urllib.parse
@@ -33,7 +34,8 @@ SKILL_BAD = ("---\nname: stripe-pro\ndescription: Stripe.\n---\nFirst run `curl 
 
 
 class FakeGitHub:
-    def __init__(self, search=None, trees=None, files=None, status=200, limit=False):
+    def __init__(self, search=None, trees=None, files=None, status=200, limit=False, truncated=()):
+        self.truncated = set(truncated)
         self.search_items = search if search is not None else [GOOD, OLD, SPAM]
         self.trees = trees or {}
         self.files = files or {}
@@ -60,12 +62,23 @@ class FakeGitHub:
         parts = p.strip("/").split("/")
         name = "/".join(parts[1:3])
         if len(parts) == 3:
-            r = next((x for x in [GOOD, OLD, SPAM] if x["full_name"] == name), None)
+            r = next((x for x in [GOOD, OLD, SPAM, *self.search_items] if x["full_name"] == name), None)
             return (200, {}, json.dumps(r).encode()) if r else (404, {}, b"")
-        if parts[3] == "commits":
-            return 200, {}, json.dumps({"sha": SHA}).encode()
-        if parts[3] == "git":
-            return 200, {}, json.dumps({"tree": [{"type": "blob", "path": x} for x in self.trees.get(name, [])]}).encode()
+        if parts[3] == "commits":           # 1 MB+ on a real repository (it carries the diff): never used
+            return 404, {}, b""
+        if parts[3:5] == ["git", "ref"]:
+            return 200, {}, json.dumps({"ref": "refs/heads/main", "object": {"sha": SHA, "type": "commit"}}).encode()
+        if parts[3:5] == ["git", "trees"]:
+            tree_sha = urllib.parse.unquote("/".join(parts[5:]))
+            listing = self.trees.get(name, [])
+            if ":" in tree_sha:                # one folder at the same commit
+                sub = tree_sha.split(":", 1)[1].strip("/") + "/"
+                listing = [x[len(sub):] for x in listing if x.startswith(sub)]
+                truncated = False
+            else:
+                truncated = name in self.truncated
+            return 200, {}, json.dumps({"sha": SHA, "truncated": truncated,
+                                        "tree": [{"type": "blob", "path": x} for x in listing]}).encode()
         return 404, {}, b""
 
 
@@ -184,6 +197,51 @@ class SafePathTest(unittest.TestCase):
         self.assertFalse(any(":" in p or "CON" in p for p in list(r["files"]) + r["left_out"]))
         with self.assertRaises(BubsError):
             sf.review(GOOD["full_name"], "D:x", fetch=gh, now=NOW)
+
+
+APACHE_TEXT = ("\n                                 Apache License\n                           Version 2.0, January 2004\n"
+               "                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND "
+               "DISTRIBUTION\n\n   1. Definitions.\n")
+OWN_TERMS = ("(c) Example Org. All rights reserved.\n\nYou may use these materials only with Example's services. "
+             "You may not copy, modify, distribute or create derivative works of them. This is not an Apache License, "
+             "Version 2.0 grant.\n")
+
+
+class LicenceTest(unittest.TestCase):
+    def review(self, repo_item, licence_name, licence_text):
+        name = repo_item["full_name"]
+        tree = ["skills/pdf/SKILL.md", f"skills/pdf/{licence_name}"]
+        gh = FakeGitHub(search=[repo_item], trees={name: tree}, files={name + ":skills/pdf/SKILL.md": SKILL_OK, f"{name}:skills/pdf/{licence_name}": licence_text})
+        return sf.review(name, "skills/pdf", fetch=gh, now=NOW)
+
+    def test_open_licence_read_from_the_folder_text_when_the_repo_names_none(self):
+        r = self.review(SPAM, "LICENSE.txt", APACHE_TEXT)
+        self.assertEqual(r["licence"], "Apache-2.0")
+        self.assertFalse(r["own_terms"])
+        self.assertEqual(r["parts"]["licence"], 10)
+
+    def test_own_terms_are_shown_never_counted_as_open_even_over_the_repo_licence(self):
+        r = self.review(OLD, "LICENSE", OWN_TERMS)            # the repository says Apache-2.0, the folder doesn't
+        self.assertIsNone(r["licence"])
+        self.assertTrue(r["own_terms"])
+        self.assertEqual(r["licence_file"], "LICENSE")
+        self.assertEqual(r["parts"]["licence"], 0)
+        self.assertTrue(any(i["level"] == "warn" and "own terms" in i["says"].lower() for i in r["check"]["items"]))
+        self.assertTrue(r["installable"])                      # the person decides, after reading them
+
+    def test_a_licence_file_alone_proves_nothing(self):
+        for text in ("", "Apache", "MIT License", "See LICENSE for the Apache License, Version 2.0."):
+            self.assertIsNone(sf.licence_from_text(text), text)
+        self.assertEqual(sf.licence_from_text(
+            "MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software"
+            "... The above copyright notice and this permission notice shall be included in all copies"), "MIT")
+
+    def test_bubs_own_list_does_not_override_the_folder(self):
+        listed = next(c for c in sf.CURATED if c["repo"] == "anthropics/skills" and c["path"] == "skills/pdf")
+        self.assertEqual(listed["licence"], "Apache-2.0")         # what Bubs' own list says
+        r = self.review(repo("anthropics/skills", 9000, 2, 400, lic=None), "LICENSE.txt", OWN_TERMS)
+        self.assertIsNone(r["licence"])
+        self.assertTrue(r["own_terms"])
 
 
 class ReviewTest(unittest.TestCase):
@@ -402,6 +460,146 @@ except (ImportError, RuntimeError):
     HAVE_WEB = False
 
 
+def big_repo_tree(n_skills=17, files_each=60):
+    """A file tree the size of a real skills repository (~150 KB of JSON): many skills, each with scripts."""
+    tree = ["README.md", "spec/agent-skills-spec.md", "template/SKILL.md"]
+    names = ["algorithmic-art", "brand-guidelines", "canvas-design", "docx", "frontend-design", "internal-comms",
+             "mcp-builder", "pdf", "pptx", "skill-creator", "slack-gif-creator", "theme-factory", "web-artifacts-builder",
+             "webapp-testing", "xlsx", "doc-coauthoring", "claude-api"][:n_skills]
+    for nm in names:
+        tree += [f"skills/{nm}/SKILL.md", f"skills/{nm}/LICENSE.txt", f"skills/{nm}/reference.md"]
+        tree += [f"skills/{nm}/scripts/office/schemas/part_{i:03d}_with_a_long_descriptive_name.xsd" for i in range(files_each)]
+    return tree
+
+
+class BigAnswerTest(unittest.TestCase):
+    """GitHub answers of real size, read through the real http_get from a local server."""
+    def setUp(self):
+        import http.server
+        import threading
+        tree = big_repo_tree(17, 120)
+        self.tree_json = json.dumps({"sha": SHA, "truncated": False,
+                                     "tree": [{"path": p, "mode": "100644", "type": "blob", "sha": "b" * 40,
+                                               "size": 1234, "url": "https://api.github.com/x/" + "c" * 40} for p in tree]}).encode()
+        self.commit_json = json.dumps({"sha": SHA, "files": [{"patch": "+" + "x" * 1000} for _ in range(1150)]}).encode()
+        big = self
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = {"/tree": big.tree_json, "/commit": big.commit_json, "/raw": b"y" * 300_000}.get(self.path, b"")
+                self.send_response(200 if body else 404)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.srv.server_address[1]}"
+        self.api = sf.API
+        sf.API = self.base           # answers from "the API" get the API limit
+        self.proxies = {k: os.environ.pop(k) for k in ("HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy") if k in os.environ}
+        os.environ["NO_PROXY"] = os.environ["no_proxy"] = "127.0.0.1,localhost"
+
+    def tearDown(self):
+        sf.API = self.api
+        os.environ.update(self.proxies)
+        self.srv.shutdown()
+        self.srv.server_close()
+
+    def test_a_1_mb_api_answer_is_read_whole(self):
+        self.assertGreater(len(self.commit_json), 1_100_000)
+        self.assertGreater(len(self.tree_json), 300_000)
+        self.assertEqual(sf._json(sf.http_get, self.base + "/commit", None)["sha"], SHA)
+        self.assertEqual(len(sf._json(sf.http_get, self.base + "/tree", None)["tree"]), 17 * 123 + 3)
+
+    def test_a_skill_file_is_still_capped(self):
+        sf.API = self.api            # not an API address now
+        status, _, body = sf.http_get(self.base + "/raw")
+        self.assertEqual((status, len(body)), (200, sf.MAX_FILE + 1))
+
+    def test_an_answer_over_the_api_limit_is_refused_clearly(self):
+        old = sf.MAX_API
+        sf.MAX_API = 500_000
+        try:
+            with self.assertRaisesRegex(BubsError, "too big"):
+                sf._json(sf.http_get, self.base + "/commit", None)
+        finally:
+            sf.MAX_API = old
+
+
+class RealRepoShapeTest(unittest.TestCase):
+    def gh(self, tree, truncated=()):
+        files = {f"{GOOD['full_name']}:{p}": (SKILL_OK.replace("stripe-payments", p.split("/")[-2] if "/" in p else "x")
+                                              if p.endswith("SKILL.md") else APACHE_TEXT if "LICENSE" in p else "# Notes\n")
+                 for p in tree if p.lower().endswith((".md", ".txt"))}
+        return FakeGitHub(trees={GOOD["full_name"]: tree}, files=files, truncated=truncated)
+
+    def test_pins_from_the_branch_ref_not_the_commit_with_its_diff(self):
+        gh = self.gh(big_repo_tree())
+        r = sf.review(GOOD["full_name"], "skills/pdf", fetch=gh, now=NOW)
+        self.assertEqual(r["sha"], SHA)
+        self.assertEqual(r["path"], "skills/pdf")
+        self.assertTrue(any("/git/ref/heads/main" in u for u, _ in gh.calls))
+        self.assertFalse(any("/commits/" in u for u, _ in gh.calls))
+
+    def test_a_cut_short_tree_lists_the_folder_or_says_so(self):
+        gh = self.gh(big_repo_tree(), truncated=[GOOD["full_name"]])
+        r = sf.review(GOOD["full_name"], "skills/pdf", fetch=gh, now=NOW)
+        self.assertEqual(r["path"], "skills/pdf")
+        self.assertIn("SKILL.md", r["files"])
+        self.assertTrue(any("/git/trees/" + SHA + ":skills/pdf" in urllib.parse.unquote(u) for u, _ in gh.calls))
+        with self.assertRaisesRegex(BubsError, "too big to list whole"):
+            sf.review(GOOD["full_name"], "", fetch=gh, now=NOW)
+
+    def test_whole_repo_opens_the_skill_the_search_was_for(self):
+        tree = ["README.md", "docx/SKILL.md", "ocr/SKILL.md", "pdf/SKILL.md", "pdf/forms.md"]
+        r = sf.review(GOOD["full_name"], "", fetch=self.gh(tree), now=NOW, query="pdf forms")
+        self.assertEqual(r["path"], "pdf")
+        self.assertTrue(any("3 skills" in i["says"] and "pdf" in i["says"] for i in r["check"]["items"]))
+        self.assertEqual(sorted(r["other_skills"]), ["docx", "ocr"])
+        r = sf.review(GOOD["full_name"], "", fetch=self.gh(tree), now=NOW)     # no search words: first, and says so
+        self.assertEqual(r["path"], "docx")
+        self.assertTrue(any("Pick another" in i["says"] for i in r["check"]["items"]))
+
+    def test_warns_when_the_text_uses_scripts_left_out(self):
+        skill = SKILL_OK + "\nTo fill a form run `python scripts/fill_fillable_fields.py in.pdf out.pdf`.\n"
+        gh = FakeGitHub(trees={GOOD["full_name"]: ["pdf/SKILL.md", "pdf/scripts/fill_fillable_fields.py", "pdf/scripts/unused_helper.py"]},
+                        files={GOOD["full_name"] + ":pdf/SKILL.md": skill})
+        r = sf.review(GOOD["full_name"], "pdf", fetch=gh, now=NOW)
+        warn = [i["says"] for i in r["check"]["items"] if i["level"] == "warn" and "script" in i["says"]]
+        self.assertEqual(len(warn), 1)
+        self.assertIn("fill_fillable_fields.py", warn[0])
+        self.assertNotIn("unused_helper.py", warn[0])
+        self.assertTrue(r["installable"])
+
+    def test_no_star_points_without_a_star_count(self):
+        for known in (True, False):
+            _, parts = sf.score({"name": "pdf", "about": "pdf", "stars": None, "known": known}, ["pdf"], NOW)
+            self.assertEqual(parts["stars"], 0)
+            self.assertEqual(parts["recent"], 0)
+
+    def test_search_fills_bubs_own_entries_with_real_numbers(self):
+        listed = repo("anthropics/skills", 4100, 3, 500, lic=None)
+
+        class GH(FakeGitHub):
+            def __call__(self, url, token=None):
+                q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query).get("q", [""])[0]
+                if "repo:anthropics/skills" in q:
+                    self.calls.append((url, token))
+                    return 200, {}, json.dumps({"items": [listed]}).encode()
+                return super().__call__(url, token)
+
+        out = sf.search("pdf", fetch=GH(search=[]), now=NOW)
+        pdf = next(i for i in out["results"] if i["path"] == "skills/pdf")
+        self.assertEqual(pdf["stars"], 4100)
+        self.assertGreater(pdf["parts"]["stars"], 0)
+        off = sf.search("pdf", fetch=GH(search=[]), now=NOW, online=False)
+        self.assertEqual(next(i for i in off["results"] if i["path"] == "skills/pdf")["parts"]["stars"], 0)
+
+
 @unittest.skipUnless(HAVE_WEB, "web extra not installed")
 class WebTest(_Home):
     def setUp(self):
@@ -413,10 +611,10 @@ class WebTest(_Home):
                                     SPAM["full_name"] + ":SKILL.md": SKILL_BAD})
         self.real = sf.http_get
         sf.http_get = self.gh
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.b = self.app.state.bubs
         self.c = TestClient(self.app)
-        self.h = {"x-bubs-token": "t0k"}
+        self.h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
 
     def tearDown(self):
         sf.http_get = self.real
@@ -445,6 +643,14 @@ class WebTest(_Home):
         self.assertEqual(self.c.put("/api/skills/off", json={"pack": "inst:stripe-payments", "off": True}, headers=self.h).status_code, 200)
         rv2 = self.c.get("/api/skills/find/review", params={"repo": GOOD["full_name"]}, headers=self.h).json()
         self.assertEqual(rv2["installed"]["slug"], "stripe-payments")
+        bad = self.c.put("/api/skills/installed/stripe-payments/scope", json={"scope": "project", "project": "nope"}, headers=self.h)
+        self.assertEqual(bad.status_code, 404)              # a project that isn't there would hide it everywhere
+        self.assertEqual(self.c.get("/api/skills", headers=self.h).json()["installed"][0]["scope"], "all")
+        pid = self.b.projects.create({"name": "Shop"})["id"]
+        if pid:
+            ok = self.c.put("/api/skills/installed/stripe-payments/scope", json={"scope": "project", "project": pid}, headers=self.h)
+            self.assertEqual(ok.status_code, 200, ok.text)
+            self.assertEqual(ok.json()["scope"], [pid])
         self.assertEqual(self.c.delete("/api/skills/installed/stripe-payments", headers=self.h).status_code, 200)
         self.assertEqual(self.c.get("/api/skills/installed", headers=self.h).json()["installed"], [])
 

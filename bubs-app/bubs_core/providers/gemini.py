@@ -115,7 +115,9 @@ class Gemini(Provider):
                     parts.append({"functionCall": {"name": c["name"], "args": c["arguments"]}})
                 contents.append({"role": "model", "parts": parts})
             else:
-                contents.append({"role": "user", "parts": [{"text": m["content"]}]})
+                contents.append({"role": "user", "parts": [
+                    {"inlineData": {"mimeType": i["media_type"], "data": i["data"]}} for i in m.get("images") or []]
+                    + [{"text": m["content"]}]})
         body = {"contents": contents, "generationConfig": {"maxOutputTokens": req.max_tokens}}
         if req.json_schema and not req.tools and not req.web_search:
             body["generationConfig"].update(responseMimeType="application/json", responseJsonSchema=req.json_schema)

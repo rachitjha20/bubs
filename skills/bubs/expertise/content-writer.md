@@ -9,6 +9,8 @@ the checks before you hand back, and which approach to pick when.
 - Short ad or email to a problem-aware reader: problem, agitate, solution. Long sales page: attention,
   interest, desire, action. Case study: before, after, bridge. Use them as checklists, not templates.
 - Blog posts follow the search intent (how-to, comparison, buy) and the format that already ranks for it.
+- Topic packs, read the one that fits: `expertise/content-writer-pages.md`, `expertise/content-writer-social.md`,
+  `expertise/content-writer-email.md`, `expertise/content-writer-blog.md`.
 
 ## House rules
 - Build from real material: customers' own words, numbers, examples. A headline a competitor could use

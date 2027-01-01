@@ -92,9 +92,19 @@ class HowOftenItAsks(Base):
         return reg
 
     def test_never_runs_without_asking(self):
-        out = self.registry().call("run_project_script", {"script": "install"}, ask_mode="never")
+        from unittest import mock
+        from bubs_core import fence
+        with mock.patch.object(fence, "available", return_value=True):   # inside the fence
+            out = self.registry().call("run_project_script", {"script": "install"}, ask_mode="never")
         self.assertTrue(out["result"]["ok"])
         self.assertEqual(self.asked, [])
+
+    def test_never_still_asks_without_the_fence(self):
+        from unittest import mock
+        from bubs_core import fence
+        with mock.patch.object(fence, "available", return_value=False):
+            self.registry().call("run_project_script", {"script": "install"}, ask_mode="never")
+        self.assertEqual(self.asked, ["run_project_script"])
 
     def test_each_and_run_ask_first(self):
         reg = self.registry()
@@ -177,11 +187,17 @@ class OncePerRunInTheWebApp(unittest.TestCase):
         self.old = os.environ.get("BUBS_HOME")
         os.environ["BUBS_HOME"] = os.path.join(self.tmp, "home")
         from bubs_app.server import create_app
-        self.app = create_app(token="t0k")
+        from unittest import mock
+        from bubs_core import fence
+        # A run-wide yes only counts where commands run inside the fence (on Windows every command asks).
+        self._fence = mock.patch.object(fence, "available", return_value=True)
+        self._fence.start()
+        self.app = create_app(token="t0k", person="p-t0k")
         self.b = self.app.state.bubs
 
     def tearDown(self):
         import shutil
+        self._fence.stop()
         self.b.close()
         if self.old is None:
             os.environ.pop("BUBS_HOME", None)
