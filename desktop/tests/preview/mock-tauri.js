@@ -65,6 +65,9 @@
     changes: () => { const d = doneSquad(); d.goal = "Add online ordering to the cafe site";
       d.detail.final_output = "**Online ordering is in.** Customers pick drinks on the new Order page and pay at pickup. The menu links to it."; return { kind: "app", data: d }; },
     files: () => scenes.build(),
+    // scene=race: two AIs raced on a build (app 2.0.0b59), racer B picked and copied in.
+    race: () => { const d = doneSquad(); d.goal = "Add online ordering to the cafe site";
+      d.detail.final_output = "**Online ordering is in.** Customers pick drinks on the new Order page and pay at pickup."; return { kind: "app", data: d }; },
     tech: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
     // Pictures (app 2.0.0b49): an empty chat with Bubs ready, so pictures can be added and sent.
     pics: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
@@ -209,9 +212,22 @@
       paused_reason: "Bubs paused it after 3 failures in a row. Fix what the last one says, then turn it back on.", next_at: null,
       history: [{ outcome: "failed", at: iso(7200), detail: "it couldn't start: run_cost_limit is set but there's no price for my-local-model" }] },
   ];
+  let RACE = { id: "0123456789ab", status: "applied", done: true, has_folder: true, winner: "b", applied: "b", applied_set: "c0ffee123456",
+    by: "checker", why: "Racer B checks the table number before taking an order and shows the total before paying; racer A takes an order with no drinks in it.",
+    ai_error: null, cost_usd: 0.412, checker_cost_usd: 0.011,
+    a: { run: "a41f0c22e9b1", provider: "anthropic", model: "claude-sonnet-5-6", status: "ok", cost_usd: 0.318, files: 5, browser_test: { ok: true, problems: 0 },
+      security_fixes_open: 0, checker_score: 6, missing: ["an empty order is accepted"], copy_kept: true },
+    b: { run: "b52e1d33f0c2", provider: "groq", model: "openai/gpt-oss-120b", status: "ok", cost_usd: 0.083, files: 6, browser_test: { ok: true, problems: 0 },
+      security_fixes_open: 0, checker_score: 8, missing: [], copy_kept: true } };
   const answers = {
     photo_keys: () => ({ keys: { pexels: true, unsplash: false }, file: "~/.bubs/service.env" }),
     save_key: () => "Saved. Only you can read it. The next build that needs photos uses it.",
+    ...(scene === "race" ? {
+      app_config: () => ({ race_supported: true, race: true, race_ai: { provider: "groq", model: "openai/gpt-oss-120b" } }),
+      set_app_config: () => ({}),
+      race_view: () => RACE,
+      race_pick: (a) => { RACE = { ...RACE, applied: a.side }; return { copied: 4, skipped: [], race: RACE }; },
+    } : {}),
     ...(scene === "ai" ? {
       app_config: () => AI,
       provider_models: (a) => ({ ok: !!MODELS[a.provider], models: MODELS[a.provider] || [], detail: MODELS[a.provider] ? "" : "No key saved for it yet." }),
@@ -244,7 +260,7 @@
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
       connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects,
       ...(scene === "ai" ? { app_online: true, app_setup: { provider: "anthropic", model: "claude-opus-5-5", key_missing: false } } : {}),
-      ...(scene === "tech" || scene === "files" || scene === "memory" || scene === "github" || scene === "pics" || scene === "seeless" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
+      ...(scene === "tech" || scene === "files" || scene === "race" || scene === "memory" || scene === "github" || scene === "pics" || scene === "seeless" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
     list_projects: () => projects,
     list_approvals: () => (q.get("approvals") ? approvals : []),
     answer_approval: (a) => { approvals = approvals.filter((x) => x.id !== a.id); return null; },
@@ -269,7 +285,7 @@
     run_pictures: () => ({ pictures: [] }),
     browser_shot: async (a) => { const r = await fetch(`/__preview/shots/${a.name}`); if (!r.ok) throw new Error("no shot");
       const b = await r.blob(); return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); },
-    run_changes: () => (["build", "changes", "files"].includes(scene) ? CH : null),
+    run_changes: () => (["build", "changes", "files", "race"].includes(scene) ? CH : null),
     change_diff: (a) => (a.path === "src/routes/orders.js" ? { text: true, diff: "--- before/src/routes/orders.js\n+++ after/src/routes/orders.js\n@@ -6,4 +6,9 @@\n // A customer orders for a table\n orders.post(\"/\", (req, res) => {\n   const { table, items } = req.body;\n+  if (!table || !Array.isArray(items) || !items.length) {\n+    return res.status(400).json({ error: \"Pick a table and at least one drink\" });\n+  }\n" } : DIFF),
     undo_run: () => { CH = { ...CH, state: "partly-undone", can_undo: 0, redo: true, files: CHF.map((f, i) => ({ ...f, undone: i > 0, can_undo: false })) };
       return { files: 4, skipped: [{ path: "css/site.css", why: "it changed after this request (by you or a later request)" }], changes: CH }; },
@@ -280,7 +296,8 @@
     services_address: (a) => { SVC = { ...SVC, public_url: a.url || null, providers: SVC.providers.map((p) => ({ ...p, webhook: p.webhook && a.url ? a.url + p.webhook.replace(/^https?:\/\/[^/]+/, "") : p.webhook, live_blockers: p.live_blockers.filter((b) => !/public address/.test(b)) })) }; return SVC; },
     services_live: () => { SVC = { ...SVC, providers: SVC.providers.map((p) => (p.id === "razorpay" ? { ...p, mode: "live", live_blockers: [] } : p)) }; return SVC; },
     // scene=build or files: the Files tab lists a small cafe site (desktop 0.10.0 editor)
-    list_runs: () => (scene === "files" ? [{ id: "a41f0c22e9b1", goal: "Build a chai cafe ordering site", status: "ok", started_at: now - 400000, ended_at: now - 30000, folder: "~/bubs-work/chai-cafe", workspace: "~/bubs-work/chai-cafe" }] : ["memory", "github"].includes(scene) ? [{ id: "a41f0c22e9b1", goal: squad.data.goal, status: "ok", started_at: iso(250), ended_at: iso(10), project: "0123456789ab" }] : null),
+    list_runs: () => (scene === "race" ? [{ id: "a41f0c22e9b1", goal: squad.data.goal, status: "ok", started_at: now - 400000, ended_at: now - 30000, race: "0123456789ab", race_side: "a" },
+        { id: "b52e1d33f0c2", goal: squad.data.goal, status: "ok", started_at: now - 200000, ended_at: now - 40000, race: "0123456789ab", race_side: "b" }] : scene === "files" ? [{ id: "a41f0c22e9b1", goal: "Build a chai cafe ordering site", status: "ok", started_at: now - 400000, ended_at: now - 30000, folder: "~/bubs-work/chai-cafe", workspace: "~/bubs-work/chai-cafe" }] : ["memory", "github"].includes(scene) ? [{ id: "a41f0c22e9b1", goal: squad.data.goal, status: "ok", started_at: iso(250), ended_at: iso(10), project: "0123456789ab" }] : null),
     files_list: () => ({ root: "~/bubs-work/chai-cafe", name: "chai-cafe", truncated: false, entries: FILES.map(([path, ago, dir]) => ({ path, dir: !!dir, size: dir ? 0 : 1200, mtime: now - ago * 1000 })) }),
     files_read: (a) => ({ path: a.path, mtime: now - 60000, text: FILE_TEXT[a.path] ?? "// " + a.path + "\n" }),
     files_save: () => ({ saved: true, mtime: Date.now() }),

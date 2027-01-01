@@ -176,7 +176,7 @@ def create_app(bubs=None, token=None, person=None):
         raise ValueError("the person key must differ from the API token")
     # The latest runs' results and errors, for their Bubs Card. Bounded: a web app left running for weeks
     # would otherwise keep every run's whole output in memory (the database has it all anyway).
-    state = {"running": None, "undoing": False, "results": _Latest(), "errors": _Latest()}
+    state = {"running": None, "undoing": False, "race": None, "results": _Latest(), "errors": _Latest()}
     # "Allow file saves in this folder for this run" (2.0.0b27): a build writes dozens of files, and a yes to
     # each one stalled real runs. The person can say yes once for the run's write-level tools (saving files,
     # confined to the run's folder). Deletes and external or financial tools still ask every time. The yes
@@ -504,6 +504,135 @@ def create_app(bubs=None, token=None, person=None):
         except BubsError as e:
             raise HTTPException(400, str(e))
 
+    # ---------------------------------------------------------------- two AIs race (2.0.0b59)
+    def _race_check(body):
+        """A race is the person's to start, only with the setting on, and only for a whole request."""
+        if body.get("race") is not True:
+            return
+        if not b.cfg.get("race"):
+            raise HTTPException(400, "turn on \"Two AIs race\" in Settings first: a race costs about twice as much")
+        if body.get("reply_to") or body.get("finish") is True or body.get("workflow"):
+            raise HTTPException(400, "a reply, Finish this or a workflow can't race; send a new request")
+
+    def _race_start(rid, p, goal, ws, proj, grant_ok):
+        """Start a race in the slot reserved as rid. Returns what POST /api/runs answers. Each racer is a normal
+        run in its own copy of the folder; the slot is held by the race until the pick is made."""
+        import copy
+        from bubs_core import race as race_mod
+        second = b.race_provider()
+        try:
+            race_id = race_mod.create(b.db, goal or p.get("goal") or "", ws, proj and proj["id"],
+                                      race_mod.ai_label(b.orch.provider),
+                                      race_mod.ai_label(second or b.orch.provider), auto_apply=grant_ok)
+        except (BubsError, OSError) as e:
+            raise HTTPException(400, security.redact(str(e)))
+        runs = {"a": rid, "b": uuid.uuid4().hex[:12]}
+        race_mod.set_fields(b.db, race_id, run_a=runs["a"], run_b=runs["b"])
+        state["race"] = {"id": race_id, "cancelled": False}
+
+        def work():
+            results = {}
+            try:
+                for side in race_mod.SIDES:
+                    if state["race"]["cancelled"]:
+                        break
+                    q = copy.deepcopy(p)
+                    # The real folder goes with it, so the chat's next request works there, not in the copy.
+                    q["race"] = {"id": race_id, "side": side, "workspace": ws}
+                    with run_lock:
+                        state["running"] = runs[side]
+                    q["workspace"] = b.use_workspace(race_mod.folder(b.db, race_id, side))
+                    # The copy is Bubs' own: saving files there asks nothing. What reaches the person's folder
+                    # is decided after the race, by the pick.
+                    grant.update(run=runs[side], folder=q["workspace"], files_only=True,
+                                 why="saving files in this racer's own copy of the folder")
+                    try:
+                        with race_mod.racer_b(b.orch, second if side == "b" else None):
+                            results[side] = state["results"][runs[side]] = b.orch.run(q, run_id=runs[side])
+                    except Exception as e:
+                        state["errors"][runs[side]] = security.redact(str(e))
+                        results[side] = None
+                with run_lock:
+                    state["running"] = race_id
+                if state["race"]["cancelled"]:
+                    race_mod.set_fields(b.db, race_id, status="cancelled", ended_at=race_mod.now())
+                    return
+                v = race_mod.check(b.db, b.ledger, b.orch.provider, race_id, results)
+                if v["winner"] and grant_ok:
+                    try:
+                        race_mod.apply(b.db, race_id, v["winner"])
+                    except BubsError as e:
+                        race_mod.set_fields(b.db, race_id, note=security.redact(str(e))[:300])
+            except Exception as e:     # recorded for the page, never raised into the server
+                race_mod.set_fields(b.db, race_id, status="failed", ended_at=race_mod.now(),
+                                    note=security.redact(str(e))[:300])
+            finally:
+                with run_lock:
+                    state["running"] = None
+                    state["race"] = None
+        threading.Thread(target=work, daemon=True).start()
+        return {"id": rid, "race": race_id}
+
+    @app.get("/api/races")
+    def races():
+        from bubs_core import race as race_mod
+        return race_mod.listing(b.db)
+
+    @app.get("/api/races/{race_id}")
+    def race_view(race_id: str):
+        from bubs_core import race as race_mod
+        try:
+            out = race_mod.view(b.db, b.ledger, race_id)
+        except BubsError as e:
+            raise HTTPException(404, str(e))
+        live = state.get("race")
+        out["running"] = state["running"] if live and live["id"] == race_id else None
+        return out
+
+    @app.post("/api/races/{race_id}/pick")
+    def race_pick(race_id: str, body: dict = Body(default={})):
+        """Copy racer "side"'s work into the folder (the other racer's, if it is in, is undone first). A file
+        changed since the race began is left alone unless it is in "anyway"."""
+        from bubs_core import race as race_mod
+        body = body if isinstance(body, dict) else {}
+        with run_lock:
+            if state["running"] or state["undoing"]:
+                raise HTTPException(409, "a run is going; pick when it has finished or been stopped")
+            state["undoing"] = True
+        try:
+            out = race_mod.apply(b.db, race_id, body.get("side"), anyway=_paths(body.get("anyway"), "anyway") or ())
+        except BubsError as e:
+            raise HTTPException(409 if "going" in str(e) or "changed" in str(e) else 400, str(e))
+        finally:
+            with run_lock:
+                state["undoing"] = False
+        b.tools.audit("user", "race-pick", race_id, "done", {"side": body.get("side"), "copied": len(out["copied"]),
+                                                             "skipped": len(out["skipped"])})
+        out["race"] = race_mod.view(b.db, b.ledger, race_id)
+        return out
+
+    @app.post("/api/races/{race_id}/cancel")
+    def race_cancel(race_id: str):
+        with run_lock:
+            live = state.get("race")
+            if not live or live["id"] != race_id:
+                raise HTTPException(409, "that race is not going")
+            live["cancelled"] = True
+            if state["running"] and state["running"] != race_id:
+                b.orch.cancel(state["running"])
+        return {"cancelling": race_id, "note": "The racer at work stops; the other one won't start."}
+
+    @app.delete("/api/races/{race_id}/copies")
+    def race_delete_copies(race_id: str):
+        from bubs_core import race as race_mod
+        live = state.get("race")
+        if live and live["id"] == race_id:
+            raise HTTPException(409, "the race is still going")
+        try:
+            return race_mod.delete_copies(b.db, race_id)
+        except BubsError as e:
+            raise HTTPException(409 if "going" in str(e) else 404, str(e))
+
     @app.post("/api/runs")
     def start(body: dict = Body(...), request: Request = None):
         return _begin(body, request)
@@ -519,6 +648,10 @@ def create_app(bubs=None, token=None, person=None):
         # Reserve the run slot atomically BEFORE the slow part (planning may call the model). Two requests
         # at once: exactly one gets the slot, the other a 409. Any failure before the worker starts
         # releases the slot.
+        _race_check(body)
+        if isinstance(body, dict) and isinstance(body.get("after"), str):
+            from bubs_core import race as race_mod
+            body["after"] = race_mod.follow_up_of(b.db, body["after"])    # after a race: the pick's run
         goal = None if body.get("plan") else _goal(body)
         from bubs_core import pictures as pics_mod
         try:   # checked before the run slot: a bad picture is the person's to fix, not a failed run
@@ -600,6 +733,12 @@ def create_app(bubs=None, token=None, person=None):
             if picked and (body.get("save_files") is True or perms.get("save_files") is True):
                 grant.update(run=rid, folder=ws, why="the project's choice to save files in its folder without asking", files_only=True)
 
+            if body.get("race") is True:
+                race_info = _race_start(rid, p, goal, ws, proj, grant_ok=bool(
+                    picked and (body.get("save_files") is True or perms.get("save_files") is True)))
+                started = True
+                return race_info
+
             def work():
                 try:
                     state["results"][rid] = b.orch.run(p, run_id=rid)
@@ -629,7 +768,9 @@ def create_app(bubs=None, token=None, person=None):
         # a run and its follow-ups as one conversation. Null for a run that starts a new one.
         return [dict(r) for r in b.db.q("SELECT id, goal, provider, model, status, started_at, ended_at,"
                                         " json_extract(plan_json, '$.after.run') AS after,"
-                                        " json_extract(plan_json, '$.workspace') AS workspace,"
+                                        " COALESCE(json_extract(plan_json, '$.race.workspace'), json_extract(plan_json, '$.workspace')) AS workspace,"
+                                        " json_extract(plan_json, '$.race.id') AS race,"
+                                        " json_extract(plan_json, '$.race.side') AS race_side,"
                                         " json_extract(plan_json, '$.project') AS project,"
                                         " json_extract(plan_json, '$.reply_to.run') AS reply_run,"
                                         " json_extract(plan_json, '$.reply_to.task') AS reply_task,"
