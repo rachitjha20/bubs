@@ -1,4 +1,4 @@
-"""What kept the 1 Jan 2027 plant shop basic, beyond the skipped look fix (2.0.0b64).
+"""What kept the 1 Jan 2027 plant shop basic, beyond the skipped look fix (2.0.0b62).
 
 Aditya on the shop Bubs built on app b59: "too basic ... not up to the par with current generation". Besides the
 request being read as a document (fixed in b61), the run showed: the designer's file was never saved but the

@@ -120,7 +120,7 @@ class BigBuildModel:
                             {"type": "tool_use", "id": f"toolu_{task}", "name": "write_file",
                              "input": {"path": "design.md" if who.group(1) == "designer" else f"cafe/{task}.py",
                                        "content": "# Design\n" + code if who.group(1) == "designer" else code}}],
-                      body["max_tokens"])      # the designer saves design.md (2.0.0b64: no design.md = unfinished)
+                      body["max_tokens"])      # the designer saves design.md (2.0.0b62: no design.md = unfinished)
 
 
 class BigBuildEndToEnd(RunBase):

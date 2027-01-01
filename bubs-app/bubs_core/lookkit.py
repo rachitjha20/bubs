@@ -182,7 +182,7 @@ def _font(fid, role, notes):
 
 
 # Stock swatches from Material (2014), Bootstrap and Tailwind's 500s. Used as a brand's main colour they make
-# a page read as a template (2.0.0b64: the 1 Jan plant shop's designer picked #4CAF50, #FFC107 and #FF5722).
+# a page read as a template (2.0.0b62: the 1 Jan plant shop's designer picked #4CAF50, #FFC107 and #FF5722).
 TEMPLATE_SWATCHES = {
     "#F44336", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", "#2196F3", "#03A9F4", "#00BCD4", "#009688", "#4CAF50",
     "#8BC34A", "#CDDC39", "#FFEB3B", "#FFC107", "#FF9800", "#FF5722", "#795548", "#607D8B",
@@ -502,7 +502,7 @@ PRODUCT_ART = 6     # art/product-1.svg ... product-6.svg
 
 def _product_art(sheet):
     """Six different still-life drawings in the sheet's colours for product cards with no photo, so a shop's
-    cards don't all show the same picture (2.0.0b64: every card of the 1 Jan plant shop had the same clip art).
+    cards don't all show the same picture (2.0.0b62: every card of the 1 Jan plant shop had the same clip art).
     Each has its own ground tint, shape and motif; the motif follows the sheet's "art" style."""
     c = sheet["colors"]
     p, a, t, bg, s = c["primary"], c["accent"], c["text"], c["background"], c["surface"]
