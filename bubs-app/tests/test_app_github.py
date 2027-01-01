@@ -159,7 +159,9 @@ class Base(unittest.TestCase):
 
     def send(self, **extra):
         rv = github.review(self.project, goals=["Add a menu page"], checker=no_problems)
-        return rv, github.send(self.project, {"confirm": True, "digest": rv["digest"], **extra},
+        # The clients send back the review's branch name: it holds the minute it was made, so a review at
+        # 12:59 and a press at 13:00 must still name the same branch.
+        return rv, github.send(self.project, {"confirm": True, "digest": rv["digest"], "branch": rv["branch"], **extra},
                                checker=no_problems, goals=["Add a menu page"])
 
 
@@ -295,6 +297,23 @@ class SendTest(Base):
         self.assertEqual(rec["prs"][0]["pressed_by"], "person")
         self.assertNotIn(TOKEN, json.dumps(rec))
 
+    def test_press_after_the_minute_changes_still_matches(self):
+        self.open_repo()
+        self.put("menu.html", "x\n")
+        real = github.time.strftime
+        github.time.strftime = lambda fmt, *a: "01011259"
+        try:
+            rv = github.review(self.project, checker=no_problems)
+        finally:
+            github.time.strftime = lambda fmt, *a: "01011300"
+        try:
+            out = github.send(self.project, {"confirm": True, "digest": rv["digest"], "branch": rv["branch"]},
+                              checker=no_problems)
+        finally:
+            github.time.strftime = real
+        self.assertEqual(out["branch"], rv["branch"])
+        self.assertTrue(rv["branch"].endswith("-01011259"))
+
     def test_security_fix_locks_send_until_named(self):
         self.open_repo()
         self.put("app.py", "KEY='x'\n")
@@ -304,8 +323,8 @@ class SendTest(Base):
         rv = github.review(self.project, checker=finds)
         self.assertFalse(rv["can_send"])
         with self.assertRaises(BubsError):
-            github.send(self.project, {"confirm": True, "digest": rv["digest"]}, checker=finds)
-        out = github.send(self.project, {"confirm": True, "digest": rv["digest"], "send_anyway": ["f1"]},
+            github.send(self.project, {"confirm": True, "digest": rv["digest"], "branch": rv["branch"]}, checker=finds)
+        out = github.send(self.project, {"confirm": True, "digest": rv["digest"], "branch": rv["branch"], "send_anyway": ["f1"]},
                           checker=finds)
         self.assertEqual(out["kind"], "opened")
         self.assertEqual(github.link("p1")["prs"][0]["send_anyway"], ["f1"])
@@ -435,7 +454,8 @@ class WebTest(Base):
         r = self.c.post(f"/api/projects/{pid}/github/send", json={"digest": rv["digest"]}, headers=self.h)
         self.assertEqual(r.status_code, 400)
         r = self.c.post(f"/api/projects/{pid}/github/send",
-                                json={"confirm": True, "digest": rv["digest"], "title": "Add menu"}, headers=self.h)
+                                json={"confirm": True, "digest": rv["digest"], "title": "Add menu", "branch": rv["branch"]},
+                        headers=self.h)
         if not rv["security"]["available"]:
             self.assertEqual(r.status_code, 400)
             return
