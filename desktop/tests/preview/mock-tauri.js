@@ -70,9 +70,20 @@
     pics: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
     seeless: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
     // scene=memory: a finished request with "Remember for next time?" under it (app 2.0.0b43)
+    // scene=github: a project chat on a GitHub repository, with Send as pull request under the answer (app b59)
+    github: () => { const d = doneSquad(); d.goal = "Add a menu page with today's prices and link it from the home page";
+      d.detail.final_output = "**The menu page is in.** menu.html lists today's drinks and prices, and the home page links to it."; return { kind: "app", data: d }; },
     memory: () => { const d = doneSquad(); d.goal = "Plan the opening week for Crumb & Co. I run a small bakery in Koregaon Park, Pune. From now on always write prices in rupees with no decimals."; return { kind: "app", data: d }; },
   };
   const squad = (scenes[scene] || scenes.live)();
+  const GH = { sent: false };
+  const GH_RV = { project: "0123456789ab", repo: "crumbandco/crumb-site", html_url: "https://github.com/crumbandco/crumb-site", private: true,
+    who_can_see: "People who can see the private repository crumbandco/crumb-site", connected: true, account: "crumbandco",
+    branch: "bubs/add-a-menu-page-01011842", new_branch: true, base: "main", current_branch: "main", update: false, pr: null,
+    title: "Add a menu page with today's prices", body: "## What was asked\n\n- Add a menu page with today's prices and link it from the home page\n\n## What changed\n\n- `menu.html` (added)\n- `index.html` (changed)\n- `css/site.css` (changed)\n\n## Checks\n\n- Bubs' security check found no problems in the changed files (a check, not a guarantee).\n\nMade with Bubs. Please review before merging.",
+    files: [{ path: "menu.html", status: "added", added: 24, removed: 0 }, { path: "index.html", status: "changed", added: 1, removed: 0 }, { path: "css/site.css", status: "changed", added: 12, removed: 2 }],
+    file_count: 3, more_files: 0, left_out: [{ path: ".env", status: "added", why: "secret file" }],
+    security: { available: true, fix: 0, note: 0, findings: [], text: "No problems found" }, problems: [], digest: "3f9c1a", can_send: true };
   const n = Number(q.get("projects") || 0);
   if (squad && n) squad.project = "p1";
   const projects = n ? {
@@ -218,7 +229,7 @@
       version: "0.5.0", settings_file: "~/.config/dev.bubs.desktop/settings.json", token_file_default: "~/.bubs/api-token",
       connection: conn, squad, mode: q.get("mode") || "expanded", anchor: { bottom: true, right: true }, projects,
       ...(scene === "ai" ? { app_online: true, app_setup: { provider: "anthropic", model: "claude-opus-5-5", key_missing: false } } : {}),
-      ...(scene === "tech" || scene === "files" || scene === "memory" || scene === "pics" || scene === "seeless" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
+      ...(scene === "tech" || scene === "files" || scene === "memory" || scene === "github" || scene === "pics" || scene === "seeless" ? { app_online: true, app_setup: { provider: "anthropic", key_missing: false } } : {}) }),
     list_projects: () => projects,
     list_approvals: () => (q.get("approvals") ? approvals : []),
     answer_approval: (a) => { approvals = approvals.filter((x) => x.id !== a.id); return null; },
@@ -254,14 +265,22 @@
     services_address: (a) => { SVC = { ...SVC, public_url: a.url || null, providers: SVC.providers.map((p) => ({ ...p, webhook: p.webhook && a.url ? a.url + p.webhook.replace(/^https?:\/\/[^/]+/, "") : p.webhook, live_blockers: p.live_blockers.filter((b) => !/public address/.test(b)) })) }; return SVC; },
     services_live: () => { SVC = { ...SVC, providers: SVC.providers.map((p) => (p.id === "razorpay" ? { ...p, mode: "live", live_blockers: [] } : p)) }; return SVC; },
     // scene=build or files: the Files tab lists a small cafe site (desktop 0.10.0 editor)
-    list_runs: () => (scene === "files" ? [{ id: "a41f0c22e9b1", goal: "Build a chai cafe ordering site", status: "ok", started_at: now - 400000, ended_at: now - 30000, folder: "~/bubs-work/chai-cafe", workspace: "~/bubs-work/chai-cafe" }] : scene === "memory" ? [{ id: "a41f0c22e9b1", goal: squad.data.goal, status: "ok", started_at: iso(250), ended_at: iso(10), project: "0123456789ab" }] : null),
+    list_runs: () => (scene === "files" ? [{ id: "a41f0c22e9b1", goal: "Build a chai cafe ordering site", status: "ok", started_at: now - 400000, ended_at: now - 30000, folder: "~/bubs-work/chai-cafe", workspace: "~/bubs-work/chai-cafe" }] : ["memory", "github"].includes(scene) ? [{ id: "a41f0c22e9b1", goal: squad.data.goal, status: "ok", started_at: iso(250), ended_at: iso(10), project: "0123456789ab" }] : null),
     files_list: () => ({ root: "~/bubs-work/chai-cafe", name: "chai-cafe", truncated: false, entries: FILES.map(([path, ago, dir]) => ({ path, dir: !!dir, size: dir ? 0 : 1200, mtime: now - ago * 1000 })) }),
     files_read: (a) => ({ path: a.path, mtime: now - 60000, text: FILE_TEXT[a.path] ?? "// " + a.path + "\n" }),
     files_save: () => ({ saved: true, mtime: Date.now() }),
     files_create: (a) => { FILES.push([a.path, 1, a.folder]); return { path: a.path, dir: !!a.folder, mtime: Date.now() }; },
     files_rename: (a) => { for (const f of FILES) if (f[0] === a.path) f[0] = a.to; return { path: a.to }; },
     files_delete: (a) => { const i = FILES.findIndex((f) => f[0] === a.path); if (i >= 0) FILES.splice(i, 1); return { deleted: a.path, kept: "~/.bubs/deleted/1767100000/" + a.path }; },
-    app_projects: () => (scene === "memory" ? [{ id: "0123456789ab", name: "Crumb & Co", color: "#FF7043", folder: null, items: 0, permissions: {} }] : null),
+    app_projects: () => (scene === "memory" ? [{ id: "0123456789ab", name: "Crumb & Co", color: "#FF7043", folder: null, items: 0, permissions: {} }]
+      : scene === "github" ? [{ id: "0123456789ab", name: "crumb-site", color: "#3E8E7E", folder: "/home/you/Projects/crumb-site", items: 0, permissions: {} }] : null),
+    github_account: () => ({ connected: scene === "github", account: "crumbandco", token: "OS keyring", token_help: "Make a fine-grained token for only the repositories you want Bubs to work on, with \"Contents: Read and write\" and \"Pull requests: Read and write\".", token_page: "https://github.com/settings/personal-access-tokens/new", git: { found: true } }),
+    github_state: () => (scene !== "github" ? { linked: false, can_link: false } : GH.sent
+      ? { linked: true, full_name: "crumbandco/crumb-site", default_branch: "main", can_push: true, branch: "bubs/add-a-menu-page-01011842", changes: 0, prs: [{ number: 12, title: "Add a menu page with today's prices", state: "open", branch: "bubs/add-a-menu-page-01011842", url: "https://github.com/crumbandco/crumb-site/pull/12" }] }
+      : { linked: true, full_name: "crumbandco/crumb-site", default_branch: "main", can_push: true, branch: "main", changes: 4, prs: [{ number: 11, title: "Fix the opening hours", state: "merged", branch: "bubs/fix-the-opening-hours-12301015", url: "https://github.com/crumbandco/crumb-site/pull/11" }] }),
+    github_review: () => GH_RV,
+    github_diff: (a) => ({ path: a.path, diff: a.path === "index.html" ? "diff --git a/index.html b/index.html\n--- a/index.html\n+++ b/index.html\n@@ -8,6 +8,7 @@\n <nav>\n   <a href=\"/\">Home</a>\n+  <a href=\"menu.html\">Menu</a>\n   <a href=\"about.html\">About</a>\n </nav>" : "+<h1>Today's menu</h1>\n+<ul>\n+  <li>Croissant ₹170</li>\n+  <li>Sourdough ₹320</li>\n+</ul>", cut: false }),
+    github_send: () => { GH.sent = true; return { kind: "opened", pr: { number: 12, url: "https://github.com/crumbandco/crumb-site/pull/12" }, files: 3, branch: GH_RV.branch }; },
     memory_offers: () => (scene === "memory" ? [
       { id: 41, category: "preference", content: "From now on always write prices in rupees with no decimals.", scope: "project:0123456789ab", run: "a41f0c22e9b1", created_at: iso(8), used: 0 },
       { id: 42, category: "fact", content: "I run a small bakery in Koregaon Park, Pune.", scope: "project:0123456789ab", run: "a41f0c22e9b1", created_at: iso(8), used: 0 }] : []),

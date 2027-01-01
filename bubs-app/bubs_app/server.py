@@ -1458,6 +1458,97 @@ def create_app(bubs=None, token=None, person=None):
     def publish_delete(pid: str, body: dict = Body(...)):
         return publish.delete_online(b.projects.get(pid), body)
 
+    # ---------------------------------------------------------------- GitHub projects (planned 2.0.0b59)
+    # Opening a repository and "Get latest" only read from GitHub. Sending (commit, push a bubs/ branch, open
+    # the pull request) is only the person's own press after a review: no tool, plan step or MCP call.
+    from bubs_core import github
+
+    @app.get("/api/github")
+    def github_account():
+        return github.account()
+
+    @app.post("/api/github/token")
+    def github_token(body: dict = Body(...)):
+        """Save a GitHub token (sent once, when the person presses Save) and check it. Never echoed."""
+        tok = body.get("token")
+        if tok is not None and not isinstance(tok, str):
+            raise BubsError("the token must be text")
+        return github.connect(tok)
+
+    @app.delete("/api/github/token")
+    def github_forget():
+        github.forget_token()
+        return github.account()
+
+    @app.post("/api/github/repo")
+    def github_repo(body: dict = Body(...)):
+        """Look a repository up before opening it: name, who can see it, default branch, can you push."""
+        return github.repo_info(*github.parse_repo(body.get("repo")))
+
+    @app.post("/api/github/open")
+    def github_open(body: dict = Body(...)):
+        """Clone a repository into a new folder and make it a project. Reads from GitHub only."""
+        if state.get("running"):
+            raise BubsError("a run is still working: open the repository when it's finished")
+        folder, info = github.clone(body.get("repo"), body.get("parent"), body.get("folder_name") or None)
+        try:
+            p = b.projects.create({"name": body.get("name") or info["repo"], "folder": folder,
+                                   "color": body.get("color") or "#3E8E7E",
+                                   "permissions": body.get("permissions") or {}})
+        except Exception:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise
+        github.attach(p["id"], folder, info)
+        return {"project": p, "github": github.state(p)}
+
+    def _goals_since(pid):
+        rec = github.link(pid) or {}
+        since = rec.get("last_sent_at") or 0
+        rows = b.db.q("SELECT goal, started_at FROM runs WHERE json_extract(plan_json, '$.project') = ?"
+                      " ORDER BY started_at DESC LIMIT 20", (pid,))
+        out = []
+        for r in rows:
+            try:
+                from datetime import datetime
+                at = datetime.fromisoformat(str(r["started_at"]).replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                at = 0
+            if at >= since:
+                out.append(r["goal"])
+        return list(reversed(out))
+
+    @app.get("/api/projects/{pid}/github")
+    def github_state(pid: str, refresh: bool = False):
+        return github.state(b.projects.get(pid), refresh=refresh)
+
+    @app.post("/api/projects/{pid}/github/link")
+    def github_link(pid: str):
+        p = b.projects.get(pid)
+        github.attach(pid, p.get("folder"))
+        return github.state(p)
+
+    @app.delete("/api/projects/{pid}/github/link")
+    def github_unlink(pid: str):
+        github.unlink(b.projects.get(pid)["id"])
+        return {"linked": False}
+
+    @app.post("/api/projects/{pid}/github/review")
+    def github_review(pid: str, body: dict = Body(default={})):
+        return github.public(github.review(_project(pid), title=body.get("title"), body=body.get("body"),
+                                           branch=body.get("branch"), goals=_goals_since(pid)))
+
+    @app.get("/api/projects/{pid}/github/diff")
+    def github_diff(pid: str, path: str):
+        return github.file_diff(b.projects.get(pid), path)
+
+    @app.post("/api/projects/{pid}/github/send")
+    def github_send(pid: str, body: dict = Body(...)):
+        return github.send(_project(pid), body, goals=_goals_since(pid))
+
+    @app.post("/api/projects/{pid}/github/latest")
+    def github_latest(pid: str, body: dict = Body(...)):
+        return github.get_latest(_project(pid), body)
+
     @app.get("/api/voice")
     def voice_status():
         return voice_mod.status(b.cfg)

@@ -188,6 +188,16 @@ def _not_secrets(path):
     return path
 
 
+def _not_git(path):
+    """The git folder is Bubs' own to change (github.py commits and pushes from it, planned 2.0.0b59): a
+    hook or a setting written there could run a program the next time git runs, so the AI's file tools
+    don't write or delete inside it."""
+    parts = [x for x in str(path).replace("\\", "/").split("/") if x not in ("", ".")]
+    if any(x.lower() == ".git" for x in parts):
+        raise PermissionError(f"{path} is inside the git folder (.git), which Bubs' AI helpers don't change")
+    return path
+
+
 def check_workspace(raw):
     """A folder a client picked for one run's files (2.0.0b27; Bubs Desktop asks which folder to work in).
     It must be an absolute path to a folder, or a new one inside a folder that exists. Never the root of
@@ -265,7 +275,8 @@ def builtin(registry, workspace, store=None):
         return sorted(os.listdir(_inside(workspace, path)))
 
     def write_file(path, content):
-        full = _inside(workspace, _not_secrets(path))
+        full = _inside(workspace, _not_git(_not_secrets(path)))
+        _not_git(os.path.relpath(full, os.path.realpath(workspace)))
         rec.before(workspace, full, registry.actor())
         try:
             os.makedirs(os.path.dirname(full), exist_ok=True)
@@ -276,7 +287,8 @@ def builtin(registry, workspace, store=None):
         return f"wrote {len(content)} characters to {path}"
 
     def delete_file(path):
-        full = _inside(workspace, _not_secrets(path))
+        full = _inside(workspace, _not_git(_not_secrets(path)))
+        _not_git(os.path.relpath(full, os.path.realpath(workspace)))
         rec.before(workspace, full, registry.actor())
         try:
             os.remove(full)

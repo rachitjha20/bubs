@@ -1,5 +1,22 @@
 # Changelog (Bubs app)
 
+## 2.0.0b59 (planned): GitHub projects
+
+- New `bubs_core/github.py` and API: `GET /api/github`, `POST|DELETE /api/github/token`, `POST /api/github/repo`,
+  `POST /api/github/open` (clone + new project), `GET /api/projects/{pid}/github` (`?refresh=true` asks GitHub
+  for each open pull request's state), `POST|DELETE .../github/link`, `POST .../github/review`,
+  `GET .../github/diff?path=`, `POST .../github/send` and `POST .../github/latest`. All writes are person-only.
+- Send checks a fresh review: `confirm: true`, the review's `digest` (files, branch, base, title, text), and
+  `send_anyway` naming every open "fix" finding (or `no-check`). It commits only the reviewed files on a
+  `bubs/` branch, pushes `HEAD:refs/heads/<branch>` to `https://github.com/<owner>/<repo>.git` (never
+  `origin`, never the default branch, never `--force`) and opens or updates the pull request.
+- Git runs with `core.hooksPath` pointed at an empty folder, fsmonitor, credential helpers, ext protocol and
+  signing off, and no GIT_* variables from the environment. The token goes in through `GIT_CONFIG_COUNT` as an
+  `http.https://github.com/.extraheader` for the commands that talk to GitHub only (git 2.31 or newer).
+  `.git/config` keys outside a normal clone's set are refused.
+- `tools.write_file` / `delete_file` refuse paths inside `.git`, also through a link.
+- Token: keyring service `bubs-github`, or `BUBS_GITHUB_TOKEN` in `service.env`.
+
 ## 2.0.0b58 (2027-01-01): seven more AI providers
 
 - New hosted OpenAI-compatible providers `fireworks`, `cerebras`, `moonshot`, `zai`, `nvidia`, `huggingface`
