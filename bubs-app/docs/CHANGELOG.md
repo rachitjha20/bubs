@@ -1,5 +1,15 @@
 # Changelog (Bubs app)
 
+## 2.0.0b62 (2027-01-01): shops that look current
+
+- `orchestrator`: `MAX_TOPIC_PACKS` and `_pick_packs` (designer and design critic: the 2 best-matching topic
+  packs); `_design_saved` (a build's designer task with no `design.md` is unfinished); `_seeing_provider` (the
+  look review uses the reviewer's AI, else the main, team or role AI that can see pictures; `look_review.ai`
+  says which; none: `detail` says so).
+- `lookkit`: `TEMPLATE_SWATCHES` deepened in `check()` with a note; `_product_art` writes
+  `art/product-1.svg` to `product-6.svg`; LOOK.md and the LOOK SHEET rule name them.
+- Test `test_app_look_shop`. `test_app_cut_off`'s designer now saves `design.md`.
+
 ## 2.0.0b61 (2027-01-01): fixes from the first real shop build
 
 - `planning.is_build`: `_makes_a_document` looks only at the first words after the first making verb, and the
