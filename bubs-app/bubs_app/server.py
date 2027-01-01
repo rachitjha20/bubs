@@ -1365,7 +1365,8 @@ def create_app(bubs=None, token=None, person=None):
     def services_view(pid: str):
         from bubs_core import appsecrets, appservices
         chosen = _services_of(pid)
-        return {"chosen": chosen, "choices": appservices.question_part(""), **appsecrets.view(pid, chosen)}
+        return {"chosen": chosen, "choices": appservices.question_part(""), "names": appsecrets.NAMES,
+                **appsecrets.view(pid, chosen)}
 
     @app.put("/api/projects/{pid}/services/keys")
     def services_keys(pid: str, body: dict = Body(...)):

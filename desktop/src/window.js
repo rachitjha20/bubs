@@ -17,7 +17,7 @@ import { skillsPage } from "./skillsview.js";
 import { findSkills } from "./skillfind.js";
 import { TEAM_COLORS, hashColor } from "./squad.js";
 import { techCard, answerFor, firstPick, STYLES, pickService } from "./techask.js";
-import { servicesPanel, keysPayload, liveReady } from "./services.js";
+import { servicesPanel, keysPayload, liveReady, shownProviders } from "./services.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
 import { changesCard, undoNote } from "./changescard.js";
 import { publishCard, hostingPart, pressBody, fixGoal, isBusy } from "./publishcard.js";
@@ -319,6 +319,7 @@ function drawSide() {
     return `<div class="proj${open ? " open" : ""}${curProj && curProj.id === p.id ? " here" : ""}">
       <button type="button" class="p-head" data-proj="${esc(p.id)}" aria-expanded="${open ? "true" : "false"}"><i style="background:${esc(p.color)}"></i><b>${esc(p.name)}</b><small>${n} chat${n === 1 ? "" : "s"}</small></button>
       ${open ? `<button type="button" class="p-sub" data-know="${esc(p.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3.5" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 7.5h6M7 10.5h6M7 13.5h3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Shared knowledge: ${p.items} item${p.items === 1 ? "" : "s"}</button>
+        <button type="button" class="p-sub" data-svcproj="${esc(p.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="5" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 8.5h13" stroke="currentColor" stroke-width="1.5"/></svg>Services: payment, email and WhatsApp keys</button>
         <button type="button" class="p-sub" data-newin="${esc(p.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5 10h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>New chat in ${esc(p.name)}</button>
         ${chats.map((c) => chatBtn(c, true)).join("")}
         <button type="button" class="p-sub quiet" data-editproj="${esc(p.id)}">Project settings</button>` : ""}
@@ -652,7 +653,7 @@ $("#project-form").addEventListener("submit", (e) => { e.preventDefault(); saveP
 // until they are sent, and are cleared right after; the app answers with masked text only.
 async function openServices(id) {
   const p = projectById(id);
-  ui.svc = { id, view: null, state: { typed: {}, edit: {}, open: {}, live: {} } };
+  ui.svc = { id, view: null, state: { typed: {}, edit: {}, open: {}, live: {}, added: [] } };
   $("#svc-lede").textContent = `Keys for the payments, email and WhatsApp of the app "${p ? p.name : "this project"}" builds.`;
   showView("services");
   drawServices();
@@ -692,7 +693,7 @@ $("#services-view").addEventListener("click", async (e) => {
   const d = b.dataset;
   if (d.svcEdit) { const [p, m] = d.svcEdit.split(":"); st.edit[p] = m; st.typed[p] = {}; drawServices(); return; }
   if (d.svcSave) {
-    const p = d.svcSave, prov = (ui.svc.view.providers || []).find((x) => x.id === p);
+    const p = d.svcSave, prov = shownProviders(ui.svc.view, st.added).find((x) => x.id === p);
     const mode = p === "link" ? "test" : (st.edit[p] || (prov && prov.mode === "live" ? "live" : "test"));
     const body = keysPayload(p, mode, st.typed[p]);
     if (!body) { st.error = "Type a key first."; drawServices(); return; }
@@ -700,6 +701,7 @@ $("#services-view").addEventListener("click", async (e) => {
     await servicesDo("services_keys", body);
     return;
   }
+  if (d.svcAdd) { if (!st.added.includes(d.svcAdd)) st.added.push(d.svcAdd); drawServices(); return; }
   if (d.svcOpen) { st.open[d.svcOpen] = true; drawServices(); return; }
   if (d.svcClose) { st.open[d.svcClose] = false; st.live[d.svcClose] = {}; drawServices(); return; }
   if (d.svcGolive) {
@@ -1568,6 +1570,8 @@ $("#chats").addEventListener("click", (e) => {
   if (b) { openChat(b.dataset.chat); return; }
   const ph = e.target.closest("[data-proj]");
   if (ph) { const id = ph.dataset.proj; ui.openProj.has(id) ? ui.openProj.delete(id) : ui.openProj.add(id); drawSide(); return; }
+  const sv = e.target.closest("[data-svcproj]");
+  if (sv) { openServices(sv.dataset.svcproj); return; }
   const k = e.target.closest("[data-know]");
   if (k) { openKnowledge(k.dataset.know); return; }
   const ni = e.target.closest("[data-newin]");
