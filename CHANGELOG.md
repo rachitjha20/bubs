@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased: app 2.0.0b57, Bubs Desktop 0.31.0 and plugin 1.6.8, every role fits its work to the user
+
+Aditya (31 Dec): skills for all roles "on industrial level", so even basic work "feels designed with the
+theme and requirements of the user". This covers the roles the design release didn't.
+
+- **Fit it to this user**, in 28 role packs (sales keeps its earlier pack). Each role writes the user's
+  brief from their own words before it starts: audience, voice, real content and limits. It checks the
+  result against that brief before it hands back, including a swap test: could a competitor send this
+  by changing the name?
+- **Limits are hard.** A discount, budget, price, date, hours or headcount the user set is never exceeded,
+  widened or applied beyond its condition. If the work needs more, the role tells the user and never
+  offers it to a customer.
+- **No invented facts.** Anything the user didn't give goes in [brackets] and under "For you to confirm".
+  That includes offers, rewards, follow-up dates, contact routes, policies and counts. The user's facts
+  stay word for word. Laws and tax dates are marked "confirm with a lawyer/accountant" unless a source is
+  named.
+- **New topic packs**, loaded only when the job names them: `marketer-launch`, `marketer-pricing`,
+  `finance-cashflow`, `legal-contracts`, `devops-release`. Sources and licences are listed in
+  `docs/skill-sources.md`: Anthropic knowledge-work plugins (Apache-2.0) and Corey Haines' marketingskills
+  (MIT).
+- **Tested blind** (`evals/role-fit/RESULTS.md`): 18 ordinary jobs, old and new packs, written by Claude
+  Sonnet 5.6 and judged by Claude Opus 5.5 without labels.
+  - Round 1: new picked 8 of 12.
+  - Fresh jobs: new picked 10 of 16, and invented details fell from 34 to 9.
+  - Retest: data analyst 4 of 4, sales 2 of 4, so sales keeps its old pack.
+  - No user limit was broken in any draft after the limits rule.
+
 ## Unreleased: app 2.0.0b56 and Bubs Desktop 0.30.0, the look fix runs in a normal small build
 
 The paid test build on beta 10 (1 Jan 2027, a yoga studio booking site, $0.145) ran none of the look fix.
