@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest something Bubs should do, or do differently
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part of Bubs
+      options: [Claude Code plugin, Skills in another assistant, Bubs app (web app, CLI, API), Bubs Desktop, Website or docs, Not sure]
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you were trying to do
+      description: The job, and where Bubs got in the way or fell short. A real example helps most.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like to happen
+    validations:
+      required: true
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else
+      description: Workarounds you use now, or tools that already do this. Leave out keys and private details.

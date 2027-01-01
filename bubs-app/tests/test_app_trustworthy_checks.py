@@ -11,6 +11,7 @@ Aditya chose "Fix the checks, then beta 9":
 - QA's test bookings stayed in the handed-over data/studio.db.
 Clearing test data must never touch data that was the user's own."""
 import json
+import shutil
 import os
 import sqlite3
 import stat
@@ -174,8 +175,12 @@ def bookings(path):
 class BookingBase(Home):
     def setUp(self):
         super().setUp()
-        self.npm = os.path.join(self.tmp, "npm")
-        serve = os.path.join(self.tmp, "booking.py")
+        # The stand-in npm and its server sit in a folder of their own, apart from Bubs' folder, like a real
+        # install: the fence (2.0.0b54) opens a tool's own folder but never one that holds Bubs' folder.
+        tools_dir = tempfile.mkdtemp(prefix="bubs-fake-npm-")
+        self.addCleanup(shutil.rmtree, tools_dir, True)
+        self.npm = os.path.join(tools_dir, "npm")
+        serve = os.path.join(tools_dir, "booking.py")
         with open(serve, "w") as f:
             f.write(BOOKING)
         with open(self.npm, "w") as f:
@@ -336,6 +341,9 @@ class TryInBrowser(BookingBase):
 
     def test_qa_books_a_class_in_the_browser_and_the_folder_has_no_booking(self):
         from bubs_core.db import Database
+        fp = mock.patch("bubs_core.fence.available", return_value=True)   # "never ask" as on a fenced computer
+        fp.start()
+        self.addCleanup(fp.stop)
         db = Database(os.path.join(self.tmp, "b.db"))
         self.addCleanup(db.close)
         reg = T.builtin(T.Registry(db, "full"), self.ws)
@@ -367,6 +375,11 @@ class RunEnd(RunBase):
 
     def setUp(self):
         super().setUp()
+        # These runs test what happens with running code on and "never ask". On a computer with no fence
+        # (Windows CI) every command asks instead (2.0.0b54, test_app_fence_lock); here the fence is taken as set.
+        fp = mock.patch("bubs_core.fence.available", return_value=True)
+        fp.start()
+        self.addCleanup(fp.stop)
         p = mock.patch.dict(os.environ, {"BUBS_HOME": os.path.join(self.tmp, "home")})
         p.start()
         self.addCleanup(p.stop)

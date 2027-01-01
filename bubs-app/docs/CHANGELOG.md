@@ -1,5 +1,38 @@
 # Changelog (Bubs app)
 
+## 2.0.0b51 (2026-12-31): the apps Bubs builds look finished (look kit, look review, pictures)
+
+- Aditya (30 Dec): what Bubs builds "looks average". He chose all three parts of the fix, in order; they ship
+  together (b50 was skipped so later numbers stay the same).
+- `lookkit.py` and `bubs_core/look/fonts/` (29 open font families, SIL OFL 1.1, licence beside each): the
+  designer's LOOK SHEET becomes `look/` in the project (fonts, theme.css, kit.css, drawings, icons, Tailwind
+  theme, LOOK.md), contrast corrected and said; code roles and reviewers get the kit; the browser test notes
+  fonts that didn't load, squeezed titles, an unlinked kit and a start page with no picture.
+- `lookreview.py`: after the browser test, an AI that can see pictures reviews four screenshots; one developer
+  fix round (markup and CSS only) when the cost limit allows, then the browser test runs again. Unmade fixes go
+  to Finish this. No review when the AI can't see pictures.
+- `photos.py`: picture slots filled from the person's photos, AI pictures on a yes for that request (OpenAI,
+  up to 3), their Pexels or Unsplash key, else drawings. Keys `PEXELS_API_KEY`, `UNSPLASH_ACCESS_KEY`.
+- API: `ai_pictures` on `POST /api/runs` (that request only); `GET /api/look/pictures`.
+- Bubs Desktop 0.27.0: Settings, Pictures in what Bubs builds (photo keys, AI pictures switch).
+- Tests: `tests/test_app_look_kit.py`, `test_app_look_review.py`, `test_app_look_photos.py`.
+
+## 2.0.0b49 (2026-12-31): show what you mean (pictures and pointing at a page)
+
+- Aditya asked (30 Dec) to paste a screenshot or click part of the preview and say "change this".
+- `pictures.py`: up to 4 pictures a request (PNG, JPEG, WebP, GIF; type checked from the bytes; 5 MB each),
+  kept in `BUBS_HOME/pictures/<run>/`. Which providers and models can look at pictures, and a token estimate
+  per provider. Every adapter (Anthropic, OpenAI, OpenAI-compatible, Gemini, Ollama) sends them with the first
+  message; an AI that can't see, or refuses them, gets the words only, and the run goes on.
+- `pointing.py`: opens the team's files or an app on 127.0.0.1 in a local headless browser (the browser test's
+  machinery), returns a screenshot and the visible parts' boxes, and guesses the file and line of a picked part.
+  Other sites are refused. What was pointed at reaches the AI wrapped as untrusted page text.
+- API: `pictures` on `POST /api/runs`, `/api/pictures/support`, `/api/pictures/estimate`,
+  `/api/runs/{id}/pictures`, `/api/point`, `/api/point/where`, `/api/folders` (folder names only).
+- Web app: a new New run screen (one box like Desktop's, pictures, Point at a page, Choose folder).
+- Bubs Desktop 0.26.0: picture button, paste and drop, Point at it in Preview; Rust checks every picture again.
+- Test: `tests/test_app_pictures.py`, `desktop/tests/pictures.test.js`.
+
 ## 2.0.0b48 (2026-12-31): find more skills and install them
 
 - Aditya asked (30 Dec) for a skill finder on the Skills page: type what you need, see related published

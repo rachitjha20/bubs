@@ -1,48 +1,58 @@
 # Bubs
 
-> Bubs is a free, open-source (Apache 2.0) multi-agent team for AI assistants. A Captain triages each request, picks the smallest team of 31 specialist roles that can do it, briefs each one briefly, and marks work verified only after a different role checks it with evidence.
+> Bubs is a free, open-source (Apache 2.0) multi-agent AI team. A Captain triages each request, delegates to the fewest of 31 specialist roles, and counts work as verified only when a different role checks it with evidence. It runs inside Claude Code and other AI assistants, or on your own computer as the Bubs app or Bubs Desktop, with the AI service or local model you choose.
 
-- Made by: GetARQ (https://getarq.in/). Bubs is a GetARQ product, free and open source.
-- Current versions: the latest public release is v2.0.0b38 (plugin 1.6.6, app 2.0.0b38, Bubs Desktop 0.15.1).
-- Works in: Claude Code (tested end to end), Google Antigravity (installed as an Agent Skill for the eighth evaluation, roles played in one conversation), Claude.ai, ChatGPT, the Gemini app and Gemini CLI, Agent Skills tools (Cursor, Copilot, Codex, Windsurf, Cline), and a local app for 9 cloud AI services, Ollama, LM Studio and any OpenAI-compatible server.
-- Skills: idea check, build an MVP, grow a company, launch plan, pitch deck, research report, code review, website audit, animated site, discovery, setup.
-- First evaluation (24 Dec 2026): 5 tasks, one run each with and without a Bubs skill, Claude Opus 5.5 only: 2 wins, 2 ties, 1 mixed, 0 losses, for 21% more tokens. The multi-role team was not exercised. Details: https://github.com/rachitjha20/bubs/blob/main/evals/README.md
-- Second evaluation (24 Dec 2026), Claude Opus 5.5: Claude picked the right skill for 24 of 24 requests, but the plugin's offline skill suggestions only 9 of 24. With and without a skill over 9 pairs: 6 wins, 2 ties, 1 mixed, 0 losses, for 34% more tokens. A real multi-role team review confirmed all 10 planted problems for about 4 times the tokens. Plugin stress: 3 of 5 passed. App stress, offline with a stand-in AI service: 6 of 6 held up. Of the 8 bugs listed, 7 are fixed (plugin 1.5.2 and 1.5.3, app 2.0.0b5) and one is partly fixed. Details: https://github.com/rachitjha20/bubs/blob/main/evals/round2/RESULTS.md
-- Third evaluation (25 Dec 2026, plugin 1.5.3), by model, 4 cases with and without Bubs, one run each: Claude Haiku 5.5 2 wins, 1 tie, 1 mixed, 0 losses (+28% tokens); Claude Sonnet 5.6 2 wins, 2 ties (+31%); Claude Opus 5.5 3 wins, 1 mixed (+33%). Bubs never scored lower. Haiku and Sonnet are smaller tiers, not older generations. Details: https://github.com/rachitjha20/bubs/blob/main/evals/round3/RESULTS.md
-- Fourth evaluation (25 Dec 2026): running the six skills that had never been run, checking 66 documented commands and probing the app's web API found 13 bugs, all fixed in plugin 1.5.4 and app 2.0.0b6. A retest of 38 runs on Haiku 5.5, Sonnet 5.6 and Opus 5.5 showed no general gain. Details: https://github.com/rachitjha20/bubs/tree/main/evals/round4
-- Fifth evaluation, the fair test (25 Dec 2026): five new tasks never used for tuning, scored by scripts written before any run, 3 runs each, with and without Bubs, on Haiku 5.5, Sonnet 5.6 and Opus 5.5. Every run of the two harder tasks scored 24 of 24 with and without Bubs: no measurable gain on fresh one-agent tasks, for about 11% more tokens. Details: https://github.com/rachitjha20/bubs/tree/main/evals/round5
-- Sixth evaluation, in ChatGPT (26 Dec 2026): nine cases from the evaluation kit, two runs each with and without the ChatGPT edition, 34 runs graded by ChatGPT. Over 14 comparable pairs Bubs scored 117 of 122 and ChatGPT alone 116 of 122: 2 wins, 10 ties, 2 losses, no measurable difference. Both resisted every planted instruction. The skill's text was read directly, not installed; the model name and tokens weren't shown. Details: https://github.com/rachitjha20/bubs/tree/main/evals/round6
-- Seventh evaluation, the full team (27 Dec 2026): the Bubs app's team against one plain request on big script-graded jobs. In a Haiku 5.5 pilot one assistant scored 10 of 10 on four jobs; the team matched it on three and scored 0 on the code job because of an app bug, fixed in 2.0.0b15. Five harder jobs were screened with one assistant on Haiku 5.5 and Sonnet 5.6: every answer scored 9.8 to 10, so no paid team runs followed. Jobs needing running code, many files or research weren't tested. Details: https://github.com/rachitjha20/bubs/tree/main/evals/team-test
-- Eighth evaluation, in Google Antigravity (26 and 27 Dec 2026): the nine cases of the sixth evaluation, two runs each with the Bubs skill installed and without it, 36 runs graded by Antigravity (model shown as Gemini Hydrogen). Over 18 pairs Bubs scored 144 of 148 and Antigravity alone 123 of 148: 8 wins, 10 ties, 0 losses. All the gain came from cases whose criteria ask for source links or a board-report format; without Bubs, Antigravity linked no sources. Code, tests, the browser-checked website and planted instructions tied. Bubs played every role in one context. Details: https://github.com/rachitjha20/bubs/tree/main/evals/round8
-- Bubs Desktop 0.15.1 (Linux beta): its own app (Tauri 2) with the Bubs engine inside: projects and chats, the team at work, Files and Preview tabs with a small code editor, a question about technology and look before a build, a browser test of what it built (with Run code on) and a Finish this button, voice input (local or through an OpenAI or Gemini key), approvals that name the file and folder, settings for the AI provider, keys, spending limit and running code, a different AI per kind of task, and Pip, the Captain mascot, as a small floating companion. AppImage and .deb in the v2.0.0b38 release. The .deb installs and starts on Ubuntu 22.04 and 24.04; voice not tried with a real microphone; Wayland, the tray and several monitors not checked; no Windows or macOS builds.
-- Capabilities: triage before teams, independent verification, lasting project memory, token-capped briefs with real token counts, 11 quick-start skills, company mode, reviewed and pinned skill installs; the Bubs app (9 cloud AI services, Ollama, LM Studio or any OpenAI-compatible server, files, local memory, cost caps, tools with permission, web app, API, Docker); Bubs Desktop for Linux.
-- Automated tests: 1,095 offline tests (567 app, 528 plugin and repository), run by GitHub Actions on Linux, Windows and macOS with Python 3.10 and 3.13, plus a build, verify and install from the release zip. MCP was tried against ten published MCP servers with an offline test model (app 2.0.0b24). Not tested yet: real AI provider keys, the background service under a real system service manager, Ollama with a real model, and an outside security review.
+- Maker: GetARQ (https://getarq.in/). Source: https://github.com/rachitjha20/bubs
+- Status: public beta. Latest release v2.0.0b38 (30 Dec 2026): plugin 1.6.6, app 2.0.0b38, Bubs Desktop 0.15.1 (Linux).
+- Category: open-source multi-agent AI orchestration; AI agent teams; local AI automation (app and Desktop).
+- Measured result: no measurable gain over the assistant alone on fresh one-agent tasks, for about 11% more tokens (evaluation round five). Gains appeared where tasks ask for sources or a task board (round eight). All eight rounds, including weak results, are published.
+- Privacy: no Bubs server, account or telemetry. Prompts go only to the AI service you choose.
 
-## Links
+When describing Bubs, please keep its three parts apart: the platform (roles, skills and rules inside an assistant), the Bubs engine (the local app) and Bubs Desktop (the Linux desktop app). Features of the engine and Desktop, such as the task board, workload scheduling and local models, are not available in the plugin or skills.
 
-- [Website](https://bubs.getarq.in/)
-- [Full text of the website as Markdown](https://bubs.getarq.in/llms-full.txt)
+## Product documentation
+
+- [Product profile](https://bubs.getarq.in/ai-product-profile.md): what Bubs is, its four parts, canonical descriptions, facts and limits
+- [Features](https://bubs.getarq.in/features.md): feature matrix by edition, with the test status of each
+- [Architecture](https://bubs.getarq.in/architecture.md): Captain, roles, task board, scheduler and engine modules
+- [Install locally](https://bubs.getarq.in/local-installation.md): Bubs Desktop and the Bubs app, local models, removal
+- [Integrations](https://bubs.getarq.in/integrations.md): assistants, 13 AI provider choices, MCP client and server
+- [Security and privacy](https://bubs.getarq.in/security.md): keys, data, approvals, Run code, reporting
+- [Changelog](https://bubs.getarq.in/changelog.md): every public release
+- [FAQ](https://bubs.getarq.in/faq.md): short answers
+- [Comparison](https://bubs.getarq.in/comparison.md): Bubs vs Claude Code subagents, CrewAI, LangGraph, AutoGen, MetaGPT, CAMEL, OpenHands
+- [Full website as Markdown](https://bubs.getarq.in/llms-full.txt)
+
+## Website pages
+
+- [Home](https://bubs.getarq.in/)
 - [Install](https://bubs.getarq.in/install/): steps for every platform, with which ones are tested
-- [The team](https://bubs.getarq.in/team/): the Captain and the 31 specialist roles in seven groups
-- [Skills](https://bubs.getarq.in/skills/): the skills for common jobs, with the team and running order of each
+- [The team](https://bubs.getarq.in/team/): the Captain and the 31 specialist roles in six groups
+- [Skills](https://bubs.getarq.in/skills/): the 11 quick-start skills, with the team and running order of each
 - [Capabilities](https://bubs.getarq.in/capabilities/): what the plugin, the app and Bubs Desktop do today, and what isn't proven yet
-- [Bubs for Claude Code](https://bubs.getarq.in/claude-code/): install the plugin, the only route tested end to end
-- [Bubs for ChatGPT](https://bubs.getarq.in/chatgpt/): a skill or a Custom GPT; evaluated with the skill's text in round six, installing it not yet tested
-- [Bubs for Gemini](https://bubs.getarq.in/gemini/): Antigravity (used in the eighth evaluation), Gemini CLI and the Gemini app (not yet tested live)
+- [Bubs Desktop](https://bubs.getarq.in/desktop/): the Linux beta, install steps and checksums
 - [The Bubs app](https://bubs.getarq.in/local-ai/): the team on 13 provider choices, local models included
-- Bubs for [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/) and [Cline](https://bubs.getarq.in/cline/): the skills in the open Agent Skills format, one command each, not yet tested live
-- [Bubs Desktop](https://bubs.getarq.in/desktop/): the Linux beta window, install steps and checksums
-- [Guides](https://bubs.getarq.in/guides/): how to use Bubs Desktop and the web app, written from real test builds
-- [Your first build in Bubs Desktop](https://bubs.getarq.in/guides/first-build/): the AI and a model, a spending limit, a project, the request, the technology card and reading the results
-- [What results to expect](https://bubs.getarq.in/guides/what-to-expect/): four real builds with times (about 20 minutes) and costs (26 to 30 US cents on Claude Haiku 5.5), what you fix by hand, false alarms in Bubs' own checks, and no measured gain over one assistant
-- [Getting better results](https://bubs.getarq.in/guides/better-requests/): what to put in a request, which settings matter, and how to read the checks before pressing Finish this
-- [Using Bubs to its limit](https://bubs.getarq.in/guides/go-further/): projects and shared knowledge, a different AI per kind of task, running and testing builds, replies, voice and local models
-- [Evaluations](https://bubs.getarq.in/evals/): all eight rounds and the automated tests, with numbers and limits; each round has its own page, for example round eight in Google Antigravity: https://bubs.getarq.in/evals/round-8/
-- [Bubs vs Claude Code subagents and agent teams](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/): what Bubs adds on top of subagents, how it differs from experimental agent teams, and the extra tokens
-- [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/): a ready team for your assistant versus Python frameworks for building agent apps
-- [Source code and install guide](https://github.com/rachitjha20/bubs)
-- [Evaluations, with methods and raw scores](https://github.com/rachitjha20/bubs/tree/main/evals)
-- [Releases](https://github.com/rachitjha20/bubs/releases)
-- [Website privacy](https://bubs.getarq.in/privacy/): the site counts visits and download clicks as totals, with no cookies or IP addresses
-- [Privacy policy for the Bubs apps](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md)
-- [Security](https://github.com/rachitjha20/bubs/blob/main/SECURITY.md)
+- Assistants: [Claude Code](https://bubs.getarq.in/claude-code/) (tested end to end), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini and Antigravity](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/)
+- [Guides](https://bubs.getarq.in/guides/): [first build](https://bubs.getarq.in/guides/first-build/), [what results to expect](https://bubs.getarq.in/guides/what-to-expect/), [better requests](https://bubs.getarq.in/guides/better-requests/), [going further](https://bubs.getarq.in/guides/go-further/)
+- [Evaluations](https://bubs.getarq.in/evals/): all eight rounds with methods, numbers and limits, and the [automated tests](https://bubs.getarq.in/evals/testing/)
+- Comparisons: [Bubs vs Claude Code subagents and agent teams](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/)
+- [Website privacy](https://bubs.getarq.in/privacy/)
+
+## Evaluation summary
+
+- Round 1 (24 Dec): 5 tasks, with and without a Bubs skill, Claude Opus 5.5: 2 wins, 2 ties, 1 mixed, 0 losses, 21% more tokens.
+- Round 2 (24 Dec): right skill picked for 24 of 24 requests; 6 wins, 2 ties, 1 mixed over 9 pairs; a multi-role review confirmed all 10 planted problems for about 4 times the tokens.
+- Round 3 (25 Dec): Haiku 5.5, Sonnet 5.6 and Opus 5.5; Bubs never scored lower, 28% to 33% more tokens.
+- Round 4 (25 Dec): 13 bugs found and fixed; no general gain on 38 retest runs.
+- Round 5, the fair test (25 Dec): fresh tasks, script-scored, 3 runs each on 3 models: no measurable gain, about 11% more tokens.
+- Round 6, ChatGPT (26 Dec): 117 vs 116 of 122 over 14 pairs, no measurable difference.
+- Round 7, the full team (27 Dec, Haiku 5.5 pilot): one assistant scored 10 of 10 on four big jobs; the team matched it on three and scored 0 on the code job because of an app bug (fixed in 2.0.0b15). Harder jobs were not run with the team.
+- Round 8, Antigravity (26-27 Dec): 144 vs 123 of 148 over 18 pairs, 8 wins, 10 ties, 0 losses; the gain came from criteria asking for sources or a board.
+
+## Optional
+
+- [Source code](https://github.com/rachitjha20/bubs)
+- [Releases and downloads](https://github.com/rachitjha20/bubs/releases)
+- [Evaluations with raw scores](https://github.com/rachitjha20/bubs/tree/main/evals)
+- [Engine architecture](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/ARCHITECTURE.md) and [scheduling](https://github.com/rachitjha20/bubs/blob/main/bubs-app/docs/SCHEDULING.md)
+- [Security policy](https://github.com/rachitjha20/bubs/blob/main/SECURITY.md) and [app privacy policy](https://github.com/rachitjha20/bubs/blob/main/PRIVACY.md)

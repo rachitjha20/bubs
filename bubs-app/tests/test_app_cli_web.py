@@ -313,9 +313,9 @@ class WebTest(Home):
     def setUp(self):
         super().setUp()
         from bubs_app.server import create_app
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.c = TestClient(self.app)
-        self.h = {"x-bubs-token": "t0k"}
+        self.h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
 
     def tearDown(self):
         self.app.state.bubs.close()
@@ -457,7 +457,7 @@ class WebTest(Home):
         from bubs_app.server import create_app
         self.send("PUT", "/memory-settings", {"memory_enabled": False, "auto_extract": True})
         self.app.state.bubs.close()
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.c = TestClient(self.app)
         s = self.get("/memory-settings")["settings"]
         self.assertEqual((s["memory_enabled"], s["auto_extract"]), ("false", "true"))

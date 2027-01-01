@@ -389,9 +389,9 @@ class WebTest(Home):
     def test_preview_then_confirm_once(self):
         rid = self.interrupted_run()
         from bubs_app.server import create_app
-        app = create_app(token="t")
+        app = create_app(token="t", person="p-t")
         try:
-            c, h = TestClient(app), {"x-bubs-token": "t"}
+            c, h = TestClient(app), {"x-bubs-token": "t", "x-bubs-person": "p-t"}
             p = c.get(f"/api/runs/{rid}/retry", headers=h)
             self.assertEqual(p.status_code, 200, p.text)
             p = p.json()

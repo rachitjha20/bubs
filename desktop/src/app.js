@@ -9,7 +9,7 @@ import { animate, moodFor } from "./mascot.js";
 import { groupChats, chatOf, followUpOf, historyMessages, when } from "./chats.js";
 import { makeRender, copyMessage } from "./render.js";
 import { aiSetup } from "./aisetup.js";
-import { techCard, answerFor, firstPick } from "./techask.js";
+import { techCard, answerFor, firstPick, pickService } from "./techask.js";
 
 const T = window.__TAURI__;
 const invoke = (cmd, args) => T.core.invoke(cmd, args);
@@ -808,6 +808,8 @@ document.addEventListener("click", (e) => {
   if (pk) { st.pick = pk.dataset.techPick; ui.chatKey = ""; drawChat(); if (st.pick === "other") setTimeout(() => $("#tq-text")?.focus(), 20); return; }
   const sk = e.target.closest("[data-tech-style]");
   if (sk) { st.style = sk.dataset.techStyle; ui.chatKey = ""; drawChat(); return; }
+  const sv = e.target.closest("[data-tech-svc]");
+  if (sv) { pickService(st, sv.dataset.techSvc); ui.chatKey = ""; drawChat(); return; }
   const sd = e.target.closest("[data-tech-db]");
   if (sd) { st.db = sd.dataset.techDb; ui.chatKey = ""; drawChat(); return; }
   const sc = e.target.closest("[data-tech-cache]");

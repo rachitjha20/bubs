@@ -64,8 +64,46 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_file(os.path.join(FIXTURES, "skill-find.json"), "application/json")
         elif p == "/__preview/app-squad.json":
             self.send_file(os.path.join(FIXTURES, "app-squad.json"), "application/json")
+        elif p.startswith("/__preview/site/"):
+            # The team's page in the preview tab: a small cafe site (tests/fixtures/site)
+            name = p[len("/__preview/site/"):] or "index.html"
+            path = os.path.normpath(os.path.join(FIXTURES, "site", name))
+            if path.startswith(os.path.join(FIXTURES, "site")) and os.path.isfile(path):
+                self.send_file(path, "text/html; charset=utf-8" if path.endswith(".html") else "application/octet-stream")
+            else:
+                self.send_error(404)
+        elif p in ("/__preview/point", "/__preview/where"):
+            # Point at it, for real: the app's pointing code opens the fixture site in a headless browser.
+            self.point(p.endswith("where"))
         else:
             super().do_GET()
+
+
+    def point(self, where):
+        import json
+        import urllib.parse
+        app = os.path.normpath(os.path.join(HERE, "..", "..", "..", "bubs-app"))
+        if app not in sys.path:
+            sys.path.insert(0, app)
+        from bubs_core import pointing
+        q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(self.path).query))
+        site = os.path.join(FIXTURES, "site")
+        try:
+            if where:
+                out = {"found": pointing.where(site, json.loads(q.get("info") or "{}"))}
+            else:
+                addr = q.get("address", "")
+                m = addr.split("/__preview/site/", 1)
+                addr = "files:/" + m[1] if len(m) == 2 else addr
+                out = pointing.snapshot(addr, site, q.get("w"), q.get("h"))
+                out["image"] = "data:image/png;base64," + out["image"]
+            body, code = json.dumps(out).encode(), 200
+        except pointing.PointError as e:
+            body, code = json.dumps({"error": str(e)}).encode(), 400
+        self.send_response(code)
+        self.send_header("content-type", "application/json")
+        self.end_headers()
+        self.wfile.write(body)
 
 
 if __name__ == "__main__":

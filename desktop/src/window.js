@@ -12,12 +12,15 @@ import { chatGroups, chatLine, teamRows, aiLabel, progressOf } from "./fullwin.j
 import { folderName } from "./approvals.js";
 import { START_PROVIDERS, moreProviders, needsSetup, chatModels, pickModel, modelNote } from "./firstrun.js";
 import { workspace } from "./workspace.js";
+import { shrink, picNote, cantSee, MAX_PICTURES } from "./pictures.js";
 import { skillsPage } from "./skillsview.js";
 import { findSkills } from "./skillfind.js";
 import { TEAM_COLORS, hashColor } from "./squad.js";
-import { techCard, answerFor, firstPick, STYLES } from "./techask.js";
+import { techCard, answerFor, firstPick, STYLES, pickService } from "./techask.js";
+import { servicesPanel, keysPayload, liveReady } from "./services.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
 import { changesCard, undoNote } from "./changescard.js";
+import { publishCard, hostingPart, pressBody, fixGoal, isBusy } from "./publishcard.js";
 import { PROJECT_COLORS, RUN_ASK, defaultPermissions, permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, roleWords } from "./clubs.js";
 
 const T = window.__TAURI__;
@@ -34,6 +37,7 @@ const ui = {
   search: "", view: "chat", about: {},
   bt: {}, btShots: {}, btState: {}, btLoading: new Set(), btVer: 0,
   ch: {}, chDiff: {}, chOpen: {}, chState: {}, chLoading: new Set(),
+  pub: {}, pubRv: {}, pubForm: {}, pubLoading: new Set(), hosting: null, hostState: {},
   folderNew: "", folderFor: {}, picking: false,
   setup: { step: 1, provider: "", models: null, model: "", busy: false },
   appProjects: [], newIn: null, openProj: new Set(), pj: null, kn: null, replyTo: null, replySending: false,
@@ -50,6 +54,13 @@ const ws = workspace({
   run: () => { const rs = chatRuns(); return rs.length ? rs[rs.length - 1].id : null; },
   onTab: () => {},
   dark: () => document.documentElement.dataset.theme === "dark",
+  // A part picked in the preview: its picture goes on the message box; with words and "Send", it goes now.
+  point: async (pic, words, send) => {
+    if (!addPicture(pic)) return false;
+    if (words) { const a = $("#ask"); a.value = (a.value.trim() ? a.value.trimEnd() + "\n" : "") + words; growAsk(); }
+    if (send) await sendAsk(); else $("#ask").focus();
+    return true;
+  },
   // The green marks: what the newest of this chat's requests that changed the file did to it (the undo view's diff).
   diffFor: async (path) => {
     for (const r of [...chatRuns()].reverse()) {
@@ -90,6 +101,103 @@ const sf = findSkills({
   lastGoal: () => { const r = chatRuns(), c = currentChat(); return (r.length && r[r.length - 1].goal) || (c && c.title) || ""; },
   pip: pip("awake", { size: 30 }),
   onError: (m) => { ui.askError = plain(m); drawComposer(); },
+});
+
+// ------------------------------------------------------------------ pictures with a request (app 2.0.0b49)
+// Pasted, dropped or picked pictures, and parts pointed at in the preview. Shown as data: URLs (the
+// window's CSP), sent with the request; the chat keeps them with the run.
+ui.pics = [];
+ui.picSup = null;
+ui.picEst = null;
+ui.runPics = {};          // run id -> [{file, label, pointed, url}] once loaded, or "loading"
+function addPicture(p) {
+  if (ui.pics.length >= MAX_PICTURES) { ui.askError = `Up to ${MAX_PICTURES} pictures go with one message.`; drawComposer(); return false; }
+  ui.pics.push(p);
+  picsChanged();
+  return true;
+}
+async function addFiles(files) {
+  for (const f of [...files || []]) {
+    if (!f.type.startsWith("image/")) { ui.askError = `${f.name} isn't a picture.`; continue; }
+    try { const p = await shrink(f); addPicture({ ...p, name: "Picture", pointed: null }); }
+    catch (e) { ui.askError = plain(String(e.message || e)); }
+  }
+  drawComposer();
+}
+async function picsChanged() {
+  drawPics();
+  if (!ui.pics.length) return;
+  try { if (!ui.picSup) ui.picSup = await invoke("picture_support"); } catch { ui.picSup = null; }
+  try {
+    const sizes = ui.pics.filter((p) => p.w).map((p) => ({ w: p.w, h: p.h }));
+    ui.picEst = sizes.length ? await invoke("picture_estimate", { sizes }) : null;
+  } catch { ui.picEst = null; }
+  drawPics();
+}
+function drawPics() {
+  const box = $("#atts");
+  box.hidden = !ui.pics.length;
+  box.innerHTML = ui.pics.map((p, i) => {
+    const pt = p.pointed;
+    const sub = pt ? (pt.file ? `${pt.file}${pt.line ? `, line ${pt.line}` : ""}` : pt.page || "Pointed at") : p.w ? `${p.w} × ${p.h}` : "Picture";
+    return `<div class="att${pt ? " pt" : ""}"><img src="${esc(p.url)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(sub)}</small></div><button type="button" class="x" data-unpic="${i}" aria-label="Remove ${esc(p.name)}" title="Remove">×</button></div>`;
+  }).join("");
+  const warn = cantSee(ui.picSup, ui.pics.length);
+  const cn = $("#cant-note");
+  cn.hidden = !warn;
+  cn.innerHTML = warn ? `<span>${esc(warn)}</span><button type="button" data-open-settings="ai">Change AI</button>` : "";
+  drawComposer();
+}
+function picsBody() {
+  return ui.pics.map((p) => ({ data: String(p.url).split(",")[1] || "", name: p.name, ...(p.pointed ? { pointed: p.pointed } : {}) }));
+}
+$("#pic-file").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+$("#atts").addEventListener("click", (e) => { const b = e.target.closest("[data-unpic]"); if (b) { ui.pics.splice(Number(b.dataset.unpic), 1); picsChanged(); } });
+$("#ask").addEventListener("paste", (e) => {
+  const items = [...((e.clipboardData && e.clipboardData.items) || [])].filter((i) => i.kind === "file" && i.type.startsWith("image/"));
+  if (!items.length) return;
+  e.preventDefault();
+  (async () => { for (const i of items) { try { const p = await shrink(i.getAsFile()); addPicture({ ...p, name: "Screenshot", pointed: null }); } catch (err) { ui.askError = plain(String(err.message || err)); drawComposer(); } } })();
+});
+{
+  const box = $("#ask-box");
+  box.addEventListener("dragover", (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); box.classList.add("drop"); } });
+  box.addEventListener("dragleave", () => box.classList.remove("drop"));
+  box.addEventListener("drop", (e) => { box.classList.remove("drop"); const fs = [...e.dataTransfer.files]; if (!fs.length) return; e.preventDefault(); addFiles(fs.filter((f) => f.type.startsWith("image/"))); });
+}
+// A run's pictures above its message in the chat: loaded once per run, as data: URLs from Rust.
+function runOfMsg(m) {
+  const h = /^h-([0-9a-f]{12})-goal$/.exec(m.id || "");
+  if (h) return h[1];
+  if (m.id === "goal") { const rs = chatRuns(); return rs.length ? rs[rs.length - 1].id : null; }
+  return null;
+}
+async function loadRunPics(rid) {
+  ui.runPics[rid] = "loading";
+  let list = [];
+  try { list = ((await invoke("run_pictures", { runId: rid })) || {}).pictures || []; } catch { list = []; }
+  const out = [];
+  for (const m of list.slice(0, MAX_PICTURES)) {
+    try { out.push({ ...m, url: await invoke("run_picture", { runId: rid, name: m.file }) }); } catch { /* gone: left out */ }
+  }
+  ui.runPics[rid] = out;
+  if (out.length) { ui.chatKey = ""; drawChat(); }
+}
+ui.msgPics = (m) => {
+  if (m.id === "pending-goal") {
+    const p = ui.pending && ui.pending.pics;
+    return p && p.length ? `<div class="pics">${p.map((x) => `<img src="${esc(x.url)}" alt="${esc(x.name)}" class="${x.pointed ? "pt" : ""}">`).join("")}</div>` : "";
+  }
+  const rid = runOfMsg(m);
+  if (!rid) return "";
+  const got = ui.runPics[rid];
+  if (got === undefined) { loadRunPics(rid); return ""; }
+  if (!Array.isArray(got) || !got.length) return "";
+  return `<div class="pics">${got.map((x) => `<img src="${esc(x.url)}" alt="${esc(x.label || "Picture")}" title="${esc(x.label || "Picture")}${x.pointed && x.pointed.file ? " · " + esc(x.pointed.file) : ""}" class="${x.pointed ? "pt" : ""}" data-zoompic="1">`).join("")}</div>`;
+};
+document.addEventListener("click", (e) => {
+  const z = e.target.closest("[data-zoompic]");
+  if (z) document.body.insertAdjacentHTML("beforeend", `<div class="bt-zoom" role="dialog" aria-label="Picture"><img alt="" src="${esc(z.src)}"></div>`);
 });
 
 // ------------------------------------------------------------------ look
@@ -385,7 +493,8 @@ ui.msgAfter = (m) => {
     const last = chat && (chat.last || chat.runs[chat.runs.length - 1]);
     if (ui.ch[brid] === undefined) loadChanges(brid);
     return browserCard(brid, ui.bt[brid], ui.btShots[brid], { ...(ui.btState[brid] || {}), canFinish: !chat || last === brid }, esc)
-      + changesCard(brid, ui.ch[brid], ui.chDiff[brid], ui.chOpen[brid], ui.chState[brid], esc);
+      + changesCard(brid, ui.ch[brid], ui.chDiff[brid], ui.chOpen[brid], ui.chState[brid], esc)
+      + pubPart(brid, chat, last);
   }
   if (!ui.replyTo || ui.replyTo.mid !== m.id) return "";
   const who = agentNameOf(m.from);
@@ -480,6 +589,7 @@ function drawProjectForm() {
   $("#pj-cache").value = (f.tech && f.tech.cache) || "none";
   $("#pj-db-row").hidden = $("#pj-cache-row").hidden = $("#pj-tech-row").hidden || noData;
   $("#pj-delete").hidden = !f.id;
+  $("#pj-services").hidden = !f.id;
   $("#pj-delete-note").hidden = !f.id;
   $("#pj-save-btn").textContent = f.id ? "Save" : "Create project";
 }
@@ -490,7 +600,7 @@ async function saveProject() {
   if (!f.name) { err.textContent = "Give the project a name."; err.hidden = false; return; }
   try {
     const body = { name: f.name, color: f.color, folder: f.folder || "", permissions: f.permissions };
-    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? { ...(f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }), ...(f.tech.style ? { style: f.tech.style } : {}), ...(f.tech.db ? { db: f.tech.db } : {}), ...(f.tech.cache ? { cache: f.tech.cache } : {}) } : null;
+    if (JSON.stringify(f.tech) !== f.techAt) body.tech = f.tech ? { ...(f.tech.id === "other" ? { choice: "other", text: f.tech.label } : { choice: f.tech.id }), ...(f.tech.style ? { style: f.tech.style } : {}), ...(f.tech.db ? { db: f.tech.db } : {}), ...(f.tech.cache ? { cache: f.tech.cache } : {}), ...(f.tech.services ? { services: f.tech.services } : {}) } : null;
     const saved = await invoke("save_project", { id: f.id, project: body });
     await refreshProjects();
     if (!ui.appProjects.find((p) => p.id === saved.id)) ui.appProjects = [...ui.appProjects, saved];
@@ -525,7 +635,7 @@ $("#pj-run-ask").onchange = (e) => { ui.pj.permissions.run_check_ask = e.target.
 $("#pj-tech").onchange = (e) => {
   const v = e.target.value, t = (ui.techs || []).find((x) => x.id === v);
   const prev = ui.pj.tech || {}, keep = {};
-  for (const k of ["style", "db", "cache"]) if (prev[k]) keep[k] = prev[k];
+  for (const k of ["style", "db", "cache", "services"]) if (prev[k]) keep[k] = prev[k];
   ui.pj.tech = !v ? null : v === "other" ? ui.pj.tech : { id: v, label: t ? t.label : "Bubs chooses", ...keep };
   drawProjectForm();
 };
@@ -536,6 +646,71 @@ $("#pj-save-btn").onclick = saveProject;
 $("#pj-cancel").onclick = () => { ui.pj = null; showView("chat"); };
 $("#pj-delete").onclick = deleteProject;
 $("#project-form").addEventListener("submit", (e) => { e.preventDefault(); saveProject(); });
+
+// ------------------------------------------------------------------ a project's services (app 2.0.0b54)
+// Keys for the built app's payments, email and WhatsApp. Typed values live only in ui.svc.state.typed
+// until they are sent, and are cleared right after; the app answers with masked text only.
+async function openServices(id) {
+  const p = projectById(id);
+  ui.svc = { id, view: null, state: { typed: {}, edit: {}, open: {}, live: {} } };
+  $("#svc-lede").textContent = `Keys for the payments, email and WhatsApp of the app "${p ? p.name : "this project"}" builds.`;
+  showView("services");
+  drawServices();
+  try { ui.svc.view = await invoke("services_view", { id }); } catch (e) { ui.svc.state.error = plain(String(e)); }
+  drawServices();
+}
+function drawServices() {
+  if (!ui.svc) return;
+  $("#svc-body").innerHTML = servicesPanel(ui.svc.view, ui.svc.state, esc);
+}
+async function servicesDo(cmd, args) {
+  const st = ui.svc.state;
+  st.busy = true; st.error = ""; drawServices();
+  try { ui.svc.view = await invoke(cmd, { id: ui.svc.id, ...args }); return true; }
+  catch (e) { st.error = plain(String(e)); return false; }
+  finally { st.busy = false; drawServices(); }
+}
+$("#pj-services").onclick = () => { if (ui.pj && ui.pj.id) openServices(ui.pj.id); };
+$("#svc-close").onclick = () => { ui.svc = null; showView("chat"); };
+$("#services-view").addEventListener("input", (e) => {
+  if (!ui.svc) return;
+  const st = ui.svc.state, t = e.target;
+  if (t.dataset.svcKey) { const [p, n] = t.dataset.svcKey.split(":"); st.typed[p] = { ...(st.typed[p] || {}), [n]: t.value }; }
+  if (t.dataset.svcConfirm) { const p = t.dataset.svcConfirm; st.live[p] = { ...(st.live[p] || {}), confirm: t.value }; $(`[data-svc-golive="${p}"]`).disabled = !liveReady(st, p); }
+  if (t.id === "svc-address") st.address = t.value;
+});
+$("#services-view").addEventListener("change", (e) => {
+  if (!ui.svc || !e.target.dataset.svcTested) return;
+  const st = ui.svc.state, p = e.target.dataset.svcTested;
+  st.live[p] = { ...(st.live[p] || {}), tested: e.target.checked };
+  $(`[data-svc-golive="${p}"]`).disabled = !liveReady(st, p);
+});
+$("#services-view").addEventListener("click", async (e) => {
+  if (!ui.svc) return;
+  const st = ui.svc.state, b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.svcEdit) { const [p, m] = d.svcEdit.split(":"); st.edit[p] = m; st.typed[p] = {}; drawServices(); return; }
+  if (d.svcSave) {
+    const p = d.svcSave, prov = (ui.svc.view.providers || []).find((x) => x.id === p);
+    const mode = p === "link" ? "test" : (st.edit[p] || (prov && prov.mode === "live" ? "live" : "test"));
+    const body = keysPayload(p, mode, st.typed[p]);
+    if (!body) { st.error = "Type a key first."; drawServices(); return; }
+    st.typed[p] = {};                        // the page forgets typed keys as soon as they're sent
+    await servicesDo("services_keys", body);
+    return;
+  }
+  if (d.svcOpen) { st.open[d.svcOpen] = true; drawServices(); return; }
+  if (d.svcClose) { st.open[d.svcClose] = false; st.live[d.svcClose] = {}; drawServices(); return; }
+  if (d.svcGolive) {
+    const p = d.svcGolive, g = st.live[p] || {};
+    if (!liveReady(st, p)) return;
+    if (await servicesDo("services_live", { provider: p, confirm: g.confirm, tested: g.tested === true })) { st.open[p] = false; st.live[p] = {}; drawServices(); }
+    return;
+  }
+  if (d.svcTest) { await servicesDo("services_test", { provider: d.svcTest }); return; }
+  if (d.svcAddress) { await servicesDo("services_address", { url: (st.address ?? (ui.svc.view && ui.svc.view.public_url) ?? "").trim() }); }
+});
 
 // ------------------------------------------------------------------ a project's shared knowledge
 async function openKnowledge(id) {
@@ -692,7 +867,8 @@ function drawComposer() {
   ask.placeholder = plain(c.placeholder);
   $("#send").disabled = !c.enabled || !ask.value.trim();
   const note = $("#ask-note");
-  note.textContent = ui.askError || ui.voiceNote || plain(c.mode === "ready" && !c.action ? "Enter sends it to the Captain. Shift+Enter starts a new line." : c.note);
+  note.textContent = ui.askError || ui.voiceNote || (ui.pics.length && c.enabled ? picNote(ui.pics.length, ui.picEst, ui.picSup)
+    : plain(c.mode === "ready" && !c.action ? "Enter sends it to the Captain. Shift+Enter starts a new line. Paste a screenshot to show what you mean." : c.note));
   note.classList.toggle("err", !!ui.askError);
   const stop = $("#stop");
   stop.hidden = !c.canStop;
@@ -726,20 +902,27 @@ async function sendAsk() {
     if (!folder) { ui.askError = "Pick a folder where the team can save this chat's work, then send again."; drawComposer(); return; }
   }
   ui.sending = true; ui.askError = "";
-  ui.pending = { goal, at: Date.now(), id: null, chatId };
+  const pics = ui.pics;
+  ui.pending = { goal, at: Date.now(), id: null, chatId, pics };
   ui.chatScrolled = false;
   ask.value = ""; growAsk();
+  ui.pics = []; drawPics();
   drawAll();
   followApp();
   try {
     const proj = currentProject();
     // In a project, its own folder and permissions apply; a folder is sent only if the chat picked another.
     const own = proj && proj.folder && folder === proj.folder;
-    const args = { goal, after, folder: own ? null : folder, place: proj ? { project: proj.id } : null };
+    const place = proj ? { project: proj.id } : {};
+    if (pics.length) place.pictures = pics.map((p) => ({ data: String(p.url).split(",")[1] || "", name: p.name, ...(p.pointed ? { pointed: p.pointed } : {}) }));
+    if (ui.aiPics) place.ai_pictures = true;     // this request only: the switch turns off after sending
+    ui.aiPics = false; drawAiPics();
+    const args = { goal, after, folder: own ? null : folder, place };
     const id = await launch(args, { kind: "ask", chatId, folder, project: proj });
     if (id) started(id, chatId, folder);
   } catch (e) {
     ui.pending = null;
+    ui.pics = pics; drawPics();        // give the pictures back too
     ask.value = goal; growAsk();       // give the words back, so nothing typed is lost
     ui.askError = plain(String(e));
   } finally {
@@ -831,6 +1014,126 @@ async function undoChanges(rid, paths, redo) {
   finally { st.busy = false; redrawChanges(); }
 }
 
+// ------------------------------------------------------------------ put it online (app 2.0.0b54)
+// Under the last answer of a project chat: one review, then the person's own press of Publish. The app does
+// the review, the security check and the deploy, on the person's own Cloudflare or Fly.io account.
+function pubPart(rid, chat, last) {
+  const proj = currentProject();
+  if (!proj || (chat && last !== rid)) return "";
+  if (ui.pub[proj.id] === undefined) loadPublish(proj.id);
+  return publishCard(rid, proj.id, ui.pub[proj.id], ui.pubRv[rid] || null, ui.pubForm[rid], esc);
+}
+function redrawPub() { ui.btVer++; ui.chatKey = ""; drawChat(); }
+async function loadPublish(pid) {
+  if (ui.pubLoading.has(pid)) return;
+  ui.pubLoading.add(pid);
+  try { ui.pub[pid] = await invoke("publish_state", { project: pid }); } catch { ui.pub[pid] = null; }
+  ui.pubLoading.delete(pid);
+  redrawPub();
+  if (isBusy(ui.pub[pid])) setTimeout(() => { delete ui.pub[pid]; loadPublish(pid); }, 2000);
+}
+async function pubOpen(rid, pid, opts) {
+  const form = ui.pubForm[rid] = { ...(ui.pubForm[rid] || {}), error: "", anyway: false };
+  const o = { ...((ui.pubRv[rid] && ui.pubRv[rid]._opts) || {}), ...(opts || {}) };
+  ui.chatScrolled = true;
+  try { ui.pubRv[rid] = { ...(await invoke("publish_review", { project: pid, opts: o })), _opts: o }; }
+  catch (e) { form.error = plain(String(e)); ui.pubRv[rid] = null; ui.pubForm[rid].note = form.error; }
+  redrawPub();
+}
+async function pubGo(rid, pid, anyway) {
+  const rv = ui.pubRv[rid], form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  if (!rv) return;
+  if (anyway && !form.anyway) { form.anyway = true; redrawPub(); return; }
+  form.busy = true; form.error = ""; redrawPub();
+  try {
+    await invoke("publish_go", { project: pid, press: pressBody(rv, form, anyway) });
+    ui.pubRv[rid] = null; ui.pubForm[rid] = {};
+    delete ui.pub[pid];
+    loadPublish(pid);
+  } catch (e) { form.error = plain(String(e)); }
+  finally { form.busy = false; form.secrets = {}; redrawPub(); }
+}
+async function pubOffline(rid, pid) {
+  const form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  if (!form.armOffline) { form.armOffline = true; form.note = "Click Take offline again: the address stops working now. Data on its disk is kept."; redrawPub(); return; }
+  try { const r = await invoke("publish_offline", { project: pid }); form.note = r.kept || ""; }
+  catch (e) { form.note = plain(String(e)); }
+  form.armOffline = false; delete ui.pub[pid]; loadPublish(pid);
+}
+async function pubDelete(rid, pid, name) {
+  const form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  if (!form.armDelete) { form.armDelete = true; redrawPub(); setTimeout(() => { form.armDelete = false; redrawPub(); }, 5000); return; }
+  try { await invoke("publish_delete", { project: pid, confirmName: name }); } catch (e) { form.note = plain(String(e)); }
+  form.armDelete = false; delete ui.pub[pid]; loadPublish(pid);
+}
+async function pubFix(rid) {
+  const rv = ui.pubRv[rid];
+  if (!rv) return;
+  const a = $("#ask"); a.value = fixGoal(rv); growAsk(); drawComposer(); a.focus();
+}
+async function loadHosting() {
+  try { ui.hosting = await invoke("hosting_list"); } catch { ui.hosting = null; }
+  drawHosting();
+}
+function drawHosting() { const el = $("#hosting-part"); if (el) el.innerHTML = hostingPart(ui.hosting, ui.hostState, esc); }
+async function saveHostToken(host) {
+  const box = document.querySelector(`[data-hosttoken="${host}"]`), acc = document.querySelector(`[data-hostacc="${host}"]`);
+  const token = box ? box.value.trim() : "";
+  if (box) box.value = "";
+  if (!token) { ui.hostState = { error: "Paste a token first." }; drawHosting(); return; }
+  ui.hostState = { busy: host }; drawHosting();
+  try {
+    const r = await invoke("hosting_save", { host, token, accountId: acc && acc.value.trim() ? acc.value.trim() : null });
+    ui.hostState = { note: `Connected as "${r.account || "your account"}". Saved in your ${r.token}.` };
+  } catch (e) { ui.hostState = { error: plain(String(e)) }; }
+  loadHosting();
+}
+async function forgetHost(host) {
+  try { await invoke("hosting_forget", { host }); ui.hostState = { note: "Disconnected. Apps already online stay online." }; }
+  catch (e) { ui.hostState = { error: plain(String(e)) }; }
+  loadHosting();
+}
+async function getFlyctl() {
+  ui.hostState = { busy: "flyctl" }; drawHosting();
+  try { const r = await invoke("hosting_get_flyctl"); ui.hostState = { note: `flyctl ${r.version || ""} is ready (checksum checked).` }; }
+  catch (e) { ui.hostState = { error: plain(String(e)) }; }
+  loadHosting();
+}
+document.addEventListener("click", (e) => {
+  const hs = e.target.closest("[data-hostsave]");
+  if (hs) { saveHostToken(hs.dataset.hostsave); return; }
+  const hf = e.target.closest("[data-hostforget]");
+  if (hf) { forgetHost(hf.dataset.hostforget); return; }
+  if (e.target.closest("[data-getflyctl]")) { getFlyctl(); return; }
+  const card = e.target.closest("[data-pubrun]");
+  if (!card) return;
+  const rid = card.dataset.pubrun, pid = card.dataset.pubpid;
+  if (e.target.closest("[data-pubopen]")) { pubOpen(rid, pid); return; }
+  if (e.target.closest("[data-pubgo]")) { pubGo(rid, pid, false); return; }
+  if (e.target.closest("[data-pubanyway]")) { pubGo(rid, pid, true); return; }
+  if (e.target.closest("[data-pubcancel]")) { ui.pubRv[rid] = null; ui.pubForm[rid] = {}; redrawPub(); return; }
+  if (e.target.closest("[data-pubfix]")) { pubFix(rid); return; }
+  if (e.target.closest("[data-puboffline]")) { pubOffline(rid, pid); return; }
+  const del = e.target.closest("[data-pubdelete]");
+  if (del) { pubDelete(rid, pid, del.dataset.pubdelete); return; }
+  const link = e.target.closest("[data-publink]");
+  if (link) { invoke("preview_open", { url: link.dataset.publink }).catch(() => {}); }
+});
+document.addEventListener("change", (e) => {
+  const card = e.target.closest("[data-pubrun]");
+  if (!card) return;
+  const rid = card.dataset.pubrun, pid = card.dataset.pubpid, form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  if (e.target.matches("[data-pubcost]")) { form.cost = e.target.checked; redrawPub(); return; }
+  if (e.target.matches("[data-pubdata]")) { pubOpen(rid, pid, { copy_data: e.target.checked }); return; }
+  if (e.target.matches("[data-pubname]")) { pubOpen(rid, pid, { name: e.target.value.trim() }); return; }
+});
+document.addEventListener("input", (e) => {
+  const sec = e.target.closest("[data-pubsecret]");
+  if (!sec) return;
+  const rid = e.target.closest("[data-pubrun]").dataset.pubrun, form = ui.pubForm[rid] = ui.pubForm[rid] || {};
+  (form.secrets = form.secrets || {})[sec.dataset.pubsecret] = sec.value;
+});
+
 // ------------------------------------------------------------------ which technology (app 2.0.0b33)
 // Starting a build may come back with a question instead of a run: Pip asks it in the chat, under your
 // message, and the same request goes again with the answer. Nothing has started or cost anything yet.
@@ -875,6 +1178,8 @@ document.addEventListener("click", (e) => {
   if (pk) { st.pick = pk.dataset.techPick; ui.chatKey = ""; drawChat(); if (st.pick === "other") setTimeout(() => $("#tq-text")?.focus(), 20); return; }
   const sk = e.target.closest("[data-tech-style]");
   if (sk) { st.style = sk.dataset.techStyle; ui.chatKey = ""; drawChat(); return; }
+  const sv = e.target.closest("[data-tech-svc]");
+  if (sv) { pickService(st, sv.dataset.techSvc); ui.chatKey = ""; drawChat(); return; }
   const sd = e.target.closest("[data-tech-db]");
   if (sd) { st.db = sd.dataset.techDb; ui.chatKey = ""; drawChat(); return; }
   const sc = e.target.closest("[data-tech-cache]");
@@ -1225,12 +1530,14 @@ function showView(v) {
   $("#project-view").hidden = v !== "project";
   document.body.classList.toggle("knowledge", v === "knowledge");
   $("#knowledge-view").hidden = v !== "knowledge";
+  document.body.classList.toggle("services", v === "services");
+  $("#services-view").hidden = v !== "services";
   document.body.classList.toggle("skills", v === "skills");
   $("#skills-view").hidden = v !== "skills";
   if (v === "skills") { sk.load(); sf.draw(); }
   if (v === "settings") { refreshSkills(); refreshMemory(); }
   drawSetup();
-  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); }
+  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); drawPhotoKeys(); loadHosting(); }
   if (v === "project") drawProjectForm();
   drawAll();
 }
@@ -1276,6 +1583,7 @@ $("#btn-open-skills").onclick = () => showView("skills");
 $("#btn-close-settings").onclick = () => showView("chat");
 $("#ai-chip").onclick = () => showView("settings");
 $("#chip-model").onclick = () => showView("settings");
+$("#cant-note").addEventListener("click", (e) => { if (e.target.closest("[data-open-settings]")) showView("settings"); });
 $("#ask-action").onclick = () => openSetup();
 $("#chip-folder").onclick = () => pickFolder();
 $("#btn-pip").onclick = () => invoke("show_pip");
@@ -1372,3 +1680,40 @@ async function start() {
 start().catch((e) => {
   document.body.innerHTML = `<pre style="padding:16px;font:12px monospace">Bubs couldn't start: ${esc(e)}</pre>`;
 });
+
+
+// ------------------------------------------------------------------ pictures in what Bubs builds (app 2.0.0b51)
+// Stock photo keys are saved by Rust in the app's keys file, like AI keys; the page only learns set or not.
+// AI pictures need a yes per request: the composer switch, shown only when Settings offers it.
+const AIPICS_KEY = "bubs.aiPicsOffer";
+function drawAiPics() {
+  const b = $("#chip-aipics");
+  if (!b) return;
+  b.hidden = localStorage.getItem(AIPICS_KEY) !== "1";
+  if (b.hidden) ui.aiPics = false;
+  b.setAttribute("aria-pressed", ui.aiPics ? "true" : "false");
+  b.textContent = ui.aiPics ? "AI pictures: on" : "AI pictures: off";
+  b.classList.toggle("on", !!ui.aiPics);
+}
+async function drawPhotoKeys() {
+  const st = $("#photo-state");
+  if (!st) return;
+  try {
+    const r = await invoke("photo_keys");
+    const set = Object.entries(r.keys || {}).filter(([, v]) => v).map(([k]) => k === "pexels" ? "Pexels" : "Unsplash");
+    st.textContent = set.length ? `Key set for ${set.join(" and ")}. Kept in the app's keys file, which only you can read.` : "No stock photo key yet: builds use your photos or drawings.";
+  } catch (e) { st.textContent = plain(String(e)); }
+  $("#ai-pics-offer").checked = localStorage.getItem(AIPICS_KEY) === "1";
+}
+$("#chip-aipics").addEventListener("click", () => { ui.aiPics = !ui.aiPics; drawAiPics(); });
+$("#ai-pics-offer").addEventListener("change", (e) => { localStorage.setItem(AIPICS_KEY, e.target.checked ? "1" : "0"); drawAiPics(); });
+$("#btn-photo-key").addEventListener("click", async () => {
+  const el = $("#photo-key"), key = el.value.trim(), note = $("#photo-note");
+  note.classList.remove("err");
+  if (!key) { note.textContent = "Paste the key first."; note.classList.add("err"); return; }
+  el.value = "";
+  try { note.textContent = await invoke("save_key", { provider: $("#photo-key-for").value, key }); }
+  catch (e) { note.textContent = plain(String(e)); note.classList.add("err"); }
+  drawPhotoKeys();
+});
+drawAiPics();

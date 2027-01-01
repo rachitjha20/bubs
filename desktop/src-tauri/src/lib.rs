@@ -5,15 +5,18 @@
 //! sent and asks for changes through the commands below. It never sees the API token.
 
 pub mod appprojects;
+pub mod appservices;
 pub mod appsetup;
 pub mod backend;
 pub mod browsertest;
 pub mod changes;
+pub mod pictures;
 pub mod display;
 pub mod engine;
 pub mod files;
 pub mod memory;
 pub mod projects;
+pub mod publish;
 pub mod settings;
 pub mod skillfind;
 pub mod snaphome;
@@ -286,6 +289,32 @@ async fn add_knowledge(app: AppHandle, id: String, item: Value) -> Result<Value,
     appprojects::add_knowledge(&cfg(&app), &id, &item).await
 }
 
+/// A project's Services panel (app 2.0.0b54): keys go in, only masked text comes back.
+#[tauri::command]
+async fn services_view(app: AppHandle, id: String) -> Result<Value, String> {
+    appservices::view(&cfg(&app), &id).await
+}
+
+#[tauri::command]
+async fn services_keys(app: AppHandle, id: String, provider: String, mode: String, values: Value) -> Result<Value, String> {
+    appservices::save_keys(&cfg(&app), &id, &provider, &mode, &values).await
+}
+
+#[tauri::command]
+async fn services_live(app: AppHandle, id: String, provider: String, confirm: String, tested: bool) -> Result<Value, String> {
+    appservices::go_live(&cfg(&app), &id, &provider, &confirm, tested).await
+}
+
+#[tauri::command]
+async fn services_test(app: AppHandle, id: String, provider: String) -> Result<Value, String> {
+    appservices::back_to_test(&cfg(&app), &id, &provider).await
+}
+
+#[tauri::command]
+async fn services_address(app: AppHandle, id: String, url: String) -> Result<Value, String> {
+    appservices::set_address(&cfg(&app), &id, &url).await
+}
+
 /// The technologies the question offers, for a project's settings (app 2.0.0b33).
 #[tauri::command]
 async fn tech_list(app: AppHandle) -> Result<Value, String> {
@@ -301,6 +330,37 @@ async fn browser_report(app: AppHandle, run_id: String) -> Result<Value, String>
 #[tauri::command]
 async fn browser_shot(app: AppHandle, run_id: String, name: String) -> Result<String, String> {
     browsertest::shot(&cfg(&app), &run_id, &name).await
+}
+
+/// Pictures with a request and pointing at a page (Bubs app 2.0.0b49).
+#[tauri::command]
+async fn picture_support(app: AppHandle) -> Result<Value, String> {
+    pictures::support(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn picture_estimate(app: AppHandle, sizes: Value) -> Result<Value, String> {
+    pictures::estimate(&cfg(&app), &sizes).await
+}
+
+#[tauri::command]
+async fn point_snapshot(app: AppHandle, address: String, run_id: Option<String>, width: u32, height: u32) -> Result<Value, String> {
+    pictures::snapshot(&cfg(&app), &address, run_id.as_deref(), width, height).await
+}
+
+#[tauri::command]
+async fn point_where(app: AppHandle, info: Value, run_id: Option<String>) -> Result<Value, String> {
+    pictures::where_is(&cfg(&app), &info, run_id.as_deref()).await
+}
+
+#[tauri::command]
+async fn run_pictures(app: AppHandle, run_id: String) -> Result<Value, String> {
+    pictures::list(&cfg(&app), &run_id).await
+}
+
+#[tauri::command]
+async fn run_picture(app: AppHandle, run_id: String, name: String) -> Result<String, String> {
+    pictures::picture(&cfg(&app), &run_id, &name).await
 }
 
 #[tauri::command]
@@ -327,6 +387,53 @@ async fn undo_run(app: AppHandle, run_id: String, paths: Option<Vec<String>>, an
 #[tauri::command]
 async fn redo_run(app: AppHandle, run_id: String) -> Result<Value, String> {
     changes::redo(&cfg(&app), &run_id).await
+}
+
+/// Put it online (Bubs app 2.0.0b54): hosting accounts, the review card and the person's own press.
+#[tauri::command]
+async fn hosting_list(app: AppHandle) -> Result<Value, String> {
+    publish::hosting(&cfg(&app)).await
+}
+
+/// The one call that carries a hosting token from the page: passed to the app once, never sent back.
+#[tauri::command]
+async fn hosting_save(app: AppHandle, host: String, token: String, account_id: Option<String>) -> Result<Value, String> {
+    publish::save_token(&cfg(&app), &host, &token, account_id).await
+}
+
+#[tauri::command]
+async fn hosting_forget(app: AppHandle, host: String) -> Result<Value, String> {
+    publish::forget_token(&cfg(&app), &host).await
+}
+
+#[tauri::command]
+async fn hosting_get_flyctl(app: AppHandle) -> Result<Value, String> {
+    publish::get_flyctl(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn publish_state(app: AppHandle, project: String) -> Result<Value, String> {
+    publish::state(&cfg(&app), &project).await
+}
+
+#[tauri::command]
+async fn publish_review(app: AppHandle, project: String, opts: Value) -> Result<Value, String> {
+    publish::review(&cfg(&app), &project, opts).await
+}
+
+#[tauri::command]
+async fn publish_go(app: AppHandle, project: String, press: Value) -> Result<Value, String> {
+    publish::publish(&cfg(&app), &project, press).await
+}
+
+#[tauri::command]
+async fn publish_offline(app: AppHandle, project: String) -> Result<Value, String> {
+    publish::offline(&cfg(&app), &project).await
+}
+
+#[tauri::command]
+async fn publish_delete(app: AppHandle, project: String, confirm_name: String) -> Result<Value, String> {
+    publish::delete(&cfg(&app), &project, &confirm_name).await
 }
 
 /// Skills Bubs learned from web pages: listed, read, kept or removed by the person.
@@ -420,8 +527,8 @@ async fn skill_find_ai(app: AppHandle, q: String, yes: bool) -> Result<Value, St
 }
 
 #[tauri::command]
-async fn skill_review(app: AppHandle, repo: String, path: Option<String>) -> Result<Value, String> {
-    skillfind::review(&cfg(&app), &repo, path.as_deref().unwrap_or("")).await
+async fn skill_review(app: AppHandle, repo: String, path: Option<String>, q: Option<String>) -> Result<Value, String> {
+    skillfind::review(&cfg(&app), &repo, path.as_deref().unwrap_or(""), q.as_deref().unwrap_or("")).await
 }
 
 #[tauri::command]
@@ -559,6 +666,12 @@ async fn save_key(app: AppHandle, provider: String, key: String) -> Result<Strin
     let st = app.state::<AppState>();
     let s = st.settings.lock().unwrap().clone();
     appsetup::save_key(&st.backend, &s, &provider, &key).await
+}
+
+/// Which stock photo keys are set: true/false per service, never a key.
+#[tauri::command]
+fn photo_keys() -> serde_json::Value {
+    appsetup::photo_keys()
 }
 
 #[tauri::command]
@@ -814,9 +927,10 @@ pub fn run() {
             });
         })
         .invoke_handler(tauri::generate_handler![
-            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_create, files_rename, files_delete, files_open_folder, preview_open,
-            app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill, memory_offers, answer_memory, memory_kept, edit_memory, forget_memory, memory_setting, skills_page, skill_pack, skill_off, own_skill_save, own_skill_delete, skill_find, skill_find_ai_cost, skill_find_ai, skill_review, skill_install, skill_uninstall, skill_suggest,
-            browser_report, browser_shot, finish_run, run_changes, change_diff, undo_run, redo_run,
+            snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, photo_keys, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_create, files_rename, files_delete, files_open_folder, preview_open,
+            app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill, memory_offers, answer_memory, memory_kept, edit_memory, forget_memory, memory_setting, skills_page, skill_pack, skill_off, own_skill_save, own_skill_delete, skill_find, skill_find_ai_cost, skill_find_ai, skill_review, skill_install, skill_uninstall, skill_suggest, services_view, services_keys, services_live, services_test, services_address,
+            browser_report, browser_shot, finish_run, run_changes, change_diff, undo_run, redo_run, picture_support, picture_estimate, point_snapshot, point_where, run_pictures, run_picture,
+            hosting_list, hosting_save, hosting_forget, hosting_get_flyctl, publish_state, publish_review, publish_go, publish_offline, publish_delete,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel
         ])
         .setup(move |app| {

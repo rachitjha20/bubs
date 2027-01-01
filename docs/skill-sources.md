@@ -29,3 +29,17 @@ Not used:
 - Open Design also bundles skills copied from other publishers under their own terms; only its own email
   template was read for ideas. Meng To's skills (MIT) were read but not needed.
 - `architect-system-design.md` is Bubs' own; no official system design skill was found.
+
+## Fonts in the look kit
+
+The look kit (`bubs-app/bubs_core/look/fonts/`) ships 29 font families so the apps Bubs builds show the
+fonts their design chose, served by the app itself. Every one is under the SIL Open Font License 1.1, which
+allows bundling, embedding and redistributing the fonts with software, including the apps people build,
+as long as the licence travels with them and the fonts aren't sold on their own. Each family's licence
+(with its copyright line) sits next to its files as `OFL.txt`, and Bubs copies it into the project as
+`look/fonts/OFL-<family>.txt` with the font files. The files are the unmodified Latin subsets published by
+[Fontsource](https://fontsource.org) (npm `@fontsource/<family>`), checked December 2026: Fraunces,
+Playfair Display, Cormorant Garamond, DM Serif Display, Instrument Serif, Young Serif, Lora, Bodoni Moda,
+Bricolage Grotesque, Space Grotesk, Syne, Outfit, Unbounded, Archivo Black, Inter, DM Sans, Manrope,
+Plus Jakarta Sans, Source Sans 3, IBM Plex Sans, Work Sans, Nunito Sans, Hind, Atkinson Hyperlegible,
+Figtree, Public Sans, Karla, JetBrains Mono and IBM Plex Mono. The kit's drawings and icons are Bubs' own.

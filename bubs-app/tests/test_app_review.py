@@ -142,8 +142,8 @@ class WebTest(unittest.TestCase):
             with mock.patch.dict(os.environ, {"BUBS_HOME": tmp}):
                 from bubs_core.app import Bubs
                 b = Bubs()
-                c = TestClient(create_app(b, token="t"))
-                r = c.post("/api/runs", json={"plan": one(workflow="nope")}, headers={"x-bubs-token": "t"})
+                c = TestClient(create_app(b, token="t", person="p-t"))
+                r = c.post("/api/runs", json={"plan": one(workflow="nope")}, headers={"x-bubs-token": "t", "x-bubs-person": "p-t"})
                 self.assertEqual(r.status_code, 400, r.text)
                 self.assertIn("unknown workflow", r.text)
                 b.close()

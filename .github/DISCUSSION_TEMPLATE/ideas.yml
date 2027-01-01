@@ -1,0 +1,15 @@
+title: "[Idea] "
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What Bubs could do, and the job it would help with.
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part of Bubs
+      options: [Claude Code plugin, Skills in another assistant, Bubs app, Bubs Desktop, Roles and skills, Website or docs]

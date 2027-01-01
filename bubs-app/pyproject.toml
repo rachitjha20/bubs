@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bubs-app"
-version = "2.0.0b48"
+version = "2.0.0b54"
 description = "Bubs Application Mode: a local multi-role agent team with adaptive memory, context optimisation and any model provider"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -25,5 +25,5 @@ bubs-app = "bubs_core.cli:console"
 packages = ["bubs_core", "bubs_core.providers", "bubs_app"]
 
 [tool.setuptools.package-data]
-bubs_core = ["migrations/*.sql", "skill/**/*"]
+bubs_core = ["migrations/*.sql", "skill/**/*", "look/**/*"]
 bubs_app = ["static/*", "static/vendor/*"]

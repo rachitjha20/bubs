@@ -109,10 +109,10 @@ class RunApiConcurrencyTest(unittest.TestCase):
         self.old = os.environ.get("BUBS_HOME")
         os.environ["BUBS_HOME"] = self.tmp
         from bubs_app.server import create_app
-        self.app = create_app(token="t")
+        self.app = create_app(token="t", person="p-t")
         self.b = self.app.state.bubs
         self.c = TestClient(self.app)
-        self.h = {"x-bubs-token": "t"}
+        self.h = {"x-bubs-token": "t", "x-bubs-person": "p-t"}
 
     def tearDown(self):
         self.b.close()

@@ -67,10 +67,11 @@ pub async fn find_ai(s: &Settings, query: &str, yes: bool) -> Result<Value, Stri
     call(s, "POST", "/api/skills/find/ai", Some(json!({"q": query, "yes": true})), 150).await
 }
 
-pub async fn review(s: &Settings, repo: &str, path: &str) -> Result<Value, String> {
+pub async fn review(s: &Settings, repo: &str, path: &str, query: &str) -> Result<Value, String> {
     let repo = check_repo(repo)?;
     let path = check_path(path)?;
-    call(s, "GET", &format!("/api/skills/find/review?{}", q(&[("repo", &repo), ("path", &path)])), None, 60).await
+    let query: String = query.chars().filter(|c| !c.is_control()).take(200).collect();
+    call(s, "GET", &format!("/api/skills/find/review?{}", q(&[("repo", &repo), ("path", &path), ("q", &query)])), None, 60).await
 }
 
 pub async fn install(s: &Settings, repo: &str, path: &str, sha: &str, scope: &str, project: Option<&str>) -> Result<Value, String> {

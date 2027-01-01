@@ -340,10 +340,10 @@ class TechApi(unittest.TestCase):
         self.old = os.environ.get("BUBS_HOME")
         os.environ["BUBS_HOME"] = os.path.join(self.tmp, "home")
         from bubs_app.server import create_app
-        self.app = create_app(token="t0k")
+        self.app = create_app(token="t0k", person="p-t0k")
         self.b = self.app.state.bubs
         self.c = TestClient(self.app)
-        self.h = {"x-bubs-token": "t0k"}
+        self.h = {"x-bubs-token": "t0k", "x-bubs-person": "p-t0k"}
 
     def tearDown(self):
         self.b.close()
@@ -358,16 +358,18 @@ class TechApi(unittest.TestCase):
         self.assertEqual(r.status_code, status, r.text)
         return r.json()
 
-    def wait(self):
-        for _ in range(400):
-            if self.call("get", "/api/squad").get("running") in (None, False):
-                break
-            time.sleep(0.05)
-        for _ in range(100):
-            runs = self.call("get", "/api/runs")
-            if runs and all(r.get("status") not in ("running", "starting") for r in runs):
+    def wait(self, rid=None, seconds=120):
+        """Until run rid (else the latest run) has ended and the server's run slot is free. A slow test machine
+        (Windows CI) can take longer than 20 s for a mocked run, and the run's row can appear a moment after
+        POST /api/runs answers, so this waits for that run by id, up to two minutes, and fails plainly."""
+        end = time.monotonic() + seconds
+        run = None
+        while time.monotonic() < end:
+            run = self.call("get", "/api/squad").get("run") or {}
+            if (rid is None or run.get("id") == rid) and run.get("status") not in (None, "running", "starting"):
                 return
-            time.sleep(0.05)
+            time.sleep(0.1)
+        self.fail(f"run {rid} didn't finish within {seconds} s: squad run={run!r}")
 
     def test_asked_once_per_project_and_changeable_later(self):
         folder = os.path.join(self.tmp, "cafe")
@@ -380,13 +382,13 @@ class TechApi(unittest.TestCase):
         r = self.call("post", "/api/runs", json={"goal": CAFE, "project": p["id"],
                                                  "tech": {"choice": "django", "remember": True}})
         self.assertIn("id", r)
-        self.wait()
+        self.wait(r["id"])
         self.assertEqual(self.call("get", f"/api/projects/{p['id']}")["tech"]["id"], "django")
         run = self.call("get", f"/api/runs/{r['id']}")
         self.assertEqual(json.loads(json.dumps(run)).get("plan", {}).get("tech", {}).get("id", "django"), "django")
         r2 = self.call("post", "/api/runs", json={"goal": CAFE + " again", "project": p["id"]})
         self.assertIn("id", r2)                   # not asked again
-        self.wait()
+        self.wait(r2["id"])
         self.call("patch", f"/api/projects/{p['id']}", json={"tech": None})
         self.assertIn("ask", self.call("post", "/api/runs", json={"goal": CAFE, "project": p["id"]}))
         self.call("post", "/api/runs", 400, json={"goal": CAFE, "tech": {"choice": "cobol"}})
@@ -396,9 +398,9 @@ class TechApi(unittest.TestCase):
         p = self.call("post", "/api/projects", json={"name": "Cafe", "folder": os.path.join(self.tmp, "c2")})
         q = self.call("post", "/api/runs", json={"goal": CAFE, "project": p["id"]})
         self.assertIn("styles", q["ask"])
-        self.call("post", "/api/runs", json={"goal": CAFE, "project": p["id"],
-                                             "tech": {"choice": "django", "style": "apple", "remember": True}})
-        self.wait()
+        r = self.call("post", "/api/runs", json={"goal": CAFE, "project": p["id"],
+                                                 "tech": {"choice": "django", "style": "apple", "remember": True}})
+        self.wait(r["id"])
         self.assertEqual(self.call("get", f"/api/projects/{p['id']}")["tech"]["style"], "apple")
         self.call("patch", f"/api/projects/{p['id']}", json={"tech": {"choice": "django", "style": "astryx"}})
         self.assertEqual(self.call("get", f"/api/projects/{p['id']}")["tech"]["style"], "astryx")
@@ -407,7 +409,7 @@ class TechApi(unittest.TestCase):
     def test_not_asked_for_other_work_and_the_tech_list(self):
         r = self.call("post", "/api/runs", json={"goal": "Write a short launch email for my cafe"})
         self.assertIn("id", r)
-        self.wait()
+        self.wait(r["id"])
         ids = [s["id"] for s in self.call("get", "/api/tech")]
         self.assertIn("node-sqlite", ids)
 

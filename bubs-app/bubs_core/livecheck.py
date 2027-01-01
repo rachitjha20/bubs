@@ -245,10 +245,23 @@ class Check:
                     went.setdefault(row["task_id"], set()).add(f"{row['provider']} · {row['model']}")
             want = {"write": f"{self.provider} · {self.model}", "check": f"{other} · {other_model}"}
             right = all(went.get(t) == {w} for t, w in want.items())
+            tasks = r.get("tasks") or {}
+            ran = all((tasks.get(t) or {}).get("status") in ("done", "verified") for t in want)
+            verdict = (tasks.get("check") or {}).get("verdict")
             notes = [f"status {r['status']}"] + [f"{t} on {', '.join(sorted(went.get(t) or {'nothing'}))}" for t in want]
+            # The Judge's verdict is the model's opinion of the tagline, not a sign of the two-provider set-up
+            # working (31 Dec live test: a FIX made the run "partial" and the check said fail). Said, not judged.
+            notes.append(f"Judge's verdict {verdict or 'none given'}")
             notes += [f"{i}: {t['status']} ({security.redact(t.get('reason') or '')[:100]})"
-                      for i, t in r["tasks"].items() if t["status"] not in ("done", "verified")]
-            status = "ok" if r["status"] == "ok" and right else "fail"
+                      for i, t in tasks.items() if t["status"] not in ("done", "verified")]
+            spent = {}
+            for g in s["groups"]:
+                if g.get("cost_usd") is not None:
+                    spent[g["provider"]] = spent.get(g["provider"], 0.0) + g["cost_usd"]
+                else:
+                    spent.setdefault(g["provider"], None)
+            notes += [f"{p} ${c:.4f}" if c is not None else f"{p} not priced" for p, c in sorted(spent.items())]
+            status = "ok" if r["status"] in ("ok", "partial") and right and ran else "fail"
             return status, "; ".join(notes), {"cap": f"${RUN_COST_CAP}" if priced else f"{RUN_TOKEN_CAP} tokens"}
         finally:
             shutil.rmtree(home, ignore_errors=True)

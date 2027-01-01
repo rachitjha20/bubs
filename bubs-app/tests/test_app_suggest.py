@@ -73,7 +73,7 @@ class WebTest(unittest.TestCase):
         self.old = os.environ.get("BUBS_HOME")
         os.environ["BUBS_HOME"] = self.tmp
         from bubs_app.server import create_app
-        self.app = create_app(token="t")
+        self.app = create_app(token="t", person="p-t")
         self.c = TestClient(self.app)
 
     def tearDown(self):
@@ -85,7 +85,7 @@ class WebTest(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_suggest_endpoint(self):
-        r = self.c.get("/api/suggest", params={"goal": "plan my launch"}, headers={"x-bubs-token": "t"})
+        r = self.c.get("/api/suggest", params={"goal": "plan my launch"}, headers={"x-bubs-token": "t", "x-bubs-person": "p-t"})
         self.assertEqual(r.json()["workflows"][0]["id"], "launch-plan")
         self.assertEqual(self.c.get("/api/suggest", params={"goal": "x"}).status_code, 401)
 

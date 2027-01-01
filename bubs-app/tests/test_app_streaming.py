@@ -270,8 +270,8 @@ class SSETest(unittest.TestCase):
         self.old = os.environ.get("BUBS_HOME")
         os.environ["BUBS_HOME"] = os.path.join(self.tmp, "home")
         from bubs_app.server import create_app
-        self.app = create_app(token="t")
-        self.c, self.h = TestClient(self.app), {"x-bubs-token": "t"}
+        self.app = create_app(token="t", person="p-t")
+        self.c, self.h = TestClient(self.app), {"x-bubs-token": "t", "x-bubs-person": "p-t"}
         self.b = self.app.state.bubs
         self.p = Streamer(delay=0.01)
         self.b.provider = self.b.orch.provider = self.p

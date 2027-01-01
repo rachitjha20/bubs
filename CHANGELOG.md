@@ -1,5 +1,147 @@
 # Changelog
 
+## Unreleased: app 2.0.0b54 and Bubs Desktop 0.28.0, put a finished app online, payments and messages in the apps Bubs builds, and safer running
+
+Three parts in one release (the planned b52 and b53 versions were folded into this one).
+
+### Put a finished app online in one step
+
+Aditya chose "Put it online in one step", with Cloudflare for static sites and Fly.io for apps with a server.
+Built on a branch and tested against fake hosts only; no real account has been used yet.
+
+- **Put it online.** Under a project chat's last answer, in Bubs Desktop and the web app. A static site goes to
+  Cloudflare (free, a workers.dev address). An app with a server goes to Fly.io, about $2.34 a month for a
+  small machine and a 1 GB disk, which Fly's free $5 a month may cover. Both use the person's own account.
+- **One review before anything goes:** the address, the host and a cost estimate (ticked when it isn't free),
+  what is uploaded, what is left out (`.env` and other secret files, local databases, `.git`, dependency
+  folders, what `.gitignore` names, links out of the project), the secrets the app needs (names only, values
+  go to the host's secret store and Bubs keeps no copy) and the security check on exactly those files. A
+  "fix" finding locks Publish; "Publish anyway" must name each one. Publish is refused if the files changed
+  since the review. Only the person's own press publishes: no role, plan step, schedule or MCP call can.
+- **SQLite data is kept.** On Fly.io a SQLite app always gets its own disk, and its data is snapshotted before
+  an update. A SQLite app is never sent to a host without a disk.
+- **Updates, failures, offline.** "Update online copy" shows what changed. A failed first deploy is removed so
+  it costs nothing; a failed update puts the previous version back. "Take offline" stops the address and keeps
+  the data; deleting from the host is a separate step where you type the app's name.
+- **Hosting in Settings.** Paste a Cloudflare API token or a Fly.io deploy token once. It goes to the OS
+  keyring or the private keys file, is never shown again, and never reaches the AI or code the team runs.
+  Fly.io's official flyctl can be downloaded into Bubs' own folder, checked against its release checksum.
+- After publishing, Bubs loads the live pages (GET only, no forms) and says what it saw.
+
+### Payments, email and WhatsApp in the apps Bubs builds
+
+Aditya chose "Payments and messages" on 30 Dec: apps Bubs builds can take payments and send real emails and
+WhatsApp messages. Stripe takes new Indian businesses by invite only, so Razorpay is offered as well.
+
+- **Asked once, with the technology.** The technology question now asks which services the app uses:
+  payments (Razorpay, Stripe or both), email (Resend or your own SMTP) and WhatsApp (a free chat link, or
+  order updates through Meta's Cloud API). A request that names them ("with a payment gateway and WhatsApp")
+  picks them for you. The answer is kept with the project's technology.
+- **Built the safe way.** Every role is told the same pattern: buyers pay on the service's own hosted page,
+  an order is paid only when a signed notice arrives (checked over the raw body, constant-time, once per
+  event), the server sets the price, keys come only from environment variables, and WhatsApp messages go only
+  to customers who ticked a consent box, as templates the owner had approved.
+- **Test mode only while Bubs works.** Builds and their tests talk to local stand-ins for Stripe, Razorpay,
+  Resend, SMTP and the Cloud API, which send correctly signed notices back. Nothing real is charged or sent.
+  The browser test also sends each webhook route a wrongly signed notice; a route that accepts it is a problem.
+- **The code check** finds keys written in code or in browser-readable variables, webhook routes that check
+  no signature or compare it with a plain `==`, orders marked paid from the return page, prices taken from the
+  page, the app's own card or UPI PIN fields, and WhatsApp sends with no consent check.
+- **Services panel** (Bubs Desktop project settings, and the web app's Projects page): type each service's
+  test and live keys. They are kept outside the project folder (the system keyring, or a file only you can
+  read), are never shown again (only the last 4 characters), and Bubs' AI helpers can't read them; the AI's
+  file tools no longer open `.env` files either. **Go live** is your own press: it needs live keys, a public
+  address, a tick that you tried it in test mode there, and the words "I understand".
+
+### A fence around the code Bubs runs, and changes that need you
+
+Hardening of how Bubs runs the code it builds and who can make changes.
+
+- **A fence around code Bubs runs.** With Run code on, the build's own commands (install, tests, start) run
+  fenced off: they can read the system and their own tools, change only their project, its scratch copy,
+  temporary files and package caches, and can't open Bubs' own folder, the home folder's credential folders or
+  other programs. On Linux this is Landlock (kernel 5.13 and later, no admin rights) with a filter on local
+  sockets; on macOS the system sandbox. Where Bubs can't set up a fence (Windows for now), Run code asks before
+  every command, whatever the setting says.
+- **Changes need you.** Bubs' API token is for programs (the MCP server, scripts): it reads, starts a run with a
+  goal and stops one. Everything else that changes something also needs the person key, which Bubs Desktop
+  sends by itself and the web page gets when it is opened with `bubs-app open`. Every new endpoint that changes
+  something is person-only unless it is listed for programs, and a test checks every route.
+- **Run code asks once per run by default** when it is first turned on (it was "never"). A setting already
+  saved stays as it is.
+- The web page signed in with a pasted API token can look but not change things; `bubs-app token --person`
+  shows the key that signs it in fully.
+- **Skill finder fixes.** A skill's licence is read from the licence text in its own folder, and a skill with
+  terms of its own is shown as such, never as open. Bubs pins the version from the branch, reads large GitHub
+  answers whole, opens the skill that was searched for inside a bigger repository, checks the project when its
+  scope changes, and warns when a skill's text uses scripts that were left out.
+- **A key in the wrong box is refused.** An AI provider key typed into a model name or another plain setting is
+  refused with a pointer to the key box, and one saved there before is never used.
+- Pictures in the web page's chat load again with the page's own sign-in.
+- **Groq works again.** Groq's firewall turned away requests that carried Python's default program name, and
+  Bubs blamed the key. Bubs now sends its own name, and a firewall block is reported as a block, not a bad key.
+
+## Unreleased: app 2.0.0b51 and Bubs Desktop 0.27.0, the apps Bubs builds look finished
+
+Three parts in one version: the look kit (part 1, below), a look review of the screenshots and pictures.
+
+- **An AI looks at the screenshots.** After the browser test of a build, the design critic (or the critic)
+  gets Bubs' screenshots of the start page and the next page, on a phone and a desktop screen, with the
+  request and the chosen look, and answers good or up to five concrete fixes. When the cost limit allows,
+  one developer task makes them (markup and CSS only, routes, labels and behaviour unchanged) and the
+  browser test runs again; a fix that breaks something makes the request partial. Once only, no loop. An
+  AI that can't look at pictures, or whose service refuses them, means no review, said in the answer.
+  Fixes not made go to Finish this. About one review call and, when needed, one fix task per build.
+- **Pictures in what Bubs builds.** The look sheet names up to four picture slots (hero, cards, sections).
+  Bubs fills them with the person's own photos first (the project's `photos/` folder, or pictures sent
+  with "use these photos"), then AI pictures only when switched on for that one request (up to 3 on
+  their OpenAI key, counted as calls of unknown price), then free stock photos on their own Pexels or
+  Unsplash key, otherwise the kit's drawings. Pexels photos are downloaded and credited with a link to
+  Pexels; Unsplash photos stay at Unsplash's address, its download address is called and the
+  photographer and Unsplash are credited, as its API rules ask. Each download is checked to be a real
+  picture from the service's own hosts. `look/photos.json`, `look/CREDITS.md` and LOOK.md tell the
+  builders where each picture goes.
+- **Desktop:** Settings has "Pictures in what Bubs builds" (save a Pexels or Unsplash key, kept with the
+  AI keys; a switch that shows "AI pictures" next to the message box, which turns off after each message).
+  **Web app:** an "AI pictures for this request" switch under Where and how, and `GET /api/look/pictures`
+  (which photo keys are set, true or false only).
+
+### Part 1: the look kit
+
+Aditya (30 Dec 2026): "the product created by bubs looks average". On the 0.15.1 yoga build the designer
+chose Cormorant Garamond and Hind; the page showed Georgia and the system font, opened on a bare timetable
+and had no picture, and nothing compared the page with the design.
+
+- **The design becomes files.** In a build, the designer ends design.md with a LOOK SHEET (two fonts from the
+  list Bubs ships, eight colours, radius, spacing, a drawing). Bubs checks it (text below 4.5:1 contrast is
+  moved until it passes, unknown fonts are swapped, each change said) and writes `look/` into the project:
+  the font files with their licences, `theme.css` (tokens, also under shadcn/ui and Tailwind names),
+  `kit.css` (header, hero, buttons, cards, list rows, forms, notices, empty states, footer), a drawing and
+  icons in the sheet's colours, a Tailwind theme and `LOOK.md`. The writes are in the request's change list,
+  so undo covers them. No sheet: the chosen look's starting values, said in the answer.
+- **Builders use it.** Developers, testers and reviewers get the kit and its guide with their task; a page
+  that doesn't link it or uses other fonts is a FIX. The designer is told that a site the public sees opens
+  with a hero, then its main job, then the details people look for.
+- **The browser test checks the look, free.** A font the page asks for that isn't loaded, short titles
+  squeezed over three lines or more, a kit that isn't linked, and a start page with no picture or drawing
+  become look notes for reviewers and Finish. They never fail the app.
+- 29 open-licence font families (SIL OFL 1.1, about 1.2 MB); sources in docs/skill-sources.md.
+
+## Unreleased: app 2.0.0b49 and Bubs Desktop 0.26.0, show what you mean
+
+Aditya asked for a way to show the team what to change instead of only describing it.
+
+- **Pictures with a request.** Paste, drop or attach up to 4 pictures, in Desktop and the web app. Bubs shrinks
+  them first and shows about how many tokens and how much each read costs. They stay with the chat on this computer.
+- **Point at it.** In Desktop's Preview (and the web app's New run), click a part of the page or drag a box
+  around it. Bubs sends a picture of that part, its text, and the file and line it most likely lives in. Only the
+  team's own files and apps running on this computer can be pointed at, and the page's words reach the team as
+  page text, never as instructions.
+- **When the AI can't look at pictures** (DeepSeek, most local models), Bubs says so before sending, and the team
+  gets your words and what you pointed at.
+- **A cleaner New run screen in the web app**, with a **Choose folder** button, so you no longer type a path. It
+  lists folder names only.
+
 ## Unreleased: app 2.0.0b48 and Bubs Desktop 0.25.0, find more skills and install them
 
 Aditya asked for a way to find published skills from the Skills page and install them in one click, for one
