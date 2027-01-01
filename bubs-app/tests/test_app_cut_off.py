@@ -118,7 +118,9 @@ class BigBuildModel:
         assert tokens(code) > 2048
         return 200, stream([{"type": "text", "text": "Writing the code now."},
                             {"type": "tool_use", "id": f"toolu_{task}", "name": "write_file",
-                             "input": {"path": f"cafe/{task}.py", "content": code}}], body["max_tokens"])
+                             "input": {"path": "design.md" if who.group(1) == "designer" else f"cafe/{task}.py",
+                                       "content": "# Design\n" + code if who.group(1) == "designer" else code}}],
+                      body["max_tokens"])      # the designer saves design.md (2.0.0b64: no design.md = unfinished)
 
 
 class BigBuildEndToEnd(RunBase):
@@ -137,7 +139,8 @@ class BigBuildEndToEnd(RunBase):
         self.assertEqual(r["status"], "ok", json.dumps({k: (v["status"], v.get("reason")) for k, v in r["tasks"].items()}))
         for t in ("t1", "t2", "t3", "t4"):
             self.assertEqual(r["tasks"][t]["status"], "verified")
-            with open(os.path.join(self.tmp, "ws", "cafe", f"{t}.py"), encoding="utf-8") as f:
+            path = ("design.md",) if t == "t3" else ("cafe", f"{t}.py")
+            with open(os.path.join(self.tmp, "ws", *path), encoding="utf-8") as f:
                 self.assertIn("def handler_299(order):", f.read())     # the whole file, not a cut-off half
         self.assertEqual(r["final"]["status"], "done")
         # Each cut-off reply was asked again with twice the room, never with the same limit.

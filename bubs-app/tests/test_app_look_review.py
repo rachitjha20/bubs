@@ -157,7 +157,7 @@ class InARun(RunBase):
         r, seen, calls = self.run_build(sees=False)
         self.assertNotIn("review", seen)
         self.assertFalse(r["look_review"]["ran"])
-        self.assertIn("can't look at pictures", r["look_review"]["detail"])
+        self.assertIn("can look at pictures", r["look_review"]["detail"])     # none can (b64 wording)
         self.assertEqual(len(calls), 1)
 
     def test_with_the_fix_round_off_the_fixes_go_to_finish(self):
