@@ -1,6 +1,6 @@
 # Changelog (Bubs app)
 
-## 2.0.0b59 (planned): GitHub projects
+## 2.0.0b60 (planned): GitHub projects
 
 - New `bubs_core/github.py` and API: `GET /api/github`, `POST|DELETE /api/github/token`, `POST /api/github/repo`,
   `POST /api/github/open` (clone + new project), `GET /api/projects/{pid}/github` (`?refresh=true` asks GitHub

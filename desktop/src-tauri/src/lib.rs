@@ -437,7 +437,7 @@ async fn publish_delete(app: AppHandle, project: String, confirm_name: String) -
     publish::delete(&cfg(&app), &project, &confirm_name).await
 }
 
-/// GitHub projects (Bubs app, planned 2.0.0b59): the account, opening a repository, the review card and the
+/// GitHub projects (Bubs app, planned 2.0.0b60): the account, opening a repository, the review card and the
 /// person's own press of Send. The token goes to the app once, when the person presses Save.
 #[tauri::command]
 async fn github_account(app: AppHandle) -> Result<Value, String> {

@@ -1,4 +1,4 @@
-// GitHub projects (Bubs app, planned 2.0.0b59), under a finished run's answer in a project chat that is
+// GitHub projects (Bubs app, planned 2.0.0b60), under a finished run's answer in a project chat that is
 // linked to a GitHub repository, and the GitHub part of Settings.
 //
 // The card shows one review before anything leaves: the repository and who can see it, the bubs/ branch and

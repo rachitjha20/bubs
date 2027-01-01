@@ -1,4 +1,4 @@
-"""GitHub projects (planned 2.0.0b59): open a repository, change it, send the changes as a pull request.
+"""GitHub projects (planned 2.0.0b60): open a repository, change it, send the changes as a pull request.
 
 Everything runs against stand-ins: a fake GitHub API on 127.0.0.1 and a local bare repository in place of
 github.com. No real account is used. What matters most: nothing leaves without the person's press and a

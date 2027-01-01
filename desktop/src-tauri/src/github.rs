@@ -1,4 +1,4 @@
-//! GitHub projects (Bubs app, planned 2.0.0b59): open a repository from the person's own GitHub account as a
+//! GitHub projects (Bubs app, planned 2.0.0b60): open a repository from the person's own GitHub account as a
 //! project, let the team change it, then send the changes back as a pull request. The app does the clone, the
 //! review, the security check, the commit, the push of a bubs/ branch and the pull request; Desktop shows the
 //! review card and sends the person's own press of Send.

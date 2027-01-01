@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: app 2.0.0b59 planned, work on GitHub projects
+## Unreleased: app 2.0.0b60 planned, work on GitHub projects
 
 Aditya (1 Jan): Bubs opens an existing repository, makes changes and sends them as pull requests.
 

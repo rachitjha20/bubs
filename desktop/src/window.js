@@ -616,7 +616,7 @@ async function saveProject() {
     ui.pj = null; showView("chat");
   } catch (e) { err.textContent = plain(String(e)); err.hidden = false; }
 }
-// GitHub projects (app, planned 2.0.0b59): the folder picked above is where the copy (git clone) goes, in a
+// GitHub projects (app, planned 2.0.0b60): the folder picked above is where the copy (git clone) goes, in a
 // folder of its own. Opening only reads from GitHub.
 async function openFromGitHub(f, repo, err) {
   if (!f.folder) { err.textContent = "Choose the folder to put the copy in."; err.hidden = false; return; }
@@ -1094,7 +1094,7 @@ async function pubFix(rid) {
   if (!rv) return;
   const a = $("#ask"); a.value = fixGoal(rv); growAsk(); drawComposer(); a.focus();
 }
-// ------------------------------------------------------------------ GitHub projects (app, planned 2.0.0b59)
+// ------------------------------------------------------------------ GitHub projects (app, planned 2.0.0b60)
 // Under the last answer of a project chat whose folder is a GitHub repository: one review, then the person's
 // own press of Send. The app commits, pushes a bubs/ branch and opens or updates the pull request.
 function ghPart(rid, chat, last) {

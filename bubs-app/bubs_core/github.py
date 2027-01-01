@@ -1,4 +1,4 @@
-"""Work on GitHub projects (planned 2.0.0b59): open a repository from the person's own GitHub account, let
+"""Work on GitHub projects (planned 2.0.0b60): open a repository from the person's own GitHub account, let
 the team change it like any project folder, then send the changes back as a pull request.
 
 The rules this file keeps:

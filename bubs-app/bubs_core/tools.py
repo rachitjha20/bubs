@@ -189,7 +189,7 @@ def _not_secrets(path):
 
 
 def _not_git(path):
-    """The git folder is Bubs' own to change (github.py commits and pushes from it, planned 2.0.0b59): a
+    """The git folder is Bubs' own to change (github.py commits and pushes from it, planned 2.0.0b60): a
     hook or a setting written there could run a program the next time git runs, so the AI's file tools
     don't write or delete inside it."""
     parts = [x for x in str(path).replace("\\", "/").split("/") if x not in ("", ".")]

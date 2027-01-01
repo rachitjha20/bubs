@@ -70,7 +70,7 @@
     pics: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
     seeless: () => ({ kind: "app", data: { ...fixture, goal: "", run: null, tasks: [], events: [], metrics: {}, agents: {} } }),
     // scene=memory: a finished request with "Remember for next time?" under it (app 2.0.0b43)
-    // scene=github: a project chat on a GitHub repository, with Send as pull request under the answer (app b59)
+    // scene=github: a project chat on a GitHub repository, with Send as pull request under the answer (app b60)
     github: () => { const d = doneSquad(); d.goal = "Add a menu page with today's prices and link it from the home page";
       d.detail.final_output = "**The menu page is in.** menu.html lists today's drinks and prices, and the home page links to it."; return { kind: "app", data: d }; },
     memory: () => { const d = doneSquad(); d.goal = "Plan the opening week for Crumb & Co. I run a small bakery in Koregaon Park, Pune. From now on always write prices in rupees with no decimals."; return { kind: "app", data: d }; },

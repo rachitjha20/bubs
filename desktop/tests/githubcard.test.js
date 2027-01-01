@@ -1,4 +1,4 @@
-// GitHub projects (app, planned 2.0.0b59): the card under a project chat's answer and Settings, GitHub.
+// GitHub projects (app, planned 2.0.0b60): the card under a project chat's answer and Settings, GitHub.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { githubCard, githubPart, sendBlock, sendAnywayIds, sendBody, textChanged } from "../src/githubcard.js";

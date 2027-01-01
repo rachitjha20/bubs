@@ -1458,7 +1458,7 @@ def create_app(bubs=None, token=None, person=None):
     def publish_delete(pid: str, body: dict = Body(...)):
         return publish.delete_online(b.projects.get(pid), body)
 
-    # ---------------------------------------------------------------- GitHub projects (planned 2.0.0b59)
+    # ---------------------------------------------------------------- GitHub projects (planned 2.0.0b60)
     # Opening a repository and "Get latest" only read from GitHub. Sending (commit, push a bubs/ branch, open
     # the pull request) is only the person's own press after a review: no tool, plan step or MCP call.
     from bubs_core import github
