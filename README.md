@@ -233,6 +233,9 @@ What it adds to the roles:
   customer sites start with a home screen. After the browser test, an AI that can see pictures reviews the
   phone and desktop screenshots and the team gets one round to fix the look. Pictures come from your own
   photos, your free Pexels or Unsplash key, simple drawings, or AI pictures when you say yes for that request.
+  In our first real build on beta 10 (1 Jan 2027) none of this ran: the team left out the designer, so no look
+  kit was made, and because the site was in a subfolder the browser test and look review were skipped without
+  a word. A fix is planned for the next app version.
 - **Put it online.** One step from a finished project to a public address: a static site goes to Cloudflare,
   an app with a server to Fly.io, both on your own accounts and tokens. Bubs shows what it will send and runs
   its security check first, and you can take it offline again.
@@ -460,7 +463,9 @@ real installer. macOS jobs sometimes wait so long for a machine that they are ca
 
 - Everything new since beta 9 in a real whole build: undo, memory, the security check, the fixed browser
   test, PostgreSQL and Redis, a different AI per job, Show what you mean, the look kit and look review, AI
-  pictures, Put it online, payments and messages, and the fence. The last real whole build was on Bubs
+  pictures, Put it online, payments and messages, and the fence. One real build on beta 10 (1 Jan 2027, a
+  yoga studio site, $0.15) ended as partial: the look kit, the look review and the browser test didn't run
+  (see Better-looking builds above), and a fix is planned. The last full real build before that was on Bubs
   Desktop 0.15.1, where the browser test raised false alarms that 2.0.0b42 fixes.
 - Big builds with more than one model. The three that worked all used Claude Haiku 5.5.
 - Real runs with OpenAI, Gemini or the other services. Only Anthropic and Groq have been used for real: one

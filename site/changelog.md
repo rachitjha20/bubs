@@ -11,7 +11,7 @@ Plugin 1.6.6, app 2.0.0b54, Bubs Desktop 0.28.0, Bubs V2 2.1.1.
 - Bubs Desktop for Windows 10 and 11 and Macs with Apple Silicon, as well as Linux. The Windows and Mac versions aren't signed yet.
 - See what a request changed, line by line, and undo it.
 - Show what you mean: paste up to 4 pictures, or click part of the preview and say "change this".
-- Apps that look finished: a look kit for each build, and an AI look review with one fix round.
+- Apps that look finished: a look kit for each build, and an AI look review with one fix round. In the first real build on this beta neither ran; a fix is planned.
 - Put it online in one step: Cloudflare for plain sites, Fly.io for apps with a server, on your own account, after a review card.
 - Payments (Razorpay, Stripe), email (Resend, SMTP) and WhatsApp in the apps Bubs builds, tested with local stand-ins.
 - A security check at the end of every build; a browser test with fewer false alarms.

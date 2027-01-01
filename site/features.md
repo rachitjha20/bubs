@@ -38,7 +38,7 @@
 | Security check at the end of every build (keys in code, open data or admin pages) | | Yes | Yes | Offline tests; catches common mistakes, not a guarantee |
 | Skills page and Find more skills (read text, licence and a safety check before installing) | | Yes | Yes | Tested against live GitHub on a real computer |
 | Show what you mean: up to 4 pictures, or click part of the preview | | Yes | Yes | Offline tests with stand-ins |
-| Look kit and an AI look review with one fix round | | Yes | Yes | Offline tests with stand-ins |
+| Look kit and an AI look review with one fix round | | Yes | Yes | Offline tests only. In the first real build on beta 10 neither ran (designer left out of the team; site in a subfolder skipped the browser test); fix planned |
 | Put it online: Cloudflare for plain sites, Fly.io for apps with a server, on your own account | | Yes | Yes | Stand-in hosts only |
 | Payments (Razorpay, Stripe), email (Resend, SMTP) and WhatsApp in the apps it builds | | Yes | Yes | Local stand-ins only |
 | PostgreSQL, and Redis as a cache, in the apps it builds (SQLite stays the default) | | Yes | Yes | Offline tests |
