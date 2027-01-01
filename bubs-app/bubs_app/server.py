@@ -338,7 +338,7 @@ def create_app(bubs=None, token=None, person=None):
         resp.delete_cookie(WEB_COOKIE, path="/", httponly=True, samesite="strict")
         return resp
 
-    VENDOR = ("codemirror.js", "fileshelp.js", "skillsview.js", "skillfind.js")
+    VENDOR = ("codemirror.js", "fileshelp.js", "skillsview.js", "skillfind.js", "jobsview.js")
 
     @app.get("/vendor/{name}")
     def vendor(name: str):
@@ -506,6 +506,11 @@ def create_app(bubs=None, token=None, person=None):
 
     @app.post("/api/runs")
     def start(body: dict = Body(...), request: Request = None):
+        return _begin(body, request)
+
+    def _begin(body, request=None, job=None):
+        # job (2.0.0b59): a scheduled job is starting this run (jobs.py). The person made the job, so it runs
+        # as the person's own request, inside the job's cost limit, and the run says which job started it.
         # With the API token alone (the MCP server, a script), a run takes only a goal and how to staff it: a
         # project, folder, permissions, a plan or "save files" are the person's to give (2.0.0b54).
         # (request is None when another person-only route, like Finish this, starts the run itself.)
@@ -528,6 +533,8 @@ def create_app(bubs=None, token=None, person=None):
                 raise HTTPException(409, "Bubs is undoing a request; try again in a moment")
             state["running"] = rid
         started = False
+        if job:
+            b.orch.job_cost_limit = _job_limit(job)
         try:
             # A project (2.0.0b30) gives the run its folder, permissions and shared knowledge, unless the
             # request says otherwise. A reply is about one message of an earlier run: only that part is redone.
@@ -586,6 +593,9 @@ def create_app(bubs=None, token=None, person=None):
                 p["ai_pictures"] = True
             if reply:
                 p["reply_to"] = {"run": reply["run"], "task": reply["task"], "role": reply["role"]}
+            p.pop("job", None)                       # only the scheduler names a job
+            if job:
+                p["job"] = {"id": job["id"], "name": job["name"], "cost_limit": job["cost_limit"]}
             picked = body.get("workspace") or (proj and proj["folder"])
             if picked and (body.get("save_files") is True or perms.get("save_files") is True):
                 grant.update(run=rid, folder=ws, why="the project's choice to save files in its folder without asking", files_only=True)
@@ -599,12 +609,15 @@ def create_app(bubs=None, token=None, person=None):
                     with run_lock:
                         if state["running"] == rid:
                             state["running"] = None
+                            b.orch.job_cost_limit = 0.0
             threading.Thread(target=work, daemon=True).start()
             started = True
         finally:
             if not started:
                 if checked:
                     pics_mod.delete_run(rid)
+                if job:
+                    b.orch.job_cost_limit = 0.0
                 with run_lock:
                     if state["running"] == rid:
                         state["running"] = None
@@ -620,7 +633,9 @@ def create_app(bubs=None, token=None, person=None):
                                         " json_extract(plan_json, '$.project') AS project,"
                                         " json_extract(plan_json, '$.reply_to.run') AS reply_run,"
                                         " json_extract(plan_json, '$.reply_to.task') AS reply_task,"
-                                        " json_extract(plan_json, '$.reply_to.role') AS reply_role FROM runs"
+                                        " json_extract(plan_json, '$.reply_to.role') AS reply_role,"
+                                        " json_extract(plan_json, '$.job.id') AS job,"
+                                        " json_extract(plan_json, '$.job.name') AS job_name FROM runs"
                                         " ORDER BY started_at DESC LIMIT 100")]
 
     @app.get("/api/runs/{rid}")
@@ -1652,6 +1667,108 @@ def create_app(bubs=None, token=None, person=None):
                 "report": report, "prefix_hash": h, "prefix_tokens_est": context.estimate_tokens(prefix),
                 "suffix_tokens_est": context.estimate_tokens(suffix)}
 
+    # ---------------------------------------------------------------- scheduled jobs (2.0.0b59)
+    from bubs_core import jobs as jobs_mod
+    from bubs_core import mcp_server as mcp_server_mod
+    jobs = app.state.jobs = jobs_mod.Jobs(b.db, b.projects)
+
+    def _local_only():
+        """True when every AI a run can call is on this computer: nothing is billed, and no price is needed."""
+        return mcp_server_mod.spend_check({**b.cfg, "run_cost_limit": 0}) is None
+
+    def _job_limit(job):
+        return 0.0 if _local_only() else float(job["cost_limit"])
+
+    def _job_start(job, due):
+        body = {"goal": job["goal"], "size": job["size"]}
+        if job.get("project"):
+            body["project"] = job["project"]
+        try:
+            out = _begin(body, None, job=job)
+        except HTTPException as e:
+            raise BubsError(str(e.detail)) from None
+        if isinstance(out, dict) and out.get("ask"):
+            raise BubsError("Bubs wants to ask which technology to use before it builds. Name it in the job's "
+                            "request (for example \"with Python and SQLite\"), or start it once by hand and answer.")
+        return out["id"]
+
+    def _busy():
+        return bool(state["running"] or state["undoing"])
+
+    def _spent(run_ids):
+        return sum(b.orch.spent_usd(r) for r in run_ids)
+
+    def _paused():
+        return b.store.setting(jobs_mod.PAUSE_SETTING) == "true"
+
+    def _run_status(rid):
+        rows = b.db.q("SELECT status FROM runs WHERE id = ?", (rid,))
+        return rows[0]["status"] if rows else None
+
+    clock = app.state.jobs_clock = jobs_mod.Scheduler(jobs, _job_start, _busy, _spent, _paused, run_status=_run_status)
+
+    def _job_view(j, t):
+        month = t.astimezone().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        return {**j, "month_spent": round(_spent(jobs.run_ids(j["id"], since=month)), 4),
+                "history": jobs.history(j["id"], limit=5)}
+
+    @app.get("/api/jobs")
+    def job_list():
+        t = jobs.clock()
+        return {"jobs": [_job_view(j, t) for j in jobs.list()], "paused": _paused(), "upcoming": clock.upcoming(t),
+                "local_only": _local_only(), "runs_while": "Bubs is open", "max_cost": jobs_mod.MAX_COST}
+
+    @app.post("/api/jobs")
+    def job_create(body: dict = Body(...)):
+        try:
+            return _job_view(jobs.create(body), jobs.clock())
+        except BubsError as e:
+            raise HTTPException(400, str(e))
+
+    @app.get("/api/jobs/{jid}")
+    def job_get(jid: str):
+        try:
+            return {**jobs.get(jid), "history": jobs.history(jid, limit=60)}
+        except BubsError as e:
+            raise HTTPException(404, str(e))
+
+    @app.put("/api/jobs/{jid}")
+    def job_update(jid: str, body: dict = Body(...)):
+        try:
+            jobs.get(jid)
+        except BubsError as e:
+            raise HTTPException(404, str(e))
+        try:
+            return _job_view(jobs.update(jid, body), jobs.clock())
+        except BubsError as e:
+            raise HTTPException(400, str(e))
+
+    @app.delete("/api/jobs/{jid}")
+    def job_delete(jid: str):
+        try:
+            jobs.delete(jid)
+        except BubsError as e:
+            raise HTTPException(404, str(e))
+        return {"ok": True}
+
+    @app.post("/api/jobs/{jid}/run")
+    def job_run_now(jid: str):
+        try:
+            jobs.get(jid)
+        except BubsError as e:
+            raise HTTPException(404, str(e))
+        try:
+            return {"id": clock.run_now(jid)}
+        except BubsError as e:
+            raise HTTPException(409, str(e))
+
+    @app.put("/api/jobs-paused")
+    def jobs_pause(body: dict = Body(...)):
+        if not isinstance(body.get("paused"), bool):
+            raise HTTPException(400, 'send {"paused": true} or {"paused": false}')
+        b.store.set_setting(jobs_mod.PAUSE_SETTING, "true" if body["paused"] else "false")
+        return job_list()
+
     # ---------------------------------------------------------------- usage
     @app.get("/api/usage")
     def usage(run_id: str = ""):
@@ -1760,6 +1877,9 @@ def serve(port=None, host=None, service=False):
     elif host not in ("127.0.0.1", "localhost"):
         raise BubsError("Bubs serves on 127.0.0.1 only")
     app = create_app(token=svc.api_token(), person=svc.person_key())
+    clock = getattr(getattr(app, "state", None), "jobs_clock", None)
+    if clock is not None:
+        clock.start_thread()                # scheduled jobs start only while this app is open (jobs.py)
     port = port or int(cfg.get("port") or 8765)
     print(f"Bubs {__version__} is running at http://127.0.0.1:{port}/  (Ctrl+C to stop)", flush=True)
     # Only to a person at a terminal: Bubs Desktop's engine and services write this to a log file.

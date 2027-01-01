@@ -263,6 +263,6 @@ class VendorCopiesTest(unittest.TestCase):
             self.skipTest("desktop sources are not in this checkout")
         pairs = {"codemirror.js": desk / "vendor" / "codemirror.js", "codemirror-LICENSES.txt": desk / "vendor" / "codemirror-LICENSES.txt",
                  "fileshelp.js": desk / "fileshelp.js", "skillsview.js": desk / "skillsview.js",
-                 "skillfind.js": desk / "skillfind.js"}
+                 "skillfind.js": desk / "skillfind.js", "jobsview.js": desk / "jobsview.js"}
         for name, src in pairs.items():
             self.assertEqual(src.read_bytes(), (web / name).read_bytes(), name + " differs from the Desktop copy")

@@ -4,6 +4,7 @@
 //! and the connection to the Bubs backend (`backend.rs`). The page in `../src` only draws what it is
 //! sent and asks for changes through the commands below. It never sees the API token.
 
+pub mod appjobs;
 pub mod appprojects;
 pub mod appservices;
 pub mod appsetup;
@@ -282,6 +283,37 @@ async fn save_project(app: AppHandle, id: Option<String>, project: Value) -> Res
 #[tauri::command]
 async fn delete_project(app: AppHandle, id: String) -> Result<(), String> {
     appprojects::delete(&cfg(&app), &id).await
+}
+
+/// Scheduled jobs (app 2.0.0b59): requests Bubs starts on its own at set times, inside their own cost limits.
+#[tauri::command]
+async fn jobs_list(app: AppHandle) -> Result<Value, String> {
+    appjobs::list(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn job_get(app: AppHandle, id: String) -> Result<Value, String> {
+    appjobs::get(&cfg(&app), &id).await
+}
+
+#[tauri::command]
+async fn job_save(app: AppHandle, id: Option<String>, job: Value) -> Result<Value, String> {
+    appjobs::save(&cfg(&app), id.as_deref(), &job).await
+}
+
+#[tauri::command]
+async fn job_delete(app: AppHandle, id: String) -> Result<(), String> {
+    appjobs::delete(&cfg(&app), &id).await
+}
+
+#[tauri::command]
+async fn job_run(app: AppHandle, id: String) -> Result<Value, String> {
+    appjobs::run_now(&cfg(&app), &id).await
+}
+
+#[tauri::command]
+async fn jobs_pause(app: AppHandle, paused: bool) -> Result<Value, String> {
+    appjobs::pause_all(&cfg(&app), paused).await
 }
 
 #[tauri::command]
@@ -928,7 +960,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, photo_keys, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_create, files_rename, files_delete, files_open_folder, preview_open,
-            app_projects, app_project, save_project, delete_project, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill, memory_offers, answer_memory, memory_kept, edit_memory, forget_memory, memory_setting, skills_page, skill_pack, skill_off, own_skill_save, own_skill_delete, skill_find, skill_find_ai_cost, skill_find_ai, skill_review, skill_install, skill_uninstall, skill_suggest, services_view, services_keys, services_live, services_test, services_address,
+            app_projects, app_project, save_project, delete_project, jobs_list, job_get, job_save, job_delete, job_run, jobs_pause, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill, memory_offers, answer_memory, memory_kept, edit_memory, forget_memory, memory_setting, skills_page, skill_pack, skill_off, own_skill_save, own_skill_delete, skill_find, skill_find_ai_cost, skill_find_ai, skill_review, skill_install, skill_uninstall, skill_suggest, services_view, services_keys, services_live, services_test, services_address,
             browser_report, browser_shot, finish_run, run_changes, change_diff, undo_run, redo_run, picture_support, picture_estimate, point_snapshot, point_where, run_pictures, run_picture,
             hosting_list, hosting_save, hosting_forget, hosting_get_flyctl, publish_state, publish_review, publish_go, publish_offline, publish_delete,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel

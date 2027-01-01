@@ -485,6 +485,23 @@ nav h1 .mascot{--ms:46px;margin:-10px -6px -8px -8px}nav h1 .mascot svg{width:10
 .fb-l button:hover{background:var(--bg-2)}.fb-l button.on{background:var(--acc-wash)}.fb-l svg{color:var(--acc-ink);flex:none}
 .fb-crumbs{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
 .fb-crumbs button{min-height:26px;padding:0 8px;background:var(--bg-2);border:0;color:var(--ink-2);font-weight:500}.fb-crumbs button.on{background:var(--acc-wash);color:var(--acc-ink);font-weight:600}
+/* Jobs page (2.0.0b59, /vendor/jobsview.js) */
+.jb-top{display:flex;align-items:center;gap:16px;margin:10px 0 14px}.jb-cards{display:grid;gap:10px;max-width:860px}
+.jb-card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}.jb-card.off{opacity:.72}
+.jb-card header{display:flex;align-items:baseline;gap:10px}.jb-card header small{color:var(--mute);font-size:12.5px}
+.jb-goal{margin:6px 0;color:var(--ink-2);white-space:pre-wrap}.jb-next{margin:4px 0;font-weight:600;font-size:13px}
+.jb-card .hint,.jb-form .hint{color:var(--mute);font-size:12px;margin:2px 0 8px}
+.jb-hist{list-style:none;margin:6px 0 10px;padding:0;font-size:12.5px;color:var(--ink-2);display:grid;gap:3px}
+.jb-hist .ok::before{content:"✓ ";color:var(--ok)}.jb-hist .bad{color:var(--bad)}.jb-hist .muted{color:var(--mute)}
+.jb-hist .link{border:0;background:none;color:var(--acc-ink);padding:0;height:auto;font:inherit;text-decoration:underline;cursor:pointer}
+.jb-card .row-btns,.jb-form .row-btns{display:flex;gap:8px;flex-wrap:wrap}.jb-card .quiet,.jb-form .quiet{background:transparent;color:var(--ink)}
+.jb-form .danger{color:var(--bad)}.jb-empty{color:var(--ink-2);max-width:60ch}
+.jb-form{display:grid;gap:12px;max-width:640px}.jb-form h3{margin:0}.jb-form label{display:grid;gap:5px;font-size:13px;color:var(--ink-2)}
+.jb-form label[hidden],.jb-form fieldset[hidden]{display:none}.jb-row{display:flex;gap:14px;flex-wrap:wrap;align-items:end}
+.jb-form fieldset{border:0;padding:0;margin:0;display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
+.jb-day,.jb-form .jb-check,.jb-top .jb-check{display:flex!important;align-items:center;gap:6px}
+.jb-check input,.jb-day input{width:16px!important;height:16px!important;min-height:0;flex:none;margin:0;padding:0}.jb-top .jb-check{white-space:nowrap}
+.jb-usd{display:flex;align-items:center;gap:4px}.jb-usd input{width:90px}.jb-err{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -557,6 +574,7 @@ nav h1 .mascot{--ms:46px;margin:-10px -6px -8px -8px}nav h1 .mascot svg{width:10
 <button type="button" id="fxSave" disabled>Save</button></div><p class="fx-why" id="fxWhy"></p><div class="fx-view" id="fxView" hidden></div><div class="fx-cm" id="fxCm" hidden></div>
 <form class="fx-ask" id="fxAsk" hidden autocomplete="off"><b id="fxAskWhat">Ask the team</b><textarea id="fxAskText" rows="2" placeholder="What should change? For example: also refuse a table number above 40"></textarea><span class="r"><small>Goes to the team as a follow-up of this run.</small><button type="button" class="ghost" id="fxAskNo">Cancel</button><button type="submit">Send</button></span></form>
 <div class="fx-foot"><span id="fxLang"></span><span id="fxPos"></span><button type="button" class="fx-auto" id="fxAuto">Saves by itself</button><span class="fx-note" id="fxNote"></span><button type="button" class="ghost" id="fxTheirs" hidden>Load theirs</button><button type="button" class="bad" id="fxOver" hidden>Save mine anyway</button></div></div></div></section>
+<section id="jobs"><h2>Jobs</h2><p class="k">Requests Bubs starts by itself at the times you pick, such as a report every morning. Each one has its own cost limit. They run on this computer, with your own AI key, only while the Bubs app is open.</p><div id="jobs-body"></div></section>
 <section id="skills"><div class="skills-view" id="skills-view"><div><h2>Skills</h2><p class="k">What each teammate knows, and when it's read. Click a skill to read it, or add one of your own. Open a run first to see which skills it used.</p>
 <div class="sk-tabs" role="tablist" aria-label="Skills"><button type="button" role="tab" class="on" data-sk-tab="team">Your team's skills</button><button type="button" role="tab" data-sk-tab="find">Find more skills</button><button type="button" role="tab" data-sk-tab="installed">Installed <b id="sf-count"></b></button></div>
 <div id="sk-team"><div id="sk-learned"></div><input id="sk-q" type="search" placeholder="Search teammates, skills or a technology (try react)" autocomplete="off" aria-label="Search skills"><div class="sk-chips" id="sk-chips"></div><div id="sk-cards"></div></div>
@@ -573,7 +591,7 @@ d.style.cssText="position:fixed;inset:0;z-index:99;display:grid;place-items:cent
 d.innerHTML=`<form class="card" style="max-width:440px;margin:16px"><h3 id="signinT" style="margin-top:0">Sign in to Bubs</h3><div class="k">Open the web app from Bubs: run <code>bubs-app open</code> in a terminal. Or paste the app's person key (<code>bubs-app token --person</code> shows it); the API token alone only lets you look. This browser stays signed in for 30 days.</div><div class="row"><input id="signinTok" type="password" autocomplete="off" aria-label="Person key" placeholder="Person key" style="flex:1"><button>Sign in</button></div><div id="signinMsg" class="err"></div></form>`;
 document.body.appendChild(d);d.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const r=await fetch("/web/session",{method:"POST",headers:{"content-type":"application/json","x-bubs-web":"1"},body:JSON.stringify({token:$("signinTok").value})}).catch(()=>null);
 if(r&&r.ok){location.reload()}else{$("signinMsg").textContent="That token didn't work. Run bubs-app open for a new sign-in link."}});$("signinTok").focus()}
-const SECTIONS=[["dashboard","Dashboard"],["new","New run"],["runs","Runs"],["approvals","Approvals"],["team","Team"],["workflows","Workflows"],["memory","Memory"],["context","Context"],["files","Files"],["skills","Skills"],["usage","Usage"],["tools","Tools"],["providers","Providers"],["settings","Settings"]];
+const SECTIONS=[["dashboard","Dashboard"],["new","New run"],["runs","Runs"],["approvals","Approvals"],["team","Team"],["workflows","Workflows"],["memory","Memory"],["context","Context"],["files","Files"],["skills","Skills"],["jobs","Jobs"],["usage","Usage"],["tools","Tools"],["providers","Providers"],["settings","Settings"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function miniBot(c,face){const F="#FBF8F2";const eyes=face==="done"?`<path d="M10 19 q3 -3 6 0 M20 19 q3 -3 6 0" stroke="${F}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`:face==="idle"?`<path d="M10.5 19 h5 M20.5 19 h5" stroke="${F}" stroke-width="2.3" stroke-linecap="round"/>`:`<ellipse cx="13" cy="18.5" rx="2.5" ry="3.1" fill="${F}"/><ellipse cx="23" cy="18.5" rx="2.5" ry="3.1" fill="${F}"/>`;
@@ -698,7 +716,7 @@ if(v.mode==="provider"&&!v.provider.key){micNote(`Voice through ${v.provider.nam
 try{const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});const ctx=new AudioContext(),src=ctx.createMediaStreamSource(stream),node=ctx.createScriptProcessor(4096,1,1),chunks=[];
 node.onaudioprocess=e=>{if(chunks.length<(300*ctx.sampleRate/4096))chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};src.connect(node);node.connect(ctx.destination);MIC={stream,ctx,src,node,chunks,target};btn.classList.add("on");btn.lastChild.textContent="Stop";
 micNote(v.mode==="local"?"Listening on this computer. Nothing leaves it. Press Stop when you're done.":`Listening. The words come from ${v.provider.name}, with your key.`)}catch(e){micNote("The browser didn't let Bubs use the microphone. Allow it for this page, then try again.")}}
-const loaders={projects:loadProjects,dashboard:loadDash,new:loadNew,runs:loadRuns,approvals:loadAppr,team:loadTeam,workflows:loadWf,memory:loadMemory,context:loadCtx,usage:loadUsage,tools:loadTools,providers:loadProv,settings:loadSettings,files:()=>window.FX&&FX.load(),skills:()=>window.SKP&&SKP.load()};
+const loaders={projects:loadProjects,dashboard:loadDash,new:loadNew,runs:loadRuns,approvals:loadAppr,team:loadTeam,workflows:loadWf,memory:loadMemory,context:loadCtx,usage:loadUsage,tools:loadTools,providers:loadProv,settings:loadSettings,files:()=>window.FX&&FX.load(),skills:()=>window.SKP&&SKP.load(),jobs:()=>window.JBP&&JBP.load()};
 function show(id){if(!(id in loaders))id="dashboard";document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.id===id));location.hash=id;loaders[id]()}
 // The menu: New run first, then the work, the team and the setup. Icons are drawn here in one stroke.
 const ICON={files:'<path d="M4 2.5h5l3 3v8H4Z"/><path d="M9 2.5v3h3"/>',skills:'<path d="M8 2.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6L8 10.7l-3.2 1.7.6-3.6-2.6-2.5 3.6-.5Z"/>',projects:'<path d="M2.5 4.5h4l1.5 1.5h5.5v6.5h-11Z"/>',dashboard:'<path d="M2.5 7 8 2.5 13.5 7v6.5h-11Z"/>',runs:'<path d="M3 4h10M3 8h10M3 12h6"/>',approvals:'<path d="M3 8.5 6.5 12 13 4.5"/>',team:'<circle cx="6" cy="6" r="2.3"/><path d="M2 13c.6-2.3 2.1-3.4 4-3.4s3.4 1.1 4 3.4"/><circle cx="11.5" cy="6.5" r="1.8"/>',workflows:'<circle cx="4" cy="4" r="1.6"/><circle cx="12" cy="12" r="1.6"/><path d="M4 5.6V9a3 3 0 0 0 3 3h3.4"/>',memory:'<rect x="3" y="2.5" width="10" height="11" rx="1.5"/><path d="M5.5 6h5M5.5 9h3"/>',context:'<path d="M2.5 8s2-4 5.5-4 5.5 4 5.5 4-2 4-5.5 4-5.5-4-5.5-4Z"/><circle cx="8" cy="8" r="1.6"/>',usage:'<path d="M3 13V8M8 13V3M13 13v-3"/>',tools:'<path d="M10 2.8a3 3 0 0 0-3.6 3.8L2.8 10.2l3 3 3.6-3.6A3 3 0 0 0 13.2 6l-1.9 1.9-2-.4-.4-2Z"/>',providers:'<path d="M5 2.5v3M11 2.5v3M3.5 5.5h9v2a4.5 4.5 0 0 1-9 0ZM8 12v1.5"/>',settings:'<circle cx="8" cy="8" r="2"/><path d="M8 1.8v1.8M8 12.4v1.8M1.8 8h1.8M12.4 8h1.8M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M3.6 12.4l1.3-1.3M11.1 4.9l1.3-1.3"/>'};
@@ -1296,6 +1314,7 @@ wakeMascots();pulse();setInterval(pulse,4000)});
 import { changedSince, treeRows, langFor, langName, fileMark, viewFor, findFiles, onlyChanged, changedLines, askMessage, newTarget, mdHtml } from "/vendor/fileshelp.js";
 import { skillsPage } from "/vendor/skillsview.js";
 import { findSkills } from "/vendor/skillfind.js";
+import { jobsPage } from "/vendor/jobsview.js";
 const H=()=>({"x-bubs-web":"1"});
 const F={runs:[],run:"",entries:[],root:"",name:"",open:new Set(),only:"",q:"",tabs:[],active:"",note:"",err:false,conflict:false,
   autosave:localStorage.getItem("bubs.files.autosave")!=="0",wrap:localStorage.getItem("bubs.files.wrap")!=="0",creating:null,renaming:null,menu:"",del:{path:"",at:0},asking:null,big:false};
@@ -1433,7 +1452,18 @@ const sk=skillsPage({invoke:async(c,a)=>{try{return await webInvoke(c,a)}catch(e
 const sf=findSkills({invoke:async(c,a)=>{try{return await webInvoke(c,a)}catch(e){throw new Error((e&&e.detail)||String(e))}},$:s=>document.querySelector(s),
   project:()=>null,projects:()=>[],lastGoal:()=>(window.LAST_GOAL||""),pip:mascotHTML(),onError:m=>{$("flash").textContent=m}});
 window.SKP={load:()=>{sk.load();sf.draw()}};
-if(location.hash==="#files")loadFiles();if(location.hash==="#skills")sk.load();
+// Jobs (2.0.0b59): the same page code as Desktop (/vendor/jobsview.js), with the app's own API.
+const jobInvoke=async(cmd,a={})=>{try{switch(cmd){
+  case "jobs_list":return await api("/jobs");
+  case "job_save":return await api(a.id?"/jobs/"+encodeURIComponent(a.id):"/jobs",{method:a.id?"PUT":"POST",body:a.job});
+  case "job_delete":return await api("/jobs/"+encodeURIComponent(a.id),{method:"DELETE"});
+  case "job_run":return await api("/jobs/"+encodeURIComponent(a.id)+"/run",{method:"POST"});
+  case "jobs_pause":return await api("/jobs-paused",{method:"PUT",body:{paused:a.paused}});
+  default:throw new Error("unknown "+cmd)}}catch(e){throw new Error((e&&e.detail)||String(e))}};
+const jb=jobsPage({invoke:jobInvoke,root:document.getElementById("jobs-body"),projects:()=>(typeof PROJECTS!=="undefined"?PROJECTS:[]).map(p=>({id:p.id,name:p.name})),
+  openRun:id=>{show("runs");openRun(id)},onError:m=>{$("flash").textContent=m}});
+window.JBP={load:async()=>{if(typeof loadProjectList==="function")await loadProjectList();jb.load()}};
+if(location.hash==="#files")loadFiles();if(location.hash==="#skills")sk.load();if(location.hash==="#jobs")JBP.load();
 </script>
 </body>
 </html>

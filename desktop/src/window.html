@@ -19,6 +19,7 @@
       <button type="button" class="ai" id="ai-chip" title="The AI the team uses. Click to change it."><i></i><span id="ai-name">Checking…</span><small id="ai-limit"></small></button>
       <div class="fbtns">
         <button type="button" id="btn-skills" title="What each teammate knows, and your own skills"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l2 4.2 4.5.6-3.3 3.1.8 4.6L10 13.3 6 15.5l.8-4.6L3.5 7.8 8 7.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Skills</button>
+        <button type="button" id="btn-jobs" title="Requests Bubs starts by itself at set times, each with its own cost limit"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 6.2V10l2.6 1.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Jobs</button>
         <button type="button" id="btn-settings"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.5 1.5M13.8 13.8l1.5 1.5M4.7 15.3l1.5-1.5M13.8 6.2l1.5-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Settings</button>
         <button type="button" id="btn-pip" title="Close this window and keep Pip in the corner"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="4" width="13" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="10" width="4.5" height="4" rx="1.2" fill="currentColor"/></svg>Pip mode</button>
       </div>
@@ -167,6 +168,14 @@
       </div>
       <aside class="sk-reader" id="sk-reader" aria-live="polite"></aside>
       <aside class="sk-reader" id="sf-reader" aria-live="polite" hidden></aside>
+    </section>
+
+    <section class="jobs-view" id="jobs-view" hidden aria-labelledby="jobs-title">
+      <div class="sk-list">
+        <h2 id="jobs-title">Jobs</h2>
+        <p class="lede">Requests Bubs starts by itself at the times you pick, such as a report every morning. Each one has its own cost limit. They run on this computer, with your own AI key, only while Bubs is open.</p>
+        <div id="jobs-body"></div>
+      </div>
     </section>
 
     <section class="settings-view" id="settings-view" hidden>

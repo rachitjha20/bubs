@@ -14,6 +14,7 @@ import { START_PROVIDERS, moreProviders, needsSetup, chatModels, pickModel, mode
 import { workspace } from "./workspace.js";
 import { shrink, picNote, cantSee, MAX_PICTURES } from "./pictures.js";
 import { skillsPage } from "./skillsview.js";
+import { jobsPage } from "./jobsview.js";
 import { findSkills } from "./skillfind.js";
 import { TEAM_COLORS, hashColor } from "./squad.js";
 import { techCard, answerFor, firstPick, STYLES, pickService } from "./techask.js";
@@ -92,6 +93,13 @@ const sk = skillsPage({
   pip: pip("awake", { size: 34 }),
   chatRuns: () => chatRuns().map((r) => r.id),
   onError: (m) => { ui.askError = plain(m); drawComposer(); },
+});
+// The Jobs page (app 2.0.0b59): requests Bubs starts by itself at set times, inside their own cost limits.
+const jb = jobsPage({
+  invoke, root: $("#jobs-body"),
+  projects: () => (ui.appProjects || []).map((p) => ({ id: p.id, name: p.name })),
+  openRun: (id) => { const c = (ui.chats || []).find((x) => x.runs.includes(id)); openChat(c ? c.id : id); },
+  onError: () => {},
 });
 // Find more skills (tabs on the Skills page): suggestions come from the current chat's latest request.
 const sf = findSkills({
@@ -338,6 +346,7 @@ function drawSide() {
   $("#chip-model-text").textContent = ai.short;
   $("#btn-settings").classList.toggle("on", ui.view === "settings");
   $("#btn-skills").classList.toggle("on", ui.view === "skills");
+  $("#btn-jobs").classList.toggle("on", ui.view === "jobs");
 }
 
 // ------------------------------------------------------------------ drawing: the conversation
@@ -1535,6 +1544,9 @@ function showView(v) {
   document.body.classList.toggle("skills", v === "skills");
   $("#skills-view").hidden = v !== "skills";
   if (v === "skills") { sk.load(); sf.draw(); }
+  document.body.classList.toggle("jobs", v === "jobs");
+  $("#jobs-view").hidden = v !== "jobs";
+  if (v === "jobs") jb.load();
   if (v === "settings") { refreshSkills(); refreshMemory(); }
   drawSetup();
   if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); drawPhotoKeys(); loadHosting(); }
@@ -1579,6 +1591,7 @@ $("#chats").addEventListener("click", (e) => {
 $("#search").addEventListener("input", (e) => { ui.search = e.target.value; drawSide(); });
 $("#btn-settings").onclick = () => showView(ui.view === "settings" ? "chat" : "settings");
 $("#btn-skills").onclick = () => showView(ui.view === "skills" ? "chat" : "skills");
+$("#btn-jobs").onclick = () => showView(ui.view === "jobs" ? "chat" : "jobs");
 $("#btn-open-skills").onclick = () => showView("skills");
 $("#btn-close-settings").onclick = () => showView("chat");
 $("#ai-chip").onclick = () => showView("settings");

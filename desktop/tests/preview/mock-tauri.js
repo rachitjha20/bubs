@@ -189,6 +189,15 @@
   // Find more skills: a snapshot of the real app's answers (tests/fixtures/skill-find.json).
   const SF = (() => { const x = new XMLHttpRequest(); x.open("GET", "/__preview/skill-find.json", false); x.send(); return JSON.parse(x.responseText); })();
   let INSTALLED = [];
+  let JOBS = [
+    { id: "0a1b2c3d4e5f", name: "Morning sales report", goal: "Read yesterday's orders in the shop folder and write a five-line sales report", when: "Weekdays at 08:00",
+      schedule: { kind: "weekly", days: [0, 1, 2, 3, 4], at: "08:00" }, cost_limit: 0.25, month_limit: 5, month_spent: 0.62, if_missed: "skip", enabled: true,
+      next_at: iso(-64800), history: [{ outcome: "missed", due_at: iso(86400), detail: "Bubs wasn't open at that time" }, { outcome: "started", due_at: iso(172800), run_id: "a41f0c22e9b1", run_status: "ok" }] },
+    { id: "5f4e3d2c1b0a", name: "Check the launch page", goal: "Open bubs-cafe.pages.dev and list anything broken", when: "Every 6 hours",
+      schedule: { kind: "hourly", every: 6 }, cost_limit: 0.1, month_limit: null, month_spent: 0.08, if_missed: "once", enabled: false,
+      paused_reason: "Bubs paused it after 3 failures in a row. Fix what the last one says, then turn it back on.", next_at: null,
+      history: [{ outcome: "failed", at: iso(7200), detail: "it couldn't start: run_cost_limit is set but there's no price for my-local-model" }] },
+  ];
   const answers = {
     photo_keys: () => ({ keys: { pexels: true, unsplash: false }, file: "~/.bubs/service.env" }),
     save_key: () => "Saved. Only you can read it. The next build that needs photos uses it.",
@@ -197,6 +206,12 @@
       provider_models: (a) => ({ ok: !!MODELS[a.provider], models: MODELS[a.provider] || [], detail: MODELS[a.provider] ? "" : "No key saved for it yet." }),
       set_app_config: (a) => (AI = { ...AI, ...a.patch }),
     } : {}),
+    // The Jobs page (app 2.0.0b59): two jobs, one that ran and one that was missed while Bubs was closed.
+    jobs_list: () => ({ paused: false, local_only: false, max_cost: 50, upcoming: [], jobs: JOBS }),
+    job_save: (a) => { const j = JOBS.find((x) => x.id === a.id); if (j) Object.assign(j, a.job); else JOBS.push({ id: "c0ffee000001", when: "Every day at " + ((a.job.schedule || {}).at || ""), history: [], month_spent: 0, enabled: true, next_at: iso(-3600), ...a.job }); return {}; },
+    job_delete: (a) => { JOBS = JOBS.filter((x) => x.id !== a.id); },
+    job_run: () => ({ id: "a41f0c22e9b1" }),
+    jobs_pause: (a) => ({ paused: a.paused, local_only: false, upcoming: [], jobs: JOBS }),
     skills_page: () => ({ roles: SK.page.roles, learned: LEARNED, installed: INSTALLED }),
     skill_find: () => SF.find,
     skill_find_ai_cost: () => ({ usd: 0.041, at_most: 0.093, provider: "anthropic", model: "claude-sonnet-5-6" }),

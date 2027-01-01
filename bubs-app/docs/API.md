@@ -123,6 +123,25 @@ run = bubs("/runs", {"goal": "Write three taglines for a chai shop"})
 print(bubs(f"/runs/{run['id']}")["status"])
 ```
 
+## Scheduled jobs (2.0.0b59)
+
+A job is a request Bubs starts by itself at set times, inside its own cost limit (see [JOBS.md](JOBS.md)).
+The token alone can read jobs; making, changing, deleting, pausing and "Run now" need the person.
+
+| Call | What it does |
+|---|---|
+| `GET /api/jobs` | Every job with its next time, this month's spending and its last five outcomes; `paused`, `upcoming`, `local_only` |
+| `POST /api/jobs` | Make one: `goal`, `schedule`, `cost_limit` (required), `name`, `project`, `size`, `month_limit`, `if_missed` (`skip` or `once`) |
+| `GET /api/jobs/{id}` | One job and its last 60 outcomes |
+| `PUT /api/jobs/{id}` | Change any of the fields above, or `enabled` |
+| `DELETE /api/jobs/{id}` | Delete it (runs it started stay) |
+| `POST /api/jobs/{id}/run` | Run now; 409 while another run is going |
+| `PUT /api/jobs-paused` | `{"paused": true}` pauses every job |
+
+Schedules: `{"kind": "daily", "at": "08:00"}`, `{"kind": "weekly", "days": [0, 4], "at": "08:00"}` (0 = Monday),
+`{"kind": "hourly", "every": 6}`, `{"kind": "once", "on": "2027-01-05", "at": "09:00"}`. Clock times are the
+computer's local time. A run a job started has `job` and `job_name` in `GET /api/runs`.
+
 ## Live events
 
 `/api/runs/{id}/events` streams one `data:` line of JSON per event. The web app's animated team is drawn

@@ -666,3 +666,41 @@ body.skills .right { display: none; }
 .pub-card details summary { cursor: pointer; font-size: 12px; margin-top: 3px; }
 .host-row { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
 .host-row:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+
+/* The Jobs page (app 2.0.0b59): requests Bubs starts by itself at set times (jobsview.js). */
+body.jobs .comp, body.jobs .conv { display: none; }
+body.jobs .win { grid-template-columns: 264px minmax(0, 1fr) 0; }
+body.jobs .right { display: none; }
+.jobs-view { flex: 1; min-height: 0; display: flex; }
+.jobs-view[hidden] { display: none; }
+.jobs-view .sk-list { flex: 1; max-width: 860px; }
+.jb-top { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; }
+.jb-top button, .jb-card .row-btns button, .jb-form .row-btns button { height: 32px; padding: 0 13px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--ground); color: var(--ink); font: 500 13px var(--sans); cursor: pointer; }
+.jb-top [data-job-new], .jb-form [type="submit"] { background: var(--coral); color: var(--on-coral, #fff); border-color: var(--coral); }
+.jb-card .row-btns .quiet, .jb-form .row-btns .quiet { background: transparent; }
+.jb-form .danger { color: var(--bad); }
+.jb-cards { display: grid; gap: 10px; }
+.jb-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--ground); }
+.jb-card.off { opacity: .72; }
+.jb-card header { display: flex; align-items: baseline; gap: 10px; }
+.jb-card header small { color: var(--ink-3); font-size: 12.5px; }
+.jb-goal { margin: 6px 0; color: var(--ink-2); line-height: 1.45; white-space: pre-wrap; }
+.jb-next { margin: 4px 0; font-weight: 600; font-size: 13px; }
+.jb-card .hint, .jb-form .hint { color: var(--ink-3); font-size: 12px; margin: 2px 0 8px; }
+.jb-hist { list-style: none; margin: 6px 0 10px; padding: 0; font-size: 12.5px; color: var(--ink-2); display: grid; gap: 3px; }
+.jb-hist .ok::before { content: "✓ "; color: var(--ok); } .jb-hist .bad { color: var(--bad); } .jb-hist .muted { color: var(--ink-3); }
+.jb-hist .link { border: 0; background: none; color: var(--coral-ink, var(--coral)); cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+.jb-card .row-btns, .jb-form .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.jb-empty { color: var(--ink-2); line-height: 1.5; max-width: 60ch; }
+.jb-form { display: grid; gap: 12px; max-width: 640px; }
+.jb-form h3 { margin: 0; font: 600 16px var(--sans); }
+.jb-form label { display: grid; gap: 5px; font-size: 13px; color: var(--ink-2); }
+.jb-form label[hidden], .jb-form fieldset[hidden] { display: none; }
+.jb-form textarea, .jb-form input:not([type="checkbox"]), .jb-form select { font: 13.5px var(--sans); padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--ground); color: var(--ink); }
+.jb-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: end; }
+.jb-form fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.jb-form legend { color: var(--ink-2); margin-bottom: 4px; }
+.jb-day, .jb-form .jb-check, .jb-top .jb-check { display: flex !important; grid-template-columns: none; align-items: center; gap: 6px; }
+.jb-check input, .jb-day input { width: 16px; height: 16px; flex: none; margin: 0; }
+.jb-usd { display: flex; align-items: center; gap: 4px; } .jb-usd input { width: 90px; }
+.jb-err { color: var(--bad); margin: 0 0 10px; }
