@@ -4,6 +4,22 @@
 
 Work merged on the main branch after the latest release is listed in those files as "Unreleased" and is not described here until it is published.
 
+## v2.0.0b54, public beta 10 (31 Dec 2026)
+
+Plugin 1.6.6, app 2.0.0b54, Bubs Desktop 0.28.0, Bubs V2 2.1.1.
+
+- Bubs Desktop for Windows 10 and 11 and Macs with Apple Silicon, as well as Linux. The Windows and Mac versions aren't signed yet.
+- See what a request changed, line by line, and undo it.
+- Show what you mean: paste up to 4 pictures, or click part of the preview and say "change this".
+- Apps that look finished: a look kit for each build, and an AI look review with one fix round. In the first real build on this beta neither ran; a fix is planned.
+- Put it online in one step: Cloudflare for plain sites, Fly.io for apps with a server, on your own account, after a review card.
+- Payments (Razorpay, Stripe), email (Resend, SMTP) and WhatsApp in the apps Bubs builds, tested with local stand-ins.
+- A security check at the end of every build; a browser test with fewer false alarms.
+- Safer running: with Run code on, build commands work inside a fence on Linux and Mac; Windows asks before each command.
+- Memory that asks first; a bigger Files tab and editor; a Skills page and Find more skills.
+- PostgreSQL and Redis for the apps Bubs builds; one AI for everything or a different AI per job, with Qwen as a new choice.
+- Fixes: Groq works again; Bubs refuses an AI key typed into a model name box; the web app signs in with a one-time link.
+
 ## v2.0.0b38, public beta 9 (30 Dec 2026)
 
 Plugin 1.6.6, app 2.0.0b38, Bubs Desktop 0.15.1, Bubs V2 2.1.1.

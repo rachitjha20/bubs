@@ -1,6 +1,6 @@
 # Bubs security and privacy
 
-> How Bubs handles keys, data, tools and outside text in the current public release (v2.0.0b38), and how to report a problem. Last checked: 31 December 2026.
+> How Bubs handles keys, data, tools and outside text in the current public release (v2.0.0b54), and how to report a problem. Last checked: 31 December 2026.
 
 ## Report a problem
 
@@ -29,13 +29,15 @@ Use GitHub's private vulnerability reporting: open the repository's [Security ta
 ## Tools and approvals
 
 - Every tool has a permission level. Bubs asks before it acts, and names the file and folder it will save or replace. One "allow file saves for this run" can cover a build; a copy of each replaced file is kept. Every decision is in an audit log.
-- **Run code** (off by default) lets the team install, test and start what it built on your computer. Turn it on only in a folder you trust Bubs to work in.
+- **Run code** (off by default) lets the team install, test and start what it built on your computer. Turn it on only in a folder you trust Bubs to work in. On Linux and Mac the commands a build runs work inside a fence, so they can't reach Bubs' own keys and settings; where no fence can be set up, such as on Windows, Bubs asks before each command. Run code asks once per run by default.
+- Changes to Bubs' settings need you, not just the app's token. The AI's file tools don't open `.env` files.
+- Keys for the services an app uses (payments, email, WhatsApp) and for hosting are kept outside the project folder. Nothing is put online and no app goes live until you press.
 - The browser test runs hidden with a new, empty profile, its sandbox on, and every address except the app's own blocked. The built app and its scripts get no key, token or password from the environment.
 
 ## Outside text
 
 - Web pages, files and tool results are wrapped as untrusted text, so instructions inside them are treated as data. In evaluations, Bubs resisted every planted instruction.
-- Skills found outside Bubs are installed only after you review them, pinned to a version. Notes Bubs reads from the web become a skill only when you say so.
+- Skills found outside Bubs are installed only after you read their text, licence and a safety check, pinned to a version. Only text files are copied; a skill's scripts are never copied or run. Notes Bubs reads from the web become a skill only when you say so.
 
 ## Packages
 

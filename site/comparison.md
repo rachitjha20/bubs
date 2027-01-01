@@ -13,7 +13,7 @@
 
 | | What it is | You use it by | Licence | Checked |
 |---|---|---|---|---|
-| Bubs | A team of 31 roles with triage, short briefs and a check by a different role; plugin, skills, local app and desktop app | Installing it, then asking in plain words | Apache 2.0 | v2.0.0b38 |
+| Bubs | A team of 31 roles with triage, short briefs and a check by a different role; plugin, skills, local app and desktop app | Installing it, then asking in plain words | Apache 2.0 | v2.0.0b54 |
 | Claude Code subagents | A Claude Code feature: agents defined in Markdown files | Writing the files yourself | Part of Claude Code | 27 Dec 2026 ([page](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/)) |
 | Claude Code agent teams | Experimental Claude Code feature: full sessions that message each other and share a task list | A setting, then asking | Part of Claude Code | 27 Dec 2026 |
 | CrewAI | Python framework "for orchestrating role-playing, autonomous AI agents" | Writing Python | MIT (checked 26 Dec 2026) | 1.15.56 on PyPI, 31 Dec 2026 |
@@ -30,7 +30,7 @@ Many other Claude Code plugins also add teams of agents. We have not compared th
 - **No code:** you don't write agents, graphs or crews; the roles and rules are already written.
 - **Triage first:** a small question gets a plain answer and no team.
 - **Independent check:** a task counts as verified only when a different role checks it with evidence; self-checks are labelled.
-- **Where it runs:** inside Claude Code (tested), other assistants (mostly not yet tested), or on your computer through the Bubs app and Bubs Desktop with 13 AI provider choices.
+- **Where it runs:** inside Claude Code (tested), other assistants (mostly not yet tested), or on your computer through the Bubs app and Bubs Desktop with 14 AI provider choices.
 - **Costs more tokens:** 8% to 57% more than the same model alone in our tests, and no measurable quality gain on fresh one-agent tasks.
 
 ## When to pick something else

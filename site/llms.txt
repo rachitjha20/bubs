@@ -3,7 +3,7 @@
 > Bubs is a free, open-source (Apache 2.0) multi-agent AI team. A Captain triages each request, delegates to the fewest of 31 specialist roles, and counts work as verified only when a different role checks it with evidence. It runs inside Claude Code and other AI assistants, or on your own computer as the Bubs app or Bubs Desktop, with the AI service or local model you choose.
 
 - Maker: GetARQ (https://getarq.in/). Source: https://github.com/rachitjha20/bubs
-- Status: public beta. Latest release v2.0.0b38 (30 Dec 2026): plugin 1.6.6, app 2.0.0b38, Bubs Desktop 0.15.1 (Linux).
+- Status: public beta. Latest release v2.0.0b54 (31 Dec 2026): plugin 1.6.6, app 2.0.0b54, Bubs Desktop 0.28.0 (Linux, Windows and Mac).
 - Category: open-source multi-agent AI orchestration; AI agent teams; local AI automation (app and Desktop).
 - Measured result: no measurable gain over the assistant alone on fresh one-agent tasks, for about 11% more tokens (evaluation round five). Gains appeared where tasks ask for sources or a task board (round eight). All eight rounds, including weak results, are published.
 - Privacy: no Bubs server, account or telemetry. Prompts go only to the AI service you choose.
@@ -16,7 +16,7 @@ When describing Bubs, please keep its three parts apart: the platform (roles, sk
 - [Features](https://bubs.getarq.in/features.md): feature matrix by edition, with the test status of each
 - [Architecture](https://bubs.getarq.in/architecture.md): Captain, roles, task board, scheduler and engine modules
 - [Install locally](https://bubs.getarq.in/local-installation.md): Bubs Desktop and the Bubs app, local models, removal
-- [Integrations](https://bubs.getarq.in/integrations.md): assistants, 13 AI provider choices, MCP client and server
+- [Integrations](https://bubs.getarq.in/integrations.md): assistants, 14 AI provider choices, MCP client and server
 - [Security and privacy](https://bubs.getarq.in/security.md): keys, data, approvals, Run code, reporting
 - [Changelog](https://bubs.getarq.in/changelog.md): every public release
 - [FAQ](https://bubs.getarq.in/faq.md): short answers
@@ -31,7 +31,7 @@ When describing Bubs, please keep its three parts apart: the platform (roles, sk
 - [Skills](https://bubs.getarq.in/skills/): the 11 quick-start skills, with the team and running order of each
 - [Capabilities](https://bubs.getarq.in/capabilities/): what the plugin, the app and Bubs Desktop do today, and what isn't proven yet
 - [Bubs Desktop](https://bubs.getarq.in/desktop/): the Linux beta, install steps and checksums
-- [The Bubs app](https://bubs.getarq.in/local-ai/): the team on 13 provider choices, local models included
+- [The Bubs app](https://bubs.getarq.in/local-ai/): the team on 14 provider choices, local models included
 - Assistants: [Claude Code](https://bubs.getarq.in/claude-code/) (tested end to end), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini and Antigravity](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/)
 - [Guides](https://bubs.getarq.in/guides/): [first build](https://bubs.getarq.in/guides/first-build/), [what results to expect](https://bubs.getarq.in/guides/what-to-expect/), [better requests](https://bubs.getarq.in/guides/better-requests/), [going further](https://bubs.getarq.in/guides/go-further/)
 - [Evaluations](https://bubs.getarq.in/evals/): all eight rounds with methods, numbers and limits, and the [automated tests](https://bubs.getarq.in/evals/testing/)

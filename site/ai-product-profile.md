@@ -18,7 +18,7 @@ Bubs is a free, open-source multi-agent AI team: a Captain triages each request,
 |---|---|---|
 | **Bubs** (the platform) | The Captain, 31 role cards, 11 quick-start skills and the rules for triage, briefs and checking. Ships as a Claude Code plugin, a portable Agent Skill, a ChatGPT edition and a Gemini CLI extension. | Inside the AI assistant you already use |
 | **The Bubs engine** (`bubs_core`, shipped as the Bubs app) | A local Python engine that plans, schedules tasks on a task board, enforces token and cost limits, keeps local memory, asks before tools act, and calls the AI service you choose. Web app, CLI, API, Docker, MCP client and MCP server. | On your own computer |
-| **Bubs Desktop** | A desktop app (Tauri 2) with the engine inside: projects and chats, the team's progress, approvals that name each file, Files and Preview, voice input. | Linux (beta 0.15.1). Windows and macOS builds are not in a public release yet |
+| **Bubs Desktop** | A desktop app (Tauri 2) with the engine inside: projects and chats, the team's progress, approvals that name each file, Files and Preview, see-and-undo for every request, voice input. | Linux, Windows 10 and 11, and Macs with Apple Silicon (beta 0.28.0). Windows and Mac versions are unsigned |
 | **Specialist roles** | 31 role cards in six groups, each with declared capabilities, a default model size and its own skill pack. The same cards are used by every edition. | Everywhere Bubs runs |
 
 ## Canonical descriptions
@@ -28,8 +28,8 @@ Use these word for word where a fixed length is needed.
 - **Up to 60 characters:** Open-source AI team: a Captain and 31 specialist roles
 - **Up to 160 characters:** Open-source multi-agent AI team. A Captain delegates to 31 specialist roles and a different role verifies each result. Claude Code, ChatGPT, Gemini, local models.
 - **Up to 260 characters (GitHub, directories):** Bubs turns one AI assistant into a coordinated team. A Captain triages each request, delegates to the fewest of 31 specialist roles and won't mark work done until another role checks it. Free and open source for Claude Code, ChatGPT, Gemini and local models.
-- **Bubs Desktop, up to 160 characters:** Free, open-source desktop app for a Bubs AI team: projects, live team chat, approvals that name each file, spending limits, local or cloud models. Linux beta.
-- **Bubs engine, up to 160 characters:** Local, open-source multi-agent engine: Captain-led planning, a task board with workload-aware scheduling, cost limits, local memory and 13 AI provider choices.
+- **Bubs Desktop, up to 160 characters:** Free, open-source desktop app for a Bubs AI team: projects, live team chat, approvals that name each file, spending limits, local or cloud models. Linux, Windows and Mac beta.
+- **Bubs engine, up to 160 characters:** Local, open-source multi-agent engine: Captain-led planning, a task board with workload-aware scheduling, cost limits, local memory and 14 AI provider choices.
 
 ## Facts
 
@@ -40,12 +40,12 @@ Use these word for word where a fixed length is needed.
 | Licence | Apache 2.0, free |
 | Source | https://github.com/rachitjha20/bubs |
 | Website | https://bubs.getarq.in/ |
-| Status | Public beta. Latest release v2.0.0b38 (30 Dec 2026): plugin 1.6.6, app 2.0.0b38, Bubs Desktop 0.15.1 |
+| Status | Public beta. Latest release v2.0.0b54 (31 Dec 2026): plugin 1.6.6, app 2.0.0b54, Bubs Desktop 0.28.0 |
 | Languages | Python standard library (engine), FastAPI (local web API), Rust and Tauri 2 (Desktop), Markdown role cards |
 | Data | No Bubs server, account or telemetry. Prompts go only to the AI service you choose, with your own key |
-| AI services (app and Desktop) | Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, offline demo |
+| AI services (app and Desktop) | Anthropic, OpenAI, Gemini, Mistral, DeepSeek, Qwen, xAI, Groq, OpenRouter, Together, Ollama, LM Studio, any OpenAI-compatible server, offline demo |
 | Assistants (plugin and skills) | Claude Code (tested end to end); Google Antigravity and ChatGPT (used in evaluations); Claude.ai, Gemini CLI, Gemini app, Cursor, GitHub Copilot, Codex, Windsurf, Cline (not yet tested live) |
-| Operating systems | Plugin and skills: wherever the assistant runs. App: Linux, macOS, Windows (installer tested in CI). Desktop: Linux in the public release |
+| Operating systems | Plugin and skills: wherever the assistant runs. App: Linux, macOS, Windows (installer tested in CI). Desktop: Linux, Windows 10 and 11, macOS on Apple Silicon (unsigned; Windows and Mac tested only on GitHub's machines) |
 | Store | Snap Store: `bubs-desktop` |
 
 ## What is proven, and what isn't

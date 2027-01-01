@@ -1,6 +1,6 @@
 # Bubs integrations
 
-> Where Bubs runs and which AI services it works with, in the current public release (v2.0.0b38), with how far each one is tested. Last checked: 31 December 2026.
+> Where Bubs runs and which AI services it works with, in the current public release (v2.0.0b54), with how far each one is tested. Last checked: 31 December 2026.
 
 ## AI assistants (plugin and skills)
 
@@ -21,12 +21,13 @@ Step-by-step guide for each: https://bubs.getarq.in/install/
 | Service | Kind | Used in real runs |
 |---|---|---|
 | Anthropic (Claude) | Cloud | Yes: whole-app builds on Claude Haiku 5.5 |
-| OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together | Cloud | Offline tests only |
+| Groq | Cloud | One small real run, as the checker (31 Dec) |
+| OpenAI, Gemini, Mistral, DeepSeek, Qwen, xAI, OpenRouter, Together | Cloud | Offline tests only |
 | Ollama, LM Studio | Local | Offline tests only |
 | Any OpenAI-compatible server | Local or cloud | Offline tests only |
 | Offline demo | Built in, no key | Used for screenshots and tests |
 
-Bubs Desktop can use one AI for everything, or a different AI per kind of task (two real providers in one run not yet tested). `python3 -m bubs_core live-check` runs a short, capped check against the services you have keys for.
+Bubs Desktop can use one AI for everything, or a different AI per kind of job and per helper (one real run: Claude wrote, Groq checked). `python3 -m bubs_core live-check` runs a short, capped check against the services you have keys for.
 
 ## Model Context Protocol (MCP)
 

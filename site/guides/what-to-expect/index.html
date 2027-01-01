@@ -150,11 +150,11 @@
             <tr><td>29 Dec, Desktop 0.11.0</td><td>Cafe system: QR menu, orders, admin, WhatsApp, payments, offers</td><td>37.5 min, 20 of them waiting for a yes nobody saw</td><td>about $0.19</td><td>The backend worked. No pages were made, and paying led to an error page.</td></tr>
             <tr><td>29 Dec, Desktop 0.12.0</td><td>The same cafe request</td><td>20 min</td><td>$0.30, over its $0.25 limit</td><td>Customer and admin pages worked end to end. The security and final reviews were cut by the limit.</td></tr>
             <tr><td>29 Dec, app 2.0.0b36</td><td>Yoga studio booking site</td><td>21 min</td><td>$0.29 of $0.50</td><td>Everything asked for worked.</td></tr>
-            <tr><td>30 Dec, Desktop 0.15.1 (current beta)</td><td>The same booking site</td><td>21 min, plus 8 min for Finish this</td><td>$0.26, plus $0.09</td><td>Everything asked for worked. The browser test reported false failures.</td></tr>
+            <tr><td>30 Dec, Desktop 0.15.1 (beta 9)</td><td>The same booking site</td><td>21 min, plus 8 min for Finish this</td><td>$0.26, plus $0.09</td><td>Everything asked for worked. The browser test reported false failures.</td></tr>
           </tbody>
         </table>
       </div>
-      <p>All four used Claude Haiku 5.5. The problems in the first two led to fixes that are in the current beta: a build that may save files no longer stops to ask before replacing one, the spending limit is checked before every AI call with a fifth kept for the reviews, and test data the team made is moved out of the finished folder.</p>
+      <p>All four used Claude Haiku 5.5. The problems in the first two led to fixes that are in beta 9 and later: a build that may save files no longer stops to ask before replacing one, the spending limit is checked before every AI call with a fifth kept for the reviews, and test data the team made is moved out of the finished folder.</p>
     </section>
     <section class="guide-part" aria-labelledby="works">
       <h2 id="works">What usually works</h2>
@@ -181,9 +181,9 @@
       <h2 id="checks">When Bubs' own checks are wrong</h2>
       <p>Bubs checks its own work with a critic, a code check and, with Running code on, a browser test. Those checks catch real problems, and they also raise false alarms that cost money if you act on them.</p>
       <ul class="guide-list">
-        <li><strong>The browser test guesses button names.</strong> In our run on the current beta it passed 1 of 4 customer steps, then 0 of 4 after Finish this. Every failure was false: it looked for "Book" and "Book my spot" when the button said "Confirm my spot". Worse, Finish this renamed a working button to match the first guess, and the next test guessed a different name. A fix is being worked on and isn't in the current beta.</li>
+        <li><strong>The browser test guesses button names.</strong> In our run on beta 9 it passed 1 of 4 customer steps, then 0 of 4 after Finish this. Every failure was false: it looked for "Book" and "Book my spot" when the button said "Confirm my spot". Worse, Finish this renamed a working button to match the first guess, and the next test guessed a different name. Beta 10 (app 2.0.0b42 on) follows the page's own words, says "couldn't test" instead of raising a false alarm, and Finish no longer changes working buttons to suit a test. That fix hasn't been tried in a real build yet.</li>
         <li><strong>Its look checks were real.</strong> The same test flagged text with a contrast of 4.41 to 1, under the 4.5 to 1 minimum, and Finish this fixed it.</li>
-        <li><strong>Older false alarms are fixed.</strong> In an earlier run (app 2.0.0b36) the code check read a cache setting as a missing folder, and the critic called a working page possibly missing because a long file was cut off when read. Both were fixed for the current beta, and the code check raised no false alarm in the latest run.</li>
+        <li><strong>Older false alarms are fixed.</strong> In an earlier run (app 2.0.0b36) the code check read a cache setting as a missing folder, and the critic called a working page possibly missing because a long file was cut off when read. Both were fixed in beta 9, and the code check raised no false alarm in the latest run.</li>
       </ul>
       <p>So when a check says something failed, open Preview and try that step yourself before you press Finish this. If it works, there's nothing to fix.</p>
     </section>

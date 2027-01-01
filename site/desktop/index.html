@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bubs Desktop: a floating window for your AI agent team (Linux beta)</title>
-<meta name="description" content="Bubs Desktop 0.15.1 is a free Linux beta: its own app with the Bubs engine inside, a window for your chats and team, and Pip as an always-on-top companion.">
+<title>Bubs Desktop: your AI agent team on Linux, Windows and Mac</title>
+<meta name="description" content="Bubs Desktop is a free beta for Linux, Windows and Mac: its own app with the Bubs engine inside, a window for your chats and team, and Pip always on top.">
 <link rel="canonical" href="https://bubs.getarq.in/desktop/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#F5F0E6">
@@ -22,15 +22,15 @@
 <script src="../os-pick.js" defer></script>
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Bubs">
-<meta property="og:title" content="Bubs Desktop: a floating window for your AI agent team (Linux beta)">
-<meta property="og:description" content="Bubs Desktop 0.15.1 is a free Linux beta: its own app with the Bubs engine inside, a window for your chats and team, and Pip as an always-on-top companion.">
+<meta property="og:title" content="Bubs Desktop: your AI agent team on Linux, Windows and Mac">
+<meta property="og:description" content="Bubs Desktop is a free beta for Linux, Windows and Mac: its own app with the Bubs engine inside, a window for your chats and team, and Pip always on top.">
 <meta property="og:url" content="https://bubs.getarq.in/desktop/">
 <meta property="og:image" content="https://bubs.getarq.in/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Bubs Desktop: a floating window for your AI agent team (Linux beta)">
-<meta name="twitter:description" content="Bubs Desktop 0.15.1 is a free Linux beta: its own app with the Bubs engine inside, a window for your chats and team, and Pip as an always-on-top companion.">
+<meta name="twitter:title" content="Bubs Desktop: your AI agent team on Linux, Windows and Mac">
+<meta name="twitter:description" content="Bubs Desktop is a free beta for Linux, Windows and Mac: its own app with the Bubs engine inside, a window for your chats and team, and Pip always on top.">
 <meta name="twitter:image" content="https://bubs.getarq.in/img/og.png">
 <script type="application/ld+json">
 {
@@ -41,13 +41,13 @@
    "@id": "https://bubs.getarq.in/desktop/#app",
    "name": "Bubs Desktop",
    "url": "https://bubs.getarq.in/desktop/",
-   "description": "Free, open-source desktop app for a Bubs AI team: projects, live team chat, approvals that name each file, spending limits, local or cloud models. Linux beta.",
+   "description": "Free, open-source desktop app for a Bubs AI team: projects, live team chat, approvals that name each file, spending limits, local or cloud models. Beta for Linux, Windows and Mac.",
    "applicationCategory": "DeveloperApplication",
    "applicationSubCategory": "Desktop AI agent management",
-   "operatingSystem": "Linux",
-   "softwareVersion": "0.15.1",
-   "releaseNotes": "https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38",
-   "downloadUrl": "https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38",
+   "operatingSystem": "Linux, Windows 10, Windows 11, macOS 11 or later (Apple Silicon)",
+   "softwareVersion": "0.28.0",
+   "releaseNotes": "https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54",
+   "downloadUrl": "https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54",
    "installUrl": "https://snapcraft.io/bubs-desktop",
    "license": "https://www.apache.org/licenses/LICENSE-2.0",
    "isAccessibleForFree": true,
@@ -72,8 +72,8 @@
    "@type": "WebPage",
    "@id": "https://bubs.getarq.in/desktop/#page",
    "url": "https://bubs.getarq.in/desktop/",
-   "name": "Bubs Desktop: a floating window for your AI agent team (Linux beta)",
-   "description": "Bubs Desktop 0.15.1 is a free Linux beta: its own app with the Bubs engine inside, a full window for your chats and the team, and Pip, the Captain, as a small always-on-top companion. AppImage and .deb downloads.",
+   "name": "Bubs Desktop: your AI agent team on Linux, Windows and Mac",
+   "description": "Bubs Desktop is a free beta for Linux, Windows and Mac: its own app with the Bubs engine inside, a window for your chats and team, and Pip always on top.",
    "inLanguage": "en",
    "dateModified": "2026-12-26",
    "isPartOf": {
@@ -116,7 +116,7 @@
      "name": "Is there a Windows or macOS version of Bubs Desktop?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "No. Bubs Desktop 0.15.1 is a Linux beta. Windows and macOS builds don't exist yet."
+      "text": "Yes. Windows 10 and 11 (64-bit), and Macs with Apple Silicon (M1 or later, macOS 11 or later). Neither installer is signed by a publisher yet, so Windows and macOS each warn the first time. Intel Macs aren't covered yet."
      }
     },
     {
@@ -158,24 +158,60 @@
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Bubs</a> <span aria-hidden="true">/</span> <span aria-current="page">Bubs Desktop</span></nav>
     <header class="sec-head">
-      <h1>Bubs Desktop, for Linux</h1>
+      <h1>Bubs Desktop, for Linux, Windows and Mac</h1>
       <p class="sec-lede">Bubs Desktop is a free, open-source app (built with Tauri 2) with the Bubs engine inside. A full window holds your projects and chats, the team at work, and the files it wrote. Close it and Pip, the Captain, a coral bird in a navy cap, keeps watch in a small window above your other apps and opens into the team chat when you click.</p>
     </header>
-    <p class="honest guide-status">Public beta, version 0.15.1, Linux only. Built and checked with its engine inside (app 2.0.0b38), and run in a virtual X display for the pictures on this page. The .deb installs and starts on Ubuntu 22.04 and 24.04. Voice input hasn't been tried with a real microphone, and the technology card, the browser test view and Finish this haven't been used in Desktop with a real AI yet (the engine behind them ran a real build). GNOME and KDE, native Wayland, the tray and several monitors haven't been checked, and there are no Windows or macOS builds.</p>
+    <p class="honest guide-status">Public beta, version 0.28.0 (app 2.0.0b54 inside), for Linux, Windows 10 and 11 (64-bit), and Macs with Apple Silicon. The .deb installs and starts on Ubuntu 22.04 and 24.04, and every installer is installed and started on GitHub&#x27;s Linux, Windows and Mac machines on every change. Not tried yet: a person&#x27;s own Windows PC or Mac, voice input with a real microphone, and the features added since 0.15.1 in a real whole build. GNOME and KDE, native Wayland, the tray and several monitors haven&#x27;t been checked, and there&#x27;s no Intel Mac version. The pictures on this page use demo models and sample data.</p>
     <figure class="guide-fig">
-      <video src="../img/desktop-run.mp4" poster="../img/desktop-window.png" width="1240" height="820" autoplay muted loop playsinline preload="metadata" style="display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 0 0 1px var(--rule)" aria-label="Bubs Desktop 0.15.1 with a scripted demo model: a request for a yoga studio booking site, Pip's card asking which technology and which look, the developer and Judge at work, then Bubs' own browser test with screenshots and the Finish this button."></video>
+      <video src="../img/desktop-run.mp4" poster="../img/desktop-window.png" width="1240" height="820" autoplay muted loop playsinline preload="metadata" style="display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 0 0 1px var(--rule)" aria-label="Bubs Desktop with a scripted demo model: a request for a yoga studio booking site, Pip's card asking which technology and which look, the developer and Judge at work, then Bubs' own browser test with screenshots and the Finish this button."></video>
       <figcaption>A whole build, sped up: Pip asks the technology and the look, the team builds, Bubs tests the site in a browser, and Finish this lists what's left. A scripted demo model wrote the site and the reviews; the browser test and its results are Bubs' own.</figcaption>
     </figure>
     <figure class="guide-fig guide-fig-narrow" style="max-width:520px">
-      <img src="../img/desktop-tech-question.png" width="704" height="820" loading="lazy" decoding="async" alt="Pip's card before a build in Bubs Desktop 0.15.1: which technology (Node.js with Express and SQLite recommended, Next.js with PostgreSQL, Python with Django, You choose, Something else) and which look (its own look recommended, Material, Apple style, Astryx).">
+      <img src="../img/desktop-tech-question.png" width="704" height="820" loading="lazy" decoding="async" alt="Pip's card before a build in Bubs Desktop: which technology (Node.js with Express and SQLite recommended, Next.js with PostgreSQL, Python with Django, You choose, Something else) and which look (its own look recommended, Material, Apple style, Astryx).">
       <figcaption>Before a build: which technology and which look. It costs nothing, and the project keeps the answer.</figcaption>
     </figure>
     <figure class="guide-fig">
-      <img src="../img/desktop-browser-test.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop 0.15.1 after a build: Bubs opened the site in Chromium and tried it itself, 2 of 2 things a customer would do worked, with phone-sized screenshots, then 4 gaps left (a critic's fix and three buttons whose text contrast is 4 to 1, below the 4.5 to 1 needed) and a Finish this button.">
+      <img src="../img/desktop-browser-test.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop after a build: Bubs opened the site in Chromium and tried it itself, 2 of 2 things a customer would do worked, with phone-sized screenshots, then 4 gaps left (a critic's fix and three buttons whose text contrast is 4 to 1, below the 4.5 to 1 needed) and a Finish this button.">
       <figcaption>Bubs' browser test and Finish this. The contrast problems were found by the browser test on the demo site.</figcaption>
     </figure>
     <figure class="guide-fig">
-      <img src="../img/desktop-window.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop 0.15.1 with the Preview tab open on the site the team saved: Prana Yoga's week of classes with Book buttons, next to the chat with the browser test results.">
+      <img src="../img/desktop-undo.png" width="1100" height="900" loading="lazy" decoding="async" alt="Bubs Desktop under a finished request: What this changed, with each file's added and removed lines, new, changed and deleted files with the role that saved them, a file changed since marked Undo anyway, and the Undo this request button.">
+      <figcaption>What this changed: every file a request touched, line by line, and one tap to undo it. A file you changed since stays as it is unless you press Undo anyway, and Redo brings back what an undo replaced.</figcaption>
+    </figure>
+    <figure class="guide-fig guide-fig-narrow" style="max-width:520px">
+      <img src="../img/desktop-security-check.png" width="782" height="702" loading="lazy" decoding="async" alt="The security check in Bubs Desktop: 1 problem left, an orders address that gave 2 people's contact details to a visitor who hadn't signed in, 2 fixed when Bubs sent the team back, 1 worth a look, and the note that it is a check for common mistakes, not a guarantee.">
+      <figcaption>The security check at the end of a build: what's left, what the team fixed, and what it can't promise</figcaption>
+    </figure>
+    <figure class="guide-fig">
+      <img src="../img/desktop-remember.png" width="1280" height="820" loading="lazy" decoding="async" alt="Remember for next time? in Bubs Desktop, under a finished bakery plan: two lines from the person's own request, prices in rupees with no decimals and a small bakery in Koregaon Park, Pune, each with a checkbox for every chat, and Remember and Not now buttons.">
+      <figcaption>Remember for next time? Only your own words are offered, and nothing is kept until you press Remember.</figcaption>
+    </figure>
+    <figure class="guide-fig">
+      <img src="../img/desktop-skills.png" width="1440" height="880" loading="lazy" decoding="async" alt="The Skills page in Bubs Desktop: teammates grouped by kind of work with their skill packs, the developer's web pack marked as used in the last chat, its load words, and the pack's text open on the right with Turn off for me.">
+      <figcaption>Skills: what each teammate knows, the words that make it read a skill, and which ones your last chat used</figcaption>
+    </figure>
+    <figure class="guide-fig">
+      <img src="../img/desktop-skill-finder.png" width="1440" height="900" loading="lazy" decoding="async" alt="Find more skills in Bubs Desktop: a free search for pdf forms on GitHub and Bubs' own list, six results sorted by fit with licence, stars and last update, and the install panel with the source, exact copy, Bubs' safety check, the whole skill and Install for all my projects.">
+      <figcaption>Find more skills: a free search, then the whole skill and Bubs' safety check before you install it. The results here are saved sample data.</figcaption>
+    </figure>
+    <figure class="guide-fig">
+      <img src="../img/desktop-point-at-it.png" width="1360" height="820" loading="lazy" decoding="async" alt="Point at it in Bubs Desktop: the Preview of a bakery page with the Book a table button outlined and tagged index.html line 8, and a box asking what should change, with 'Make this bigger and rounder, in our green' typed in.">
+      <figcaption>Point at it: click the part of the Preview you want changed, and Bubs sends a picture of it, its words and where it is in the files</figcaption>
+    </figure>
+    <figure class="guide-fig">
+      <img src="../img/look-kit-three-looks.png" width="1600" height="480" loading="lazy" decoding="async" alt="Three home pages made from the same starter kit with three different look sheets: a yoga studio in Cormorant Garamond with an arch drawing, a cafe in DM Serif Display with waves, and a dark gym page in Unbounded with a grid.">
+      <figcaption>The look kit: one starter kit, three looks, each from its own look sheet. Made offline with no AI, to show the kit; you still choose the look.</figcaption>
+    </figure>
+    <figure class="guide-fig guide-fig-narrow" style="max-width:520px">
+      <img src="../img/desktop-put-online.png" width="900" height="960" loading="lazy" decoding="async" alt="The Put it online card in Bubs Desktop for a sample pet food shop on Fly.io: the address, an estimated monthly cost from Fly.io's prices, a tick to accept that it may cost money, the files uploaded and left out, an app secret, the security check and a Publish button.">
+      <figcaption>Put it online: what goes where, what it may cost and what is left out, before you press Publish. Sample project and account; the cost is Bubs&#x27; estimate from Fly.io&#x27;s prices.</figcaption>
+    </figure>
+    <figure class="guide-fig guide-fig-narrow" style="max-width:520px">
+      <img src="../img/desktop-services.png" width="900" height="1247" loading="lazy" decoding="async" alt="The Services panel in Bubs Desktop: Razorpay payments and Resend email in test mode with saved test keys, Go live buttons that stay off until live keys and a public address exist, and a WhatsApp chat link.">
+      <figcaption>Services: payments, email and WhatsApp start in test mode, with keys kept outside the project. Sample keys.</figcaption>
+    </figure>
+    <figure class="guide-fig">
+      <img src="../img/desktop-window.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop with the Preview tab open on the site the team saved: Prana Yoga's week of classes with Book buttons, next to the chat with the browser test results.">
       <figcaption>Preview: the page the team saved, beside the chat</figcaption>
     </figure>
     <figure class="guide-fig">
@@ -200,26 +236,30 @@
     </figure>
     <section class="guide-part" aria-labelledby="what">
       <h2 id="what">What it does</h2>
-      <ul class="guide-list"><li>Runs a Bubs team on the AI you pick (Claude, OpenAI, Gemini, OpenRouter, Ollama, LM Studio and more), with a spending limit per request that is checked before every model call, keeps a fifth for the final reviews and still ends with a summary, and if you want, a different AI for each kind of task.</li><li>Shows the work as a chat: the Captain&#x27;s plan, each teammate&#x27;s progress, the critic&#x27;s check and the final answer, from real run events only. Unfinished work is marked as not finished, never as done.</li><li>Projects: chats that share a folder, permissions chosen once, and project knowledge.</li><li>Asks before it acts, in words: which file it will save or replace, in which folder. One yes can cover a build&#x27;s file saves, and a copy of each replaced file is kept. A system notification tells you when something waits.</li><li>Voice input: press <kbd>Ctrl</kbd>+<kbd>Space</kbd> or the microphone and speak. Speech is turned into words on your computer, or through your OpenAI or Gemini key if you choose.</li><li>Asks which technology and which look before a build, on one card, and keeps the answer with the project.</li><li>With <em>Run code</em> on (off by default), the team can install, test and start what it builds on your computer, and Bubs then opens it in a browser already on your computer (Chrome, Chromium, Edge, Brave or Firefox), tries it on phone and desktop sizes, and keeps screenshots.</li><li><em>Finish this</em> lists the gaps Bubs' own checks found and sends the team back for only those.</li><li>Also lists the Claude Code plugin&#x27;s jobs, if you use it.</li></ul>
+      <ul class="guide-list"><li>Runs a Bubs team on the AI you pick (Claude, OpenAI, Gemini, OpenRouter, Ollama, LM Studio and more), with a spending limit per request that is checked before every model call, keeps a fifth for the final reviews and still ends with a summary, and if you want, a different AI for each kind of task.</li><li>Shows the work as a chat: the Captain&#x27;s plan, each teammate&#x27;s progress, the critic&#x27;s check and the final answer, from real run events only. Unfinished work is marked as not finished, never as done.</li><li>Projects: chats that share a folder, permissions chosen once, and project knowledge.</li><li>Asks before it acts, in words: which file it will save or replace, in which folder. One yes can cover a build&#x27;s file saves, and a copy of each replaced file is kept. A system notification tells you when something waits.</li><li>Voice input: press <kbd>Ctrl</kbd>+<kbd>Space</kbd> or the microphone and speak. Speech is turned into words on your computer, or through your OpenAI or Gemini key if you choose.</li><li>Asks which technology and which look before a build, on one card, and keeps the answer with the project.</li><li>With <em>Run code</em> on (off by default), the team can install, test and start what it builds on your computer, and Bubs then opens it in a browser already on your computer (Chrome, Chromium, Edge, Brave or Firefox), tries it on phone and desktop sizes, and keeps screenshots.</li><li><em>Finish this</em> lists the gaps Bubs' own checks found and sends the team back for only those.</li><li>Shows what each request changed, file by file and line by line, and undoes it in one tap without git. A file you changed since is left alone unless you say so, and Redo brings back what an undo replaced.</li><li>Ends every build with a security check for common mistakes (keys in the page, admin pages with no sign-in, data open to anyone) and sends the team back once to fix its own. It is a check, not a guarantee.</li><li>After a request, may offer up to three things to remember, from your own words only. Nothing is kept until you press Remember, and Settings shows what Bubs remembers.</li><li>A Skills page: what each teammate knows, your own skills, skills turned off, and a finder that searches GitHub and Bubs&#x27; own list for free and shows the whole skill and Bubs&#x27; safety check before you install it. Scripts in a skill are never copied or run.</li><li>Takes pictures: paste or drop up to four into the message box, or press <em>Point at it</em> in Preview and click the part you want changed. Bubs sends the picture, its words and where it is in the files. An AI that can&#x27;t see pictures gets the words only, and the run goes on.</li><li>Makes builds look better: a theme and bundled open fonts from the look you pick, a home screen for customer sites, and a look review of the screenshots by an AI that can see them, with one fix round. In our first real build on beta 10 these didn&#x27;t run (the team left out the designer, and the site in a subfolder skipped the browser test); a fix is planned. Pictures come from your own photos, a free Pexels or Unsplash key, drawings, or AI pictures when you say yes for that request.</li><li><em>Put it online</em>: a static site to Cloudflare or an app with a server to Fly.io, on your own accounts, after a review of what is sent and a security check. You can take it offline again.</li><li>A <em>Services</em> panel for payments (Razorpay or Stripe), email (Resend or SMTP) and WhatsApp in the apps it builds. Keys stay outside the project folder, builds use local stand-ins, and nothing real happens until you press <em>Go live</em> and confirm.</li><li>Lets you use one AI for everything, or a different AI for each kind of job or for one helper.</li><li>Also lists the Claude Code plugin&#x27;s jobs, if you use it.</li></ul>
     </section>
     <section class="guide-part" aria-labelledby="install">
       <h2 id="install">Install</h2>
       <div class="os-pick" data-os-pick data-base="../" hidden style="border:1px solid var(--rule);border-radius:6px;padding:20px 22px;margin:0 0 28px"></div>
-      <p>The easiest way on Ubuntu and other Linux systems with snap is the Snap Store, which also keeps it up to date:</p>
+      <p>On Ubuntu and other Linux systems with snap, the Snap Store keeps Bubs up to date, but it still has an older beta (0.12.1). For 0.28.0, use the downloads below.</p>
       <div class="cmd"><pre><code>sudo snap install bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo snap install bubs-desktop" aria-label="Copy the snap command">Copy</button></div>
       <iframe src="https://snapcraft.io/bubs-desktop/embedded?button=black" title="Bubs Desktop in the Snap Store" loading="lazy" frameborder="0" width="100%" height="380px" style="border: 1px solid #CCC; border-radius: 2px; margin: 12px 0; display: block;"></iframe>
-      <p>Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38">v2.0.0b38 release</a>:</p>
-      <div class="desk-dl"><a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.AppImage">AppImage <span class="mono">121 MB</span></a> <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.deb">.deb package <span class="mono">46 MB</span></a></div>
-      <ol class="inst-steps"><li><p>Check the download against the published checksums:</p><div class="cmd"><pre><code>sha256sum -c bubs-desktop-0.15.1-SHA256SUMS --ignore-missing</code></pre><button class="copy" type="button" data-copy="sha256sum -c bubs-desktop-0.15.1-SHA256SUMS --ignore-missing" aria-label="Copy the checksum command">Copy</button></div><p class="hint">Get <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/bubs-desktop-0.15.1-SHA256SUMS"><code>bubs-desktop-0.15.1-SHA256SUMS</code></a> from the same release.</p></li><li><p>Run the AppImage, with no install:</p><div class="cmd"><pre><code>chmod +x Bubs_0.15.1_amd64.AppImage
-./Bubs_0.15.1_amd64.AppImage</code></pre><button class="copy" type="button" data-copy="chmod +x Bubs_0.15.1_amd64.AppImage
-./Bubs_0.15.1_amd64.AppImage" aria-label="Copy the AppImage commands">Copy</button></div></li><li><p>Or install the Debian and Ubuntu package:</p><div class="cmd"><pre><code>sudo apt install ./Bubs_0.15.1_amd64.deb
-bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo apt install ./Bubs_0.15.1_amd64.deb
+      <p>Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54">v2.0.0b54 release</a>:</p>
+      <div class="desk-dl"><a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_amd64.AppImage">AppImage <span class="mono">129 MB</span></a> <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_amd64.deb">.deb package <span class="mono">51 MB</span></a></div>
+      <ol class="inst-steps"><li><p>Check the download against the published checksums:</p><div class="cmd"><pre><code>sha256sum -c bubs-desktop-0.28.0-SHA256SUMS --ignore-missing</code></pre><button class="copy" type="button" data-copy="sha256sum -c bubs-desktop-0.28.0-SHA256SUMS --ignore-missing" aria-label="Copy the checksum command">Copy</button></div><p class="hint">Get <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/bubs-desktop-0.28.0-SHA256SUMS"><code>bubs-desktop-0.28.0-SHA256SUMS</code></a> from the same release.</p></li><li><p>Run the AppImage, with no install:</p><div class="cmd"><pre><code>chmod +x Bubs_0.28.0_amd64.AppImage
+./Bubs_0.28.0_amd64.AppImage</code></pre><button class="copy" type="button" data-copy="chmod +x Bubs_0.28.0_amd64.AppImage
+./Bubs_0.28.0_amd64.AppImage" aria-label="Copy the AppImage commands">Copy</button></div></li><li><p>Or install the Debian and Ubuntu package:</p><div class="cmd"><pre><code>sudo apt install ./Bubs_0.28.0_amd64.deb
+bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo apt install ./Bubs_0.28.0_amd64.deb
 bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div></li></ol>
       <p class="hint">The Bubs engine is inside, so there is nothing else to install. On first start, pick the AI, paste its key and pick a model.</p>
+      <h3>Windows</h3>
+      <p>On Windows 10 or 11 (64-bit), download <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_x64-setup.exe"><code>Bubs_0.28.0_x64-setup.exe</code></a> (27 MB) and run it. It installs for your user only, with no admin rights. It isn&#x27;t signed yet, so Windows SmartScreen warns the first time: choose <em>More info</em>, then <em>Run anyway</em>.</p>
+      <h3>Mac</h3>
+      <p>On a Mac with Apple Silicon (M1 or later, macOS 11 or later), download <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_aarch64.dmg"><code>Bubs_0.28.0_aarch64.dmg</code></a> (34 MB), open it and drag Bubs to Applications. Start it from Applications. It isn&#x27;t signed by an Apple developer account yet, so macOS says it can&#x27;t check Bubs the first time: open System Settings, Privacy &amp; Security, choose <em>Open Anyway</em> next to Bubs, and confirm. On macOS 15 and later, right-click and Open no longer skips this. There&#x27;s no version for Intel Macs yet.</p>
     </section>
     <section class="guide-part" aria-labelledby="use">
       <h2 id="use">Using it</h2>
-      <ul class="guide-list"><li>Drag Pip anywhere. It snaps to the screen edges and remembers its spot.</li><li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> opens and collapses it from any app. <kbd>Esc</kbd> goes back, then collapses.</li><li>Give the team work from the message box, or press <kbd>Ctrl</kbd>+<kbd>Space</kbd> and speak. Group chats in a project to share one folder, its permissions and what the team should know.</li><li>Reply to one message of a finished chat, and only that part is redone.</li><li>Open <em>Files</em> to see and edit what the team wrote, and <em>Preview</em> to look at the page or app it built.</li><li>Settings are saved in <code>~/.config/dev.bubs.desktop/settings.json</code>.</li></ul>
+      <ul class="guide-list"><li>Drag Pip anywhere. It snaps to the screen edges and remembers its spot.</li><li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> opens and collapses it from any app. <kbd>Esc</kbd> goes back, then collapses.</li><li>Give the team work from the message box, or press <kbd>Ctrl</kbd>+<kbd>Space</kbd> and speak. Group chats in a project to share one folder, its permissions and what the team should know.</li><li>Reply to one message of a finished chat, and only that part is redone.</li><li>Open <em>Files</em> to see and edit what the team wrote: <kbd>Ctrl</kbd>+<kbd>P</kbd> finds a file, edits are saved as you type, and <em>Ask the team</em> sends the lines you picked to the chat. <em>Preview</em> shows the page or app it built.</li><li>Settings are saved in <code>~/.config/dev.bubs.desktop/settings.json</code>.</li></ul>
     </section>
     <section class="guide-part" aria-labelledby="privacy">
       <h2 id="privacy">What it sends</h2>
@@ -247,7 +287,7 @@ bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div></li></ol>
     </section>
     <section class="guide-part faq" aria-labelledby="faq">
       <h2 id="faq">Questions</h2>
-      <div class="qa"><h3 class="q-static">Is there a Windows or macOS version of Bubs Desktop?</h3><div class="a"><p>No. Bubs Desktop 0.15.1 is a Linux beta. Windows and macOS builds don&#x27;t exist yet.</p></div></div><div class="qa"><h3 class="q-static">Does Bubs Desktop send my data anywhere?</h3><div class="a"><p>Only to the AI service you pick: your requests and the team&#x27;s work go to that provider with your own key. Voice input runs on your computer, unless you choose to send it through your OpenAI or Gemini key, and its speech model is downloaded once from Hugging Face. The engine also checks GitHub for a newer release. Bubs has no server, account or telemetry.</p></div></div><div class="qa"><h3 class="q-static">Do I need the plugin or the app?</h3><div class="a"><p>No. Bubs Desktop has the Bubs engine inside, so it works on its own. If you use the Claude Code plugin (1.5.7 or later), it shows those jobs too.</p></div></div>
+      <div class="qa"><h3 class="q-static">Is there a Windows or macOS version of Bubs Desktop?</h3><div class="a"><p>Yes. Windows 10 and 11 (64-bit), and Macs with Apple Silicon (M1 or later, macOS 11 or later). Neither installer is signed by a publisher yet, so Windows and macOS each warn the first time. Intel Macs aren&#x27;t covered yet.</p></div></div><div class="qa"><h3 class="q-static">Does Bubs Desktop send my data anywhere?</h3><div class="a"><p>Only to the AI service you pick: your requests and the team&#x27;s work go to that provider with your own key. Voice input runs on your computer, unless you choose to send it through your OpenAI or Gemini key, and its speech model is downloaded once from Hugging Face. The engine also checks GitHub for a newer release. Bubs has no server, account or telemetry.</p></div></div><div class="qa"><h3 class="q-static">Do I need the plugin or the app?</h3><div class="a"><p>No. Bubs Desktop has the Bubs engine inside, so it works on its own. If you use the Claude Code plugin (1.5.7 or later), it shows those jobs too.</p></div></div>
     </section>
     <p class="guide-more">Guides: <a href="../claude-code/">Claude Code</a>, <a href="../chatgpt/">ChatGPT</a>, <a href="../gemini/">Gemini</a>, <a href="../cursor/">Cursor</a>, <a href="../copilot/">GitHub Copilot</a>, <a href="../codex/">Codex</a>, <a href="../windsurf/">Windsurf</a>, <a href="../cline/">Cline</a>, <a href="../local-ai/">Local AI app</a>, <a href="../desktop/">Bubs Desktop</a>. Comparisons: <a href="../compare/bubs-vs-claude-code-subagents/">Bubs vs Claude Code subagents</a>, <a href="../compare/bubs-vs-crewai-langgraph/">Bubs vs CrewAI and LangGraph</a>. All results, including the bad ones, are in <a href="../evals/">the evaluation</a>.</p>
   </div>

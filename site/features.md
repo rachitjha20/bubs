@@ -1,6 +1,6 @@
 # Bubs features
 
-> What each part of Bubs does in the current public release, v2.0.0b38 (30 Dec 2026), with its status. "Tested" means used for real; "offline tests" means covered by automated tests without a real AI service. Last checked: 31 December 2026.
+> What each part of Bubs does in the current public release, v2.0.0b54 (31 Dec 2026), with its status. "Tested" means used for real; "offline tests" means covered by automated tests without a real AI service. Last checked: 31 December 2026.
 
 ## Feature matrix
 
@@ -31,7 +31,18 @@
 | Local web app, CLI, JSON API, Docker | | Yes | Engine inside | Shipped |
 | MCP client (use other programs' tools) | Assistant's own | Yes | Yes | Tried against 10 published MCP servers with an offline model |
 | MCP server (other AI apps on your computer use Bubs) | | Yes, local stdio | | Tested with the official MCP Python SDK |
-| 13 AI provider choices, local models included | Assistant's model | Yes | Yes | Only Anthropic used for real |
+| 14 AI provider choices, local models included | Assistant's model | Yes | Yes | Anthropic used for real; Groq in one small real run |
+| One AI for everything, or a different AI per kind of job and per helper | | Yes | Yes | One real run: Claude wrote, Groq checked |
+| See what a request changed, line by line, and undo it | | Yes | Yes | Offline tests |
+| Memory that asks first: nothing kept until you say yes | | Yes | Yes | Offline tests |
+| Security check at the end of every build (keys in code, open data or admin pages) | | Yes | Yes | Offline tests; catches common mistakes, not a guarantee |
+| Skills page and Find more skills (read text, licence and a safety check before installing) | | Yes | Yes | Tested against live GitHub on a real computer |
+| Show what you mean: up to 4 pictures, or click part of the preview | | Yes | Yes | Offline tests with stand-ins |
+| Look kit and an AI look review with one fix round | | Yes | Yes | Offline tests only. In the first real build on beta 10 neither ran (designer left out of the team; site in a subfolder skipped the browser test); fix planned |
+| Put it online: Cloudflare for plain sites, Fly.io for apps with a server, on your own account | | Yes | Yes | Stand-in hosts only |
+| Payments (Razorpay, Stripe), email (Resend, SMTP) and WhatsApp in the apps it builds | | Yes | Yes | Local stand-ins only |
+| PostgreSQL, and Redis as a cache, in the apps it builds (SQLite stays the default) | | Yes | Yes | Offline tests |
+| Run code inside a fence on Linux and Mac; asks before each command where there is none (Windows) | | Yes | Yes | Offline tests; Mac only on GitHub's machines |
 
 ## The roles
 
@@ -47,10 +58,12 @@ Full list with what each role does and its default model: https://bubs.getarq.in
 
 ## Limits in this release
 
-- A whole app is a starting point. In real runs, contact details were placeholders, no email or SMS was sent, and Bubs' own checks raised false alarms (fewer since 2.0.0b38).
+- A whole app is a starting point. In real runs, contact details were placeholders, no email or SMS was sent, and Bubs' own checks raised false alarms (fewer since 2.0.0b42). Nothing from 2.0.0b40 on has been tried in a real whole build yet.
 - The app runs one job at a time; for several projects at once, use the plugin.
 - No measurable quality gain over the assistant alone on fresh one-agent tasks, for about 11% more tokens.
 - Run code runs what the team wrote on your computer. It is off by default.
-- Only Anthropic has been used for real; other services and local models pass offline tests only.
+- Only Anthropic and Groq have been used for real; other services and local models pass offline tests only.
+- Bubs Desktop for Windows and Mac is unsigned and has run only on GitHub's test machines. There's no Intel Mac version.
+- Put it online and payments use your own accounts and can cost money; they were tested with stand-ins only.
 
-Source of truth: [release notes for v2.0.0b38](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38), [capabilities page](https://bubs.getarq.in/capabilities/).
+Source of truth: [release notes for v2.0.0b54](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54), [capabilities page](https://bubs.getarq.in/capabilities/).

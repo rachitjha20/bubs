@@ -1,6 +1,6 @@
 # Bubs architecture
 
-> How Bubs is built, from the source code of the current public release (v2.0.0b38). Module names refer to files in https://github.com/rachitjha20/bubs. Last checked: 31 December 2026.
+> How Bubs is built, from the source code of the current public release (v2.0.0b54). Module names refer to files in https://github.com/rachitjha20/bubs. Last checked: 31 December 2026.
 
 ## Overview
 
