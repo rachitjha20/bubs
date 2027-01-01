@@ -28,6 +28,13 @@ pub const KEY_NAMES: &[(&str, &str)] = &[
     ("qwen", "DASHSCOPE_API_KEY"),
     ("openrouter", "OPENROUTER_API_KEY"),
     ("together", "TOGETHER_API_KEY"),
+    ("fireworks", "FIREWORKS_API_KEY"),
+    ("cerebras", "CEREBRAS_API_KEY"),
+    ("moonshot", "MOONSHOT_API_KEY"),
+    ("zai", "ZAI_API_KEY"),
+    ("nvidia", "NVIDIA_API_KEY"),
+    ("huggingface", "HF_TOKEN"),
+    ("deepinfra", "DEEPINFRA_API_KEY"),
 ];
 
 /// Free stock photo services whose key, the person's own, gives the apps Bubs builds real photos
@@ -203,6 +210,7 @@ pub fn slim_config(providers: &Value, settings: &Value) -> Value {
         "providers": list,
         "provider": settings.get("provider").and_then(Value::as_str).unwrap_or(""),
         "model": settings.get("model").and_then(Value::as_str).unwrap_or(""),
+        "base_url": settings.get("base_url").and_then(Value::as_str).map(|u| clip(u, 300)),
         "run_cost_limit": settings.get("run_cost_limit").and_then(Value::as_f64).unwrap_or(0.0),
         "max_tokens": settings.get("max_tokens").and_then(Value::as_u64).unwrap_or(0),
         "max_tokens_ceiling": settings.get("max_tokens_ceiling").and_then(Value::as_u64).unwrap_or(0),
@@ -318,7 +326,7 @@ pub fn slim_models(code: u16, v: &Option<Value>) -> Value {
 }
 
 /// The settings Bubs Desktop may change, each checked for shape here and fully by the app (config.validate).
-pub const CONFIG_KEYS: &[&str] = &["provider", "model", "run_cost_limit", "max_tokens", "max_tokens_ceiling", "model_tiers", "fallbacks", "team_ai", "role_ai", "split_ai", "prices", "voice", "voice_provider", "run_check", "run_check_ask"];
+pub const CONFIG_KEYS: &[&str] = &["provider", "model", "base_url", "run_cost_limit", "max_tokens", "max_tokens_ceiling", "model_tiers", "fallbacks", "team_ai", "role_ai", "split_ai", "prices", "voice", "voice_provider", "run_check", "run_check_ask"];
 
 /// The kinds of task that may each have an AI of their own (the app's team_ai, 2.0.0b19).
 pub const TEAM_GROUPS: &[&str] = &["checking", "engineering", "product", "strategy", "growth", "operations", "core"];
@@ -379,6 +387,13 @@ pub fn check_config(patch: &Value) -> Result<Value, String> {
                 None | Some("") => Value::Null,
                 Some(m) if ok_name(m) => json!(m),
                 _ => return Err("That model name has characters model names don't have.".into()),
+            },
+            // Any other OpenAI-compatible server's address. The app checks it again (config.validate).
+            "base_url" => match v.as_str().map(str::trim) {
+                None | Some("") => Value::Null,
+                Some(u) if (u.starts_with("https://") || u.starts_with("http://")) && u.len() <= 300
+                    && !u.chars().any(|c| c.is_whitespace() || c.is_control()) => json!(u),
+                _ => return Err("The server address must start with https:// (or http:// for one on this computer).".into()),
             },
             "run_cost_limit" => match v.as_f64() {
                 Some(x) if x.is_finite() && (0.0..=1000.0).contains(&x) => json!(x),
@@ -740,5 +755,16 @@ mod tests {
                      "mistral-large-latest", "meta-llama/Llama-3.3-70B-Instruct-Turbo", "skill-model", "gemini-3.5-flash"] {
             assert!(!key_like(name), "{name}");
         }
+    }
+
+    #[test]
+    fn any_openai_compatible_server_address_is_taken() {
+        let ok = check_config(&json!({"provider": "openai-compatible", "base_url": " https://my-server.example/v1 "})).unwrap();
+        assert_eq!(ok["base_url"], json!("https://my-server.example/v1"));
+        assert_eq!(check_config(&json!({"base_url": ""})).unwrap()["base_url"], Value::Null);
+        assert!(check_config(&json!({"base_url": "ftp://x"})).is_err());
+        assert!(check_config(&json!({"base_url": "https://a b"})).is_err());
+        let c = slim_config(&json!([]), &json!({"provider": "openai-compatible", "base_url": "http://localhost:8000/v1"}));
+        assert_eq!(c["base_url"], json!("http://localhost:8000/v1"));
     }
 }

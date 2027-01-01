@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: app 2.0.0b58 and Bubs Desktop 0.32.0, seven more AI providers
+
+Aditya (31 Dec): "not just groq but all the llm service provider".
+
+- **Seven more AI services**: Fireworks AI, Cerebras, Moonshot AI (Kimi), Z.ai (GLM), NVIDIA, Hugging Face and
+  DeepInfra. Pick them in Bubs Desktop or the web app, and save their keys under **Key for**.
+- **Any other OpenAI-compatible server in Bubs Desktop**: a Server address box appears for that choice, so it
+  no longer needs config.json. Switching to another provider clears it.
+- **Clearer key messages**: xAI's wrong-key answer, retired models, and services whose model list is public.
+- A free fake-key check reached all 17 hosted services. Only Claude and Groq have done real work so far.
+
 ## Unreleased: app 2.0.0b57, Bubs Desktop 0.31.0 and plugin 1.6.8, every role fits its work to the user
 
 Aditya (31 Dec): skills for all roles "on industrial level", so even basic work "feels designed with the

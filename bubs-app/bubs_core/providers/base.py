@@ -229,6 +229,12 @@ class Provider:
         final.provider, final.model = self.name, final.model or req.model
         yield _fill_estimate(final, req)
 
+    # Some services list their models to anyone (31 Dec fake-key probe: OpenRouter, NVIDIA, Hugging Face), so a
+    # listed model doesn't prove the key. key_check is a free address that needs the key (a path under base, or
+    # a whole https address); with none, public_models says the key is only checked by the first real call.
+    key_check = None
+    public_models = False
+
     def health(self):
         """Cheap check that needs no tokens: list models. Returns {ok, detail, models}."""
         if self.needs_key and not self.key:
@@ -236,6 +242,13 @@ class Provider:
         try:
             data = self._http("GET", self.base + self.models_path(), timeout=10)
             models = self.parse_models(data)
+            if self.needs_key and self.key_check:
+                url = self.key_check if self.key_check.startswith("https://") else self.base + self.key_check
+                self._http("GET", url, timeout=10)
+            elif self.needs_key and self.public_models:
+                return {"ok": True, "detail": f"{len(models)} models (this list is public, so the key is only "
+                                              "checked by the first real request)", "models": models,
+                        "key_checked": False}
             return {"ok": True, "detail": f"{len(models)} models", "models": models}
         except ProviderError as e:
             return {"ok": False, "detail": str(e), "models": [], "kind": e.kind}
@@ -290,15 +303,20 @@ def _http_error(name, e):
     blocked = status == 403 and re.search(r"error code:\s*10\d\d|cloudflare|access denied", body, re.I)
     if blocked:
         kind = "network"
-    # Gemini answers a wrong key with HTTP 400 "API key not valid" (seen live): that is a setup problem, so
+    # Gemini answers a wrong key with HTTP 400 "API key not valid", xAI with 400 "Incorrect API key provided"
+    # (both seen live, xAI in the 31 Dec fake-key probe): that is a setup problem, so
     # it must stop a run like a 401 does, not fall back to an offline plan as a bad request would.
-    if kind == "bad_request" and re.search(r"API key not valid|API_KEY_INVALID|invalid api key", body, re.I):
+    if kind == "bad_request" and re.search(r"API key not valid|API_KEY_INVALID|invalid api key|Incorrect API key", body, re.I):
         kind = "auth"
     from ..security import redact
     hint = ""
     if blocked:
         hint = (" The service's firewall blocked the request before it looked at the key, so the key may be fine. "
                 "Try again later; if it keeps happening, tell the Bubs team.")
+    elif status == 410:
+        # A retired model (NVIDIA answers 410 Gone "has reached its end of life"): every call fails the same.
+        kind = "config"
+        hint = " This model has been retired by the service. Pick another; `python3 -m bubs_core doctor` lists the models your key can use."
     elif kind == "auth":
         hint = f" The service refused the key. {key_hint(name, refused=True)}"
     elif kind == "bad_request" and (status == 404 or MODEL_MISSING.search(body)):
@@ -327,6 +345,13 @@ KEY_PAGES = {
     "qwen": "https://www.alibabacloud.com/help/en/model-studio/get-api-key",
     "openrouter": "https://openrouter.ai/keys",
     "together": "https://docs.together.ai/docs/api-keys-authentication",
+    "fireworks": "https://docs.fireworks.ai/getting-started/quickstart",
+    "cerebras": "https://inference-docs.cerebras.ai/introduction",
+    "moonshot": "https://platform.kimi.ai/docs/api/overview",
+    "zai": "https://docs.z.ai/guides/develop/openai/python",
+    "nvidia": "https://build.nvidia.com",
+    "huggingface": "https://huggingface.co/settings/tokens",
+    "deepinfra": "https://docs.deepinfra.com/chat/overview",
 }
 
 

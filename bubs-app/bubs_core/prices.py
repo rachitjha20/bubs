@@ -57,7 +57,8 @@ BUILT_IN = {
 
 # Providers whose input token count already includes the cached tokens (Anthropic counts them apart).
 INPUT_INCLUDES_CACHE = {"openai", "openai-compatible", "gemini", "ollama", "lmstudio",
-                        "mistral", "deepseek", "xai", "groq", "qwen", "openrouter", "together"}
+                        "mistral", "deepseek", "xai", "groq", "qwen", "openrouter", "together",
+                        "fireworks", "cerebras", "moonshot", "zai", "nvidia", "huggingface", "deepinfra"}
 
 FIELDS = ("input", "output", "cache_read", "cache_write")
 

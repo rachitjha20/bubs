@@ -1,5 +1,18 @@
 # Changelog (Bubs app)
 
+## 2.0.0b58 (2027-01-01): seven more AI providers
+
+- New hosted OpenAI-compatible providers `fireworks`, `cerebras`, `moonshot`, `zai`, `nvidia`, `huggingface`
+  (key `HF_TOKEN`) and `deepinfra`, with addresses from each service's own docs (checked 31 Dec). Key names
+  are in `docs/PROVIDER_SETUP.md`.
+- `_http_error`: xAI's HTTP 400 "Incorrect API key provided" is a refused key; HTTP 410 (a retired model) is a
+  setup problem that says pick another model.
+- `Provider.key_check` / `public_models`: OpenRouter (`GET /key`) and Hugging Face (`whoami-v2`) check the key
+  as well, since their model lists answer any key; NVIDIA's check says the key is only checked by the first
+  real request.
+- `tools/probe_providers.py`: a free check of every hosted provider with a fake key (model list, reply,
+  streamed reply). On 31 Dec all 17 were reached and read right after these fixes.
+
 ## 2.0.0b57 (2027-01-01): every role fits its work to the user
 
 - Role packs only, with no code changes. 28 packs get "Fit it to this user" (brief first, hard limits,

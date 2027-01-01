@@ -19,6 +19,12 @@ big job. Please tell us what breaks.
 
 ## On main since beta 10 (not released yet)
 
+- **App 2.0.0b58 and Bubs Desktop 0.32.0:** seven more AI services: Fireworks AI, Cerebras, Moonshot AI
+  (Kimi), Z.ai (GLM), NVIDIA, Hugging Face and DeepInfra, so Bubs works with 17 hosted services plus Ollama,
+  LM Studio and any other OpenAI-compatible server. Bubs Desktop now takes that server's address itself. A
+  free check with a fake key reached every one of the 17. Clearer messages when xAI refuses a key, when a model
+  has been retired, and when a service's model list is open to anyone (OpenRouter, NVIDIA, Hugging Face), so a
+  wrong key is no longer shown as working. Only Claude and Groq have done real work in Bubs so far.
 - **App 2.0.0b57, Bubs Desktop 0.31.0 and plugin 1.6.8:** every non-design role fits its work to the user.
   It writes the user's brief first, keeps the user's limits (discount, budget, dates) as hard limits, and puts
   anything the user didn't give in [brackets] under "For you to confirm" instead of inventing it. There are
