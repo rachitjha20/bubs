@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased: app 2.0.0b56 and Bubs Desktop 0.30.0, the look fix runs in a normal small build
+
+The paid test build on beta 10 (1 Jan 2027, a yoga studio booking site, $0.145) ran none of the look fix.
+This release fixes the four causes it found.
+
+- **The designer stays in small builds.** The design critic no longer counts toward a size's role limit,
+  the same as the critic. A build plan that has room gets one designer task before the code, and the
+  Captain is told to keep the designer when it is asked to merge roles. A build with no room for a designer
+  still gets the look kit, written from the chosen look's starting values before the first code task, and the
+  answer says so.
+- **A site in a subfolder is tested.** The browser test, and so the look review, now opens the one site it
+  finds up to two folders down (such as `yoga/shanti-yoga/`). It serves the project's `look/` kit to that site.
+  It doesn't guess between two sites.
+- **A skipped browser test is said.** When Bubs can't open the build in a browser, the run, the trace and the
+  answer say why, and the look review says that no one looked at the pages.
+- **A server when someone else must see the data.** The technology question now puts a stack with a server
+  first when the request has bookings, reservations, appointments or enquiries, or an owner or admin who sees
+  what people send. Before, a booking site was offered plain HTML first, so each booking stayed in the
+  visitor's own browser.
+- **Tested in a normal small build:** the Captain plans a squad build of the same request with the same six
+  roles. The look kit, a real browser test of the subfolder site and the look review all run.
+
 ## Unreleased: app 2.0.0b55, Bubs Desktop 0.29.0 and plugin 1.6.7, design skills for every kind of work
 
 Aditya (31 Dec): design skills "for each and every type of web design, app design, content and others", at a

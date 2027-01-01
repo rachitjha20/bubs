@@ -1,5 +1,16 @@
 # Changelog (Bubs app)
 
+## 2.0.0b56 (2027-01-01): the look fix runs in a normal small build
+
+- `planning.REVIEWERS`, `workers()` and `keep_designer()`: the design critic isn't counted toward the role
+  limit, and a build plan with room gets a designer task before the code. `Orchestrator._look_default`: no
+  designer means the kit from the look's defaults before the first code task (`look_kit.from` = "defaults").
+- `browsertest.app_root()`: a site in one subfolder, up to two levels down, is started and tested there
+  (the report's `root`). `not_testable_why()`: the reason for a skipped test, in the trace
+  (`browser_test_skipped`), the run's `browser_test` (`ran: false`, `detail`) and the answer.
+- `tech.recommend`: bookings, reservations and an owner who sees the data get a stack with a server first.
+- Test `test_app_look_in_small_build`; plan tests updated for the added designer task.
+
 ## 2.0.0b55 (2027-01-01): design skills for every kind of work
 
 - 15 designer topic packs and 4 content-writer topic packs (in the skill's `expertise/`), each loaded by its

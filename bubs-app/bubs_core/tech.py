@@ -214,8 +214,14 @@ def data_question(goal):
 
 
 # Request words that call for a server and stored data (orders, logins), not a plain website.
-_SERVER = re.compile(r"(?i)\b(admin|login|log in|sign ?up|account|order|orders|payment|checkout|booking|"
-                     r"inventory|dashboard|database|backend|back end|api|system|crm|staff|users?)\b")
+_SERVER = re.compile(r"(?i)\b(admin|login|log in|sign ?up|accounts?|orders?|payments?|checkout|bookings?|"
+                     r"book(ed|s)? (a|an|the|their|my|your|classes|class|slots?|sessions?|tables?|rooms?)|"
+                     r"reservations?|reserve|appointments?|enquir(y|ies)|inquir(y|ies)|sign-?ups?|registrations?|"
+                     r"inventory|dashboard|database|backend|back end|api|system|crm|staff|users?|members?)\b")
+# The 1 Jan 2027 paid test (2.0.0b56): "a booking website ... the owner can see the bookings" was offered plain
+# HTML first, so each booking stayed in the visitor's own browser. Data someone else must see needs a server.
+_OWNER_SEES = re.compile(r"(?i)\b(owner|admin|manager|teacher|studio|shop|staff|we|i)\b[^.]{0,40}\b(see|sees|view|"
+                         r"views|check|checks|manage|manages|track|tracks|list|get|gets|receive|receives)\b")
 _FRONT = re.compile(r"(?i)\b(front ?end only|ui only|screens only|spa|single.page)\b")
 _PY = re.compile(r"(?i)\b(python|machine learning|ml model|data science|pandas)\b")
 # Any other technology a request may name, so "build it in Svelte" is not asked again.
@@ -386,7 +392,7 @@ def recommend(goal):
     g = goal or ""
     if _FRONT.search(g):
         return ["react-vite", "nextjs-postgres", "static"]
-    if not _SERVER.search(g) and re.search(r"(?i)\b(website|web ?site|landing|portfolio|page|blog)\b", g):
+    if not _SERVER.search(g) and not _OWNER_SEES.search(g) and re.search(r"(?i)\b(website|web ?site|landing|portfolio|page|blog)\b", g):
         return ["static", "node-sqlite", "nextjs-postgres"]
     if _PY.search(g):
         return ["django", "fastapi", "node-sqlite"]

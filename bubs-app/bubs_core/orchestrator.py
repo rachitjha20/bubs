@@ -419,7 +419,7 @@ class Orchestrator:
             plan["team"] = team
             plan["trimmed"] = [r for r in preset if r != "critic" and r not in {t["role"] for t in plan["tasks"]}]
         # Roles, not tasks: a squad of 4 roles may well have 7 tasks (the b30 warning counted tasks as roles).
-        workers = {t["role"] for t in plan["tasks"] if t["role"] != "critic"}
+        workers = planning.workers(plan)
         if len(workers) > cap:
             plan["warning"] = f"the Captain used {len(workers)} roles where {size} allows {cap}"
         return plan
@@ -534,10 +534,13 @@ class Orchestrator:
                 plan = planning.extract_json(res.text)
                 tidied = planning.tidy(plan, allowed)
                 planning.validate(plan, allowed)
-                used = sorted({t["role"] for t in plan["tasks"] if t["role"] != "critic"})
+                used = sorted(planning.workers(plan))
                 if len(used) > cap and not attempt:     # asked once
                     raise BubsError(f"it gives the work to {len(used)} roles ({', '.join(used)}); use at most "
-                                    f"{cap}, and merge the rest into their tasks")
+                                    f"{cap}, and merge the rest into their tasks"
+                                    + ("; keep the designer's task, it sets the look the pages are built with"
+                                       if "designer" in used and planning.is_build(goal) else "")
+                                    + " (the critic and the design critic don't count)")
                 if len(used) > cap and planning.is_build(goal) and "developer" in allowed:
                     # Still too big after the ask (the fifth cafe run: 10 roles where a squad allows 4, so the
                     # money and time ran out before the critic's fixes): Bubs's own staged build plan fits.
@@ -546,6 +549,9 @@ class Orchestrator:
                                       "allowed, even after one ask, so Bubs used its staged build plan.")
                     return staged
                 if planning.is_build(goal):
+                    kept = planning.keep_designer(plan, allowed, cap)
+                    if kept:
+                        tidied = (tidied or []) + [kept]
                     chained = planning.chain_code(plan) + planning.critic_checks_code(plan)
                     if chained:
                         tidied = (tidied or []) + chained
@@ -831,7 +837,20 @@ class Orchestrator:
         return context.Section("Look kit (look/LOOK.md, included here)", lookkit.brief(sheet) + extra + "\n\n" + guide,
                                "task", required=True)
 
-    def _look_kit(self, run_id, task, plan, text):
+    def _look_default(self, run_id, task, plan):
+        """Before the first code task of a build whose plan has no designer (no room in the size, or a plan the
+        person sent): Bubs writes the kit from the chosen look's starting values, so the pages still get real
+        fonts, a theme and the kit's parts. Said in the answer."""
+        if task.get("role") not in CODE_ROLES or not self._look_on(plan):
+            return
+        if any(t.get("role") == "designer" for t in plan.get("tasks") or []):
+            return
+        ws = self.workspace()
+        if not ws or lookkit.load(ws) or run_id in self._look_report:
+            return
+        self._look_kit(run_id, {"id": task["id"], "role": "designer"}, plan, "", defaults=True)
+
+    def _look_kit(self, run_id, task, plan, text, defaults=False):
         """After the designer's task in a build: Bubs reads its LOOK SHEET and writes the kit into look/.
         Never fails the task; what happened is traced and told to the final answer."""
         if task.get("role") != "designer" or not self._look_on(plan):
@@ -853,6 +872,10 @@ class Orchestrator:
         except Exception as e:          # the kit is a help; a failure must not cost the build
             self.trace(run_id, "look_kit_error", {"error": f"{type(e).__name__}: {e}"})
             return
+        if defaults:
+            out["from"] = "defaults"
+            out["notes"] = ["the plan had no designer, so Bubs wrote the kit from the chosen look's starting "
+                            "values before the first code task"] + [n for n in out["notes"] if "no LOOK SHEET" not in n]
         self._look_report[run_id] = {k: out[k] for k in ("from", "notes")} | {"files": len(out["files"])}
         self._look_pictures(run_id, task, plan, ws, out["sheet"])
         self.trace(run_id, "look_kit", self._look_report[run_id])
@@ -1697,8 +1720,14 @@ class Orchestrator:
             return None
         ws = self.workspace()
         wrote = any(k[0] == run_id and v for k, v in self.written.items())
-        if not wrote or not browsertest.can_test(ws):
+        if not wrote:
             return None
+        if not browsertest.can_test(ws):
+            # said, not skipped in silence (the 1 Jan 2027 paid test: no browser test and no look review, and
+            # nothing in the answer said why)
+            why = browsertest.not_testable_why(ws)
+            self.trace(run_id, "browser_test_skipped", {"why": why})
+            return {"ran": False, "detail": why, "pages": [], "journeys": [], "problems": [], "notes": []}
         tool = self.tools.tools["browser_test"]
         try:
             probes = seccheck.probe_paths(ws)
@@ -2212,6 +2241,7 @@ class Orchestrator:
         next looks, so a crash a moment later still keeps it. Never raises."""
         i = task["id"]
         try:
+            self._look_default(run_id, task, plan)
             res = self._run_task(run_id, task, plan, results)
             change = {"status": "done", "output": res.text, "usage": res.usage.as_dict()}
             self._look_kit(run_id, task, plan, res.text)
@@ -2433,6 +2463,12 @@ class Orchestrator:
                 btest = again
                 if btest.get("ran") and btest.get("problems") and status == "ok":
                     status = "partial"
+        elif self.look_review and self._look_on(plan) and any(k[0] == run_id and v for k, v in self.written.items()):
+            # a build whose pages nobody looked at: say so, as the look review's own line
+            self._look_review[run_id] = {"ran": False, "detail": (
+                "the browser test didn't run, so no one looked at the pages"
+                + (f" ({btest['detail']})" if btest and btest.get("detail") else
+                   " (it needs running code on in Settings)" if self.run_ask_now is None else ""))}
         self._browser_report[run_id] = btest
         if sec is not None:
             probed = (btest or {}).get("security") if (btest or {}).get("ran") or (btest or {}).get("security") else None
@@ -2678,7 +2714,10 @@ class Orchestrator:
             return {"status": "skipped", "reason": "no task produced any output to combine", "roles": []}
         if len(tasks) == 1 and workers:
             i = workers[0]
-            return {"status": "done", "output": results[i]["output"], "roles": roles,
+            bt = self._browser_report.get(run_id) or {}
+            said = (f"\n\nBubs didn't test this in a browser: {bt['detail']}."
+                    if bt and not bt.get("ran") and bt.get("detail") else "")
+            return {"status": "done", "output": results[i]["output"] + said, "roles": roles,
                     "reason": "single task: its output is the answer (no synthesis call)"}
         why = self._limited() and self.over_limit(run_id, ahead=self._average_call(run_id))
         if why:

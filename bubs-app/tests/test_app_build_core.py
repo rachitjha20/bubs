@@ -159,7 +159,8 @@ class PlansParse(RunBase):
         plan = self.orch(p).plan(CAFE)
         self.assertEqual(len(sent), 1)
         self.assertNotIn("note", plan)
-        self.assertEqual([t["role"] for t in plan["tasks"]], ["architect", "developer"])
+        # a build keeps a designer before the code (2.0.0b56)
+        self.assertEqual([t["role"] for t in plan["tasks"]], ["architect", "designer", "developer"])
 
     def test_role_names_and_unknown_deps_are_tidied_without_a_call(self):
         text = json.dumps({"goal": "g", "tasks": [
@@ -169,9 +170,9 @@ class PlansParse(RunBase):
         p, sent = self.captain([text])
         plan = self.orch(p).plan(CAFE)
         self.assertEqual(len(sent), 1)
-        self.assertEqual([t["role"] for t in plan["tasks"]], ["developer", "qa-tester", "critic"])
-        self.assertEqual(plan["tasks"][0]["deps"], [])
-        self.assertEqual(len(plan["tidied"]), 4)
+        self.assertEqual([t["role"] for t in plan["tasks"]], ["designer", "developer", "qa-tester", "critic"])
+        self.assertEqual(plan["tasks"][1]["deps"], ["d1"])       # the unknown t0 dropped; the added designer
+        self.assertEqual(len(plan["tidied"]), 5)
 
     def test_the_captain_is_told_to_put_a_core_that_starts_first(self):
         p, sent = self.captain([json.dumps({"goal": "g", "tasks": [{"id": "t1", "role": "developer", "task": "x"}]})])
