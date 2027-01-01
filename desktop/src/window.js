@@ -18,10 +18,11 @@ import { jobsPage } from "./jobsview.js";
 import { findSkills } from "./skillfind.js";
 import { TEAM_COLORS, hashColor } from "./squad.js";
 import { techCard, answerFor, firstPick, STYLES, pickService } from "./techask.js";
-import { servicesPanel, keysPayload, liveReady } from "./services.js";
+import { servicesPanel, keysPayload, liveReady, shownProviders } from "./services.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
 import { changesCard, undoNote } from "./changescard.js";
 import { publishCard, hostingPart, pressBody, fixGoal, isBusy } from "./publishcard.js";
+import { githubCard, githubPart, sendBody, textChanged } from "./githubcard.js";
 import { PROJECT_COLORS, RUN_ASK, defaultPermissions, permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, roleWords } from "./clubs.js";
 
 const T = window.__TAURI__;
@@ -39,6 +40,7 @@ const ui = {
   bt: {}, btShots: {}, btState: {}, btLoading: new Set(), btVer: 0,
   ch: {}, chDiff: {}, chOpen: {}, chState: {}, chLoading: new Set(),
   pub: {}, pubRv: {}, pubForm: {}, pubLoading: new Set(), hosting: null, hostState: {},
+  gh: {}, ghRv: {}, ghForm: {}, ghLoading: new Set(), ghAcc: null, ghAccState: {},
   folderNew: "", folderFor: {}, picking: false,
   setup: { step: 1, provider: "", models: null, model: "", busy: false },
   appProjects: [], newIn: null, openProj: new Set(), pj: null, kn: null, replyTo: null, replySending: false,
@@ -327,6 +329,7 @@ function drawSide() {
     return `<div class="proj${open ? " open" : ""}${curProj && curProj.id === p.id ? " here" : ""}">
       <button type="button" class="p-head" data-proj="${esc(p.id)}" aria-expanded="${open ? "true" : "false"}"><i style="background:${esc(p.color)}"></i><b>${esc(p.name)}</b><small>${n} chat${n === 1 ? "" : "s"}</small></button>
       ${open ? `<button type="button" class="p-sub" data-know="${esc(p.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3.5" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 7.5h6M7 10.5h6M7 13.5h3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Shared knowledge: ${p.items} item${p.items === 1 ? "" : "s"}</button>
+        <button type="button" class="p-sub" data-svcproj="${esc(p.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="5" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 8.5h13" stroke="currentColor" stroke-width="1.5"/></svg>Services: payment, email and WhatsApp keys</button>
         <button type="button" class="p-sub" data-newin="${esc(p.id)}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5 10h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>New chat in ${esc(p.name)}</button>
         ${chats.map((c) => chatBtn(c, true)).join("")}
         <button type="button" class="p-sub quiet" data-editproj="${esc(p.id)}">Project settings</button>` : ""}
@@ -503,7 +506,8 @@ ui.msgAfter = (m) => {
     if (ui.ch[brid] === undefined) loadChanges(brid);
     return browserCard(brid, ui.bt[brid], ui.btShots[brid], { ...(ui.btState[brid] || {}), canFinish: !chat || last === brid }, esc)
       + changesCard(brid, ui.ch[brid], ui.chDiff[brid], ui.chOpen[brid], ui.chState[brid], esc)
-      + pubPart(brid, chat, last);
+      + pubPart(brid, chat, last)
+      + ghPart(brid, chat, last);
   }
   if (!ui.replyTo || ui.replyTo.mid !== m.id) return "";
   const who = agentNameOf(m.from);
@@ -561,6 +565,7 @@ function openProject(id) {
   ui.pj = p ? { id: p.id, name: p.name, color: p.color, folder: p.folder || "", permissions: { ...p.permissions }, tech: p.tech || null, techAt: JSON.stringify(p.tech || null) }
     : { id: null, name: "", color: PROJECT_COLORS[ui.appProjects.length % PROJECT_COLORS.length], folder: "", permissions: defaultPermissions() };
   $("#pj-name").value = ui.pj.name;
+  if ($("#pj-gh")) $("#pj-gh").value = "";
   $("#pj-error").hidden = true;
   showView("project");
   setTimeout(() => $("#pj-name").focus(), 30);
@@ -601,11 +606,14 @@ function drawProjectForm() {
   $("#pj-services").hidden = !f.id;
   $("#pj-delete-note").hidden = !f.id;
   $("#pj-save-btn").textContent = f.id ? "Save" : "Create project";
+  $("#pj-gh-row").hidden = $("#pj-gh-note").hidden = !!f.id;
 }
 async function saveProject() {
   const f = ui.pj;
   f.name = $("#pj-name").value.trim();
   const err = $("#pj-error");
+  const repo = !f.id && $("#pj-gh") ? $("#pj-gh").value.trim() : "";
+  if (repo) return openFromGitHub(f, repo, err);
   if (!f.name) { err.textContent = "Give the project a name."; err.hidden = false; return; }
   try {
     const body = { name: f.name, color: f.color, folder: f.folder || "", permissions: f.permissions };
@@ -617,6 +625,22 @@ async function saveProject() {
     if (!f.id) { ui.newIn = saved.id; ui.folderNew = ""; ui.pj = null; openChat("new"); return; }
     ui.pj = null; showView("chat");
   } catch (e) { err.textContent = plain(String(e)); err.hidden = false; }
+}
+// GitHub projects (app, planned 2.0.0b60): the folder picked above is where the copy (git clone) goes, in a
+// folder of its own. Opening only reads from GitHub.
+async function openFromGitHub(f, repo, err) {
+  if (!f.folder) { err.textContent = "Choose the folder to put the copy in."; err.hidden = false; return; }
+  const btn = $("#pj-save-btn");
+  btn.disabled = true; btn.textContent = "Copying the repository…"; err.hidden = true;
+  try {
+    const r = await invoke("github_open", { repo, parent: f.folder, project: { ...(f.name ? { name: f.name } : {}), color: f.color, permissions: f.permissions } });
+    await refreshProjects();
+    const saved = r.project;
+    if (!ui.appProjects.find((p) => p.id === saved.id)) ui.appProjects = [...ui.appProjects, saved];
+    ui.openProj.add(saved.id);
+    ui.newIn = saved.id; ui.folderNew = ""; ui.pj = null; openChat("new");
+  } catch (e) { err.textContent = plain(String(e)); err.hidden = false; }
+  finally { btn.disabled = false; drawProjectForm(); }
 }
 let delArmed = 0;
 async function deleteProject() {
@@ -661,7 +685,7 @@ $("#project-form").addEventListener("submit", (e) => { e.preventDefault(); saveP
 // until they are sent, and are cleared right after; the app answers with masked text only.
 async function openServices(id) {
   const p = projectById(id);
-  ui.svc = { id, view: null, state: { typed: {}, edit: {}, open: {}, live: {} } };
+  ui.svc = { id, view: null, state: { typed: {}, edit: {}, open: {}, live: {}, added: [] } };
   $("#svc-lede").textContent = `Keys for the payments, email and WhatsApp of the app "${p ? p.name : "this project"}" builds.`;
   showView("services");
   drawServices();
@@ -701,7 +725,7 @@ $("#services-view").addEventListener("click", async (e) => {
   const d = b.dataset;
   if (d.svcEdit) { const [p, m] = d.svcEdit.split(":"); st.edit[p] = m; st.typed[p] = {}; drawServices(); return; }
   if (d.svcSave) {
-    const p = d.svcSave, prov = (ui.svc.view.providers || []).find((x) => x.id === p);
+    const p = d.svcSave, prov = shownProviders(ui.svc.view, st.added).find((x) => x.id === p);
     const mode = p === "link" ? "test" : (st.edit[p] || (prov && prov.mode === "live" ? "live" : "test"));
     const body = keysPayload(p, mode, st.typed[p]);
     if (!body) { st.error = "Type a key first."; drawServices(); return; }
@@ -709,6 +733,7 @@ $("#services-view").addEventListener("click", async (e) => {
     await servicesDo("services_keys", body);
     return;
   }
+  if (d.svcAdd) { if (!st.added.includes(d.svcAdd)) st.added.push(d.svcAdd); drawServices(); return; }
   if (d.svcOpen) { st.open[d.svcOpen] = true; drawServices(); return; }
   if (d.svcClose) { st.open[d.svcClose] = false; st.live[d.svcClose] = {}; drawServices(); return; }
   if (d.svcGolive) {
@@ -1080,6 +1105,117 @@ async function pubFix(rid) {
   if (!rv) return;
   const a = $("#ask"); a.value = fixGoal(rv); growAsk(); drawComposer(); a.focus();
 }
+// ------------------------------------------------------------------ GitHub projects (app, planned 2.0.0b60)
+// Under the last answer of a project chat whose folder is a GitHub repository: one review, then the person's
+// own press of Send. The app commits, pushes a bubs/ branch and opens or updates the pull request.
+function ghPart(rid, chat, last) {
+  const proj = currentProject();
+  if (!proj || (chat && last !== rid)) return "";
+  if (ui.gh[proj.id] === undefined) loadGh(proj.id);
+  return githubCard(rid, proj.id, ui.gh[proj.id], ui.ghRv[rid] || null, ui.ghForm[rid], esc);
+}
+async function loadGh(pid, refresh = true) {
+  if (ui.ghLoading.has(pid)) return;
+  ui.ghLoading.add(pid);
+  try { ui.gh[pid] = await invoke("github_state", { project: pid, refresh }); } catch { ui.gh[pid] = null; }
+  ui.ghLoading.delete(pid);
+  redrawPub();
+}
+async function ghOpen(rid, pid, opts) {
+  const form = ui.ghForm[rid] = { ...(ui.ghForm[rid] || {}), error: "", note: "", anyway: false };
+  ui.chatScrolled = true;
+  try {
+    ui.ghRv[rid] = await invoke("github_review", { project: pid, opts: opts || {} });
+    form.title = null; form.body = null; form.diffs = {}; form.open = new Set();
+  } catch (e) { form.error = plain(String(e)); ui.ghRv[rid] = null; }
+  redrawPub();
+}
+async function ghGo(rid, pid, anyway) {
+  const rv = ui.ghRv[rid], form = ui.ghForm[rid] = ui.ghForm[rid] || {};
+  if (!rv) return;
+  if (textChanged(rv, form)) {
+    await ghOpen(rid, pid, { title: form.title != null ? form.title : rv.title, body: form.body != null ? form.body : rv.body });
+    ui.ghForm[rid].note = "The text changed, so Bubs checked again. Press Send when it looks right.";
+    redrawPub(); return;
+  }
+  if (anyway && !form.anyway) { form.anyway = true; redrawPub(); return; }
+  form.busy = true; form.error = ""; redrawPub();
+  try {
+    const r = await invoke("github_send", { project: pid, press: sendBody(rv, anyway) });
+    ui.ghRv[rid] = null;
+    ui.ghForm[rid] = { note: `Pull request #${r.pr.number} ${r.kind === "updated" ? "updated" : "opened"} on GitHub.` };
+    delete ui.gh[pid]; loadGh(pid, false);
+  } catch (e) { form.error = plain(String(e)); }
+  finally { form.busy = false; redrawPub(); }
+}
+async function ghLatest(rid, pid) {
+  const form = ui.ghForm[rid] = ui.ghForm[rid] || {};
+  if (!form.armLatest) { form.armLatest = true; redrawPub(); setTimeout(() => { form.armLatest = false; redrawPub(); }, 5000); return; }
+  form.armLatest = false; form.busy = true; form.error = ""; redrawPub();
+  try { const r = await invoke("github_latest", { project: pid }); form.note = `Up to date on ${r.branch} (${r.head}).`; }
+  catch (e) { form.error = plain(String(e)); }
+  form.busy = false; delete ui.gh[pid]; loadGh(pid, false);
+}
+async function ghDiff(rid, pid, path) {
+  const form = ui.ghForm[rid] = ui.ghForm[rid] || {};
+  form.open = form.open || new Set(); form.diffs = form.diffs || {};
+  if (form.open.has(path)) { form.open.delete(path); redrawPub(); return; }
+  form.open.add(path); redrawPub();
+  if (form.diffs[path]) return;
+  try { const r = await invoke("github_diff", { project: pid, path }); form.diffs[path] = r.diff + (r.cut ? "\n… (cut)" : ""); }
+  catch (e) { form.diffs[path] = plain(String(e)); }
+  redrawPub();
+}
+async function loadGhAccount() {
+  try { ui.ghAcc = await invoke("github_account"); } catch { ui.ghAcc = null; }
+  drawGhAccount();
+}
+function drawGhAccount() { const el = $("#github-part"); if (el) el.innerHTML = githubPart(ui.ghAcc, ui.ghAccState, esc); }
+async function saveGhToken() {
+  const box = document.querySelector("[data-ghtoken]");
+  const token = box ? box.value.trim() : "";
+  if (box) box.value = "";
+  if (!token) { ui.ghAccState = { error: "Paste a token first." }; drawGhAccount(); return; }
+  ui.ghAccState = { busy: true }; drawGhAccount();
+  try { const r = await invoke("github_save", { token }); ui.ghAccState = { note: `Connected as ${r.account || "your account"}. Saved in your ${r.token}.` }; }
+  catch (e) { ui.ghAccState = { error: plain(String(e)) }; }
+  ui.gh = {}; loadGhAccount();
+}
+async function forgetGh() {
+  try { await invoke("github_forget"); ui.ghAccState = { note: "Disconnected. Pull requests already open stay open." }; }
+  catch (e) { ui.ghAccState = { error: plain(String(e)) }; }
+  loadGhAccount();
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-ghsave]")) { saveGhToken(); return; }
+  if (e.target.closest("[data-ghforget]")) { forgetGh(); return; }
+  const tp = e.target.closest("[data-ghtokenpage]");
+  if (tp) { invoke("preview_open", { url: tp.dataset.ghtokenpage }).catch(() => {}); return; }
+  const card = e.target.closest("[data-ghrun]");
+  if (!card) return;
+  const rid = card.dataset.ghrun, pid = card.dataset.ghpid;
+  if (e.target.closest("[data-ghopen]")) { ghOpen(rid, pid); return; }
+  if (e.target.closest("[data-ghgo]")) { ghGo(rid, pid, false); return; }
+  if (e.target.closest("[data-ghanyway]")) { ghGo(rid, pid, true); return; }
+  if (e.target.closest("[data-ghcancel]")) { ui.ghRv[rid] = null; ui.ghForm[rid] = {}; redrawPub(); return; }
+  if (e.target.closest("[data-ghlatest]")) { ghLatest(rid, pid); return; }
+  if (e.target.closest("[data-ghlinkproj]")) {
+    invoke("github_link", { project: pid }).then((st) => { ui.gh[pid] = st; redrawPub(); })
+      .catch((err) => { (ui.ghForm[rid] = ui.ghForm[rid] || {}).error = plain(String(err)); redrawPub(); });
+    return;
+  }
+  const d = e.target.closest("[data-ghdiff]");
+  if (d) { ghDiff(rid, pid, d.dataset.ghdiff); return; }
+  const l = e.target.closest("[data-ghlink]");
+  if (l && l.dataset.ghlink) invoke("preview_open", { url: l.dataset.ghlink }).catch(() => {});
+});
+document.addEventListener("input", (e) => {
+  const card = e.target.closest("[data-ghrun]");
+  if (!card) return;
+  const form = ui.ghForm[card.dataset.ghrun] = ui.ghForm[card.dataset.ghrun] || {};
+  if (e.target.matches("[data-ghtitle]")) form.title = e.target.value;
+  if (e.target.matches("[data-ghbody]")) form.body = e.target.value;
+});
 async function loadHosting() {
   try { ui.hosting = await invoke("hosting_list"); } catch { ui.hosting = null; }
   drawHosting();
@@ -1549,7 +1685,7 @@ function showView(v) {
   if (v === "jobs") jb.load();
   if (v === "settings") { refreshSkills(); refreshMemory(); }
   drawSetup();
-  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); drawPhotoKeys(); loadHosting(); }
+  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); drawPhotoKeys(); loadHosting(); loadGhAccount(); }
   if (v === "project") drawProjectForm();
   drawAll();
 }
@@ -1580,6 +1716,8 @@ $("#chats").addEventListener("click", (e) => {
   if (b) { openChat(b.dataset.chat); return; }
   const ph = e.target.closest("[data-proj]");
   if (ph) { const id = ph.dataset.proj; ui.openProj.has(id) ? ui.openProj.delete(id) : ui.openProj.add(id); drawSide(); return; }
+  const sv = e.target.closest("[data-svcproj]");
+  if (sv) { openServices(sv.dataset.svcproj); return; }
   const k = e.target.closest("[data-know]");
   if (k) { openKnowledge(k.dataset.know); return; }
   const ni = e.target.closest("[data-newin]");
@@ -1634,8 +1772,13 @@ document.addEventListener("click", (e) => {
   if (unf) { undoChanges(unf.dataset.chrun, [unf.dataset.undofile]); return; }
   const red = e.target.closest("[data-redo]");
   if (red) { undoChanges(red.dataset.redo, null, true); return; }
+  // Finish this starts a paid run, so it asks once first (1 Jan 2027: it had no confirm step).
   const fin = e.target.closest("[data-finish]");
-  if (fin) { finishRun(fin.dataset.finish); return; }
+  if (fin) { const rid = fin.dataset.finish; ui.btState[rid] = { ...(ui.btState[rid] || {}), confirm: true, limit: ui.appCfg && Number(ui.appCfg.run_cost_limit) || null }; ui.btVer++; ui.chatKey = ""; drawChat(); return; }
+  const fgo = e.target.closest("[data-finishgo]");
+  if (fgo) { finishRun(fgo.dataset.finishgo); return; }
+  const fno = e.target.closest("[data-finishno]");
+  if (fno) { ui.btState[fno.dataset.finishno] = { ...(ui.btState[fno.dataset.finishno] || {}), confirm: false }; ui.btVer++; ui.chatKey = ""; drawChat(); return; }
   const shot = e.target.closest("[data-btshot]");
   if (shot) { zoomShot(shot.dataset.btrun, shot.dataset.btshot); return; }
   if (e.target.closest(".bt-zoom")) { $(".bt-zoom")?.remove(); return; }

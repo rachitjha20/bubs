@@ -1,5 +1,61 @@
 # Changelog (Bubs app)
 
+## 2.0.0b62 (2027-01-01): shops that look current
+
+- `orchestrator`: `MAX_TOPIC_PACKS` and `_pick_packs` (designer and design critic: the 2 best-matching topic
+  packs); `_design_saved` (a build's designer task with no `design.md` is unfinished); `_seeing_provider` (the
+  look review uses the reviewer's AI, else the main, team or role AI that can see pictures; `look_review.ai`
+  says which; none: `detail` says so).
+- `lookkit`: `TEMPLATE_SWATCHES` deepened in `check()` with a note; `_product_art` writes
+  `art/product-1.svg` to `product-6.svg`; LOOK.md and the LOOK SHEET rule name them.
+- Test `test_app_look_shop`. `test_app_cut_off`'s designer now saves `design.md`.
+
+## 2.0.0b61 (2027-01-01): fixes from the first real shop build
+
+- `planning.is_build`: `_makes_a_document` looks only at the first words after the first making verb, and the
+  first document or software word there decides. `shop`, `online shop`, `store`, `e-commerce` and `cart` are
+  software words. The real request ("Build a small online shop ... order confirmation email") was False.
+- `providers.base.text_tool_call`: an OpenAI-compatible reply that is only `{"name", "arguments"}` JSON (or the
+  same in a json fence) becomes that tool call (`Provider.text_calls`, after `generate` and `stream`), only
+  on OpenAI-compatible adapters and only for a tool that request offered. It then goes through
+  `tools.Registry.call` like any call: mode, approvals and folder limits apply.
+- `finish.preview`: a Finish run that ended skipped or failed gets no gaps and a note, so Finish isn't
+  offered again.
+- `lookkit`: shop parts (`k-product`, `k-price`, `k-cart-count`, `k-qty`, `k-line`, `k-summary`, `k-trust`) and a
+  guide line for them.
+- `GET /api/projects/{id}/services` returns `names` (the key names per provider), so the screens can show an
+  empty card for a service no build has picked yet.
+
+## 2.0.0b60 (2027-01-01): GitHub projects
+
+- New `bubs_core/github.py` and API: `GET /api/github`, `POST|DELETE /api/github/token`, `POST /api/github/repo`,
+  `POST /api/github/open` (clone + new project), `GET /api/projects/{pid}/github` (`?refresh=true` asks GitHub
+  for each open pull request's state), `POST|DELETE .../github/link`, `POST .../github/review`,
+  `GET .../github/diff?path=`, `POST .../github/send` and `POST .../github/latest`. All writes are person-only.
+- Send checks a fresh review: `confirm: true`, the review's `digest` (files, branch, base, title, text), and
+  `send_anyway` naming every open "fix" finding (or `no-check`). It commits only the reviewed files on a
+  `bubs/` branch, pushes `HEAD:refs/heads/<branch>` to `https://github.com/<owner>/<repo>.git` (never
+  `origin`, never the default branch, never `--force`) and opens or updates the pull request.
+- Git runs with `core.hooksPath` pointed at an empty folder, fsmonitor, credential helpers, ext protocol and
+  signing off, and no GIT_* variables from the environment. The token goes in through `GIT_CONFIG_COUNT` as an
+  `http.https://github.com/.extraheader` for the commands that talk to GitHub only (git 2.31 or newer).
+  `.git/config` keys outside a normal clone's set are refused.
+- `tools.write_file` / `delete_file` refuse paths inside `.git`, also through a link.
+- Token: keyring service `bubs-github`, or `BUBS_GITHUB_TOKEN` in `service.env`.
+
+## 2.0.0b59 (2027-01-01): Put it online, payments and messages checked against the services' docs
+
+- `appservices.brief`: WhatsApp Cloud API calls use Graph API `v25.0` (v21.0 expires 21 Jan 2027); a
+  HEADERS rule asks for a User-Agent naming the app on every service call; `ENV["cloud"]` lists
+  `WHATSAPP_VERIFY_TOKEN`, as `appsecrets.NAMES` already did.
+- `standins`: the Resend stand-in refuses a call with no User-Agent (403), as the real Resend does (error 1010).
+- `publish._deploy_cloudflare`: an account with no workers.dev subdomain fails with a plain message before the
+  upload session starts, so nothing is left half made.
+- Checked without changes: every flyctl command and flag Bubs runs exists in flyctl v0.5.46, and
+  `releases --json` gives `Status` and `ImageRef`; the Cloudflare direct-upload steps match its docs.
+- Test: the whole-task-limit timing test uses 2 s calls and 0.6 s steps (a Windows Python 3.10 runner went
+  over the old 1 s limit once).
+
 ## 2.0.0b58 (2027-01-01): seven more AI providers
 
 - New hosted OpenAI-compatible providers `fireworks`, `cerebras`, `moonshot`, `zai`, `nvidia`, `huggingface`

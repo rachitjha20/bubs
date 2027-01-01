@@ -1,5 +1,69 @@
 # Changelog
 
+## Unreleased: app 2.0.0b62 and Bubs Desktop 0.36.0, shops that look current
+
+Aditya (1 Jan), on the plant shop from the first real shop build: "too basic ... not up to the par with current
+generation". Beyond the request being read as a document (fixed in 2.0.0b61), that run showed five more causes.
+
+- **A design that wasn't saved isn't done.** A build's designer task that saves no `design.md` now shows as
+  unfinished. In the shop run the designer's file came back as text and the task still showed as done. The look
+  kit is still written, from the chosen look's starting values.
+- **Two design skills, not five.** A designer or design critic gets the two design packs that best match the
+  request. The shop run loaded five (shop, dashboard, flows, marketplace and the base), which blurred the brief.
+- **The look review finds an AI that can see.** When the reviewer's own AI can't look at pictures, Bubs uses
+  another AI whose key is already saved in Bubs that can. It keeps the run's cost limit. When none of them can,
+  the answer says so and names the kind of AI to add.
+- **No template colours.** Stock Material, Bootstrap and Tailwind swatches (the shop had #4CAF50, #FFC107 and
+  #FF5722) are deepened, and the change is said; the designer is told to take colours from the subject's world.
+- **A picture for each product.** The kit draws six different product pictures in the look's colours
+  (`look/art/product-1.svg` to `product-6.svg`), so a shop's cards no longer all show the same picture.
+
+## Unreleased: app 2.0.0b61 and Bubs Desktop 0.35.0, fixes from the first real shop build
+
+Aditya (1 Jan): prove Bubs works with real accounts. The first real build, a plant shop with Razorpay,
+email and WhatsApp, found these.
+
+- **A shop is software, even when it sends email.** Bubs read any request with a word like "email" in it as a
+  document, so the shop ran without its technology and services question, its staged team, the look kit
+  (fonts, theme, pictures) and the look review. A document word now counts only when it's what the request
+  makes ("make a pitch deck for my app"), and shop, store, e-commerce and cart count as software.
+- **Tool calls written as text are carried out.** The designer, on an open model through Groq, replied
+  with its save-file call as plain text, so the design was never saved and the task still counted as done.
+- **Finish this asks once** before it starts a paid run, in Bubs Desktop and the web app. A Finish run that
+  did nothing isn't offered Finish again.
+- **Shop parts in the look kit**: product cards with a photo area, prices, a cart count, quantity buttons,
+  cart lines and an order summary.
+- **Services is easy to find**: each project in Bubs Desktop's list has a Services entry, and "Add a service"
+  lets you save keys before a build has picked the service (Desktop and the web app).
+
+## Unreleased: app 2.0.0b60 and Bubs Desktop 0.34.0, work on GitHub projects
+
+Aditya (1 Jan): Bubs opens an existing repository, makes changes and sends them as pull requests.
+
+- **Open from GitHub**: type owner/name in Bubs Desktop's New project (or the web app's Projects page) and
+  Bubs copies the repository into a folder of its own and makes it a project. This only reads from GitHub.
+- **Send as pull request**, under the answer in that project's chat. You see everything first: the
+  repository and who can see it, the new `bubs/` branch, the title and description (you can edit both),
+  every changed file with lines added and removed and the change itself, what stays behind (secret files,
+  local databases) and the security check on exactly the files that go. Only your press of Send sends it.
+  More changes later go to the same pull request. **Get latest** goes back to the main branch, up to date.
+- **Safe by default**: Bubs never pushes to the main branch and never force-pushes. The token (a
+  fine-grained one, for the repositories you pick) lives in your OS keyring or Bubs' private keys file, goes
+  to git only for github.com and only for the command that needs it, and never reaches the AI, a log or
+  `.git/config`. The repository's hooks never run, a folder whose git settings could run a program is
+  refused, and the AI's file tools can't change the `.git` folder. Commits are in your GitHub name with your
+  private no-reply address.
+- Not yet: forks (for repositories you can't push to), GitLab and Bitbucket.
+
+## Unreleased: app 2.0.0b59 and Bubs Desktop 0.33.0, fixes found checking Put online, payments and messages against the services' own docs
+
+- **WhatsApp order updates** use Graph API v25.0. Apps built with v21.0 would have stopped sending when Meta
+  retires it on 21 Jan 2027. The webhook's WHATSAPP_VERIFY_TOKEN is now in the app's list of settings too.
+- **Email through Resend**: built apps send a User-Agent header on every service call. Resend refuses a call
+  without one (403, error 1010), and the local stand-in now does the same, so Bubs' own tests catch it.
+- **Cloudflare**: a new account with no workers.dev address gets a plain message before anything is uploaded,
+  instead of failing half way.
+
 ## Unreleased: app 2.0.0b58 and Bubs Desktop 0.32.0, seven more AI providers
 
 Aditya (31 Dec): "not just groq but all the llm service provider".

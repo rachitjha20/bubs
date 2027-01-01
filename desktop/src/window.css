@@ -460,6 +460,8 @@ body.project .comp, body.project .conv, body.knowledge .comp, body.knowledge .co
 .bt-finish { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .bt-finish p { margin: 0 0 4px; }
 .bt-finish .bt-list { padding-left: 16px; list-style: disc; color: var(--ink-2); }
+.bt-confirm { margin: 6px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.bt-confirm .acts { display: flex; gap: 8px; margin-top: 6px; }
 .bt-finish .btn.primary { margin-top: 6px; }
 .bt-zoom { position: fixed; inset: 0; z-index: 90; background: rgba(9, 16, 30, .78); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
 .bt-zoom img { max-width: 92vw; max-height: 92vh; border-radius: 10px; background: #fff; box-shadow: var(--pop); }
@@ -664,6 +666,14 @@ body.skills .right { display: none; }
 .pub-finds { margin: 6px 0 0; padding-left: 18px; }
 .pub-log { font: 11.5px/1.45 var(--mono); background: var(--ground-2); border-radius: 8px; padding: 7px 10px; margin: 6px 0; white-space: pre-wrap; max-height: 160px; overflow: auto; }
 .pub-card details summary { cursor: pointer; font-size: 12px; margin-top: 3px; }
+.gh-card .linkish { background: none; border: 0; padding: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
+.gh-card .linkish:hover { text-decoration-color: var(--coral); }
+.gh-card .linkish.mono { font-family: var(--mono); font-size: 12px; }
+.gh-pr { margin: 3px 0; font-size: 12.5px; }
+.gh-file { margin: 4px 0; }
+.gh-diff { max-height: 240px; }
+.gh-title, .gh-body { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground-2); color: var(--ink); font: inherit; font-size: 12.5px; }
+.gh-body { font-family: var(--mono); font-size: 12px; resize: vertical; }
 .host-row { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
 .host-row:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
 

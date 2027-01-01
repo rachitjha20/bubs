@@ -181,6 +181,15 @@ def _font(fid, role, notes):
     return pick
 
 
+# Stock swatches from Material (2014), Bootstrap and Tailwind's 500s. Used as a brand's main colour they make
+# a page read as a template (2.0.0b62: the 1 Jan plant shop's designer picked #4CAF50, #FFC107 and #FF5722).
+TEMPLATE_SWATCHES = {
+    "#F44336", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5", "#2196F3", "#03A9F4", "#00BCD4", "#009688", "#4CAF50",
+    "#8BC34A", "#CDDC39", "#FFEB3B", "#FFC107", "#FF9800", "#FF5722", "#795548", "#607D8B",
+    "#007BFF", "#0D6EFD", "#28A745", "#198754", "#DC3545", "#17A2B8", "#0DCAF0", "#6610F2", "#6F42C1",
+    "#3B82F6", "#10B981", "#22C55E", "#EF4444", "#F59E0B", "#6366F1", "#8B5CF6", "#EC4899", "#14B8A6"}
+
+
 def check(sheet, style="custom"):
     """(sheet, notes): a complete, readable sheet. Missing fields come from the chosen look's defaults; text
     colours that fail WCAG AA (4.5:1) are moved until they pass, and each change is listed."""
@@ -199,6 +208,12 @@ def check(sheet, style="custom"):
             cols[k] = v.strip().upper()
         elif v is not None:
             notes.append(f"colour {k} \u201c{str(v)[:20]}\u201d isn't a #RRGGBB value, so {cols[k]} is used")
+    for k in ("primary", "accent"):
+        if cols[k] in TEMPLATE_SWATCHES and given.get(k):
+            new = _mix(cols[k], cols["text"], .38).upper()
+            notes.append(f"{k} {cols[k]} is a stock framework swatch (Material, Bootstrap or Tailwind), which reads "
+                         f"as a template; Bubs deepened it to {new}")
+            cols[k] = new
     bg, surf = cols["background"], cols["surface"]
     for k in ("text", "muted"):
         worst = min((bg, surf), key=lambda x: contrast(cols[k], x))
@@ -254,9 +269,9 @@ would find>", "alt": "<what it shows>"}]}
 Photos: up to 4 slots for a site people see (none for an internal tool); Bubs fills them from the person's \
 own photos, their stock photo key, AI pictures if they said yes, or the kit's drawings.
 Fonts: only ids from the font list below (the files ship with Bubs and go into the project). Colours: the \
-look the person chose; text and muted need 4.5:1 on background and surface, on_primary 4.5:1 on primary \
+look the person chose, taken from the subject's own world (never a stock Material, Bootstrap or Tailwind swatch such as #4CAF50 or #2196F3: Bubs deepens those); text and muted need 4.5:1 on background and surface, on_primary 4.5:1 on primary \
 (Bubs corrects and reports any that don't). Bubs writes look/theme.css, look/kit.css (header, hero, buttons, \
-cards, list rows, forms, notices, empty states, footer), the fonts and a drawing in the "art" style; the \
+cards, product cards, cart and order summary, list rows, forms, notices, empty states, footer), the fonts and a drawing in the "art" style; the \
 developers build with those, so describe screens with the kit's parts and spend your words on layout, \
 content and states."""
 
@@ -411,6 +426,28 @@ a.k-row:hover { border-color: var(--k-primary); }
 .k-pill strong { font-size: 19px; }
 .k-pill[aria-current="true"], .k-pill[aria-current="page"] { background: var(--k-primary); color: var(--k-on-primary); border-color: var(--k-primary); }
 
+/* Shop: product cards, cart lines, the order summary (2.0.0b61: the 1 Jan plant shop had bordered boxes and
+   full-width buttons, because the kit had no shop parts) */
+.k-product { display: flex; flex-direction: column; background: var(--k-surface); border-radius: var(--k-radius); overflow: hidden; box-shadow: var(--k-shadow); transition: transform .2s ease, box-shadow .2s ease; }
+.k-product:hover { transform: translateY(-3px); }
+.k-product-media { margin: 0; aspect-ratio: 4 / 5; background: color-mix(in srgb, var(--k-accent) 14%, var(--k-surface)); display: grid; place-items: center; overflow: hidden; }
+.k-product-media img { width: 100%; height: 100%; object-fit: cover; }
+.k-product-body { display: grid; gap: 4px; padding: var(--k-space-4) var(--k-space-4) var(--k-space-5); }
+.k-product-name { margin: 0; font: 600 19px/1.25 var(--k-display); }
+.k-product-note { margin: 0; color: var(--k-muted); font-size: 14px; }
+.k-product-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-3); margin-top: var(--k-space-3); }
+.k-price { font-weight: 700; font-size: 19px; font-variant-numeric: tabular-nums; }
+.k-price s { color: var(--k-muted); font-weight: 400; font-size: 15px; margin-left: 6px; }
+.k-cart-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 6px; border-radius: var(--k-pill); background: var(--k-accent); color: var(--k-text); font-size: 13px; font-weight: 700; }
+.k-qty { display: inline-flex; align-items: center; border: 1px solid var(--k-border); border-radius: var(--k-pill); }
+.k-qty button { width: 40px; height: 40px; border: 0; background: none; color: var(--k-text); font-size: 18px; cursor: pointer; }
+.k-qty output, .k-qty span { min-width: 28px; text-align: center; font-weight: 600; }
+.k-line { display: grid; grid-template-columns: 72px 1fr auto; gap: var(--k-space-4); align-items: center; padding: var(--k-space-4) 0; border-bottom: 1px solid var(--k-border); }
+.k-line img { width: 72px; height: 72px; border-radius: var(--k-radius-sm); object-fit: cover; background: var(--k-border); }
+.k-summary { background: var(--k-surface); border-radius: var(--k-radius); padding: var(--k-space-5); box-shadow: var(--k-shadow); display: grid; gap: var(--k-space-3); align-self: start; }
+.k-summary .k-facts > div:last-child { border-bottom: 0; font-size: 19px; }
+.k-trust { display: flex; flex-wrap: wrap; gap: var(--k-space-3) var(--k-space-5); margin: 0; padding: 0; list-style: none; color: var(--k-muted); font-size: 14px; }
+
 /* Facts (label: value) */
 .k-facts { margin: 0 0 var(--k-space-4); }
 .k-facts > div { display: flex; justify-content: space-between; gap: var(--k-space-4); padding: var(--k-space-3) 0; border-bottom: 1px solid var(--k-border); }
@@ -458,6 +495,53 @@ a.k-row:hover { border-color: var(--k-primary); }
   .k-split { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--k-space-7); align-items: start; }
 }
 """
+
+
+PRODUCT_ART = 6     # art/product-1.svg ... product-6.svg
+
+
+def _product_art(sheet):
+    """Six different still-life drawings in the sheet's colours for product cards with no photo, so a shop's
+    cards don't all show the same picture (2.0.0b62: every card of the 1 Jan plant shop had the same clip art).
+    Each has its own ground tint, shape and motif; the motif follows the sheet's "art" style."""
+    c = sheet["colors"]
+    p, a, t, bg, s = c["primary"], c["accent"], c["text"], c["background"], c["surface"]
+    grounds = [_mix(a, bg, .78), _mix(p, bg, .84), _mix(a, bg, .62), _mix(p, bg, .72), _mix(t, bg, .9),
+               _mix(_mix(a, p, .3), bg, .8)]
+    inks = [p, a, _mix(p, a, .5), _mix(p, t, .35), _mix(a, t, .25), _mix(p, bg, .3)]
+    kind = sheet.get("art") or "blobs"
+    out = {}
+    for n in range(PRODUCT_ART):
+        g, i1, i2 = grounds[n], inks[n], inks[(n + 2) % 6]
+        base_w = (150, 120, 170, 110, 140, 130)[n]
+        base_h = (110, 130, 90, 140, 100, 120)[n]
+        bx, by = 200 - base_w / 2, 436 - base_h
+        r = (18, 56, 8, 30, 70, 12)[n]
+        base = (f'<rect x="{bx:.0f}" y="{by:.0f}" width="{base_w}" height="{base_h}" rx="{min(r, base_w // 2)}" '
+                f'fill="{i1}"/><rect x="{bx - 10:.0f}" y="{by:.0f}" width="{base_w + 20}" height="18" rx="9" '
+                f'fill="{_mix(i1, t, .25)}"/>')
+        top = by
+        if kind in ("leaves", "hills", "waves"):
+            angles = ((-60, -20, 20, 60), (-35, 0, 35), (-75, -40, -5, 30, 65), (-20, 20), (-50, -10, 30),
+                      (-65, -25, 15, 55))[n]
+            length = (150, 190, 120, 210, 160, 140)[n]
+            motif = "".join(
+                f'<path transform="translate(200 {top:.0f}) rotate({ang})" d="M0 0C-{length * .22:.0f} -{length * .45:.0f} '
+                f'-{length * .12:.0f} -{length * .85:.0f} 0 -{length} {length * .12:.0f} -{length * .85:.0f} '
+                f'{length * .22:.0f} -{length * .45:.0f} 0 0z" fill="{(i2, _mix(i2, bg, .35), i1)[k % 3]}"/>'
+                for k, ang in enumerate(angles))
+        elif kind == "grid":
+            motif = "".join(f'<rect x="{140 + (k % 2) * 62}" y="{top - 70 - (k // 2) * 62:.0f}" width="54" height="54" '
+                            f'rx="{sheet.get("radius", 12)}" fill="{(i2, a, p)[(k + n) % 3]}"/>' for k in range(2 + n % 3 * 2))
+        else:       # blobs, arch, none: round forms
+            rr = (70, 90, 60, 100, 80, 65)[n]
+            motif = (f'<circle cx="200" cy="{top - rr + 10:.0f}" r="{rr}" fill="{i2}"/>'
+                     f'<circle cx="{200 + rr * .6:.0f}" cy="{top - rr * 1.6:.0f}" r="{rr * .35:.0f}" fill="{_mix(i2, bg, .4)}"/>')
+        out[f"art/product-{n + 1}.svg"] = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-hidden="true">'
+            f'<rect width="400" height="500" fill="{g}"/><ellipse cx="200" cy="440" rx="150" ry="18" '
+            f'fill="{_mix(g, t, .12)}"/>{motif}{base}</svg>')
+    return out
 
 
 def _art(sheet):
@@ -581,6 +665,7 @@ or CSS link to another site (the app's security policy blocks it, and the page f
 - Cards: `k-grid k-grid-3` of `k-card`. Lists: `k-list` of `k-row` (`k-row-lead` time or price, `k-row-main` \
 with `k-row-title` + `k-row-meta`, `k-row-side` with a `k-badge` and a `k-meter`). Day or category picker: `k-pills`.
 - Details: `dl.k-facts`. Two columns on desktop: `k-split`.
+- Shop: products in `k-grid k-grid-4` of `article.k-product` > figure `k-product-media` (the product's photo, or a different `/look/art/product-N.svg` for each product, N = 1 to 6) + `k-product-body` (h3 `k-product-name`, `k-product-note`, `k-product-foot` with `k-price` and a `k-btn k-btn-secondary` Add button, not full width). Header cart link with `k-cart-count`. Cart: `k-split` of the `k-line` rows (image, name and `k-qty`, price) and `k-summary` (`dl.k-facts` subtotal, delivery, total, then the one `k-btn k-btn-primary k-btn-block`). Under it `ul.k-trust` with real facts only (how people pay, where you deliver).
 - Forms: `form.k-form` > `k-field` (label, input, `k-hint`, `k-error`). Buttons: `k-btn-primary` (one per screen), \
 `k-btn-secondary`, `k-btn-ghost`, `k-btn-danger`, `k-btn-block`.
 - Messages: `k-notice`, `k-notice-ok`, `k-notice-error`. Nothing yet: `k-empty` with `/look/art/empty.svg`.
@@ -603,6 +688,7 @@ def write(workspace, sheet, recorder=None, actor="bubs:look-kit"):
              "tailwind-theme.css": TAILWIND_V4, "tailwind-preset.cjs": TAILWIND_V3,
              SHEET_FILE: json.dumps(sheet, indent=1) + "\n"}
     files.update(_art(sheet))
+    files.update(_product_art(sheet))
     for name, path in ICONS.items():
         files[f"icons/{name}.svg"] = _icon(path)
     blobs = {}

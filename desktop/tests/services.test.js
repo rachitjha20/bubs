@@ -80,3 +80,22 @@ test("a project with no services says so, and names are escaped", () => {
   const bad = { providers: [{ id: "stripe", part: "payments", mode: "test", keys: { test: [{ name: "STRIPE_SECRET_KEY", set: true, shown: "<img onerror=x>" }] }, live_blockers: [] }] };
   assert.doesNotMatch(servicesPanel(bad, {}, esc), /<img/);
 });
+
+test("keys can go in before any build picked a service: Add a service shows an empty card (app 2.0.0b63)", async () => {
+  const { shownProviders, addable, NAMES } = await import("../src/services.js");
+  const empty = { where: "the keyring", public_url: null, providers: [] };
+  let html = servicesPanel(empty, { typed: {}, added: [] }, esc);
+  assert.match(html, /add one here to save its keys now/);
+  assert.match(html, /data-svc-add="resend"/);
+  assert.match(html, /data-svc-add="razorpay"/);
+  html = servicesPanel(empty, { typed: {}, added: ["resend"] }, esc);
+  assert.match(html, /data-svc-card="resend"/);
+  assert.match(html, /data-svc-key="resend:RESEND_API_KEY"/);
+  assert.match(html, /data-svc-save="resend"/);
+  assert.doesNotMatch(html, /data-svc-add="resend"/);
+  assert.deepEqual(shownProviders(empty, ["resend", "nope"]).map((p) => p.id), ["resend"]);
+  const fromEngine = { providers: [{ id: "resend", part: "email", mode: "test", keys: { test: [], live: [] } }] };
+  assert.equal(shownProviders(fromEngine, ["resend"]).length, 1);           // the engine's entry wins once saved
+  assert.equal(addable(fromEngine, []).includes("resend"), false);
+  assert.deepEqual(NAMES.cloud.includes("WHATSAPP_VERIFY_TOKEN"), true);
+});

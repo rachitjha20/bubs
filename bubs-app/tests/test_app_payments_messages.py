@@ -18,6 +18,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import os
 import shutil
 import smtplib
@@ -119,7 +120,8 @@ class TheBrief(unittest.TestCase):
         b = tech.brief(t)
         for want in ("hosted page", "ONLY when the signed notice", "RAW", "constant-time", "STRIPE_API_BASE",
                      "RAZORPAY_API_BASE", "Stripe-Signature", "X-Razorpay-Signature", "X-Hub-Signature-256",
-                     "UNTICKED", "never write a .env file", "WHATSAPP_TEMPLATES.md", "300 seconds", ".env.example"):
+                     "UNTICKED", "never write a .env file", "WHATSAPP_TEMPLATES.md", "300 seconds", ".env.example",
+                     "User-Agent", "WHATSAPP_VERIFY_TOKEN", "/v25.0/"):
             self.assertIn(want, b)
         self.assertIn("SERVICES", tech.captain_rule(t))
 
@@ -368,7 +370,7 @@ class StandInsWork(unittest.TestCase):
                 s.login(u.username, u.password)
                 s.sendmail("orders@shop.example", ["guest@example.com"], "Subject: Order 7\r\n\r\nThanks")
             self.assertEqual(box.report()["emails"], 1)
-            url = f"{env['WHATSAPP_API_BASE']}/v21.0/{env['WHATSAPP_PHONE_NUMBER_ID']}/messages"
+            url = f"{env['WHATSAPP_API_BASE']}/v25.0/{env['WHATSAPP_PHONE_NUMBER_ID']}/messages"
             req = urllib.request.Request(url, data=json.dumps({"messaging_product": "whatsapp", "to": "919800000000",
                                                                "type": "template", "template": {"name": "order_ready"}}).encode(),
                                          headers={"Authorization": "Bearer " + env["WHATSAPP_TOKEN"],
@@ -384,6 +386,20 @@ class StandInsWork(unittest.TestCase):
             with urllib.request.urlopen(req):
                 pass
             self.assertEqual(box.report()["emails"], 1)
+            # The real Resend refuses a call without a User-Agent (403, error 1010); so does the stand-in.
+            import http.client
+            u = urllib.parse.urlsplit(env["RESEND_API_BASE"])
+            c = http.client.HTTPConnection(u.hostname, u.port, timeout=5)
+            c.putrequest("POST", u.path + "/emails", skip_accept_encoding=True)
+            body = json.dumps({"from": env["EMAIL_FROM"], "to": ["a@example.com"], "subject": "Hi"}).encode()
+            for k, v in (("Authorization", "Bearer " + env["RESEND_API_KEY"]), ("Content-Type", "application/json"),
+                         ("Content-Length", str(len(body)))):
+                c.putheader(k, v)
+            c.endheaders(body)
+            self.assertEqual(c.getresponse().status, 403)
+            c.close()
+            self.assertEqual(box.report()["emails"], 1)
+            self.assertIn("User-Agent", box.report()["refused"][-1])
 
     def test_runcheck_gives_the_app_the_stand_ins_only_for_its_run(self):
         ws = tempfile.mkdtemp()
@@ -437,10 +453,10 @@ class CodeCheck(unittest.TestCase):
         self.assertIn("plain ==", " ".join(appservices.scan(self.ws)))
 
     def test_whatsapp_sends_need_a_consent_check(self):
-        self.write("wa.js", "fetch((process.env.WHATSAPP_API_BASE||'https://graph.facebook.com') + '/v21.0/1/messages',"
+        self.write("wa.js", "fetch((process.env.WHATSAPP_API_BASE||'https://graph.facebook.com') + '/v25.0/1/messages',"
                    " {body: JSON.stringify({messaging_product: 'whatsapp', to})})")
         self.assertIn("consent", " ".join(appservices.scan(self.ws)))
-        self.write("wa.js", "if (!customer.whatsapp_consent) return;\nfetch(process.env.WHATSAPP_API_BASE + '/v21.0/1/messages',"
+        self.write("wa.js", "if (!customer.whatsapp_consent) return;\nfetch(process.env.WHATSAPP_API_BASE + '/v25.0/1/messages',"
                    " {body: JSON.stringify({messaging_product: 'whatsapp', to})})")
         self.assertEqual(appservices.scan(self.ws), [])
 
@@ -468,6 +484,27 @@ class ServicesApi(Home):
         r = getattr(self.c, method)(path, headers=self.h, **kw)
         self.assertEqual(r.status_code, status, r.text)
         return r.json()
+
+    def test_keys_can_go_in_before_any_build_picked_the_service(self):
+        # Aditya (1 Jan) couldn't find where the Resend key goes: the panel was empty until a build chose it.
+        p = self.call("post", "/api/projects", json={"name": "Shop"})
+        v = self.call("get", f"/api/projects/{p['id']}/services")
+        self.assertEqual(v["providers"], [])
+        self.assertEqual(v["names"], appsecrets.NAMES)       # the screens build an empty card from these
+        v = self.call("put", f"/api/projects/{p['id']}/services/keys",
+                      json={"provider": "resend", "mode": "test", "values": {"EMAIL_FROM": "onboarding@resend.dev"}})
+        self.assertEqual([x["id"] for x in v["providers"]], ["resend"])
+        # Bubs Desktop's list of key names is the same as the engine's.
+        path = os.path.join(os.path.dirname(__file__), "..", "..", "desktop", "src", "services.js")
+        if not os.path.exists(path):     # the app's own zip has no desktop/ folder
+            self.call("delete", f"/api/projects/{p['id']}")
+            return
+        js = open(path, encoding="utf-8").read()
+        for prov, names in appsecrets.NAMES.items():
+            m = re.search(rf"\n  {prov}: \[([^\]]*)\]", js)
+            self.assertIsNotNone(m, prov)
+            self.assertEqual(re.findall(r'"([A-Z_]+)"', m.group(1)), names, prov)
+        self.call("delete", f"/api/projects/{p['id']}")
 
     def test_keys_go_in_and_never_come_out(self):
         p = self.call("post", "/api/projects", json={"name": "Cafe", "tech": {

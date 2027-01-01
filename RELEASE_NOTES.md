@@ -19,6 +19,25 @@ big job. Please tell us what breaks.
 
 ## On main since beta 10 (not released yet)
 
+- **App 2.0.0b62 and Bubs Desktop 0.36.0:** shops that look current. A different drawing for each product,
+  stock template colours deepened, two design skills per task instead of five, a design that wasn't saved
+  shows as unfinished, and the look review uses another saved AI that can see pictures when the reviewer's
+  can't.
+- **App 2.0.0b61 and Bubs Desktop 0.35.0:** fixes from the first real build, a plant shop with Razorpay,
+  email and WhatsApp. A request that mentions email is no longer mistaken for a document, so shops get their
+  technology and services question, the look kit and the look review. A tool call that a model writes out
+  as text is now carried out. Finish this asks once before it starts a paid run. Services has its own entry
+  in each project, and keys can go in before a build picks the service.
+- **App 2.0.0b60 and Bubs Desktop 0.34.0:** work on GitHub projects. Open a repository of yours as a project,
+  let the team change it, then press Send as pull request: you see the branch, the title and text, every
+  changed file and its change, what stays behind and the security check first. Bubs pushes only its own
+  bubs/ branch, never the main branch and never with force, and its changes go as a pull request for you to
+  merge. The token stays in your keyring and never reaches the AI.
+- **App 2.0.0b59 and Bubs Desktop 0.33.0:** fixes from checking Put it online, payments and messages against
+  each service's current docs. Apps that send WhatsApp order updates now use Graph API v25.0, because Meta
+  retires v21.0 on 21 Jan 2027. Every service call from a built app names the app in its User-Agent, since
+  Resend refuses calls without one. A new Cloudflare account that has no workers.dev address yet gets a plain
+  message before anything is uploaded.
 - **App 2.0.0b58 and Bubs Desktop 0.32.0:** seven more AI services: Fireworks AI, Cerebras, Moonshot AI
   (Kimi), Z.ai (GLM), NVIDIA, Hugging Face and DeepInfra, so Bubs works with 17 hosted services plus Ollama,
   LM Studio and any other OpenAI-compatible server. Bubs Desktop now takes that server's address itself. A

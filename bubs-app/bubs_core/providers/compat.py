@@ -8,6 +8,7 @@ class OpenAICompatible(Provider):
     name = "openai-compatible"
     default_base = ""
     needs_key = False   # many local servers need none; a key is sent if one is set
+    reads_text_calls = True   # some open models write a tool call out as text (base.Provider.text_calls)
     stream_usage = True
     capabilities = {"streaming": True, "tools": "depends on the server and model", "prompt_cache": False,
                     "usage": "if the server reports it", "web_search": False}
@@ -64,7 +65,8 @@ class OpenAICompatible(Provider):
         msg = choices[0].get("message", {})
         calls = [{"id": c.get("id"), "name": c["function"]["name"], "arguments": args_json(c["function"].get("arguments"))}
                  for c in msg.get("tool_calls") or []]
-        return Result(msg.get("content") or "", self._usage(data.get("usage")), data.get("model", ""),
+        text = msg.get("content") or ""
+        return Result(text, self._usage(data.get("usage")), data.get("model", ""),
                       choices[0].get("finish_reason") or "", calls)
 
     def stream_events(self, lines):
@@ -86,7 +88,8 @@ class OpenAICompatible(Provider):
                     slot["arguments"] += fn.get("arguments") or ""
                 stop = ch.get("finish_reason") or stop
         out = [{"id": c["id"], "name": c["name"], "arguments": args_json(c["arguments"])} for _, c in sorted(calls.items())]
-        yield "done", Result("".join(text), usage, model, stop, out)
+        said = "".join(text)
+        yield "done", Result(said, usage, model, stop, out)
 
 
 class LMStudio(OpenAICompatible):

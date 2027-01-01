@@ -101,7 +101,9 @@
         <form id="project-form" autocomplete="off">
           <label class="field"><span>Name</span><input id="pj-name" type="text" maxlength="80" spellcheck="false" placeholder="Sunny Cafe"></label>
           <div class="field"><span>Colour</span><div class="swatches" id="pj-colors"></div></div>
+          <label class="field" id="pj-gh-row"><span>From GitHub</span><input id="pj-gh" type="text" spellcheck="false" placeholder="Optional: owner/name of a repository to work on"></label>
           <div class="field"><span>Folder</span><button type="button" class="chip folder" id="pj-folder"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.8 5.5c0-.8.6-1.4 1.4-1.4h3.4l1.7 1.8h6.5c.8 0 1.4.6 1.4 1.4v7.3c0 .8-.6 1.4-1.4 1.4H4.2c-.8 0-1.4-.6-1.4-1.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="pj-folder-text">Choose a folder</span></button></div>
+          <p class="hint" id="pj-gh-note">With a GitHub repository, Bubs copies it into a new folder inside the one you choose. That only reads from GitHub.</p>
           <fieldset>
             <legend>What the team may do</legend>
             <label class="switch"><input id="pj-save" type="checkbox"><span>Save and replace files in the folder without asking</span></label>
@@ -261,6 +263,11 @@
             <legend>Hosting</legend>
             <p class="hint">Your own accounts, for Put it online. A token is sent to the Bubs app once when you press Save, kept in your OS keyring or its private keys file, and never shown again or given to the AI.</p>
             <div id="hosting-part"></div>
+          </fieldset>
+          <fieldset id="github-set">
+            <legend>GitHub</legend>
+            <p class="hint">Your own account, for opening a repository as a project and sending Bubs' changes back as a pull request. The token is sent to the Bubs app once when you press Save, kept in your OS keyring or its private keys file, and never shown again or given to the AI. Bubs pushes only to its own bubs/ branches, and only when you press Send.</p>
+            <div id="github-part"></div>
           </fieldset>
           <fieldset id="memory-set">
             <legend>What Bubs remembers</legend>

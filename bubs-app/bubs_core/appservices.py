@@ -128,7 +128,8 @@ ENV = {
     "resend": ["RESEND_API_KEY", "EMAIL_FROM"],
     "smtp": ["SMTP_URL", "EMAIL_FROM"],
     "link": ["WHATSAPP_NUMBER"],
-    "cloud": ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_NUMBER"],
+    "cloud": ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN",
+              "WHATSAPP_NUMBER"],
 }
 BASES = {"stripe": ("STRIPE_API_BASE", "https://api.stripe.com"),
          "razorpay": ("RAZORPAY_API_BASE", "https://api.razorpay.com"),
@@ -201,7 +202,9 @@ def brief(services):
         "TEST MODE: every call to a service uses the base address from the variable named for it, with the real "
         "address as the default, so Bubs can test against local stand-ins. Store mode 'test' or 'live' on each "
         "order (live only when the key says live: sk_live_ or rzp_live_), and show a 'Test payment' badge on "
-        "test orders in the admin pages."]
+        "test orders in the admin pages.",
+        "HEADERS: every call to a service sends a User-Agent header naming the app (e.g. 'shop-app/1.0'): Resend "
+        "refuses requests without one (403, error 1010), and some services block a library's default one."]
     pay = s["payments"]
     if pay != "none":
         lines.append("PAYMENTS: the buyer pays on the service's own hosted page; the app never has card number, "
@@ -232,7 +235,7 @@ def brief(services):
         lines.append("WHATSAPP (chat link): a 'Chat on WhatsApp' button that opens https://wa.me/<WHATSAPP_NUMBER "
                      "digits only>?text=<URL-encoded ready message, e.g. the order number>. Nothing is sent by the app.")
     elif s["whatsapp"] == "cloud":
-        lines.append("WHATSAPP (Cloud API): send with POST ${WHATSAPP_API_BASE:-https://graph.facebook.com}/v21.0/"
+        lines.append("WHATSAPP (Cloud API): send with POST ${WHATSAPP_API_BASE:-https://graph.facebook.com}/v25.0/"
                      "<WHATSAPP_PHONE_NUMBER_ID>/messages, 'Authorization: Bearer ' + WHATSAPP_TOKEN, JSON "
                      "{messaging_product: 'whatsapp', to, type: 'template', template: {name, language: {code}, "
                      "components}}. CONSENT FIRST: checkout and sign-up have an UNTICKED box 'Send me order updates "

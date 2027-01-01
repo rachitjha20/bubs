@@ -18,6 +18,7 @@ pub mod files;
 pub mod memory;
 pub mod projects;
 pub mod publish;
+pub mod github;
 pub mod settings;
 pub mod skillfind;
 pub mod snaphome;
@@ -466,6 +467,63 @@ async fn publish_offline(app: AppHandle, project: String) -> Result<Value, Strin
 #[tauri::command]
 async fn publish_delete(app: AppHandle, project: String, confirm_name: String) -> Result<Value, String> {
     publish::delete(&cfg(&app), &project, &confirm_name).await
+}
+
+/// GitHub projects (Bubs app, planned 2.0.0b60): the account, opening a repository, the review card and the
+/// person's own press of Send. The token goes to the app once, when the person presses Save.
+#[tauri::command]
+async fn github_account(app: AppHandle) -> Result<Value, String> {
+    github::account(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn github_save(app: AppHandle, token: String) -> Result<Value, String> {
+    github::save_token(&cfg(&app), &token).await
+}
+
+#[tauri::command]
+async fn github_forget(app: AppHandle) -> Result<Value, String> {
+    github::forget_token(&cfg(&app)).await
+}
+
+#[tauri::command]
+async fn github_repo(app: AppHandle, repo: String) -> Result<Value, String> {
+    github::repo(&cfg(&app), &repo).await
+}
+
+#[tauri::command]
+async fn github_open(app: AppHandle, repo: String, parent: String, project: Value) -> Result<Value, String> {
+    github::open(&cfg(&app), &repo, &parent, project).await
+}
+
+#[tauri::command]
+async fn github_state(app: AppHandle, project: String, refresh: bool) -> Result<Value, String> {
+    github::state(&cfg(&app), &project, refresh).await
+}
+
+#[tauri::command]
+async fn github_link(app: AppHandle, project: String) -> Result<Value, String> {
+    github::link(&cfg(&app), &project).await
+}
+
+#[tauri::command]
+async fn github_review(app: AppHandle, project: String, opts: Value) -> Result<Value, String> {
+    github::review(&cfg(&app), &project, opts).await
+}
+
+#[tauri::command]
+async fn github_diff(app: AppHandle, project: String, path: String) -> Result<Value, String> {
+    github::diff(&cfg(&app), &project, &path).await
+}
+
+#[tauri::command]
+async fn github_send(app: AppHandle, project: String, press: Value) -> Result<Value, String> {
+    github::send(&cfg(&app), &project, press).await
+}
+
+#[tauri::command]
+async fn github_latest(app: AppHandle, project: String) -> Result<Value, String> {
+    github::latest(&cfg(&app), &project).await
 }
 
 /// Skills Bubs learned from web pages: listed, read, kept or removed by the person.
@@ -963,6 +1021,7 @@ pub fn run() {
             app_projects, app_project, save_project, delete_project, jobs_list, job_get, job_save, job_delete, job_run, jobs_pause, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill, memory_offers, answer_memory, memory_kept, edit_memory, forget_memory, memory_setting, skills_page, skill_pack, skill_off, own_skill_save, own_skill_delete, skill_find, skill_find_ai_cost, skill_find_ai, skill_review, skill_install, skill_uninstall, skill_suggest, services_view, services_keys, services_live, services_test, services_address,
             browser_report, browser_shot, finish_run, run_changes, change_diff, undo_run, redo_run, picture_support, picture_estimate, point_snapshot, point_where, run_pictures, run_picture,
             hosting_list, hosting_save, hosting_forget, hosting_get_flyctl, publish_state, publish_review, publish_go, publish_offline, publish_delete,
+            github_account, github_save, github_forget, github_repo, github_open, github_state, github_link, github_review, github_diff, github_send, github_latest,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel
         ])
         .setup(move |app| {
