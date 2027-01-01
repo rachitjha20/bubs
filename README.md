@@ -81,7 +81,7 @@ what has been checked.
 | Codex, the OpenAI API and other assistants that read skills | [`bubs-v2/`](bubs-v2/) and [`dist/bubs-v2-skill.zip`](dist/bubs-v2-skill.zip); see [`bubs-v2/README.md`](bubs-v2/README.md) | the runtime-aware V2 skill |
 | Cursor, Copilot, Windsurf, Cline, OpenCode, Amp | `npx skills add rachitjha20/bubs` (the open [Agent Skills](https://agentskills.io) format; `-a cursor`, or `-g` for global) | the skills |
 | Your own computer, any model | the [Bubs app](#the-bubs-app) | the same roles, with local memory and a cost dashboard |
-| A Linux, Windows or Mac desktop | on Linux `sudo snap install bubs-desktop` ([Snap Store](https://snapcraft.io/bubs-desktop)); on Windows and Mac the installer from the release; see [Bubs Desktop](#bubs-desktop) | the team in its own app, with a small floating window |
+| A Linux, Windows or Mac desktop | the installer for your system from the [v2.0.0b54 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54) (the Snap Store still has the older 0.12.1); see [Bubs Desktop](#bubs-desktop) | the team in its own app, with a small floating window |
 | Plain files | `./install.sh` (`--project`, `--install-mode=ask\|trusted\|direct`, `--yes`) | skills and agents in `~/.claude`; it shows the hooks and status line it would add to `settings.json` and asks first (`--yes` skips the question) |
 | Anything else | load `skills/bubs/SKILL.md` as the manager prompt and `skills/bubs/roles/*.md` as subagent prompts | the protocol |
 
@@ -178,7 +178,7 @@ In Claude Code, run them as `/bubs:bubs-idea-check` and so on, or just describe 
 The [Bubs app](bubs-app/) runs the same 31 roles on your own computer, with the AI service you choose. It
 works with 10 cloud services (Anthropic, OpenAI, Gemini, Mistral, DeepSeek, Qwen, xAI, Groq, OpenRouter and
 Together), with Ollama or LM Studio, with any OpenAI-compatible server, or with an offline demo model. It is
-in public beta (2.0.0b38). The core is plain Python 3.10 or newer with no dependencies; the optional web app
+in public beta (2.0.0b54). The core is plain Python 3.10 or newer with no dependencies; the optional web app
 adds FastAPI.
 
 Install it with one command, which checks the download before running it:
@@ -227,8 +227,8 @@ What it adds to the roles:
   fit, and shows the whole skill and Bubs' safety check before you install it for one project or all. Scripts
   in a skill are never copied or run. A search that would use your AI tells you its cost first.
 - **Show what you mean.** Paste or drop up to four pictures into a request, or point at part of a page the
-  team built, and Bubs sends the picture with the words, the element and the file it guesses. If your AI
-  can't read pictures, Bubs says so first and names one you've set up that can.
+  team built, and Bubs sends the picture with the words, the element and the file it guesses. An AI that
+  can't see pictures gets the words only, and the run goes on.
 - **Better-looking builds.** A look kit turns the look you pick into a theme with bundled open fonts, and
   customer sites start with a home screen. After the browser test, an AI that can see pictures reviews the
   phone and desktop screenshots and the team gets one round to fix the look. Pictures come from your own
@@ -240,8 +240,9 @@ What it adds to the roles:
   Resend or SMTP for email, and a WhatsApp chat link or Meta's Cloud API. Keys go in the project's Services
   panel, never in the project files. Builds and tests use local stand-ins, and an app takes real payments or
   sends real messages only after you press Go live and confirm.
-- **Safer running of built code.** More protection around the code the team runs on your computer, and
-  around changes to Bubs' own settings.
+- **Safer running of built code.** With Run code on, the commands a build runs work inside a fence on Linux
+  and Mac, so they can't reach Bubs' own keys and settings. Where no fence can be set up, such as on Windows,
+  Bubs asks before each command. Changes to Bubs' settings need you, not just the app's token.
 - **Your choice of database for what it builds.** SQLite by default, or PostgreSQL, with Redis as an optional
   cache. Bubs tests the app against a temporary PostgreSQL or Redis only if one is already on your computer,
   and says "not tested" when it isn't.
@@ -280,7 +281,7 @@ computer or through your OpenAI or Gemini key; it hasn't been tried with a real 
 beta for Linux, Windows 10 and 11 (64-bit), and Macs with Apple Silicon (macOS 11 or later), built with Tauri.
 Intel Macs aren't covered yet.
 
-<img src="site/img/desktop-browser-test.png" width="720" alt="Bubs Desktop 0.15.1 after a build: Bubs opened the site in Chromium and tried it itself, with screenshots, then the gaps left and a Finish this button">
+<img src="site/img/desktop-browser-test.png" width="720" alt="Bubs Desktop after a build: Bubs opened the site in Chromium and tried it itself, with screenshots, then the gaps left and a Finish this button">
 
 - **Asks first**: which technology and which look, on one card, kept with the project.
 - **Browser test** (with Run code on): Bubs opens what it built in a browser on your computer, tries it on phone and desktop sizes, and keeps screenshots. It follows the page's own words, and when it can't find a button it says "couldn't test" instead of calling the app broken.
@@ -318,7 +319,8 @@ browser test picture a scripted model wrote the yoga site and the reviews, and t
 results are Bubs' own. The menu page in the Files picture was put in the project folder for the picture.
 
 
-Install it from the Snap Store on Ubuntu and other Linux systems with snap:
+On Ubuntu and other Linux systems with snap you can install it from the Snap Store, which still has an older
+beta (0.12.1):
 
 <a href="https://snapcraft.io/bubs-desktop"><img alt="Get it from the Snap Store" src="https://snapcraft.io/static/images/badges/en/snap-store-black.svg"></a>
 
@@ -326,18 +328,20 @@ Install it from the Snap Store on Ubuntu and other Linux systems with snap:
 sudo snap install bubs-desktop
 ```
 
-Or download the AppImage or the `.deb` from the
-[v2.0.0b38 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38) and check it against
-`bubs-desktop-0.15.1-SHA256SUMS`, or build it from [`desktop/`](desktop/). It needs WebKitGTK 4.1 and GTK 3
+For 0.28.0, download the AppImage or the `.deb` from the
+[v2.0.0b54 release](https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54) and check it against
+`bubs-desktop-0.28.0-SHA256SUMS`, or build it from [`desktop/`](desktop/). It needs WebKitGTK 4.1 and GTK 3
 (Ubuntu 22.04, Debian 12, Fedora 37 or later).
 
-On Windows 10 or 11 (64-bit), download `Bubs_<version>_x64-setup.exe` from the same release. It installs for
+On Windows 10 or 11 (64-bit), download `Bubs_0.28.0_x64-setup.exe` from the same release. It installs for
 your user only, with no admin rights. It isn't signed yet, so Windows SmartScreen warns the first time: choose
 *More info*, then *Run anyway*.
 
-On a Mac with Apple Silicon (M1 or later, macOS 11 or later), download `Bubs_<version>_aarch64.dmg`, open it,
+On a Mac with Apple Silicon (M1 or later, macOS 11 or later), download `Bubs_0.28.0_aarch64.dmg`, open it,
 drag Bubs to Applications and start it from there. It isn't signed by an Apple developer account yet, so macOS
-stops it the first time: right-click Bubs and choose *Open*. Setup and options are in
+says it can't check Bubs the first time: open System Settings, Privacy & Security, choose *Open Anyway* next
+to Bubs, and confirm. On macOS 15 and later, right-click and Open no longer skips this. There's no version for
+Intel Macs yet. Setup and options are in
 [`desktop/README.md`](desktop/README.md).
 
 ## Evaluation
@@ -447,17 +451,20 @@ skill. The app tests never touched a real AI service. Some graders reward the sk
 
 </details>
 
-**Tests on every change.** 1,095 offline tests: 567 for the app, which ship in its release zip, and 528 for
-the plugin, skills, editions, docs and website. GitHub Actions runs them on Linux, Windows and macOS with
+**Tests on every change.** 1,731 offline tests for the app, the plugin, skills, editions, docs and website
+(11 skipped). The app's own tests ship in its release zip. GitHub Actions runs them on Linux, Windows and macOS with
 Python 3.10 and 3.13, then builds the release zip, tests it from the zip, and installs and runs it with the
 real installer. macOS jobs sometimes wait so long for a machine that they are cancelled.
 
 ## What hasn't been tested
 
+- Everything new since beta 9 in a real whole build: undo, memory, the security check, the fixed browser
+  test, PostgreSQL and Redis, a different AI per job, Show what you mean, the look kit and look review, AI
+  pictures, Put it online, payments and messages, and the fence. The last real whole build was on Bubs
+  Desktop 0.15.1, where the browser test raised false alarms that 2.0.0b42 fixes.
 - Big builds with more than one model. The three that worked all used Claude Haiku 5.5.
-- Bubs' own browser test on a real build. In the Bubs Desktop 0.15.1 test it never completed a booking, and
-  every failure it reported was a false alarm from a button name it guessed.
-- Real runs with OpenAI, Gemini or the other services. A short, capped
+- Real runs with OpenAI, Gemini or the other services. Only Anthropic and Groq have been used for real: one
+  small run had Claude write and Groq check (31 Dec, $0.005). A short, capped
   [live check](bubs-app/docs/LIVE_CHECK.md) is ready for anyone with keys.
 - A real AI model calling MCP tools beyond one small check (Claude Haiku with the filesystem server).
 - The background service under a real systemd, launchd or Task Scheduler.
@@ -465,8 +472,7 @@ real installer. macOS jobs sometimes wait so long for a machine that they are ca
 - Bubs Desktop on GNOME and KDE, on Wayland, with the tray, and across several monitors. On Windows it has
   run only on GitHub's Windows machines, not on a person's own computer, and the same goes for the Mac
   version on GitHub's Macs. The Windows and Mac installers aren't signed by a publisher account yet.
-- Two AI providers in one real run. The "different AI per job" setting is tested against local stand-ins.
-- Installing a skill found by the skill finder from live GitHub.
+- The fence on a person's own Mac. It ran on GitHub's Mac machines.
 - These were tested only against local stand-ins, never with the real service: pictures sent to each AI
   provider, the AI look review and its fix round, AI pictures and the Pexels and Unsplash downloads, putting
   an app online on Cloudflare or Fly.io, and payments, email and WhatsApp (Razorpay, Stripe, Resend, SMTP and

@@ -41,13 +41,13 @@
    "@id": "https://bubs.getarq.in/desktop/#app",
    "name": "Bubs Desktop",
    "url": "https://bubs.getarq.in/desktop/",
-   "description": "Free, open-source desktop app for a Bubs AI team: projects, live team chat, approvals that name each file, spending limits, local or cloud models. Linux beta.",
+   "description": "Free, open-source desktop app for a Bubs AI team: projects, live team chat, approvals that name each file, spending limits, local or cloud models. Beta for Linux, Windows and Mac.",
    "applicationCategory": "DeveloperApplication",
    "applicationSubCategory": "Desktop AI agent management",
-   "operatingSystem": "Linux",
-   "softwareVersion": "0.15.1",
-   "releaseNotes": "https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38",
-   "downloadUrl": "https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38",
+   "operatingSystem": "Linux, Windows 10, Windows 11, macOS 11 or later (Apple Silicon)",
+   "softwareVersion": "0.28.0",
+   "releaseNotes": "https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54",
+   "downloadUrl": "https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54",
    "installUrl": "https://snapcraft.io/bubs-desktop",
    "license": "https://www.apache.org/licenses/LICENSE-2.0",
    "isAccessibleForFree": true,
@@ -161,17 +161,17 @@
       <h1>Bubs Desktop, for Linux, Windows and Mac</h1>
       <p class="sec-lede">Bubs Desktop is a free, open-source app (built with Tauri 2) with the Bubs engine inside. A full window holds your projects and chats, the team at work, and the files it wrote. Close it and Pip, the Captain, a coral bird in a navy cap, keeps watch in a small window above your other apps and opens into the team chat when you click.</p>
     </header>
-    <p class="honest guide-status">Public beta, version 0.15.1. Built and checked with its engine inside (app 2.0.0b38), and run in a virtual X display for the pictures on this page. The .deb installs and starts on Ubuntu 22.04 and 24.04. Voice input hasn't been tried with a real microphone, and the technology card, the browser test view and Finish this haven't been used in Desktop with a real AI yet (the engine behind them ran a real build). GNOME and KDE, native Wayland, the tray and several monitors haven't been checked. The Windows and Mac versions have run only on GitHub's machines, not on a person's own computer, and Intel Macs aren't covered yet.</p>
+    <p class="honest guide-status">Public beta, version 0.28.0 (app 2.0.0b54 inside), for Linux, Windows 10 and 11 (64-bit), and Macs with Apple Silicon. The .deb installs and starts on Ubuntu 22.04 and 24.04, and every installer is installed and started on GitHub&#x27;s Linux, Windows and Mac machines on every change. Not tried yet: a person&#x27;s own Windows PC or Mac, voice input with a real microphone, and the features added since 0.15.1 in a real whole build. GNOME and KDE, native Wayland, the tray and several monitors haven&#x27;t been checked, and there&#x27;s no Intel Mac version. The pictures on this page use demo models and sample data.</p>
     <figure class="guide-fig">
-      <video src="../img/desktop-run.mp4" poster="../img/desktop-window.png" width="1240" height="820" autoplay muted loop playsinline preload="metadata" style="display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 0 0 1px var(--rule)" aria-label="Bubs Desktop 0.15.1 with a scripted demo model: a request for a yoga studio booking site, Pip's card asking which technology and which look, the developer and Judge at work, then Bubs' own browser test with screenshots and the Finish this button."></video>
+      <video src="../img/desktop-run.mp4" poster="../img/desktop-window.png" width="1240" height="820" autoplay muted loop playsinline preload="metadata" style="display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 0 0 1px var(--rule)" aria-label="Bubs Desktop with a scripted demo model: a request for a yoga studio booking site, Pip's card asking which technology and which look, the developer and Judge at work, then Bubs' own browser test with screenshots and the Finish this button."></video>
       <figcaption>A whole build, sped up: Pip asks the technology and the look, the team builds, Bubs tests the site in a browser, and Finish this lists what's left. A scripted demo model wrote the site and the reviews; the browser test and its results are Bubs' own.</figcaption>
     </figure>
     <figure class="guide-fig guide-fig-narrow" style="max-width:520px">
-      <img src="../img/desktop-tech-question.png" width="704" height="820" loading="lazy" decoding="async" alt="Pip's card before a build in Bubs Desktop 0.15.1: which technology (Node.js with Express and SQLite recommended, Next.js with PostgreSQL, Python with Django, You choose, Something else) and which look (its own look recommended, Material, Apple style, Astryx).">
+      <img src="../img/desktop-tech-question.png" width="704" height="820" loading="lazy" decoding="async" alt="Pip's card before a build in Bubs Desktop: which technology (Node.js with Express and SQLite recommended, Next.js with PostgreSQL, Python with Django, You choose, Something else) and which look (its own look recommended, Material, Apple style, Astryx).">
       <figcaption>Before a build: which technology and which look. It costs nothing, and the project keeps the answer.</figcaption>
     </figure>
     <figure class="guide-fig">
-      <img src="../img/desktop-browser-test.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop 0.15.1 after a build: Bubs opened the site in Chromium and tried it itself, 2 of 2 things a customer would do worked, with phone-sized screenshots, then 4 gaps left (a critic's fix and three buttons whose text contrast is 4 to 1, below the 4.5 to 1 needed) and a Finish this button.">
+      <img src="../img/desktop-browser-test.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop after a build: Bubs opened the site in Chromium and tried it itself, 2 of 2 things a customer would do worked, with phone-sized screenshots, then 4 gaps left (a critic's fix and three buttons whose text contrast is 4 to 1, below the 4.5 to 1 needed) and a Finish this button.">
       <figcaption>Bubs' browser test and Finish this. The contrast problems were found by the browser test on the demo site.</figcaption>
     </figure>
     <figure class="guide-fig">
@@ -211,7 +211,7 @@
       <figcaption>Services: payments, email and WhatsApp start in test mode, with keys kept outside the project. Sample keys.</figcaption>
     </figure>
     <figure class="guide-fig">
-      <img src="../img/desktop-window.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop 0.15.1 with the Preview tab open on the site the team saved: Prana Yoga's week of classes with Book buttons, next to the chat with the browser test results.">
+      <img src="../img/desktop-window.png" width="1240" height="820" loading="lazy" decoding="async" alt="Bubs Desktop with the Preview tab open on the site the team saved: Prana Yoga's week of classes with Book buttons, next to the chat with the browser test results.">
       <figcaption>Preview: the page the team saved, beside the chat</figcaption>
     </figure>
     <figure class="guide-fig">
@@ -241,21 +241,21 @@
     <section class="guide-part" aria-labelledby="install">
       <h2 id="install">Install</h2>
       <div class="os-pick" data-os-pick data-base="../" hidden style="border:1px solid var(--rule);border-radius:6px;padding:20px 22px;margin:0 0 28px"></div>
-      <p>The easiest way on Ubuntu and other Linux systems with snap is the Snap Store, which also keeps it up to date:</p>
+      <p>On Ubuntu and other Linux systems with snap, the Snap Store keeps Bubs up to date, but it still has an older beta (0.12.1). For 0.28.0, use the downloads below.</p>
       <div class="cmd"><pre><code>sudo snap install bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo snap install bubs-desktop" aria-label="Copy the snap command">Copy</button></div>
       <iframe src="https://snapcraft.io/bubs-desktop/embedded?button=black" title="Bubs Desktop in the Snap Store" loading="lazy" frameborder="0" width="100%" height="380px" style="border: 1px solid #CCC; border-radius: 2px; margin: 12px 0; display: block;"></iframe>
-      <p>Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b38">v2.0.0b38 release</a>:</p>
-      <div class="desk-dl"><a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.AppImage">AppImage <span class="mono">121 MB</span></a> <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/Bubs_0.15.1_amd64.deb">.deb package <span class="mono">46 MB</span></a></div>
-      <ol class="inst-steps"><li><p>Check the download against the published checksums:</p><div class="cmd"><pre><code>sha256sum -c bubs-desktop-0.15.1-SHA256SUMS --ignore-missing</code></pre><button class="copy" type="button" data-copy="sha256sum -c bubs-desktop-0.15.1-SHA256SUMS --ignore-missing" aria-label="Copy the checksum command">Copy</button></div><p class="hint">Get <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b38/bubs-desktop-0.15.1-SHA256SUMS"><code>bubs-desktop-0.15.1-SHA256SUMS</code></a> from the same release.</p></li><li><p>Run the AppImage, with no install:</p><div class="cmd"><pre><code>chmod +x Bubs_0.15.1_amd64.AppImage
-./Bubs_0.15.1_amd64.AppImage</code></pre><button class="copy" type="button" data-copy="chmod +x Bubs_0.15.1_amd64.AppImage
-./Bubs_0.15.1_amd64.AppImage" aria-label="Copy the AppImage commands">Copy</button></div></li><li><p>Or install the Debian and Ubuntu package:</p><div class="cmd"><pre><code>sudo apt install ./Bubs_0.15.1_amd64.deb
-bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo apt install ./Bubs_0.15.1_amd64.deb
+      <p>Or download it. Needs WebKitGTK 4.1 and GTK 3: Ubuntu 22.04, Debian 12, Fedora 37 or later. Download from the <a href="https://github.com/rachitjha20/bubs/releases/tag/v2.0.0b54">v2.0.0b54 release</a>:</p>
+      <div class="desk-dl"><a class="btn" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_amd64.AppImage">AppImage <span class="mono">129 MB</span></a> <a class="btn btn-ghost" href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_amd64.deb">.deb package <span class="mono">51 MB</span></a></div>
+      <ol class="inst-steps"><li><p>Check the download against the published checksums:</p><div class="cmd"><pre><code>sha256sum -c bubs-desktop-0.28.0-SHA256SUMS --ignore-missing</code></pre><button class="copy" type="button" data-copy="sha256sum -c bubs-desktop-0.28.0-SHA256SUMS --ignore-missing" aria-label="Copy the checksum command">Copy</button></div><p class="hint">Get <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/bubs-desktop-0.28.0-SHA256SUMS"><code>bubs-desktop-0.28.0-SHA256SUMS</code></a> from the same release.</p></li><li><p>Run the AppImage, with no install:</p><div class="cmd"><pre><code>chmod +x Bubs_0.28.0_amd64.AppImage
+./Bubs_0.28.0_amd64.AppImage</code></pre><button class="copy" type="button" data-copy="chmod +x Bubs_0.28.0_amd64.AppImage
+./Bubs_0.28.0_amd64.AppImage" aria-label="Copy the AppImage commands">Copy</button></div></li><li><p>Or install the Debian and Ubuntu package:</p><div class="cmd"><pre><code>sudo apt install ./Bubs_0.28.0_amd64.deb
+bubs-desktop</code></pre><button class="copy" type="button" data-copy="sudo apt install ./Bubs_0.28.0_amd64.deb
 bubs-desktop" aria-label="Copy the .deb commands">Copy</button></div></li></ol>
       <p class="hint">The Bubs engine is inside, so there is nothing else to install. On first start, pick the AI, paste its key and pick a model.</p>
       <h3>Windows</h3>
-      <p>On Windows 10 or 11 (64-bit), download <code>Bubs_&lt;version&gt;_x64-setup.exe</code> from the release and run it. It installs for your user only, with no admin rights. It isn&#x27;t signed yet, so Windows SmartScreen warns the first time: choose <em>More info</em>, then <em>Run anyway</em>.</p>
+      <p>On Windows 10 or 11 (64-bit), download <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_x64-setup.exe"><code>Bubs_0.28.0_x64-setup.exe</code></a> (27 MB) and run it. It installs for your user only, with no admin rights. It isn&#x27;t signed yet, so Windows SmartScreen warns the first time: choose <em>More info</em>, then <em>Run anyway</em>.</p>
       <h3>Mac</h3>
-      <p>On a Mac with Apple Silicon (M1 or later, macOS 11 or later), download <code>Bubs_&lt;version&gt;_aarch64.dmg</code> from the release, open it and drag Bubs to Applications. Start it from Applications. It isn&#x27;t signed by an Apple developer account yet, so macOS stops it the first time: right-click Bubs in Applications and choose <em>Open</em>, or choose <em>Open Anyway</em> in System Settings, Privacy &amp; Security.</p>
+      <p>On a Mac with Apple Silicon (M1 or later, macOS 11 or later), download <a href="https://github.com/rachitjha20/bubs/releases/download/v2.0.0b54/Bubs_0.28.0_aarch64.dmg"><code>Bubs_0.28.0_aarch64.dmg</code></a> (34 MB), open it and drag Bubs to Applications. Start it from Applications. It isn&#x27;t signed by an Apple developer account yet, so macOS says it can&#x27;t check Bubs the first time: open System Settings, Privacy &amp; Security, choose <em>Open Anyway</em> next to Bubs, and confirm. On macOS 15 and later, right-click and Open no longer skips this. There&#x27;s no version for Intel Macs yet.</p>
     </section>
     <section class="guide-part" aria-labelledby="use">
       <h2 id="use">Using it</h2>
