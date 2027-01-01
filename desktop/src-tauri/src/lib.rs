@@ -286,7 +286,7 @@ async fn delete_project(app: AppHandle, id: String) -> Result<(), String> {
     appprojects::delete(&cfg(&app), &id).await
 }
 
-/// Scheduled jobs (app 2.0.0b59): requests Bubs starts on its own at set times, inside their own cost limits.
+/// Scheduled jobs (app 2.0.0b63): requests Bubs starts on its own at set times, inside their own cost limits.
 #[tauri::command]
 async fn jobs_list(app: AppHandle) -> Result<Value, String> {
     appjobs::list(&cfg(&app)).await

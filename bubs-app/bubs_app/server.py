@@ -509,7 +509,7 @@ def create_app(bubs=None, token=None, person=None):
         return _begin(body, request)
 
     def _begin(body, request=None, job=None):
-        # job (2.0.0b59): a scheduled job is starting this run (jobs.py). The person made the job, so it runs
+        # job (2.0.0b63): a scheduled job is starting this run (jobs.py). The person made the job, so it runs
         # as the person's own request, inside the job's cost limit, and the run says which job started it.
         # With the API token alone (the MCP server, a script), a run takes only a goal and how to staff it: a
         # project, folder, permissions, a plan or "save files" are the person's to give (2.0.0b54).
@@ -1759,7 +1759,7 @@ def create_app(bubs=None, token=None, person=None):
                 "report": report, "prefix_hash": h, "prefix_tokens_est": context.estimate_tokens(prefix),
                 "suffix_tokens_est": context.estimate_tokens(suffix)}
 
-    # ---------------------------------------------------------------- scheduled jobs (2.0.0b59)
+    # ---------------------------------------------------------------- scheduled jobs (2.0.0b63)
     from bubs_core import jobs as jobs_mod
     from bubs_core import mcp_server as mcp_server_mod
     jobs = app.state.jobs = jobs_mod.Jobs(b.db, b.projects)

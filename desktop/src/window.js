@@ -96,7 +96,7 @@ const sk = skillsPage({
   chatRuns: () => chatRuns().map((r) => r.id),
   onError: (m) => { ui.askError = plain(m); drawComposer(); },
 });
-// The Jobs page (app 2.0.0b59): requests Bubs starts by itself at set times, inside their own cost limits.
+// The Jobs page (app 2.0.0b63): requests Bubs starts by itself at set times, inside their own cost limits.
 const jb = jobsPage({
   invoke, root: $("#jobs-body"),
   projects: () => (ui.appProjects || []).map((p) => ({ id: p.id, name: p.name })),

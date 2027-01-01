@@ -1,4 +1,4 @@
-"""App 2.0.0b59: scheduled jobs. Bubs starts a request on its own at set times, inside the job's cost limit.
+"""App 2.0.0b63: scheduled jobs. Bubs starts a request on its own at set times, inside the job's cost limit.
 
 The rule that matters most: a time that passed while Bubs was closed never starts a run when Bubs opens,
 unless the person chose "run it once when Bubs opens", and then only once, and not in Bubs' first minutes."""
@@ -329,6 +329,33 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(seen[0][0], 0.25)
         self.assertEqual(seen[0][1]["id"], jid)
         self.assertEqual(self.b.orch.run_cost_limit, 3)
+
+    def test_a_job_run_is_not_a_finish_and_grants_nothing(self):
+        """A job never presses Finish (which asks once, with its cost, since b61), and in a job's run a tool
+        that needs a yes (a written-out tool call included: it goes through the same approver) waits for the
+        person and is refused when nobody answers. Nothing is approved because the job is unattended."""
+        jid = self.c.post("/api/jobs", headers=self.both, json=self.JOB).json()["id"]
+        rid = self.c.post(f"/api/jobs/{jid}/run", headers=self.both).json()["id"]
+        run = self.wait(rid)
+        import json as _json
+        plan = _json.loads(run["plan_json"])
+        self.assertNotIn("finish", plan)
+        self.assertEqual(plan["job"]["id"], jid)
+        approvals = self.app.state.approvals
+        approvals.timeout = 0.4
+        self.app.state.run_state["running"] = rid             # as if the job's run were still going
+        try:
+            write = self.b.tools.tools["write_file"]
+            seen = []
+            t = __import__("threading").Thread(target=lambda: seen.append(
+                self.b.tools.approver(write, {"path": "notes.txt", "content": "x"}, lambda: False)))
+            t.start()
+            time.sleep(0.15)
+            self.assertEqual(len(approvals.list()), 1)        # it asks the person, like any run
+            t.join(5)
+        finally:
+            self.app.state.run_state["running"] = None
+        self.assertIsNone(seen[0])                              # nobody answered: not a yes
 
     def test_a_person_cant_label_a_run_as_a_job(self):
         r = self.c.post("/api/runs", headers=self.both, json={"goal": "Say hi", "job": {"id": "x"}})

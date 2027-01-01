@@ -485,7 +485,7 @@ nav h1 .mascot{--ms:46px;margin:-10px -6px -8px -8px}nav h1 .mascot svg{width:10
 .fb-l button:hover{background:var(--bg-2)}.fb-l button.on{background:var(--acc-wash)}.fb-l svg{color:var(--acc-ink);flex:none}
 .fb-crumbs{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
 .fb-crumbs button{min-height:26px;padding:0 8px;background:var(--bg-2);border:0;color:var(--ink-2);font-weight:500}.fb-crumbs button.on{background:var(--acc-wash);color:var(--acc-ink);font-weight:600}
-/* Jobs page (2.0.0b59, /vendor/jobsview.js) */
+/* Jobs page (2.0.0b63, /vendor/jobsview.js) */
 .jb-top{display:flex;align-items:center;gap:16px;margin:10px 0 14px}.jb-cards{display:grid;gap:10px;max-width:860px}
 .jb-card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}.jb-card.off{opacity:.72}
 .jb-card header{display:flex;align-items:baseline;gap:10px}.jb-card header small{color:var(--mute);font-size:12.5px}
@@ -1486,7 +1486,7 @@ const sk=skillsPage({invoke:async(c,a)=>{try{return await webInvoke(c,a)}catch(e
 const sf=findSkills({invoke:async(c,a)=>{try{return await webInvoke(c,a)}catch(e){throw new Error((e&&e.detail)||String(e))}},$:s=>document.querySelector(s),
   project:()=>null,projects:()=>[],lastGoal:()=>(window.LAST_GOAL||""),pip:mascotHTML(),onError:m=>{$("flash").textContent=m}});
 window.SKP={load:()=>{sk.load();sf.draw()}};
-// Jobs (2.0.0b59): the same page code as Desktop (/vendor/jobsview.js), with the app's own API.
+// Jobs (2.0.0b63): the same page code as Desktop (/vendor/jobsview.js), with the app's own API.
 const jobInvoke=async(cmd,a={})=>{try{switch(cmd){
   case "jobs_list":return await api("/jobs");
   case "job_save":return await api(a.id?"/jobs/"+encodeURIComponent(a.id):"/jobs",{method:a.id?"PUT":"POST",body:a.job});

@@ -677,7 +677,7 @@ body.skills .right { display: none; }
 .host-row { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
 .host-row:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
 
-/* The Jobs page (app 2.0.0b59): requests Bubs starts by itself at set times (jobsview.js). */
+/* The Jobs page (app 2.0.0b63): requests Bubs starts by itself at set times (jobsview.js). */
 body.jobs .comp, body.jobs .conv { display: none; }
 body.jobs .win { grid-template-columns: 264px minmax(0, 1fr) 0; }
 body.jobs .right { display: none; }

@@ -123,7 +123,7 @@ run = bubs("/runs", {"goal": "Write three taglines for a chai shop"})
 print(bubs(f"/runs/{run['id']}")["status"])
 ```
 
-## Scheduled jobs (2.0.0b59)
+## Scheduled jobs (2.0.0b63)
 
 A job is a request Bubs starts by itself at set times, inside its own cost limit (see [JOBS.md](JOBS.md)).
 The token alone can read jobs; making, changing, deleting, pausing and "Run now" need the person.

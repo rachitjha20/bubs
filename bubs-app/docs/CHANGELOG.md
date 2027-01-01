@@ -1,5 +1,16 @@
 # Changelog (Bubs app)
 
+## 2.0.0b63 (2027-01-01): scheduled jobs
+
+- New `jobs` module: `Jobs` (the table, checks, history) and `Scheduler` (checks every 20 s, started by `serve`
+  only). Migration `010_jobs.sql` (`jobs`, `job_runs`). Docs: JOBS.md; API.md lists the routes.
+- `server`: `/api/jobs`, `/api/jobs/{id}`, `/api/jobs/{id}/run`, `/api/jobs-paused` (writes person-only);
+  starting a run moved into `_begin(body, request, job)`; a job's run has `job` in its plan and `GET /api/runs`
+  returns `job` and `job_name`. `/vendor/jobsview.js` served.
+- `orchestrator`: `run_cost_limit` is a property, the lower of the setting and `job_cost_limit` while a job's
+  run goes.
+- Test `test_app_jobs`.
+
 ## 2.0.0b62 (2027-01-01): shops that look current
 
 - `orchestrator`: `MAX_TOPIC_PACKS` and `_pick_packs` (designer and design critic: the 2 best-matching topic

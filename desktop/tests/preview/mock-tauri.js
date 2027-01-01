@@ -217,7 +217,7 @@
       provider_models: (a) => ({ ok: !!MODELS[a.provider], models: MODELS[a.provider] || [], detail: MODELS[a.provider] ? "" : "No key saved for it yet." }),
       set_app_config: (a) => (AI = { ...AI, ...a.patch }),
     } : {}),
-    // The Jobs page (app 2.0.0b59): two jobs, one that ran and one that was missed while Bubs was closed.
+    // The Jobs page (app 2.0.0b63): two jobs, one that ran and one that was missed while Bubs was closed.
     jobs_list: () => ({ paused: false, local_only: false, max_cost: 50, upcoming: [], jobs: JOBS }),
     job_save: (a) => { const j = JOBS.find((x) => x.id === a.id); if (j) Object.assign(j, a.job); else JOBS.push({ id: "c0ffee000001", when: "Every day at " + ((a.job.schedule || {}).at || ""), history: [], month_spent: 0, enabled: true, next_at: iso(-3600), ...a.job }); return {}; },
     job_delete: (a) => { JOBS = JOBS.filter((x) => x.id !== a.id); },

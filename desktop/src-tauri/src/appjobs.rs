@@ -1,4 +1,4 @@
-//! Scheduled jobs (Bubs app 2.0.0b59): the Jobs page's calls to the engine. A job is a request the Bubs app
+//! Scheduled jobs (Bubs app 2.0.0b63): the Jobs page's calls to the engine. A job is a request the Bubs app
 //! starts on its own at set times, inside its own cost limit, while Bubs is open. The engine keeps and checks
 //! them (bubs_core/jobs.py); this file only passes checked ids and fields through, and trims what comes back.
 

@@ -1,4 +1,4 @@
-// The Jobs page (Bubs app 2.0.0b59, Desktop 0.33.0): requests Bubs starts on its own at set times, such as a
+// The Jobs page (Bubs app 2.0.0b63, Desktop 0.37.0): requests Bubs starts on its own at set times, such as a
 // report every morning, each inside its own cost limit, on this computer, while Bubs is open.
 //
 // Pure functions draw it; jobsPage() wires it to Rust (jobs_list, job_save, job_delete, job_run, jobs_pause).
