@@ -349,8 +349,10 @@ def _git(args, cwd=None, auth=False, timeout=300, ok=(0,), what="git"):
     if not GIT_HOST.startswith("https://"):
         safe += ["-c", "protocol.file.allow=always"]      # the test stand-in only
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k != ENV_NAME}
+    # The computer's own git settings stay (on Windows they hold core.autocrlf, so a file Bubs saved with
+    # CRLF line ends isn't every line changed); what could run a program or ask for a password is off above.
     env.update({"GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "", "SSH_ASKPASS": "", "GCM_INTERACTIVE": "never",
-                "GIT_CONFIG_NOSYSTEM": "1", "LC_ALL": "C"})
+                "LC_ALL": "C"})
     secret = None
     if auth:
         tok = token()

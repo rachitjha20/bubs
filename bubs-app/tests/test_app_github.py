@@ -154,8 +154,8 @@ class Base(unittest.TestCase):
     def put(self, rel, text):
         full = os.path.join(self.folder, rel)
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        with open(full, "w") as f:
-            f.write(text)
+        with open(full, "wb") as f:          # the same bytes on every system, whatever git does with line ends
+            f.write(text.encode())
 
     def send(self, **extra):
         rv = github.review(self.project, goals=["Add a menu page"], checker=no_problems)
@@ -228,6 +228,18 @@ class OpenAndReviewTest(Base):
         self.assertIn("+print('menu')", d["diff"])
         with self.assertRaises(BubsError):
             github.file_diff(self.project, "../../etc/passwd")
+
+    def test_windows_line_ends_are_not_every_line_changed(self):
+        # Bubs' file tools write CRLF on Windows, where git's own setting (core.autocrlf, from the computer's
+        # git settings) is what keeps that from counting as a change to every line. Bubs must keep it.
+        self.open_repo()
+        git(self.folder, "config", "core.autocrlf", "true")
+        self.put("app.py", "print('hello')\r\nprint('menu')\r\n")
+        rv = github.review(self.project, checker=no_problems)
+        f = {x["path"]: x for x in rv["files"]}["app.py"]
+        self.assertEqual((f["added"], f["removed"]), (1, 0))
+        run = next(r for r in self.runs if "status" in r["args"])
+        self.assertNotIn("GIT_CONFIG_NOSYSTEM", run["env"])
 
     def test_nothing_to_send(self):
         self.open_repo()
