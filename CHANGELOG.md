@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased: app 2.0.0b61 and Bubs Desktop 0.35.0, fixes from the first real shop build
+
+Aditya (1 Jan): prove Bubs works with real accounts. The first real build, a plant shop with Razorpay,
+email and WhatsApp, found these.
+
+- **A shop is software, even when it sends email.** Bubs read any request with a word like "email" in it as a
+  document, so the shop ran without its technology and services question, its staged team, the look kit
+  (fonts, theme, pictures) and the look review. A document word now counts only when it's what the request
+  makes ("make a pitch deck for my app"), and shop, store, e-commerce and cart count as software.
+- **Tool calls written as text are carried out.** The designer, on an open model through Groq, replied
+  with its save-file call as plain text, so the design was never saved and the task still counted as done.
+- **Finish this asks once** before it starts a paid run, in Bubs Desktop and the web app. A Finish run that
+  did nothing isn't offered Finish again.
+- **Shop parts in the look kit**: product cards with a photo area, prices, a cart count, quantity buttons,
+  cart lines and an order summary.
+- **Services is easy to find**: each project in Bubs Desktop's list has a Services entry, and "Add a service"
+  lets you save keys before a build has picked the service (Desktop and the web app).
+
 ## Unreleased: app 2.0.0b60 and Bubs Desktop 0.34.0, work on GitHub projects
 
 Aditya (1 Jan): Bubs opens an existing repository, makes changes and sends them as pull requests.

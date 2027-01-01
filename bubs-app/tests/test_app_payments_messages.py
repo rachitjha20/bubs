@@ -495,8 +495,11 @@ class ServicesApi(Home):
                       json={"provider": "resend", "mode": "test", "values": {"EMAIL_FROM": "onboarding@resend.dev"}})
         self.assertEqual([x["id"] for x in v["providers"]], ["resend"])
         # Bubs Desktop's list of key names is the same as the engine's.
-        js = open(os.path.join(os.path.dirname(__file__), "..", "..", "desktop", "src", "services.js"),
-                  encoding="utf-8").read()
+        path = os.path.join(os.path.dirname(__file__), "..", "..", "desktop", "src", "services.js")
+        if not os.path.exists(path):     # the app's own zip has no desktop/ folder
+            self.call("delete", f"/api/projects/{p['id']}")
+            return
+        js = open(path, encoding="utf-8").read()
         for prov, names in appsecrets.NAMES.items():
             m = re.search(rf"\n  {prov}: \[([^\]]*)\]", js)
             self.assertIsNotNone(m, prov)

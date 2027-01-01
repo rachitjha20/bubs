@@ -1,5 +1,19 @@
 # Changelog (Bubs app)
 
+## 2.0.0b61 (2027-01-01): fixes from the first real shop build
+
+- `planning.is_build`: `_makes_a_document` looks only at the first words after the first making verb, and the
+  first document or software word there decides. `shop`, `online shop`, `store`, `e-commerce` and `cart` are
+  software words. The real request ("Build a small online shop ... order confirmation email") was False.
+- `providers.base.text_tool_call`: an OpenAI-compatible reply that is only `{"name", "arguments"}` JSON (or the
+  same in a json fence) becomes that tool call, in `parse` and in streaming.
+- `finish.preview`: a Finish run that ended skipped or failed gets no gaps and a note, so Finish isn't
+  offered again.
+- `lookkit`: shop parts (`k-product`, `k-price`, `k-cart-count`, `k-qty`, `k-line`, `k-summary`, `k-trust`) and a
+  guide line for them.
+- `GET /api/projects/{id}/services` returns `names` (the key names per provider), so the screens can show an
+  empty card for a service no build has picked yet.
+
 ## 2.0.0b60 (2027-01-01): GitHub projects
 
 - New `bubs_core/github.py` and API: `GET /api/github`, `POST|DELETE /api/github/token`, `POST /api/github/repo`,
