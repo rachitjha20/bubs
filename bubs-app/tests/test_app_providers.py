@@ -437,7 +437,51 @@ class TextToolCallTest(unittest.TestCase):
             with self.subTest(plain):
                 self.assertIsNone(text_tool_call(plain))
         p = OpenAICompatible.__new__(OpenAICompatible)
-        r = p.parse({"choices": [{"message": {"content": said}, "finish_reason": "stop"}], "model": "gpt-oss-20b"})
+        p.name = "groq"
+        reply = {"choices": [{"message": {"content": said}, "finish_reason": "stop"}], "model": "gpt-oss-20b"}
+        offered = [{"name": "write_file"}, {"name": "read_file"}]
+        r = p.text_calls(p.parse(reply), Request([], tools=offered))
         self.assertEqual((r.text, [c["name"] for c in r.tool_calls]), ("", ["write_file"]))
-        r = p.parse({"choices": [{"message": {"content": "All done."}, "finish_reason": "stop"}]})
+        r = p.text_calls(p.parse({"choices": [{"message": {"content": "All done."}, "finish_reason": "stop"}]}),
+                         Request([], tools=offered))
         self.assertEqual((r.text, r.tool_calls), ("All done.", []))
+
+    def test_only_a_tool_the_request_offered_and_only_on_compatible_adapters(self):
+        from bubs_core.providers.base import Provider
+        from bubs_core.providers.compat import OpenAICompatible
+        said = '{"name":"write_file","arguments":{"path":"design.md","content":"# Look"}}'
+        p = OpenAICompatible.__new__(OpenAICompatible)
+        p.name = "groq"
+        reply = {"choices": [{"message": {"content": said}, "finish_reason": "stop"}]}
+        # A read-only run offers no write_file, and a request with no tools offers nothing: the reply stays text
+        for offered in ([{"name": "read_file"}], [], None):
+            with self.subTest(offered=offered):
+                r = p.text_calls(p.parse(reply), Request([], tools=offered))
+                self.assertEqual((r.text, r.tool_calls), (said, []))
+        # A real tool call wins over text; other adapters never read text as a call
+        r = p.parse({"choices": [{"message": {"content": said, "tool_calls": [
+            {"id": "c1", "function": {"name": "read_file", "arguments": "{}"}}]}}]})
+        r = p.text_calls(r, Request([], tools=[{"name": "write_file"}, {"name": "read_file"}]))
+        self.assertEqual([c["name"] for c in r.tool_calls], ["read_file"])
+        self.assertFalse(Provider.reads_text_calls)
+
+    def test_a_text_call_is_still_checked_by_the_tool_rules(self):
+        # The orchestrator gives a converted call to tools.Registry.call like any other: the mode and the
+        # approvals still apply, so a write nobody can approve is refused and nothing is written.
+        from unittest import mock
+        from bubs_core import tools as T
+        from bubs_core.providers.compat import OpenAICompatible
+        store = mock.MagicMock()
+        wrote = []
+        reg = T.Registry(store, mode="restricted")       # writes ask; this run has nobody to ask
+        reg.register(T.Tool("write_file", "save a file", {"type": "object"}, "write",
+                            lambda path, content: wrote.append(path) or "ok"))
+        p = OpenAICompatible.__new__(OpenAICompatible)
+        p.name = "groq"
+        said = '{"name":"write_file","arguments":{"path":"design.md","content":"# Look"}}'
+        r = p.text_calls(p.parse({"choices": [{"message": {"content": said}}]}), Request([], tools=reg.specs()))
+        c = r.tool_calls[0]
+        out = reg.call(c["name"], c["arguments"], actor="designer:t2")
+        self.assertIn("error", out)
+        self.assertEqual(wrote, [])
+        self.assertIn("no-one-to-ask", store.x.call_args[0][1])

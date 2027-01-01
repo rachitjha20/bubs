@@ -6,7 +6,9 @@
   first document or software word there decides. `shop`, `online shop`, `store`, `e-commerce` and `cart` are
   software words. The real request ("Build a small online shop ... order confirmation email") was False.
 - `providers.base.text_tool_call`: an OpenAI-compatible reply that is only `{"name", "arguments"}` JSON (or the
-  same in a json fence) becomes that tool call, in `parse` and in streaming.
+  same in a json fence) becomes that tool call (`Provider.text_calls`, after `generate` and `stream`), only
+  on OpenAI-compatible adapters and only for a tool that request offered. It then goes through
+  `tools.Registry.call` like any call: mode, approvals and folder limits apply.
 - `finish.preview`: a Finish run that ended skipped or failed gets no gaps and a note, so Finish isn't
   offered again.
 - `lookkit`: shop parts (`k-product`, `k-price`, `k-cart-count`, `k-qty`, `k-line`, `k-summary`, `k-trust`) and a

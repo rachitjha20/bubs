@@ -1,13 +1,14 @@
 """OpenAI-compatible Chat Completions (POST /chat/completions): LM Studio, vLLM, llama.cpp server, gateways."""
 import json
 
-from .base import Provider, ProviderError, Result, Usage, args_json, sse, text_tool_call
+from .base import Provider, ProviderError, Result, Usage, args_json, sse
 
 
 class OpenAICompatible(Provider):
     name = "openai-compatible"
     default_base = ""
     needs_key = False   # many local servers need none; a key is sent if one is set
+    reads_text_calls = True   # some open models write a tool call out as text (base.Provider.text_calls)
     stream_usage = True
     capabilities = {"streaming": True, "tools": "depends on the server and model", "prompt_cache": False,
                     "usage": "if the server reports it", "web_search": False}
@@ -65,8 +66,6 @@ class OpenAICompatible(Provider):
         calls = [{"id": c.get("id"), "name": c["function"]["name"], "arguments": args_json(c["function"].get("arguments"))}
                  for c in msg.get("tool_calls") or []]
         text = msg.get("content") or ""
-        if not calls and (tc := text_tool_call(text)):
-            calls, text = [tc], ""
         return Result(text, self._usage(data.get("usage")), data.get("model", ""),
                       choices[0].get("finish_reason") or "", calls)
 
@@ -90,8 +89,6 @@ class OpenAICompatible(Provider):
                 stop = ch.get("finish_reason") or stop
         out = [{"id": c["id"], "name": c["name"], "arguments": args_json(c["arguments"])} for _, c in sorted(calls.items())]
         said = "".join(text)
-        if not out and (tc := text_tool_call(said)):
-            out, said = [tc], ""
         yield "done", Result(said, usage, model, stop, out)
 
 
