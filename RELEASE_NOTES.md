@@ -19,6 +19,10 @@ big job. Please tell us what breaks.
 
 ## On main since beta 10 (not released yet)
 
+- **App 2.0.0b56 and Bubs Desktop 0.30.0:** the look fix now runs in a normal small build. The designer stays
+  in a team of 4, a site saved in a subfolder gets the browser test and the look review, the answer says when
+  the browser test couldn't run, and a booking site whose owner sees the bookings is offered a technology with
+  a server first.
 - **App 2.0.0b55, Bubs Desktop 0.29.0 and plugin 1.6.7:** design skills for every kind of work. The designer
   gets a pack for landing pages, shops, booking sites, portfolios, blogs and docs, marketplaces, dashboards,
   phone apps, forms and checkout, games, emails, social posts, slides, logos and brand kits, and print, and the
