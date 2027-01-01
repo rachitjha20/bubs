@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased: app 2.0.0b62 and Bubs Desktop 0.36.0, shops that look current
+
+Aditya (1 Jan), on the plant shop from the first real shop build: "too basic ... not up to the par with current
+generation". Beyond the request being read as a document (fixed in 2.0.0b61), that run showed five more causes.
+
+- **A design that wasn't saved isn't done.** A build's designer task that saves no `design.md` now shows as
+  unfinished. In the shop run the designer's file came back as text and the task still showed as done. The look
+  kit is still written, from the chosen look's starting values.
+- **Two design skills, not five.** A designer or design critic gets the two design packs that best match the
+  request. The shop run loaded five (shop, dashboard, flows, marketplace and the base), which blurred the brief.
+- **The look review finds an AI that can see.** When the reviewer's own AI can't look at pictures, Bubs uses
+  another AI whose key is already saved in Bubs that can. It keeps the run's cost limit. When none of them can,
+  the answer says so and names the kind of AI to add.
+- **No template colours.** Stock Material, Bootstrap and Tailwind swatches (the shop had #4CAF50, #FFC107 and
+  #FF5722) are deepened, and the change is said; the designer is told to take colours from the subject's world.
+- **A picture for each product.** The kit draws six different product pictures in the look's colours
+  (`look/art/product-1.svg` to `product-6.svg`), so a shop's cards no longer all show the same picture.
+
 ## Unreleased: app 2.0.0b61 and Bubs Desktop 0.35.0, fixes from the first real shop build
 
 Aditya (1 Jan): prove Bubs works with real accounts. The first real build, a plant shop with Razorpay,

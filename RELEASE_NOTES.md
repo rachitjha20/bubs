@@ -19,6 +19,10 @@ big job. Please tell us what breaks.
 
 ## On main since beta 10 (not released yet)
 
+- **App 2.0.0b62 and Bubs Desktop 0.36.0:** shops that look current. A different drawing for each product,
+  stock template colours deepened, two design skills per task instead of five, a design that wasn't saved
+  shows as unfinished, and the look review uses another saved AI that can see pictures when the reviewer's
+  can't.
 - **App 2.0.0b61 and Bubs Desktop 0.35.0:** fixes from the first real build, a plant shop with Razorpay,
   email and WhatsApp. A request that mentions email is no longer mistaken for a document, so shops get their
   technology and services question, the look kit and the look review. A tool call that a model writes out
