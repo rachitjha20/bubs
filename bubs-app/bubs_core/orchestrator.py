@@ -158,7 +158,7 @@ def _skills_sent(kept, role):
     return out
 
 
-# Topic packs a role gets at most, best match first (2.0.0b64: the 1 Jan plant shop's designer got five
+# Topic packs a role gets at most, best match first (2.0.0b62: the 1 Jan plant shop's designer got five
 # design packs, dashboard, flows, marketplace and shop among them, and its brief blurred). None: no limit.
 MAX_TOPIC_PACKS = {"designer": 2, "design-critic": 2}
 
@@ -856,7 +856,7 @@ class Orchestrator:
                                "task", required=True)
 
     def _design_saved(self, run_id, task, plan):
-        """A build's designer task that saved no design.md isn't done (2.0.0b64: on the 1 Jan plant shop the
+        """A build's designer task that saved no design.md isn't done (2.0.0b62: on the 1 Jan plant shop the
         designer's file came back as plain text, nothing was saved, and the task still showed as done)."""
         if task.get("role") != "designer" or not self._look_on(plan):
             return
@@ -1259,7 +1259,7 @@ class Orchestrator:
     def _seeing_provider(self, role):
         """(provider, model, who) for the look review: the reviewing role's own AI when it can see pictures,
         else the first other AI already set up in Bubs (its key saved) that can: the main AI, then the team
-        and role AIs. (None, "", "") when none can. 2.0.0b64: the plant shop's reviewers ran on a model that
+        and role AIs. (None, "", "") when none can. 2.0.0b62: the plant shop's reviewers ran on a model that
         can't see, so the review would have been skipped even with the look fix on."""
         own = self.provider_for(role)
         if self._sees(own):
