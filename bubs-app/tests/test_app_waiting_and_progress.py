@@ -24,20 +24,20 @@ def audit(db, action="approve"):
 
 class ProgressKeepsATaskAlive(RunBase):
     def test_a_task_that_keeps_writing_files_is_not_stopped_by_the_old_whole_task_limit(self):
-        # task_timeout 1 s, no retries: the old limit for the whole task was 1 + 1 = 2 s. Eight steps of
-        # 0.35 s each take about 2.8 s, every one well inside the 1 s limit for one call. (It was 0.25 s steps
-        # against 0.4 s, and a busy Windows runner took longer than that over one step: PR 155.)
+        # task_timeout 2 s, no retries: the old limit for the whole task was 2 + 2 = 4 s. Eight steps of
+        # 0.6 s each take about 4.8 s, every one well inside the 2 s limit for one call. (It was 0.35 s steps
+        # against 1 s, and a busy Windows runner on Python 3.10 still went over once: PR 185.)
         def answer(req):
-            time.sleep(0.35)
+            time.sleep(0.6)
             if "ROLE: developer" not in req.messages[0]["content"]:
                 return "done"
             steps = sum(1 for m in req.messages if m["role"] == "tool")
             return tool_call(f"src/part{steps}.js", f"exports.p{steps} = 1;\n", steps) if steps < 7 else "Built it."
-        o = self.orch(Mock(responder=answer), task_timeout=1.0, task_retries=0)
-        o.task_timeout = 1.0
+        o = self.orch(Mock(responder=answer), task_timeout=2.0, task_retries=0)
+        o.task_timeout = 2.0
         t0 = time.monotonic()
         r = o.run({"goal": "Write seven small files", "tasks": [{"id": "t2", "role": "developer", "task": "core"}]})
-        self.assertGreater(time.monotonic() - t0, 2.2)            # longer than the old limit for the whole task
+        self.assertGreater(time.monotonic() - t0, 4.2)            # longer than the old limit for the whole task
         self.assertEqual(r["tasks"]["t2"]["status"], "done", r["tasks"]["t2"])
         self.assertTrue(os.path.isfile(os.path.join(self.tmp, "ws", "src", "part6.js")))
 
