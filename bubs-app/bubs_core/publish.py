@@ -852,6 +852,19 @@ def _deploy_cloudflare(pid, jid, root, rv):
         _accounts_cache()["cloudflare"] = acc
         _save_accounts()
     aid, name = acc["id"], rv["name"]
+    sub = acc.get("subdomain")
+    if not sub:
+        # A new Cloudflare account has no workers.dev address until it is picked once in the dashboard.
+        # Check before anything is uploaded, so nothing is left half made.
+        try:
+            sub = (_cf("GET", f"/accounts/{aid}/workers/subdomain", tok).get("result") or {}).get("subdomain")
+        except HostError:
+            sub = None
+        if not sub:
+            raise HostError("your Cloudflare account has no workers.dev address yet: open Workers & Pages in the "
+                            "Cloudflare dashboard once, pick your subdomain, then press Publish again")
+        acc["subdomain"] = sub
+        _save_accounts()
     manifest, by_hash = {}, {}
     for f in rv["files"]:
         with open(os.path.join(root, f["path"]), "rb") as fh:
@@ -883,11 +896,6 @@ def _deploy_cloudflare(pid, jid, root, rv):
     _log(pid, jid, "Switching the address to the new files")
     _cf("PUT", f"/accounts/{aid}/workers/scripts/{name}", tok, body, headers={"Content-Type": ctype})
     _cf("POST", f"/accounts/{aid}/workers/scripts/{name}/subdomain", tok, {"enabled": True, "previews_enabled": False})
-    sub = acc.get("subdomain")
-    if not sub:
-        sub = (_cf("GET", f"/accounts/{aid}/workers/subdomain", tok).get("result") or {}).get("subdomain")
-        acc["subdomain"] = sub
-        _save_accounts()
     return {"address": f"https://{name}.{sub}.workers.dev", "extra": {"account": aid}}
 
 
