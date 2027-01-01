@@ -1,5 +1,11 @@
 # Changelog (Bubs app)
 
+## 2.0.0b55 (2027-01-01): design skills for every kind of work
+
+- 15 designer topic packs and 4 content-writer topic packs (in the skill's `expertise/`), each loaded by its
+  own "Load words"; see the main changelog. Test `test_design_packs_come_for_their_kind_of_work_only`.
+- `test_app_synthesis`: the two-critics test accepts whichever critic finishes first (it failed once on Mac).
+
 ## 2.0.0b51 (2026-12-31): the apps Bubs builds look finished (look kit, look review, pictures)
 
 - Aditya (30 Dec): what Bubs builds "looks average". He chose all three parts of the fix, in order; they ship

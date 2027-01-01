@@ -17,6 +17,15 @@ It comes in four parts:
 "Beta" means it works and is tested, but it isn't finished. Read **Known limits** below before you give it a
 big job. Please tell us what breaks.
 
+## On main since beta 10 (not released yet)
+
+- **App 2.0.0b55, Bubs Desktop 0.29.0 and plugin 1.6.7:** design skills for every kind of work. The designer
+  gets a pack for landing pages, shops, booking sites, portfolios, blogs and docs, marketplaces, dashboards,
+  phone apps, forms and checkout, games, emails, social posts, slides, logos and brand kits, and print, and the
+  content writer one for website words, social posts, emails and articles. Each comes only when the request
+  names its kind. The designer and the design critic also check that the result is made for this user, not a
+  template with their name on it.
+
 ## Which download
 
 | You use | Get | Steps |

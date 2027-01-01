@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased: app 2.0.0b55, Bubs Desktop 0.29.0 and plugin 1.6.7, design skills for every kind of work
+
+Aditya (31 Dec): design skills "for each and every type of web design, app design, content and others", at a
+professional standard even on a basic website, and made for the user's own theme and requirements.
+
+- **15 designer packs, one per kind of work:** landing pages, online shops, booking sites for local businesses,
+  portfolios and agencies, blogs, news and docs, marketplaces and listings, dashboards and work tools, phone
+  apps, forms and flows (signup, onboarding, checkout), games, emails and newsletters, social posts and ads,
+  slides and decks, logos and brand kits, print and documents. Each sets the screens, their order, the states
+  and the checks for its kind; the look the user chose still wins.
+- **4 writing packs for the content writer:** website words, social media, email, blogs and articles.
+- **Only what the request needs:** a pack comes with a task only when the goal or task names its kind
+  ("salon booking site", "pitch deck"), so a run pays for 1 or 2 of them, about 600 to 700 tokens each.
+- **Made for this user:** the designer lists 5 things from the subject's own world before choosing colours, and
+  runs a swap test (if the page still works with another business's name, it is a template). The design critic
+  checks the same, checks that the kind of work has what its visitors need, and measures the gap under the
+  header. The web developer builds the design file's tokens, sections and states as drawn.
+- **Tested** on 7 ordinary briefs (eatery, pottery shop, invoicing waitlist, dairy dashboard, plant care app,
+  pitch deck, Diwali carousel), old skills against new, by looking at the pages. Both picked up each theme; the
+  new skills added what each kind needs. Two flaws the pictures showed were fixed in the packs.
+- Sources and licences (UI UX Pro Max, Vercel Web Interface Guidelines, Matthew Blode's agent skills, Open
+  Design's email template, Charlie Hills' social media skills): `docs/skill-sources.md`.
+- A test that assumed which of two critics finishes first now accepts either.
+
 ## Unreleased: app 2.0.0b54 and Bubs Desktop 0.28.0, put a finished app online, payments and messages in the apps Bubs builds, and safer running
 
 Three parts in one release (the planned b52 and b53 versions were folded into this one).
