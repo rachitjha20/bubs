@@ -95,7 +95,11 @@ export function browserCard(rid, data, shots, state, esc) {
   if (gaps.length && st.canFinish !== false) {
     html += `<div class="bt-finish"><p><b>${gaps.length} gap${gaps.length === 1 ? "" : "s"} left</b> <span class="muted">from Bubs' own checks of this run</span></p>
       <ul class="bt-list">${gaps.slice(0, 5).map((g) => `<li>${esc(g.detail)}</li>`).join("")}${gaps.length > 5 ? `<li class="muted">and ${gaps.length - 5} more</li>` : ""}</ul>
-      <button type="button" class="btn primary" data-finish="${esc(rid)}" ${st.finishing ? "disabled" : ""}>${st.finishing ? "Sending the team back…" : "Finish this"}</button>
+      ${st.confirm && !st.finishing ? `<div class="bt-confirm" role="group" aria-label="Start Finish this">
+        <p><b>This starts a new paid run</b> on your AI key${st.limit ? `, up to about $${Number(st.limit).toFixed(2)} (your cost limit)` : ", inside your cost limit"}.</p>
+        <div class="acts"><button type="button" class="btn" data-finishno="${esc(rid)}">Not now</button>
+        <button type="button" class="btn primary" data-finishgo="${esc(rid)}">Start it</button></div></div>`
+      : `<button type="button" class="btn primary" data-finish="${esc(rid)}" ${st.finishing ? "disabled" : ""}>${st.finishing ? "Sending the team back…" : "Finish this…"}</button>`}
       <p class="hint">Only these gaps, in the same folder, keeping the technology and the look. A new run, inside your cost limit.</p>
       ${st.error ? `<p class="bt-err">${esc(st.error)}</p>` : ""}</div>`;
   }

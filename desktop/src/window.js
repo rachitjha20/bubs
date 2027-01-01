@@ -1625,8 +1625,13 @@ document.addEventListener("click", (e) => {
   if (unf) { undoChanges(unf.dataset.chrun, [unf.dataset.undofile]); return; }
   const red = e.target.closest("[data-redo]");
   if (red) { undoChanges(red.dataset.redo, null, true); return; }
+  // Finish this starts a paid run, so it asks once first (1 Jan 2027: it had no confirm step).
   const fin = e.target.closest("[data-finish]");
-  if (fin) { finishRun(fin.dataset.finish); return; }
+  if (fin) { const rid = fin.dataset.finish; ui.btState[rid] = { ...(ui.btState[rid] || {}), confirm: true, limit: ui.appCfg && Number(ui.appCfg.run_cost_limit) || null }; ui.btVer++; ui.chatKey = ""; drawChat(); return; }
+  const fgo = e.target.closest("[data-finishgo]");
+  if (fgo) { finishRun(fgo.dataset.finishgo); return; }
+  const fno = e.target.closest("[data-finishno]");
+  if (fno) { ui.btState[fno.dataset.finishno] = { ...(ui.btState[fno.dataset.finishno] || {}), confirm: false }; ui.btVer++; ui.chatKey = ""; drawChat(); return; }
   const shot = e.target.closest("[data-btshot]");
   if (shot) { zoomShot(shot.dataset.btrun, shot.dataset.btshot); return; }
   if (e.target.closest(".bt-zoom")) { $(".bt-zoom")?.remove(); return; }

@@ -1,7 +1,7 @@
 """OpenAI-compatible Chat Completions (POST /chat/completions): LM Studio, vLLM, llama.cpp server, gateways."""
 import json
 
-from .base import Provider, ProviderError, Result, Usage, args_json, sse
+from .base import Provider, ProviderError, Result, Usage, args_json, sse, text_tool_call
 
 
 class OpenAICompatible(Provider):
@@ -64,7 +64,10 @@ class OpenAICompatible(Provider):
         msg = choices[0].get("message", {})
         calls = [{"id": c.get("id"), "name": c["function"]["name"], "arguments": args_json(c["function"].get("arguments"))}
                  for c in msg.get("tool_calls") or []]
-        return Result(msg.get("content") or "", self._usage(data.get("usage")), data.get("model", ""),
+        text = msg.get("content") or ""
+        if not calls and (tc := text_tool_call(text)):
+            calls, text = [tc], ""
+        return Result(text, self._usage(data.get("usage")), data.get("model", ""),
                       choices[0].get("finish_reason") or "", calls)
 
     def stream_events(self, lines):
@@ -86,7 +89,10 @@ class OpenAICompatible(Provider):
                     slot["arguments"] += fn.get("arguments") or ""
                 stop = ch.get("finish_reason") or stop
         out = [{"id": c["id"], "name": c["name"], "arguments": args_json(c["arguments"])} for _, c in sorted(calls.items())]
-        yield "done", Result("".join(text), usage, model, stop, out)
+        said = "".join(text)
+        if not out and (tc := text_tool_call(said)):
+            out, said = [tc], ""
+        yield "done", Result(said, usage, model, stop, out)
 
 
 class LMStudio(OpenAICompatible):

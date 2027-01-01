@@ -417,3 +417,27 @@ class RegistryTest(unittest.TestCase):
     def test_mock_usage_is_labelled_estimated(self):
         r = make("mock").generate(Request([{"role": "user", "content": "x" * 400}]))
         self.assertEqual((r.usage.kind, r.usage.input_tokens), ("estimated", 100))
+
+
+class TextToolCallTest(unittest.TestCase):
+    """1 Jan 2027: gpt-oss-20b on Groq, as the designer, replied with a write_file call as plain text. The file
+    was never written and the task still counted as done. Such a reply now becomes the call it describes."""
+
+    def test_a_tool_call_written_as_text_becomes_a_call(self):
+        from bubs_core.providers.base import text_tool_call
+        from bubs_core.providers.compat import OpenAICompatible
+        said = '{"name":"write_file","arguments":{"path":"design.md","content":"# Look"}}'
+        self.assertEqual(text_tool_call(said), {"id": "text-call-1", "name": "write_file",
+                                                "arguments": {"path": "design.md", "content": "# Look"}})
+        self.assertEqual(text_tool_call("```json\n" + said + "\n```")["name"], "write_file")
+        self.assertEqual(text_tool_call('{"name": "write_file", "arguments": "{\\"path\\": \\"a.md\\"}"}')["arguments"],
+                         {"path": "a.md"})
+        for plain in ("Here is the design.", '{"name": "Pip", "age": 3}', '{"name": "x y", "arguments": {}}',
+                      'I will call {"name":"write_file","arguments":{}} next', "{not json}"):
+            with self.subTest(plain):
+                self.assertIsNone(text_tool_call(plain))
+        p = OpenAICompatible.__new__(OpenAICompatible)
+        r = p.parse({"choices": [{"message": {"content": said}, "finish_reason": "stop"}], "model": "gpt-oss-20b"})
+        self.assertEqual((r.text, [c["name"] for c in r.tool_calls]), ("", ["write_file"]))
+        r = p.parse({"choices": [{"message": {"content": "All done."}, "finish_reason": "stop"}]})
+        self.assertEqual((r.text, r.tool_calls), ("All done.", []))

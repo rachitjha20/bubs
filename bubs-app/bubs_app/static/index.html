@@ -1159,7 +1159,7 @@ async function loadDiff(id,el){const box=el.querySelector(".ch-body");if(box.dat
 function undoWords(r){const b=r.restored.length+r.removed.filter(p=>!p.endsWith("/")).length,s=r.skipped.length;return `Put back ${b} file${b===1?"":"s"}.${s?` Left ${s} alone: ${r.skipped.slice(0,3).map(x=>x.path+" ("+x.why+")").join("; ")}${s>3?"…":""}.`:""}`}
 async function undoRun(id,btn,paths,anyway){const body=paths?{paths,...(anyway?{anyway:paths}:{})}:{};const r=await busy(btn,"Undoing…",()=>api(`/runs/${id}/undo`,{method:"POST",body}));if(r&&r.changes)$("ch-"+id).innerHTML=changesHTML(id,r.changes,undoWords(r))}
 async function redoRun(id,btn){const r=await busy(btn,"Redoing…",()=>api(`/runs/${id}/redo`,{method:"POST"}));if(r&&r.changes)$("ch-"+id).innerHTML=changesHTML(id,r.changes,undoWords(r).replace("Put back","Brought back"))}
-async function finishRun(id,btn){const r=await busy(btn,"Starting…",()=>api("/runs/"+id+"/finish",{method:"POST"}));if(r&&r.id)openRun(r.id)}
+async function finishRun(id,btn){/* a paid run: ask once first (1 Jan 2027) */if(btn.dataset.armed!=="1"){btn.dataset.armed="1";btn.textContent="Start a new paid run? Click again";setTimeout(()=>{btn.dataset.armed="";btn.textContent="Finish this"},6000);return}const r=await busy(btn,"Starting…",()=>api("/runs/"+id+"/finish",{method:"POST"}));if(r&&r.id)openRun(r.id)}
 
 async function followUp(id,btn){const goal=$("fu-"+id).value.trim();if(!goal){$("fu-"+id).focus();return}const r=await busy(btn,"Starting…",()=>api("/runs",{method:"POST",body:{goal,after:id,...(PROJ_OF[id]?{project:PROJ_OF[id]}:{})}}));openRun(r.id)}
 let CANCELLED={};

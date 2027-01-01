@@ -506,19 +506,39 @@ def _role_task(goal, info):
 # whole words so "page" in "a page of notes" alone doesn't count.
 _BUILD_VERB = re.compile(r"(?i)\b(make|build|create|develop|code|implement|set up|program)\b")
 # Things made of words, not code: "make a pitch deck for my app" is a document about software.
-_DOCUMENT = re.compile(r"(?i)\b(deck|post|posts|blog|script|plan|strategy|report|copy|email|emails|pitch|"
-                       r"essay|analysis|proposal|brief|outline|summary|forecast|budget)\b")
-_SOFTWARE = re.compile(r"(?i)\b(app|apps|application|system|software|website|web ?site|site|web app|pages?|"
-                       r"admin ?panel|dashboard|backend|back-end|frontend|front-end|api|portal|platform|"
-                       r"database|login|checkout|payment gateway|qr|crud|saas|plugin|bot)\b")
+_DOCUMENT = (r"(deck|post|posts|blog|script|plan|strategy|report|copy|email|emails|pitch|essay|analysis|proposal|"
+             r"brief|outline|summary|forecast|budget)")
+_DOC_RE = re.compile(r"(?i)\b" + _DOCUMENT + r"\b")
+_MAKE_VERB = re.compile(r"(?i)\b(make|build|create|develop|set up|write|draft|prepare)\b")
+_SOFTWARE_WORDS = (r"(app|apps|application|system|software|website|web ?site|site|web app|pages?|"
+                   r"admin ?panel|dashboard|backend|back-end|frontend|front-end|api|portal|platform|"
+                   r"database|login|checkout|payment gateway|qr|crud|saas|plugin|bot|"
+                   r"(?:online |web |e-?)?shop|(?:online |web )?store|e-?commerce|cart)")
+_SOFTWARE = re.compile(r"(?i)\b" + _SOFTWARE_WORDS + r"\b")
+
+
+def _makes_a_document(goal):
+    """True when the thing the first verb makes is a document: the first document or software word in the
+    few words after it is a document word. "Make a deck for my app" is a document; a shop whose checkout
+    sends an order confirmation email is not (1 Jan 2027: that email word sent a real build out without its
+    technology and services question, its staged team and its look review)."""
+    m = _MAKE_VERB.search(goal or "")
+    if not m:
+        return False
+    after = " ".join(goal[m.end():].split()[:6])
+    d, sw = _DOC_RE.search(after), _SOFTWARE.search(after)
+    return bool(d) and (not sw or d.start() < sw.start())
 
 
 def is_build(goal):
     """True when the request asks for working software (an app, a system, a website), not a document."""
-    things = {m.lower().replace(" ", "").replace("-", "") for m in _SOFTWARE.findall(goal or "")}
+    g = goal or ""
+    if _makes_a_document(g):
+        return False
+    things = {m.lower().replace(" ", "").replace("-", "") for m in _SOFTWARE.findall(g)}
     if len(things) >= 3:
         return True
-    return bool(things) and bool(_BUILD_VERB.search(goal or "")) and not _DOCUMENT.search(goal or "")
+    return bool(things) and bool(_BUILD_VERB.search(g))
 
 
 def build_plan(goal, catalog_roles, size):
