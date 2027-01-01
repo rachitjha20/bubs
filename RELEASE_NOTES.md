@@ -19,6 +19,11 @@ big job. Please tell us what breaks.
 
 ## On main since beta 10 (not released yet)
 
+- **App 2.0.0b60 and Bubs Desktop 0.34.0:** work on GitHub projects. Open a repository of yours as a project,
+  let the team change it, then press Send as pull request: you see the branch, the title and text, every
+  changed file and its change, what stays behind and the security check first. Bubs pushes only its own
+  bubs/ branch, never the main branch and never with force, and its changes go as a pull request for you to
+  merge. The token stays in your keyring and never reaches the AI.
 - **App 2.0.0b59 and Bubs Desktop 0.33.0:** fixes from checking Put it online, payments and messages against
   each service's current docs. Apps that send WhatsApp order updates now use Graph API v25.0, because Meta
   retires v21.0 on 21 Jan 2027. Every service call from a built app names the app in its User-Agent, since

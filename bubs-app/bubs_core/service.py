@@ -122,7 +122,8 @@ def load_env_file(path=None, environ=None, override=False):
     from . import photos
     allowed = {n for n in keys.ENV_NAMES.values() if n} | {"GOOGLE_API_KEY", "BUBS_HOME"} | set(photos.PHOTO_KEYS.values()) | {
         f"BUBS_{p.upper().replace('-', '_')}_BASE_URL" for p in keys.ENV_NAMES} | {
-        "CLOUDFLARE_API_TOKEN", "FLY_API_TOKEN"}   # hosting tokens for Put it online (2.0.0b54)
+        "CLOUDFLARE_API_TOKEN", "FLY_API_TOKEN",   # hosting tokens for Put it online (2.0.0b54)
+        "BUBS_GITHUB_TOKEN"}                       # GitHub projects (planned 2.0.0b60)
     done = []
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -138,6 +139,8 @@ def load_env_file(path=None, environ=None, override=False):
                 done.append(name)
     from . import publish
     publish.remember_loaded(done)
+    from . import github
+    github.remember_loaded(done)
     return done
 
 

@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased: app 2.0.0b60 and Bubs Desktop 0.34.0, work on GitHub projects
+
+Aditya (1 Jan): Bubs opens an existing repository, makes changes and sends them as pull requests.
+
+- **Open from GitHub**: type owner/name in Bubs Desktop's New project (or the web app's Projects page) and
+  Bubs copies the repository into a folder of its own and makes it a project. This only reads from GitHub.
+- **Send as pull request**, under the answer in that project's chat. You see everything first: the
+  repository and who can see it, the new `bubs/` branch, the title and description (you can edit both),
+  every changed file with lines added and removed and the change itself, what stays behind (secret files,
+  local databases) and the security check on exactly the files that go. Only your press of Send sends it.
+  More changes later go to the same pull request. **Get latest** goes back to the main branch, up to date.
+- **Safe by default**: Bubs never pushes to the main branch and never force-pushes. The token (a
+  fine-grained one, for the repositories you pick) lives in your OS keyring or Bubs' private keys file, goes
+  to git only for github.com and only for the command that needs it, and never reaches the AI, a log or
+  `.git/config`. The repository's hooks never run, a folder whose git settings could run a program is
+  refused, and the AI's file tools can't change the `.git` folder. Commits are in your GitHub name with your
+  private no-reply address.
+- Not yet: forks (for repositories you can't push to), GitLab and Bitbucket.
+
 ## Unreleased: app 2.0.0b59 and Bubs Desktop 0.33.0, fixes found checking Put online, payments and messages against the services' own docs
 
 - **WhatsApp order updates** use Graph API v25.0. Apps built with v21.0 would have stopped sending when Meta
