@@ -228,7 +228,9 @@ class PlanFitsTheSquad(RunBase):
         p, sent = self.captain([self.plan_json(self.SEVEN), self.plan_json(("architect", "designer", "developer"))])
         plan = self.orch(p).plan(CAFE, size="squad")
         self.assertEqual(len(sent), 2)
-        self.assertIn("gives the work to 7 roles", sent[1].messages[-1]["content"])
+        # the design critic is a reviewer and doesn't count (2.0.0b56), so 6 of the 7
+        self.assertIn("gives the work to 6 roles", sent[1].messages[-1]["content"])
+        self.assertIn("keep the designer's task", sent[1].messages[-1]["content"])
         self.assertIn("use at most 4", sent[1].messages[-1]["content"])
         self.assertEqual({t["role"] for t in plan["tasks"]}, {"architect", "designer", "developer", "critic"})
 

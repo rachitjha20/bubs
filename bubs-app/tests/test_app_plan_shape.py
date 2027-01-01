@@ -146,7 +146,7 @@ class AProviderThatRefusesTheSetting(Base):
         self.assertEqual(len(calls), 2)
         self.assertIsNotNone(calls[0])
         self.assertIsNone(calls[1])
-        self.assertEqual([t["id"] for t in plan["tasks"]], ["t1", "t2"])
+        self.assertEqual([t["id"] for t in plan["tasks"] if t["role"] != "designer"], ["t1", "t2"])
         self.assertIn("planned without it", plan["schema_note"])
         self.assertNotIn("note", plan)                     # not a repair: the Captain's plan was fine
 
@@ -163,7 +163,7 @@ class AProviderThatRefusesTheSetting(Base):
             return Result("ok", Usage("actual", 1, 1), req.model, "end_turn")
         plan = self.orch(answer).plan(GOAL)
         self.assertEqual(len(calls), 2)
-        self.assertEqual(plan["tasks"][0]["role"], "developer")
+        self.assertEqual([t["role"] for t in plan["tasks"]][:2], ["designer", "developer"])   # designer: 2.0.0b56
 
     def test_a_key_problem_is_not_retried(self):
         calls = []

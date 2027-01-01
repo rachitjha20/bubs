@@ -217,7 +217,7 @@ class CaptainPlans(RunBase):
             {"id": "t3", "role": "developer", "task": "pages", "deps": ["t1"]},
             {"id": "t4", "role": "critic", "task": "c", "deps": ["t2", "t3"]}]})
         plan = self.orch(Mock(responder=lambda req: text)).plan(CAFE, size="squad")
-        self.assertEqual({t["id"]: t["deps"] for t in plan["tasks"]}["t3"], ["t1", "t2"])
+        self.assertEqual({t["id"]: t["deps"] for t in plan["tasks"]}["t3"], ["t1", "d1", "t2"])   # d1: the designer
         self.assertIn("t3 now waits for t2 (one code task at a time)", plan["tidied"])
 
 
