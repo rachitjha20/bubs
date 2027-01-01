@@ -666,3 +666,15 @@ body.skills .right { display: none; }
 .pub-card details summary { cursor: pointer; font-size: 12px; margin-top: 3px; }
 .host-row { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
 .host-row:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+
+/* Two AIs race (app 2.0.0b59): both racers side by side under racer A's answer. */
+.race-card { margin: 8px 0 2px; padding: 11px 13px; border-radius: 12px; background: var(--ground); border: 1px solid var(--line); }
+.race-card h4 { margin: 0 0 4px; font-size: 13.5px; }
+.race-card p { margin: 4px 0; font-size: 12.5px; }
+.race-sides { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.race-side { flex: 1 1 200px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); font-size: 12.5px; }
+.race-side.race-pick { border-color: var(--coral); box-shadow: 0 0 0 1px var(--coral) inset; }
+.race-who { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.race-tag { font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); }
+.race-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.race-acts:empty { display: none; }

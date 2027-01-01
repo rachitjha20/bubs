@@ -1,5 +1,21 @@
 # Changelog (Bubs app)
 
+## Unreleased (version at merge time): two AIs race on one request
+
+- `race.py` + migration `010_races.sql`: with the new setting `race` on (off by default), a request sent with
+  `"race": true` is done twice. Racer A is the usual setup; racer B is `race_ai` (or the main AI again) for every
+  helper. Each works in its own copy of the folder (`BUBS_HOME/races/<id>/a|b`, without node_modules and the
+  like; at most 5000 files / 300 MB), one after the other, each a normal run with its own events and cost.
+- The checker: Bubs' own checks first (finished, browser test, open security fixes, code check, technology
+  check); a lead of 2 points decides. Otherwise one call to the main AI compares both answers and changes in a
+  shuffled order, so it can't know which AI made which. A tie goes to the cheaper racer.
+- The pick is copied into the real folder as a change set of its own, so the change view and Undo work on it.
+  A file changed in the real folder since the race began is left alone. With "save files without asking" the
+  pick goes in by itself; otherwise the person picks. `POST /api/races/{id}/pick` swaps to the other racer.
+- Only the person can start a race (the API token alone can't). A reply, Finish this or a workflow can't race.
+  A follow-up after a race continues the racer whose work is in the folder. Desktop and the web app get a
+  switch per request, a race card and the two settings.
+
 ## 2.0.0b58 (2027-01-01): seven more AI providers
 
 - New hosted OpenAI-compatible providers `fireworks`, `cerebras`, `moonshot`, `zai`, `nvidia`, `huggingface`

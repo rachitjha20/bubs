@@ -50,6 +50,9 @@ The core uses only the Python standard library. The web app is the only part wit
   and MCP servers. Writes ask first by default; deleting and anything outward always ask.
 - **Survives interruptions.** Each task is saved as it ends; `retry` reruns only what didn't finish;
   `export` writes a Markdown report.
+- **Lets two AIs race (opt-in).** With `race` on, one request can be done by two AIs, each in its own copy of
+  the folder. A checker picks the better one (Bubs' own checks first, then a blind AI comparison) and only the
+  pick reaches your folder, where Undo can take it back. It costs about twice as much.
 - **Falls back.** If the main model fails or refuses, the task moves to a backup model you list in
   `fallbacks` (a local model, say), and the run says so.
 - **Writes for you.** `profile set --name ... --language ... --tone ...` (or Settings, About you) shapes every

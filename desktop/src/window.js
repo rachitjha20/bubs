@@ -20,6 +20,7 @@ import { techCard, answerFor, firstPick, STYLES, pickService } from "./techask.j
 import { servicesPanel, keysPayload, liveReady } from "./services.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
 import { changesCard, undoNote } from "./changescard.js";
+import { raceCard, pickNote } from "./racecard.js";
 import { publishCard, hostingPart, pressBody, fixGoal, isBusy } from "./publishcard.js";
 import { PROJECT_COLORS, RUN_ASK, defaultPermissions, permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, roleWords } from "./clubs.js";
 
@@ -37,6 +38,7 @@ const ui = {
   search: "", view: "chat", about: {},
   bt: {}, btShots: {}, btState: {}, btLoading: new Set(), btVer: 0,
   ch: {}, chDiff: {}, chOpen: {}, chState: {}, chLoading: new Set(),
+  race: {}, raceSt: {}, raceLoading: new Set(), raceOffer: false, raceOn: false,
   pub: {}, pubRv: {}, pubForm: {}, pubLoading: new Set(), hosting: null, hostState: {},
   folderNew: "", folderFor: {}, picking: false,
   setup: { step: 1, provider: "", models: null, model: "", busy: false },
@@ -245,6 +247,7 @@ setInterval(refreshRuns, 3000);
 // ------------------------------------------------------------------ projects
 async function refreshProjects() {
   if (!ui.appOnline) return;
+  if (!ui.raceOffer) drawRaceSettings();          // the race switch appears once the app says the setting is on
   try {
     const list = await invoke("app_projects");
     if (Array.isArray(list) && JSON.stringify(list) !== JSON.stringify(ui.appProjects)) { ui.appProjects = list; drawAll(); }
@@ -491,9 +494,16 @@ ui.msgAfter = (m) => {
     if (ui.bt[brid] === undefined) loadBrowserTest(brid);
     const chat = currentChat();
     const last = chat && (chat.last || chat.runs[chat.runs.length - 1]);
-    if (ui.ch[brid] === undefined) loadChanges(brid);
-    return browserCard(brid, ui.bt[brid], ui.btShots[brid], { ...(ui.btState[brid] || {}), canFinish: !chat || last === brid }, esc)
-      + changesCard(brid, ui.ch[brid], ui.chDiff[brid], ui.chOpen[brid], ui.chState[brid], esc)
+    // A race (app 2.0.0b59): its card, and the changes of the copy that reached the folder, not of racer A's copy.
+    const run = ui.runs.find((x) => x.id === brid);
+    const raceId = run && run.race && run.race_side === "a" ? run.race : null;
+    if (raceId && ui.race[raceId] === undefined) loadRace(raceId);
+    const rc = raceId ? ui.race[raceId] : null;
+    const chRid = raceId ? (rc && rc.applied_set) || null : brid;
+    if (chRid && ui.ch[chRid] === undefined) loadChanges(chRid);
+    return (raceId ? raceCard(rc, ui.raceSt[raceId], esc) : "")
+      + browserCard(brid, ui.bt[brid], ui.btShots[brid], { ...(ui.btState[brid] || {}), canFinish: !chat || last === brid }, esc)
+      + (chRid ? changesCard(chRid, ui.ch[chRid], ui.chDiff[chRid], ui.chOpen[chRid], ui.chState[chRid], esc) : "")
       + pubPart(brid, chat, last);
   }
   if (!ui.replyTo || ui.replyTo.mid !== m.id) return "";
@@ -917,6 +927,8 @@ async function sendAsk() {
     if (pics.length) place.pictures = pics.map((p) => ({ data: String(p.url).split(",")[1] || "", name: p.name, ...(p.pointed ? { pointed: p.pointed } : {}) }));
     if (ui.aiPics) place.ai_pictures = true;     // this request only: the switch turns off after sending
     ui.aiPics = false; drawAiPics();
+    if (ui.raceOn) place.race = true;            // this request only: the switch turns off after sending
+    ui.raceOn = false; drawRaceChip();
     const args = { goal, after, folder: own ? null : folder, place };
     const id = await launch(args, { kind: "ask", chatId, folder, project: proj });
     if (id) started(id, chatId, folder);
@@ -1013,6 +1025,71 @@ async function undoChanges(rid, paths, redo) {
   } catch (e) { st.error = plain(String(e)); }
   finally { st.busy = false; redrawChanges(); }
 }
+
+// ------------------------------------------------------------------ two AIs race (app 2.0.0b59)
+// Under racer A's answer: both racers, the checker's pick and why, and "Use B's work" to swap. Followed while
+// it races; the pick's copy then shows in the changes card below it, where Undo takes it back.
+async function loadRace(id) {
+  if (ui.raceLoading.has(id)) return;
+  ui.raceLoading.add(id);
+  let r = null;
+  try { r = await invoke("race_view", { raceId: id }); } catch { r = ui.race[id] || null; }
+  ui.raceLoading.delete(id);
+  const before = JSON.stringify(ui.race[id]);
+  ui.race[id] = r;
+  if (JSON.stringify(r) !== before) redrawChanges();
+  if (r && !r.done) setTimeout(() => loadRace(id), 2500);
+}
+async function racePick(id, side) {
+  const st = ui.raceSt[id] = { busy: true };
+  ui.chatScrolled = true; redrawChanges();
+  try {
+    const p = await invoke("race_pick", { raceId: id, side });
+    ui.race[id] = p.race;
+    st.note = pickNote(p);
+    if (p.race && p.race.applied_set) delete ui.ch[p.race.applied_set];
+  } catch (e) { st.note = plain(String(e)); }
+  finally { st.busy = false; redrawChanges(); }
+}
+async function raceAct(id, what) {
+  if (what === "delete" && !confirm("Delete both racers' copies? Your folder keeps the pick, but you can't switch to the other racer afterwards.")) return;
+  const st = ui.raceSt[id] = { busy: true };
+  redrawChanges();
+  try { await invoke(what === "delete" ? "race_delete_copies" : "race_stop", { raceId: id }); st.note = what === "delete" ? "The racers' copies are deleted." : "Stopping: the racer at work finishes its step, the other won't start."; }
+  catch (e) { st.note = plain(String(e)); }
+  finally { st.busy = false; ui.race[id] = undefined; loadRace(id); }
+}
+async function drawRaceSettings() {
+  let c = null;
+  try { c = await invoke("app_config"); } catch { /* app not running: hidden */ }
+  const ok = !!(c && c.race_supported);
+  $("#race-set").hidden = !ok;
+  ui.raceOffer = ok && !!c.race;
+  drawRaceChip();
+  if (!ok) return;
+  $("#race-on").checked = !!c.race;
+  $("#race-ai").value = c.race_ai && c.race_ai.provider ? c.race_ai.provider + (c.race_ai.model ? ":" + c.race_ai.model : "") : "";
+}
+async function saveRace(patch) {
+  $("#race-note").textContent = "";
+  try { await invoke("set_app_config", { patch }); } catch (e) { $("#race-note").textContent = plain(String(e)); return; }
+  drawRaceSettings();
+}
+function drawRaceChip() {
+  const b = $("#chip-race");
+  if (!b) return;
+  b.hidden = !ui.raceOffer;
+  if (b.hidden) ui.raceOn = false;
+  b.setAttribute("aria-pressed", ui.raceOn ? "true" : "false");
+  b.textContent = ui.raceOn ? "Race two AIs: on" : "Race two AIs: off";
+  b.classList.toggle("on", !!ui.raceOn);
+}
+$("#race-on").onchange = (e) => saveRace({ race: e.target.checked });
+$("#race-ai").onchange = (e) => {
+  const v = e.target.value.trim(), i = v.indexOf(":");
+  saveRace({ race_ai: !v ? {} : i < 0 ? { provider: v } : { provider: v.slice(0, i).trim(), model: v.slice(i + 1).trim() } });
+};
+$("#chip-race").addEventListener("click", () => { ui.raceOn = !ui.raceOn; drawRaceChip(); });
 
 // ------------------------------------------------------------------ put it online (app 2.0.0b54)
 // Under the last answer of a project chat: one review, then the person's own press of Publish. The app does
@@ -1537,7 +1614,7 @@ function showView(v) {
   if (v === "skills") { sk.load(); sf.draw(); }
   if (v === "settings") { refreshSkills(); refreshMemory(); }
   drawSetup();
-  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); drawPhotoKeys(); loadHosting(); }
+  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); drawRaceSettings(); drawPhotoKeys(); loadHosting(); }
   if (v === "project") drawProjectForm();
   drawAll();
 }
@@ -1619,6 +1696,12 @@ document.addEventListener("click", (e) => {
   if (und) { undoChanges(und.dataset.undo); return; }
   const unf = e.target.closest("[data-undofile]");
   if (unf) { undoChanges(unf.dataset.chrun, [unf.dataset.undofile]); return; }
+  const rpk = e.target.closest("[data-racepick]");
+  if (rpk) { racePick(rpk.dataset.race, rpk.dataset.racepick); return; }
+  const rst = e.target.closest("[data-racestop]");
+  if (rst) { raceAct(rst.dataset.racestop, "stop"); return; }
+  const rdl = e.target.closest("[data-racedelete]");
+  if (rdl) { raceAct(rdl.dataset.racedelete, "delete"); return; }
   const red = e.target.closest("[data-redo]");
   if (red) { undoChanges(red.dataset.redo, null, true); return; }
   const fin = e.target.closest("[data-finish]");
@@ -1717,3 +1800,4 @@ $("#btn-photo-key").addEventListener("click", async () => {
   drawPhotoKeys();
 });
 drawAiPics();
+drawRaceSettings();

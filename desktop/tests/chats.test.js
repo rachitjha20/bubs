@@ -53,3 +53,14 @@ test("chat list times", () => {
   assert.equal(when(Date.parse("2026-12-26T09:05:00"), now), "Yesterday");
   assert.equal(when(0, now), "");
 });
+
+test("a race is one place in the chat: racer B's run joins racer A's, and a follow-up of B stays in the chat", () => {
+  const list = [
+    { id: "ra", goal: "Build a shop", status: "ok", started_at: 1000, after: null, race: "0123456789ab", race_side: "a" },
+    { id: "rb", goal: "Build a shop", status: "ok", started_at: 2000, after: null, race: "0123456789ab", race_side: "b" },
+    { id: "f1", goal: "Now add a cart", status: "ok", started_at: 3000, after: "rb" },
+  ];
+  const chats = groupChats(list);
+  assert.equal(chats.length, 1);
+  assert.deepEqual(chats[0].runs, ["ra", "f1"]);
+});

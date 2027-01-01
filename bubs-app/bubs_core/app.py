@@ -63,6 +63,8 @@ class Bubs:
         # Runs left "running" by a process that stopped (crash, power cut, closed terminal) are marked
         # interrupted now. Finished tasks keep their output; nothing is rerun until you ask for a retry.
         self.recovered = recovery.recover(self.db)
+        from . import race
+        race.recover(self.db)       # a race cut off the same way: its copies stay, nothing is copied in
         self._seed_legacy_settings()
         self.ledger = Ledger(self.db, self.cfg.get("prices"))
         self.catalog = Catalog()
@@ -139,6 +141,8 @@ class Bubs:
             unknown = sorted(set(clean["role_ai"]) - set(self.catalog.roles()))
             if unknown:
                 raise BubsError(f"role_ai: Bubs has no role called {', '.join(unknown)}")
+        if "race_ai" in clean and clean["race_ai"]:
+            _own_ai(new, clean["race_ai"])       # racer B's AI must be one Bubs can build, before saving
         if {"team_ai", "role_ai", "split_ai"} & set(clean):
             team_providers(new, provider)        # a provider that can't be built fails here, before saving
             role_providers(new, provider)
@@ -171,6 +175,11 @@ class Bubs:
         if "tool_mode" in clean:
             self.tools.mode = clean["tool_mode"]
         return {k: v for k, v in self.cfg.items() if k in cfgmod.DEFAULTS}
+
+    def race_provider(self):
+        """Racer B's AI (race_ai), or None for the main AI again."""
+        e = self.cfg.get("race_ai") or {}
+        return _own_ai(self.cfg, e) if e.get("provider") else None
 
     def use_workspace(self, path=None):
         """Point the file tools (and the opt-in run check) at one run's folder: the one a client picked for
