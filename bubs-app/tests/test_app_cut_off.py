@@ -318,7 +318,17 @@ class BuildFallbackPlan(unittest.TestCase):
                      "Plan the launch of my new app", "Check if a dog-walking app could work in Pune"):
             with self.subTest(goal):
                 self.assertFalse(planning.is_build(goal))
-        for goal in ("Create a todo app in Flask", "Build a booking website with an admin panel", CAFE):
+        for goal in ("Make a deck for my app", "Create a marketing plan for my website",
+                     "Write an email to customers about the new app"):
+            with self.subTest(goal):
+                self.assertFalse(planning.is_build(goal))
+        # 1 Jan 2027: a shop whose checkout sends a confirmation email was read as a document, so it ran
+        # without its technology and services question.
+        shop = ("Build a small online shop for Pip's Plant Corner, a plant shop in Pune, India. A cart page and "
+                "checkout that asks for name, email and phone. Customers pay on Razorpay. When the payment is "
+                "confirmed, the customer gets an order confirmation email.")
+        for goal in ("Create a todo app in Flask", "Build a booking website with an admin panel", CAFE, shop,
+                     "Build an app that emails a weekly report", "Make an online store for my bakery"):
             with self.subTest(goal):
                 self.assertTrue(planning.is_build(goal))
 

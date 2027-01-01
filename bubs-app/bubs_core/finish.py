@@ -102,8 +102,26 @@ def preview(db, run_id):
         raise BubsError("no such run")
     if rows[0]["status"] in ("running", "starting"):
         raise BubsError("this run is still going; finish it once it ends")
+    if empty_finish(db, run_id):
+        # 1 Jan 2027: a Finish run that did nothing offered Finish again, and three were pressed in 34
+        # seconds on an old build. Offering it once more only repeats the same empty run.
+        return {"run": run_id, "status": rows[0]["status"], "gaps": [], "goal": None,
+                "note": "This Finish run did nothing, so Bubs doesn't offer it again. Send a new request instead."}
     g = gaps(db, run_id)
     return {"run": run_id, "status": rows[0]["status"], "gaps": g, "goal": brief(rows[0]["goal"], g) if g else None}
+
+
+def empty_finish(db, run_id):
+    """True for a Finish run that ended without any task's work (status skipped or failed)."""
+    rows = db.q("SELECT status, goal, plan_json FROM runs WHERE id = ?", (run_id,))
+    if not rows or rows[0]["status"] not in ("skipped", "failed"):
+        return False
+    try:
+        plan = json.loads(rows[0]["plan_json"] or "{}") or {}
+    except ValueError:
+        plan = {}
+    said = str(plan.get("request") or rows[0]["goal"] or "")
+    return bool(plan.get("finish")) or said.startswith("Finish the earlier build")
 
 
 def brief(goal, items):

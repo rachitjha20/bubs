@@ -165,7 +165,8 @@ class RunFolderTest(unittest.TestCase):
         gate = __import__("threading").Event()
         real = self.b.orch.run
         with um.patch.object(self.b.orch, "run", side_effect=lambda p, run_id=None: gate.wait(5) or real(p, run_id=run_id)):
-            rid = self.start({"goal": "Build the shop", "workspace": folder, "save_files": True})["id"]
+            rid = self.start({"goal": "Build the shop", "workspace": folder, "save_files": True,
+                              "tech": {"choice": "node-sqlite"}})["id"]
             th, out, a = self.ask_in_bg("write_file", {"path": "new.js", "content": "x"})
             th.join(5)
             self.assertTrue(out["ok"])

@@ -411,6 +411,28 @@ a.k-row:hover { border-color: var(--k-primary); }
 .k-pill strong { font-size: 19px; }
 .k-pill[aria-current="true"], .k-pill[aria-current="page"] { background: var(--k-primary); color: var(--k-on-primary); border-color: var(--k-primary); }
 
+/* Shop: product cards, cart lines, the order summary (2.0.0b61: the 1 Jan plant shop had bordered boxes and
+   full-width buttons, because the kit had no shop parts) */
+.k-product { display: flex; flex-direction: column; background: var(--k-surface); border-radius: var(--k-radius); overflow: hidden; box-shadow: var(--k-shadow); transition: transform .2s ease, box-shadow .2s ease; }
+.k-product:hover { transform: translateY(-3px); }
+.k-product-media { margin: 0; aspect-ratio: 4 / 5; background: color-mix(in srgb, var(--k-accent) 14%, var(--k-surface)); display: grid; place-items: center; overflow: hidden; }
+.k-product-media img { width: 100%; height: 100%; object-fit: cover; }
+.k-product-body { display: grid; gap: 4px; padding: var(--k-space-4) var(--k-space-4) var(--k-space-5); }
+.k-product-name { margin: 0; font: 600 19px/1.25 var(--k-display); }
+.k-product-note { margin: 0; color: var(--k-muted); font-size: 14px; }
+.k-product-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-3); margin-top: var(--k-space-3); }
+.k-price { font-weight: 700; font-size: 19px; font-variant-numeric: tabular-nums; }
+.k-price s { color: var(--k-muted); font-weight: 400; font-size: 15px; margin-left: 6px; }
+.k-cart-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 6px; border-radius: var(--k-pill); background: var(--k-accent); color: var(--k-text); font-size: 13px; font-weight: 700; }
+.k-qty { display: inline-flex; align-items: center; border: 1px solid var(--k-border); border-radius: var(--k-pill); }
+.k-qty button { width: 40px; height: 40px; border: 0; background: none; color: var(--k-text); font-size: 18px; cursor: pointer; }
+.k-qty output, .k-qty span { min-width: 28px; text-align: center; font-weight: 600; }
+.k-line { display: grid; grid-template-columns: 72px 1fr auto; gap: var(--k-space-4); align-items: center; padding: var(--k-space-4) 0; border-bottom: 1px solid var(--k-border); }
+.k-line img { width: 72px; height: 72px; border-radius: var(--k-radius-sm); object-fit: cover; background: var(--k-border); }
+.k-summary { background: var(--k-surface); border-radius: var(--k-radius); padding: var(--k-space-5); box-shadow: var(--k-shadow); display: grid; gap: var(--k-space-3); align-self: start; }
+.k-summary .k-facts > div:last-child { border-bottom: 0; font-size: 19px; }
+.k-trust { display: flex; flex-wrap: wrap; gap: var(--k-space-3) var(--k-space-5); margin: 0; padding: 0; list-style: none; color: var(--k-muted); font-size: 14px; }
+
 /* Facts (label: value) */
 .k-facts { margin: 0 0 var(--k-space-4); }
 .k-facts > div { display: flex; justify-content: space-between; gap: var(--k-space-4); padding: var(--k-space-3) 0; border-bottom: 1px solid var(--k-border); }
@@ -581,6 +603,7 @@ or CSS link to another site (the app's security policy blocks it, and the page f
 - Cards: `k-grid k-grid-3` of `k-card`. Lists: `k-list` of `k-row` (`k-row-lead` time or price, `k-row-main` \
 with `k-row-title` + `k-row-meta`, `k-row-side` with a `k-badge` and a `k-meter`). Day or category picker: `k-pills`.
 - Details: `dl.k-facts`. Two columns on desktop: `k-split`.
+- Shop: products in `k-grid k-grid-4` of `article.k-product` > figure `k-product-media` (the product's photo, or `/look/art/hero.svg`) + `k-product-body` (h3 `k-product-name`, `k-product-note`, `k-product-foot` with `k-price` and a `k-btn k-btn-secondary` Add button, not full width). Header cart link with `k-cart-count`. Cart: `k-split` of the `k-line` rows (image, name and `k-qty`, price) and `k-summary` (`dl.k-facts` subtotal, delivery, total, then the one `k-btn k-btn-primary k-btn-block`). Under it `ul.k-trust` with real facts only (how people pay, where you deliver).
 - Forms: `form.k-form` > `k-field` (label, input, `k-hint`, `k-error`). Buttons: `k-btn-primary` (one per screen), \
 `k-btn-secondary`, `k-btn-ghost`, `k-btn-danger`, `k-btn-block`.
 - Messages: `k-notice`, `k-notice-ok`, `k-notice-error`. Nothing yet: `k-empty` with `/look/art/empty.svg`.

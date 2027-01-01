@@ -19,6 +19,11 @@ big job. Please tell us what breaks.
 
 ## On main since beta 10 (not released yet)
 
+- **App 2.0.0b61 and Bubs Desktop 0.35.0:** fixes from the first real build, a plant shop with Razorpay,
+  email and WhatsApp. A request that mentions email is no longer mistaken for a document, so shops get their
+  technology and services question, the look kit and the look review. A tool call that a model writes out
+  as text is now carried out. Finish this asks once before it starts a paid run. Services has its own entry
+  in each project, and keys can go in before a build picks the service.
 - **App 2.0.0b60 and Bubs Desktop 0.34.0:** work on GitHub projects. Open a repository of yours as a project,
   let the team change it, then press Send as pull request: you see the branch, the title and text, every
   changed file and its change, what stays behind and the security check first. Bubs pushes only its own

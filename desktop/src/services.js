@@ -10,6 +10,35 @@ export const LABELS = {
   link: "WhatsApp · Chat link", cloud: "WhatsApp · Order updates",
 };
 export const CONFIRM = "I understand";
+/** Each service's key names and part (the same lists as the engine's appsecrets.NAMES). */
+export const NAMES = {
+  stripe: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"],
+  razorpay: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"],
+  resend: ["RESEND_API_KEY", "EMAIL_FROM"],
+  smtp: ["SMTP_URL", "EMAIL_FROM"],
+  link: ["WHATSAPP_NUMBER"],
+  cloud: ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_NUMBER"],
+};
+const PART = { stripe: "payments", razorpay: "payments", resend: "email", smtp: "email", link: "whatsapp", cloud: "whatsapp" };
+
+/** The providers the panel shows: the engine's list, then any the person added here and hasn't saved keys for yet
+ * (app 2.0.0b63: keys can go in before the first build picks the service). */
+export function shownProviders(view, added) {
+  const provs = [...((view && view.providers) || [])];
+  for (const id of added || []) {
+    if (!NAMES[id] || provs.some((p) => p.id === id)) continue;
+    const keys = NAMES[id].map((name) => ({ name, set: false, shown: "" }));
+    provs.push({ id, part: PART[id], mode: id === "link" ? "on" : "test", keys: { test: keys, live: id === "link" ? [] : keys },
+      missing_test: [...NAMES[id]], live_blockers: ["add test keys first"], webhook: null });
+  }
+  return provs;
+}
+
+/** The services not on the panel yet, for its "Add a service" buttons. */
+export function addable(view, added) {
+  const have = new Set(shownProviders(view, added).map((p) => p.id));
+  return Object.keys(NAMES).filter((id) => !have.has(id));
+}
 const LIVE_SAYS = {
   payments: ["Real cards, UPI and netbanking will be charged.", "Refunds are done in the payment service's own dashboard."],
   email: ["Real customers will get the app's emails."],
@@ -100,13 +129,16 @@ function card(p, state, esc) {
 /** The whole panel, as HTML. view: the app's answer (services_view); state: {typed, edit, open, live, busy, error}. */
 export function servicesPanel(view, state, esc) {
   if (!view) return `<p class="svc-note">Loading…</p>`;
-  const provs = view.providers || [];
+  const provs = shownProviders(view, state.added);
   const where = view.where ? `Keys are kept in ${esc(view.where)}, outside the project folder. Bubs' AI helpers can't read them, and they are never shown again.` : "";
   const addr = `<label class="field"><span>Public address</span><input type="text" id="svc-address" placeholder="https://your-app.fly.dev (Put it online fills this in)" value="${esc(state.address ?? view.public_url ?? "")}" ${state.busy ? "disabled" : ""}></label>
     <div class="acts"><button type="button" class="btn" data-svc-address="1" ${state.busy ? "disabled" : ""}>Save address</button></div>`;
   const body = provs.length ? provs.map((p) => card(p, state, esc)).join("")
-    : `<p class="svc-note">This project's builds use no payments, email or WhatsApp yet. Pick them on the next build's question, and they show here.</p>`;
+    : `<p class="svc-note">This project's builds use no payments, email or WhatsApp yet. A build's technology question picks them, or add one here to save its keys now.</p>`;
+  const more = addable(view, state.added);
+  const add = more.length ? `<div class="svc-add" role="group" aria-label="Add a service"><b>Add a service</b><div class="acts">${more.map((id) =>
+    `<button type="button" class="btn" data-svc-add="${esc(id)}" ${state.busy ? "disabled" : ""}>${esc(LABELS[id] || id)}</button>`).join("")}</div></div>` : "";
   const err = state.error ? `<p class="error" role="alert">${esc(state.error)}</p>` : "";
   return `<p class="svc-note">Everything starts in test mode: Bubs never charges a card or messages a real customer while it builds or tests. ${where}</p>
-    ${err}${body}${provs.length ? addr : ""}`;
+    ${err}${body}${add}${provs.length ? addr : ""}`;
 }

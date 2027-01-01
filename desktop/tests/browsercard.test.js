@@ -97,3 +97,16 @@ test("reports from before keep ok as the only result", () => {
   assert.equal(resultOf({ ok: false }), "failed");
   assert.equal(resultOf({ ok: false, result: "<b>" }), "failed");
 });
+
+test("Finish this asks once before it starts a paid run (1 Jan 2027: it had no confirm step)", () => {
+  const data = { browser: null, finish: { gaps: [{ kind: "task", what: "developer: admin", detail: "ended unfinished" }] } };
+  const first = browserCard("0123456789ab", data, {}, {}, esc);
+  assert.match(first, /data-finish="0123456789ab"/);
+  assert.doesNotMatch(first, /data-finishgo/);
+  const asked = browserCard("0123456789ab", data, {}, { confirm: true, limit: 0.25 }, esc);
+  assert.match(asked, /This starts a new paid run/);
+  assert.match(asked, /up to about \$0\.25/);
+  assert.match(asked, /data-finishgo="0123456789ab"/);
+  assert.match(asked, /data-finishno="0123456789ab"/);
+  assert.doesNotMatch(asked, /data-finish="/);
+});

@@ -203,7 +203,7 @@ class Provider:
             raise _spent(e, self, req, data_usage=data) from None
         res.latency_ms = int((time.monotonic() - t0) * 1000)
         res.provider, res.model = self.name, res.model or req.model
-        return _fill_estimate(res, req)
+        return _fill_estimate(self.text_calls(res, req), req)
 
     def stream(self, req):
         """Yield text chunks; the last item yielded is the final Result."""
@@ -227,7 +227,22 @@ class Provider:
             raise _spent(e, self, req, text="".join(seen)) from None
         final.latency_ms = int((time.monotonic() - t0) * 1000)
         final.provider, final.model = self.name, final.model or req.model
-        yield _fill_estimate(final, req)
+        yield _fill_estimate(self.text_calls(final, req), req)
+
+    reads_text_calls = False
+
+    def text_calls(self, res, req):
+        """A reply that is nothing but one tool call written out as text becomes that call, only for an adapter
+        that reads them (OpenAI-compatible) and only for a tool this request offered. The call then goes the
+        same way as any other: the orchestrator hands it to tools.Registry.call, which applies the mode, the
+        approvals and the folder limits. A tool the request didn't offer (a read-only run's write_file, the run
+        tools while running code is off) stays text, so the reply can't reach a tool the model wasn't given."""
+        if not self.reads_text_calls or res.tool_calls or not req.tools:
+            return res
+        tc = text_tool_call(res.text)
+        if tc and tc["name"] in {t.get("name") for t in req.tools}:
+            res.tool_calls, res.text = [tc], ""
+        return res
 
     # Some services list their models to anyone (31 Dec fake-key probe: OpenRouter, NVIDIA, Hugging Face), so a
     # listed model doesn't prove the key. key_check is a free address that needs the key (a path under base, or
@@ -390,6 +405,36 @@ def sse(lines):
             yield event, json.loads("\n".join(data))
         except json.JSONDecodeError:
             pass
+
+
+_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]{0,63}$")
+
+
+def text_tool_call(text):
+    """A tool call that a model wrote out as its reply instead of making it, or None.
+
+    Some open models served over OpenAI-compatible APIs (1 Jan 2027: openai/gpt-oss-20b on Groq, as the
+    designer) answer with the call's JSON, {"name": "write_file", "arguments": {...}}, as plain text. The file
+    was never written and the task still counted as done. Only a reply that is nothing but one such object
+    (optionally in a ```json fence) counts."""
+    t = (text or "").strip()
+    if t.startswith("```"):
+        t = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", t).strip()
+    if not (t.startswith("{") and t.endswith("}")):
+        return None
+    try:
+        d = json.loads(t)
+    except ValueError:
+        return None
+    if not isinstance(d, dict) or set(d) - {"name", "arguments", "parameters", "type", "id"}:
+        return None
+    name, args = d.get("name"), d.get("arguments", d.get("parameters"))
+    if not isinstance(name, str) or not _NAME.match(name) or not isinstance(args, (dict, str)):
+        return None
+    args = args_json(args)
+    if "_raw" in args:
+        return None
+    return {"id": str(d.get("id") or "text-call-1"), "name": name, "arguments": args}
 
 
 def args_json(a):

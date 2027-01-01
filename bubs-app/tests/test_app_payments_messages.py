@@ -18,6 +18,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import os
 import shutil
 import smtplib
@@ -483,6 +484,27 @@ class ServicesApi(Home):
         r = getattr(self.c, method)(path, headers=self.h, **kw)
         self.assertEqual(r.status_code, status, r.text)
         return r.json()
+
+    def test_keys_can_go_in_before_any_build_picked_the_service(self):
+        # Aditya (1 Jan) couldn't find where the Resend key goes: the panel was empty until a build chose it.
+        p = self.call("post", "/api/projects", json={"name": "Shop"})
+        v = self.call("get", f"/api/projects/{p['id']}/services")
+        self.assertEqual(v["providers"], [])
+        self.assertEqual(v["names"], appsecrets.NAMES)       # the screens build an empty card from these
+        v = self.call("put", f"/api/projects/{p['id']}/services/keys",
+                      json={"provider": "resend", "mode": "test", "values": {"EMAIL_FROM": "onboarding@resend.dev"}})
+        self.assertEqual([x["id"] for x in v["providers"]], ["resend"])
+        # Bubs Desktop's list of key names is the same as the engine's.
+        path = os.path.join(os.path.dirname(__file__), "..", "..", "desktop", "src", "services.js")
+        if not os.path.exists(path):     # the app's own zip has no desktop/ folder
+            self.call("delete", f"/api/projects/{p['id']}")
+            return
+        js = open(path, encoding="utf-8").read()
+        for prov, names in appsecrets.NAMES.items():
+            m = re.search(rf"\n  {prov}: \[([^\]]*)\]", js)
+            self.assertIsNotNone(m, prov)
+            self.assertEqual(re.findall(r'"([A-Z_]+)"', m.group(1)), names, prov)
+        self.call("delete", f"/api/projects/{p['id']}")
 
     def test_keys_go_in_and_never_come_out(self):
         p = self.call("post", "/api/projects", json={"name": "Cafe", "tech": {

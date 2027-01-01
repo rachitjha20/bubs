@@ -379,6 +379,21 @@ class FinishGaps(Home):
         with self.assertRaises(BubsError):
             finish.preview(self.db, "r3")
 
+    def test_an_empty_finish_run_is_not_offered_finish_again(self):
+        # 1 Jan 2027: three Finish runs on an old build each ended at once as skipped, and each offered Finish
+        # again, so it was pressed three times in 34 seconds.
+        plan = {"goal": "Finish the earlier build (\u201cBuild a cafe\u201d) in the same folder.", "after": {"run": "r1"},
+                "request": "Finish the earlier build (\u201cBuild a cafe\u201d) in the same folder.", "tasks": [
+                    {"id": "t1", "role": "developer", "task": "fix"}]}
+        self.db.x("INSERT INTO runs(id, goal, status, plan_json, started_at) VALUES ('r4', ?, 'skipped', ?, 'x')",
+                  (plan["goal"], json.dumps(plan)))
+        self.db.x("INSERT INTO run_tasks(run_id, task_id, role, status, reason, output, attempts) VALUES "
+                  "('r4', 't1', 'developer', 'skipped', 'no output', '', 1)")
+        pre = finish.preview(self.db, "r4")
+        self.assertEqual((pre["gaps"], pre["goal"]), ([], None))
+        self.assertIn("doesn't offer it again", pre["note"])
+        self.assertTrue(finish.preview(self.db, "r1")["gaps"])      # an ordinary partial build still gets it
+
 
 try:
     from fastapi.testclient import TestClient
