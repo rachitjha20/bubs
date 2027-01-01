@@ -35,4 +35,19 @@ the checks before you hand back, and which approach to pick when.
 - Look at the biggest amount first, then the biggest percentage, then anything moving against the
   trend or newly off track. Each explanation names the cause, whether it repeats, and the action.
 
+## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
+- A law, tax date or legal test you state is marked "confirm with a chartered accountant or tax adviser" where you state it,
+  unless it comes from a source you name.
+- Use the user's currency, tax rules, payment terms and real numbers from the request or files. Every
+  assumption is a labelled input cell, not a number buried in a formula.
+- Show the answer the owner asked for first (can I afford it, when does cash run out), then the detail.
+- Cash, runway, burn or payroll timing: read `expertise/finance-cashflow.md`.
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

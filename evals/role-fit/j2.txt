@@ -1,0 +1,2 @@
+ROLE: sales
+REQUEST (the user's own words): We're Kaapi Collective, a small coffee roaster in Chikmagalur. We roast to order every Tuesday and ship anywhere in Bengaluru in 48 hours. Our main proof: Third Wave Bean Bar in Indiranagar switched to us in August and their per-cup bean cost went from 31 to 24 rupees. Write a cold email plus follow-ups to independent cafe owners in Bengaluru. Our pitch is freshness and price, not fancy origin stories. Keep it short, I hate salesy emails.

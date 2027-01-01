@@ -1,0 +1,2 @@
+ROLE: product-manager
+REQUEST (the user's own words): I own Iron Lotus, a strength gym in Hyderabad with 340 members. People now book group classes by messaging our front desk on WhatsApp and it's chaos. I want members to book and cancel classes (max 14 people per class, cancel up to 3 hours before or it counts as attended), see a waitlist that moves up automatically, and trainers to see who's coming. Members log in with their phone number. No app store app, just a mobile website. Telugu and English. One developer, 4 weeks. Write the spec.

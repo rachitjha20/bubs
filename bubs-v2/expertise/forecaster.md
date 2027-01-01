@@ -31,4 +31,15 @@ the checks before you hand back, and which approach to pick when.
   trusting anything fancier. Seasonal data is compared year over year.
 - Give ranges, not points: "10,000 to 12,000 sign-ups next month", never "11,234".
 
+## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
+- Build from this business's own history and drivers (their prices, season, channels). With no
+  history, say so and use stated benchmarks with ranges, never a single confident number.
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

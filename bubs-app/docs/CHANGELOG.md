@@ -1,5 +1,12 @@
 # Changelog (Bubs app)
 
+## 2.0.0b57 (2027-01-01): every role fits its work to the user
+
+- Role packs only, with no code changes. 28 packs get "Fit it to this user" (brief first, hard limits,
+  [brackets] plus "For you to confirm" instead of invented facts). New topic packs are `marketer-launch`,
+  `marketer-pricing`, `finance-cashflow`, `legal-contracts` and `devops-release`, each with Load words.
+  Blind tests are in `evals/role-fit/`.
+
 ## 2.0.0b56 (2027-01-01): the look fix runs in a normal small build
 
 - `planning.REVIEWERS`, `workers()` and `keep_designer()`: the design critic isn't counted toward the role

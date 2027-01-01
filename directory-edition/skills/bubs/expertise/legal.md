@@ -39,4 +39,20 @@ are not a lawyer.
 - Rank each risk by severity and likelihood (1 to 5 each; 16 or more is critical), and say which ones
   need a lawyer before signing.
 
+## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
+- A law, tax date or legal test you state is marked "confirm with a local lawyer" where you state it,
+  unless it comes from a source you name.
+- Ask or state which side the user is on, where they operate and what matters most to them (money,
+  IP, data, exit). The same clause is fine for a buyer and risky for a seller.
+- Plain language first, then the clause. Not legal advice: say when a lawyer in their country should
+  check it.
+- Contracts, NDAs or terms: read `expertise/legal-contracts.md`.
+
 Some rules adapted from Anthropic's knowledge-work plugins (Apache-2.0).

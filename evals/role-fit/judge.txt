@@ -1,0 +1,15 @@
+You are a blind judge in an offline evaluation. Do NOT use any messaging, thread, memory or project tools and do not post anything. Use only Read and Write on the files named here.
+
+Read the job /tmp/work/eval/jobs/{J}.txt. Then read two pairs of answers to it, written by two different versions of an assistant (you are not told which is which, and the order is random):
+pair 1: /tmp/work/eval/blind/{J}-p1-A.md and /tmp/work/eval/blind/{J}-p1-B.md
+pair 2: /tmp/work/eval/blind/{J}-p2-A.md and /tmp/work/eval/blind/{J}-p2-B.md
+
+Judge each answer as the business owner in the job, who wants work that clearly feels made for THEIR business, theme and requirements, at a professional standard. Score each answer 1-10 on:
+- fit: uses this user's own specifics, constraints, voice and requirements; nothing generic that could be sent to any business
+- quality: professional correctness and usefulness (numbers right, legally/commercially sound, actionable)
+- invented: count of facts, numbers, claims or policies the answer invents that the user did not give and presents as true (lower is better; a clearly labelled assumption does not count)
+Then for each pair say which you would use: A, B or tie, with one sentence why.
+
+Write JSON to /tmp/work/eval/blind/{J}-verdict.json exactly like:
+{"p1":{"A":{"fit":0,"quality":0,"invented":0},"B":{"fit":0,"quality":0,"invented":0},"pick":"A","why":"..."},"p2":{...}}
+Be strict and specific. Reply with only DONE.

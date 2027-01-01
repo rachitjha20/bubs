@@ -1,0 +1,6 @@
+ROLE: data-analyst
+REQUEST (the user's own words): Glow Studio salon, Lucknow. Revenue dropped in November and I want to know why. My numbers (bookings / revenue in rupees):
+Sep: Haircut 210 / 1,05,000; Colour 64 / 1,92,000; Facial 90 / 81,000; Bridal 6 / 1,20,000
+Oct: Haircut 205 / 1,02,500; Colour 70 / 2,10,000; Facial 95 / 85,500; Bridal 9 / 1,80,000
+Nov: Haircut 215 / 1,07,500; Colour 41 / 1,23,000; Facial 92 / 82,800; Bridal 3 / 60,000
+Our colourist Neha was on leave 10 to 30 November. Wedding season here is Oct to Dec. Tell me what happened and what to do.

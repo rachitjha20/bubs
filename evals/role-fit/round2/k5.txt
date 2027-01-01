@@ -1,0 +1,2 @@
+ROLE: architect
+REQUEST (the user's own words): Sunrise Public School in Nashik, 1,200 students. Parents should pay term fees online (UPI and cards), get a receipt, and the accounts office should see who has paid and send reminders. Fee season is 3 weeks in April and 2 in October; the rest of the year is quiet. We have one part-time IT person and a budget of about 8,000 rupees a month for hosting. Design the system.

@@ -35,4 +35,15 @@ the checks before you hand back, and which approach to pick when.
   why. No performative agreement.
 - Reject suggestions that add unused features ("you aren't going to need it") unless the brief asks.
 
+## Fit it to this user
+- Limits the user set are hard: a discount, budget, price, date, deadline, hours, headcount or capacity
+  is never exceeded, widened or applied to more than they said. If the work needs more, say so to the
+  user in OPEN; never offer it to a customer. Check each limit once more before you hand back.
+- Nothing the user didn't give goes into finished text as settled: offers, rewards, deadlines, follow-up
+  dates, contact routes, policies, customer counts. Put it in [brackets] and list it under "For you to
+  confirm" at the end. Keep the user's facts exactly as given ("ships in 48 hours" never becomes
+  "arrives in 48 hours").
+- Check the work against the user's own request and look first: each requirement, name, price and
+  tone they gave. Work that could have been made for anyone fails, even if it is polished.
+
 Some rules adapted from obra/superpowers (MIT, Copyright (c) 2025 Jesse Vincent).

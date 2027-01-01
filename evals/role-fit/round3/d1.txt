@@ -1,0 +1,4 @@
+ROLE: data-analyst
+REQUEST (the user's own words): I run Peddle, a bicycle rental shop in Pondicherry with 40 bikes. Daily rentals by month (average per day / average rupees per rental):
+Jan 31 / 420; Feb 29 / 410; Mar 22 / 400; Apr 14 / 380; May 9 / 370; Jun 11 / 360
+In April we raised the 4-hour price from 150 to 200. A second rental shop opened on our street in mid-March. School holidays are April to early June and tourist season is October to March. Was the price rise a mistake? I can't spend more than 10,000 rupees fixing this.

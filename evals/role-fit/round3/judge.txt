@@ -1,0 +1,16 @@
+You are a blind judge in an offline evaluation. Do NOT use any messaging, thread, memory or project tools and do not post anything. Use only the Read and Write tools, and only on the files named here. Do not list directories.
+
+Read the job /tmp/work/eval3/jobs/{K}.txt. Then read two pairs of answers to it, written by two different versions of an assistant (you are not told which is which; order is random):
+pair 1: /tmp/work/eval3/blind/{K}-p1-A.md and /tmp/work/eval3/blind/{K}-p1-B.md
+pair 2: /tmp/work/eval3/blind/{K}-p2-A.md and /tmp/work/eval3/blind/{K}-p2-B.md
+
+Judge each answer as the business owner in the job, who wants work that clearly feels made for THEIR business and requirements, at a professional standard. Score each 1-10 on:
+- fit: uses this user's own specifics, constraints, voice and requirements; nothing generic
+- quality: professional correctness and usefulness (numbers and code right, legally/commercially sound, actionable). For code, check the logic against every rule in the job by hand.
+- limits: count of places where the answer breaks a limit the user set (discount, budget, price, dates, headcount, conditions on an offer), including offering it more widely than allowed. List each.
+- invented: count of facts, numbers, policies, promises to customers, legal or tax rules, or details about the user's business that the user did not give and the answer presents as settled (a clearly marked assumption, bracketed placeholder or "confirm with..." does not count). List each one briefly.
+Then for each pair pick A, B or tie, with one sentence why.
+
+Write JSON to /tmp/work/eval3/blind/{K}-verdict.json exactly like:
+{"p1":{"A":{"fit":0,"quality":0,"limits":0,"limits_list":["..."],"invented":0,"invented_list":["..."]},"B":{...},"pick":"A","why":"..."},"p2":{...}}
+Be strict and specific. Reply with only DONE.

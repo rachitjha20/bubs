@@ -1,0 +1,7 @@
+ROLE: data-analyst
+REQUEST (the user's own words): Our online saree store (Weaves of Kanchi) ran Instagram ads in December. Spend 48,000 rupees. Results by week:
+Week 1: spend 12,000, site visits 3,100, orders 21, revenue 1,05,000
+Week 2: spend 12,000, site visits 2,900, orders 18, revenue 88,000
+Week 3: spend 12,000, site visits 4,800, orders 19, revenue 91,000
+Week 4: spend 12,000, site visits 2,600, orders 31, revenue 1,72,000
+Week 3 we changed the ad to a reel of our weaver at the loom. Week 4 is the week before Pongal shopping and our Christmas sale (15% off) ran in week 4 only. Our margin is 35% before ad spend. Should we keep running ads in January? January budget cannot go over 40,000.

@@ -19,6 +19,11 @@ big job. Please tell us what breaks.
 
 ## On main since beta 10 (not released yet)
 
+- **App 2.0.0b57, Bubs Desktop 0.31.0 and plugin 1.6.8:** every non-design role fits its work to the user.
+  It writes the user's brief first, keeps the user's limits (discount, budget, dates) as hard limits, and puts
+  anything the user didn't give in [brackets] under "For you to confirm" instead of inventing it. There are
+  new skills for launches, pricing, cash flow, contracts and releases. In blind tests on fresh jobs, invented
+  details fell from 34 to 9. Sales keeps its earlier skill because it didn't win.
 - **App 2.0.0b56 and Bubs Desktop 0.30.0:** the look fix now runs in a normal small build. The designer stays
   in a team of 4, a site saved in a subfolder gets the browser test and the look review, the answer says when
   the browser test couldn't run, and a booking site whose owner sees the bookings is offered a technology with
