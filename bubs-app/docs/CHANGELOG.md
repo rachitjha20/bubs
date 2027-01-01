@@ -2,7 +2,7 @@
 
 ## Unreleased (version at merge time): two AIs race on one request
 
-- `race.py` + migration `010_races.sql`: with the new setting `race` on (off by default), a request sent with
+- `race.py` + migration `011_races.sql`: with the new setting `race` on (off by default), a request sent with
   `"race": true` is done twice. Racer A is the usual setup; racer B is `race_ai` (or the main AI again) for every
   helper. Each works in its own copy of the folder (`BUBS_HOME/races/<id>/a|b`, without node_modules and the
   like; at most 5000 files / 300 MB), one after the other, each a normal run with its own events and cost.
