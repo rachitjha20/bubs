@@ -19,6 +19,11 @@ big job. Please tell us what breaks.
 
 ## On main since beta 10 (not released yet)
 
+- **App 2.0.0b59 and Bubs Desktop 0.33.0:** fixes from checking Put it online, payments and messages against
+  each service's current docs. Apps that send WhatsApp order updates now use Graph API v25.0, because Meta
+  retires v21.0 on 21 Jan 2027. Every service call from a built app names the app in its User-Agent, since
+  Resend refuses calls without one. A new Cloudflare account that has no workers.dev address yet gets a plain
+  message before anything is uploaded.
 - **App 2.0.0b58 and Bubs Desktop 0.32.0:** seven more AI services: Fireworks AI, Cerebras, Moonshot AI
   (Kimi), Z.ai (GLM), NVIDIA, Hugging Face and DeepInfra, so Bubs works with 17 hosted services plus Ollama,
   LM Studio and any other OpenAI-compatible server. Bubs Desktop now takes that server's address itself. A

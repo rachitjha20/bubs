@@ -1,5 +1,18 @@
 # Changelog (Bubs app)
 
+## 2.0.0b59 (2027-01-01): Put it online, payments and messages checked against the services' docs
+
+- `appservices.brief`: WhatsApp Cloud API calls use Graph API `v25.0` (v21.0 expires 21 Jan 2027); a
+  HEADERS rule asks for a User-Agent naming the app on every service call; `ENV["cloud"]` lists
+  `WHATSAPP_VERIFY_TOKEN`, as `appsecrets.NAMES` already did.
+- `standins`: the Resend stand-in refuses a call with no User-Agent (403), as the real Resend does (error 1010).
+- `publish._deploy_cloudflare`: an account with no workers.dev subdomain fails with a plain message before the
+  upload session starts, so nothing is left half made.
+- Checked without changes: every flyctl command and flag Bubs runs exists in flyctl v0.5.46, and
+  `releases --json` gives `Status` and `ImageRef`; the Cloudflare direct-upload steps match its docs.
+- Test: the whole-task-limit timing test uses 2 s calls and 0.6 s steps (a Windows Python 3.10 runner went
+  over the old 1 s limit once).
+
 ## 2.0.0b58 (2027-01-01): seven more AI providers
 
 - New hosted OpenAI-compatible providers `fireworks`, `cerebras`, `moonshot`, `zai`, `nvidia`, `huggingface`

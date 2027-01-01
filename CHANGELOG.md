@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: fixes found checking Put online, payments and messages against the services' own docs
+## Unreleased: app 2.0.0b59 and Bubs Desktop 0.33.0, fixes found checking Put online, payments and messages against the services' own docs
 
 - **WhatsApp order updates** use Graph API v25.0. Apps built with v21.0 would have stopped sending when Meta
   retires it on 21 Jan 2027. The webhook's WHATSAPP_VERIFY_TOKEN is now in the app's list of settings too.
