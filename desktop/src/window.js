@@ -21,6 +21,7 @@ import { servicesPanel, keysPayload, liveReady } from "./services.js";
 import { browserCard, runOfFinal, shotsOf } from "./browsercard.js";
 import { changesCard, undoNote } from "./changescard.js";
 import { publishCard, hostingPart, pressBody, fixGoal, isBusy } from "./publishcard.js";
+import { githubCard, githubPart, sendBody, textChanged } from "./githubcard.js";
 import { PROJECT_COLORS, RUN_ASK, defaultPermissions, permsSummary, splitChats, repliesIn, replyCounts, canReply, keepTitle, roleWords } from "./clubs.js";
 
 const T = window.__TAURI__;
@@ -38,6 +39,7 @@ const ui = {
   bt: {}, btShots: {}, btState: {}, btLoading: new Set(), btVer: 0,
   ch: {}, chDiff: {}, chOpen: {}, chState: {}, chLoading: new Set(),
   pub: {}, pubRv: {}, pubForm: {}, pubLoading: new Set(), hosting: null, hostState: {},
+  gh: {}, ghRv: {}, ghForm: {}, ghLoading: new Set(), ghAcc: null, ghAccState: {},
   folderNew: "", folderFor: {}, picking: false,
   setup: { step: 1, provider: "", models: null, model: "", busy: false },
   appProjects: [], newIn: null, openProj: new Set(), pj: null, kn: null, replyTo: null, replySending: false,
@@ -494,7 +496,8 @@ ui.msgAfter = (m) => {
     if (ui.ch[brid] === undefined) loadChanges(brid);
     return browserCard(brid, ui.bt[brid], ui.btShots[brid], { ...(ui.btState[brid] || {}), canFinish: !chat || last === brid }, esc)
       + changesCard(brid, ui.ch[brid], ui.chDiff[brid], ui.chOpen[brid], ui.chState[brid], esc)
-      + pubPart(brid, chat, last);
+      + pubPart(brid, chat, last)
+      + ghPart(brid, chat, last);
   }
   if (!ui.replyTo || ui.replyTo.mid !== m.id) return "";
   const who = agentNameOf(m.from);
@@ -552,6 +555,7 @@ function openProject(id) {
   ui.pj = p ? { id: p.id, name: p.name, color: p.color, folder: p.folder || "", permissions: { ...p.permissions }, tech: p.tech || null, techAt: JSON.stringify(p.tech || null) }
     : { id: null, name: "", color: PROJECT_COLORS[ui.appProjects.length % PROJECT_COLORS.length], folder: "", permissions: defaultPermissions() };
   $("#pj-name").value = ui.pj.name;
+  if ($("#pj-gh")) $("#pj-gh").value = "";
   $("#pj-error").hidden = true;
   showView("project");
   setTimeout(() => $("#pj-name").focus(), 30);
@@ -592,11 +596,14 @@ function drawProjectForm() {
   $("#pj-services").hidden = !f.id;
   $("#pj-delete-note").hidden = !f.id;
   $("#pj-save-btn").textContent = f.id ? "Save" : "Create project";
+  $("#pj-gh-row").hidden = $("#pj-gh-note").hidden = !!f.id;
 }
 async function saveProject() {
   const f = ui.pj;
   f.name = $("#pj-name").value.trim();
   const err = $("#pj-error");
+  const repo = !f.id && $("#pj-gh") ? $("#pj-gh").value.trim() : "";
+  if (repo) return openFromGitHub(f, repo, err);
   if (!f.name) { err.textContent = "Give the project a name."; err.hidden = false; return; }
   try {
     const body = { name: f.name, color: f.color, folder: f.folder || "", permissions: f.permissions };
@@ -608,6 +615,22 @@ async function saveProject() {
     if (!f.id) { ui.newIn = saved.id; ui.folderNew = ""; ui.pj = null; openChat("new"); return; }
     ui.pj = null; showView("chat");
   } catch (e) { err.textContent = plain(String(e)); err.hidden = false; }
+}
+// GitHub projects (app, planned 2.0.0b60): the folder picked above is where the copy (git clone) goes, in a
+// folder of its own. Opening only reads from GitHub.
+async function openFromGitHub(f, repo, err) {
+  if (!f.folder) { err.textContent = "Choose the folder to put the copy in."; err.hidden = false; return; }
+  const btn = $("#pj-save-btn");
+  btn.disabled = true; btn.textContent = "Copying the repository…"; err.hidden = true;
+  try {
+    const r = await invoke("github_open", { repo, parent: f.folder, project: { ...(f.name ? { name: f.name } : {}), color: f.color, permissions: f.permissions } });
+    await refreshProjects();
+    const saved = r.project;
+    if (!ui.appProjects.find((p) => p.id === saved.id)) ui.appProjects = [...ui.appProjects, saved];
+    ui.openProj.add(saved.id);
+    ui.newIn = saved.id; ui.folderNew = ""; ui.pj = null; openChat("new");
+  } catch (e) { err.textContent = plain(String(e)); err.hidden = false; }
+  finally { btn.disabled = false; drawProjectForm(); }
 }
 let delArmed = 0;
 async function deleteProject() {
@@ -1071,6 +1094,117 @@ async function pubFix(rid) {
   if (!rv) return;
   const a = $("#ask"); a.value = fixGoal(rv); growAsk(); drawComposer(); a.focus();
 }
+// ------------------------------------------------------------------ GitHub projects (app, planned 2.0.0b60)
+// Under the last answer of a project chat whose folder is a GitHub repository: one review, then the person's
+// own press of Send. The app commits, pushes a bubs/ branch and opens or updates the pull request.
+function ghPart(rid, chat, last) {
+  const proj = currentProject();
+  if (!proj || (chat && last !== rid)) return "";
+  if (ui.gh[proj.id] === undefined) loadGh(proj.id);
+  return githubCard(rid, proj.id, ui.gh[proj.id], ui.ghRv[rid] || null, ui.ghForm[rid], esc);
+}
+async function loadGh(pid, refresh = true) {
+  if (ui.ghLoading.has(pid)) return;
+  ui.ghLoading.add(pid);
+  try { ui.gh[pid] = await invoke("github_state", { project: pid, refresh }); } catch { ui.gh[pid] = null; }
+  ui.ghLoading.delete(pid);
+  redrawPub();
+}
+async function ghOpen(rid, pid, opts) {
+  const form = ui.ghForm[rid] = { ...(ui.ghForm[rid] || {}), error: "", note: "", anyway: false };
+  ui.chatScrolled = true;
+  try {
+    ui.ghRv[rid] = await invoke("github_review", { project: pid, opts: opts || {} });
+    form.title = null; form.body = null; form.diffs = {}; form.open = new Set();
+  } catch (e) { form.error = plain(String(e)); ui.ghRv[rid] = null; }
+  redrawPub();
+}
+async function ghGo(rid, pid, anyway) {
+  const rv = ui.ghRv[rid], form = ui.ghForm[rid] = ui.ghForm[rid] || {};
+  if (!rv) return;
+  if (textChanged(rv, form)) {
+    await ghOpen(rid, pid, { title: form.title != null ? form.title : rv.title, body: form.body != null ? form.body : rv.body });
+    ui.ghForm[rid].note = "The text changed, so Bubs checked again. Press Send when it looks right.";
+    redrawPub(); return;
+  }
+  if (anyway && !form.anyway) { form.anyway = true; redrawPub(); return; }
+  form.busy = true; form.error = ""; redrawPub();
+  try {
+    const r = await invoke("github_send", { project: pid, press: sendBody(rv, anyway) });
+    ui.ghRv[rid] = null;
+    ui.ghForm[rid] = { note: `Pull request #${r.pr.number} ${r.kind === "updated" ? "updated" : "opened"} on GitHub.` };
+    delete ui.gh[pid]; loadGh(pid, false);
+  } catch (e) { form.error = plain(String(e)); }
+  finally { form.busy = false; redrawPub(); }
+}
+async function ghLatest(rid, pid) {
+  const form = ui.ghForm[rid] = ui.ghForm[rid] || {};
+  if (!form.armLatest) { form.armLatest = true; redrawPub(); setTimeout(() => { form.armLatest = false; redrawPub(); }, 5000); return; }
+  form.armLatest = false; form.busy = true; form.error = ""; redrawPub();
+  try { const r = await invoke("github_latest", { project: pid }); form.note = `Up to date on ${r.branch} (${r.head}).`; }
+  catch (e) { form.error = plain(String(e)); }
+  form.busy = false; delete ui.gh[pid]; loadGh(pid, false);
+}
+async function ghDiff(rid, pid, path) {
+  const form = ui.ghForm[rid] = ui.ghForm[rid] || {};
+  form.open = form.open || new Set(); form.diffs = form.diffs || {};
+  if (form.open.has(path)) { form.open.delete(path); redrawPub(); return; }
+  form.open.add(path); redrawPub();
+  if (form.diffs[path]) return;
+  try { const r = await invoke("github_diff", { project: pid, path }); form.diffs[path] = r.diff + (r.cut ? "\n… (cut)" : ""); }
+  catch (e) { form.diffs[path] = plain(String(e)); }
+  redrawPub();
+}
+async function loadGhAccount() {
+  try { ui.ghAcc = await invoke("github_account"); } catch { ui.ghAcc = null; }
+  drawGhAccount();
+}
+function drawGhAccount() { const el = $("#github-part"); if (el) el.innerHTML = githubPart(ui.ghAcc, ui.ghAccState, esc); }
+async function saveGhToken() {
+  const box = document.querySelector("[data-ghtoken]");
+  const token = box ? box.value.trim() : "";
+  if (box) box.value = "";
+  if (!token) { ui.ghAccState = { error: "Paste a token first." }; drawGhAccount(); return; }
+  ui.ghAccState = { busy: true }; drawGhAccount();
+  try { const r = await invoke("github_save", { token }); ui.ghAccState = { note: `Connected as ${r.account || "your account"}. Saved in your ${r.token}.` }; }
+  catch (e) { ui.ghAccState = { error: plain(String(e)) }; }
+  ui.gh = {}; loadGhAccount();
+}
+async function forgetGh() {
+  try { await invoke("github_forget"); ui.ghAccState = { note: "Disconnected. Pull requests already open stay open." }; }
+  catch (e) { ui.ghAccState = { error: plain(String(e)) }; }
+  loadGhAccount();
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-ghsave]")) { saveGhToken(); return; }
+  if (e.target.closest("[data-ghforget]")) { forgetGh(); return; }
+  const tp = e.target.closest("[data-ghtokenpage]");
+  if (tp) { invoke("preview_open", { url: tp.dataset.ghtokenpage }).catch(() => {}); return; }
+  const card = e.target.closest("[data-ghrun]");
+  if (!card) return;
+  const rid = card.dataset.ghrun, pid = card.dataset.ghpid;
+  if (e.target.closest("[data-ghopen]")) { ghOpen(rid, pid); return; }
+  if (e.target.closest("[data-ghgo]")) { ghGo(rid, pid, false); return; }
+  if (e.target.closest("[data-ghanyway]")) { ghGo(rid, pid, true); return; }
+  if (e.target.closest("[data-ghcancel]")) { ui.ghRv[rid] = null; ui.ghForm[rid] = {}; redrawPub(); return; }
+  if (e.target.closest("[data-ghlatest]")) { ghLatest(rid, pid); return; }
+  if (e.target.closest("[data-ghlinkproj]")) {
+    invoke("github_link", { project: pid }).then((st) => { ui.gh[pid] = st; redrawPub(); })
+      .catch((err) => { (ui.ghForm[rid] = ui.ghForm[rid] || {}).error = plain(String(err)); redrawPub(); });
+    return;
+  }
+  const d = e.target.closest("[data-ghdiff]");
+  if (d) { ghDiff(rid, pid, d.dataset.ghdiff); return; }
+  const l = e.target.closest("[data-ghlink]");
+  if (l && l.dataset.ghlink) invoke("preview_open", { url: l.dataset.ghlink }).catch(() => {});
+});
+document.addEventListener("input", (e) => {
+  const card = e.target.closest("[data-ghrun]");
+  if (!card) return;
+  const form = ui.ghForm[card.dataset.ghrun] = ui.ghForm[card.dataset.ghrun] || {};
+  if (e.target.matches("[data-ghtitle]")) form.title = e.target.value;
+  if (e.target.matches("[data-ghbody]")) form.body = e.target.value;
+});
 async function loadHosting() {
   try { ui.hosting = await invoke("hosting_list"); } catch { ui.hosting = null; }
   drawHosting();
@@ -1537,7 +1671,7 @@ function showView(v) {
   if (v === "skills") { sk.load(); sf.draw(); }
   if (v === "settings") { refreshSkills(); refreshMemory(); }
   drawSetup();
-  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); drawPhotoKeys(); loadHosting(); }
+  if (v === "settings") { fillSettings(); loadAppConfig(); drawVoiceSettings(); drawRunSettings(); drawPhotoKeys(); loadHosting(); loadGhAccount(); }
   if (v === "project") drawProjectForm();
   drawAll();
 }
