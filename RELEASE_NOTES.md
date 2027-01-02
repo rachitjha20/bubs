@@ -19,6 +19,11 @@ big job. Please tell us what breaks.
 
 ## On main since beta 10 (not released yet)
 
+- **App 2.0.0b63 and Bubs Desktop 0.37.0:** scheduled jobs. A new Jobs page in Bubs Desktop and the web app:
+  a request Bubs starts by itself every day, on some weekdays, every few hours or once, each with its own cost
+  limit per run (and per month if you like). Jobs run on your computer with your own key, only while Bubs is
+  open. A time that passed while Bubs was closed is missed, never made up when Bubs opens, unless you ask for
+  one run when it opens.
 - **App 2.0.0b62 and Bubs Desktop 0.36.0:** shops that look current. A different drawing for each product,
   stock template colours deepened, two design skills per task instead of five, a design that wasn't saved
   shows as unfinished, and the look review uses another saved AI that can see pictures when the reviewer's

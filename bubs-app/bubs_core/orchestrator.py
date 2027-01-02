@@ -180,6 +180,19 @@ def _pick_packs(rid, extras, words, off=()):
 
 
 class Orchestrator:
+    @property
+    def run_cost_limit(self):
+        """The dollar limit for the run going now: the setting, or a scheduled job's own limit when that is
+        lower (or the setting is 0). Setting it changes the setting only."""
+        base, job = self._run_cost_limit, getattr(self, "job_cost_limit", 0.0)
+        if job:
+            return min(base, job) if base else job
+        return base
+
+    @run_cost_limit.setter
+    def run_cost_limit(self, value):
+        self._run_cost_limit = float(value or 0)
+
     VERDICT_RE, TASK_VERDICT_RE = VERDICT, TASK_VERDICT
 
     def __init__(self, catalog, provider, db, store=None, ledger=None, tools=None, approver=None,
@@ -223,6 +236,7 @@ class Orchestrator:
         self.run_token_limit = int(run_token_limit or 0)
         # Most dollars (tokens x price, see prices.py) one run, or one retry, may spend. 0 = no limit. Needs a
         # price for every model the run can use: without one, Bubs refuses to start rather than guess.
+        self.job_cost_limit = 0.0     # a scheduled job's own limit (jobs.py) while its run goes; 0 = none
         self.run_cost_limit = float(run_cost_limit or 0)
         self._live = {}               # run_id -> {"tasks", "results"} while it runs (for the review reserve)
         self._spent_base = {}         # run_id -> tokens the run had spent when this round started

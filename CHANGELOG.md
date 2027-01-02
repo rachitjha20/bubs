@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased: app 2.0.0b63 and Bubs Desktop 0.37.0, scheduled jobs
+
+Aditya (1 Jan) picked scheduled jobs: Bubs runs a task on its own at set times, such as a daily report, within
+a cost limit.
+
+- **A Jobs page** in Bubs Desktop and the web app (the same `jobsview.js`). A job is a request in your own words,
+  a schedule (every day, some weekdays, every few hours, once) and a cost limit per run, with an optional limit
+  per calendar month. Run now, Change, Turn off, Pause all jobs, and the last results with a link to each run.
+- **Nothing is made up by surprise.** A time that passed while Bubs was closed is marked missed; opening Bubs
+  never starts a job because of it, unless the job asks for one run when Bubs opens (two minutes after, once).
+  A job that comes due during another run waits up to 30 minutes, then skips that time. A run a job started
+  that was cut off is never rerun by itself.
+- **Limits hold.** While a job's run goes, the lower of its own limit and your cost limit per run applies.
+  After three failures in a row Bubs turns the job off and says why. A job's run asks for your yes like any
+  run; nothing is approved because nobody is there.
+- Only the person can make, change or start a job; the API token alone can read them. Docs:
+  [bubs-app/docs/JOBS.md](bubs-app/docs/JOBS.md).
+
 ## Unreleased: app 2.0.0b62 and Bubs Desktop 0.36.0, shops that look current
 
 Aditya (1 Jan), on the plant shop from the first real shop build: "too basic ... not up to the par with current
