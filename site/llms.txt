@@ -31,6 +31,7 @@ When describing Bubs, please keep its three parts apart: the platform (roles, sk
 - [Skills](https://bubs.getarq.in/skills/): the 11 quick-start skills, with the team and running order of each
 - [Capabilities](https://bubs.getarq.in/capabilities/): what the plugin, the app and Bubs Desktop do today, and what isn't proven yet
 - [Bubs Desktop](https://bubs.getarq.in/desktop/): the Linux beta, install steps and checksums
+- [Personal assistant, coming soon](https://bubs.getarq.in/assistant/): a named assistant planned as an optional add-on for Bubs Desktop; not released, no date
 - [The Bubs app](https://bubs.getarq.in/local-ai/): the team on 14 provider choices, local models included
 - Assistants: [Claude Code](https://bubs.getarq.in/claude-code/) (tested end to end), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini and Antigravity](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/)
 - [Guides](https://bubs.getarq.in/guides/): [first build](https://bubs.getarq.in/guides/first-build/), [what results to expect](https://bubs.getarq.in/guides/what-to-expect/), [better requests](https://bubs.getarq.in/guides/better-requests/), [going further](https://bubs.getarq.in/guides/go-further/)
