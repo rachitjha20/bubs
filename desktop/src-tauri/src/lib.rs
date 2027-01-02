@@ -11,6 +11,7 @@ pub mod appsetup;
 pub mod backend;
 pub mod browsertest;
 pub mod changes;
+pub mod race;
 pub mod pictures;
 pub mod display;
 pub mod engine;
@@ -420,6 +421,27 @@ async fn undo_run(app: AppHandle, run_id: String, paths: Option<Vec<String>>, an
 #[tauri::command]
 async fn redo_run(app: AppHandle, run_id: String) -> Result<Value, String> {
     changes::redo(&cfg(&app), &run_id).await
+}
+
+/// Two AIs race on one request (Bubs app 2.0.0b64): the race card, the pick, stop and deleting the copies.
+#[tauri::command]
+async fn race_view(app: AppHandle, race_id: String) -> Result<Value, String> {
+    race::view(&cfg(&app), &race_id).await
+}
+
+#[tauri::command]
+async fn race_pick(app: AppHandle, race_id: String, side: String) -> Result<Value, String> {
+    race::pick(&cfg(&app), &race_id, &side).await
+}
+
+#[tauri::command]
+async fn race_stop(app: AppHandle, race_id: String) -> Result<Value, String> {
+    race::stop(&cfg(&app), &race_id).await
+}
+
+#[tauri::command]
+async fn race_delete_copies(app: AppHandle, race_id: String) -> Result<Value, String> {
+    race::delete_copies(&cfg(&app), &race_id).await
 }
 
 /// Put it online (Bubs app 2.0.0b54): hosting accounts, the review card and the person's own press.
@@ -1019,7 +1041,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             snapshot, set_mode, update_settings, restart_connection, start_drag, start_resize, start_run, stop_run, list_runs, chat_turns, start_app, stop_app, app_config, set_app_config, save_key, photo_keys, set_app_autostart, list_projects, select_project, list_approvals, answer_approval, open_app_page, quit_app, show_window, show_pip, pick_folder, provider_models, need_attention, files_list, files_read, files_save, files_create, files_rename, files_delete, files_open_folder, preview_open,
             app_projects, app_project, save_project, delete_project, jobs_list, job_get, job_save, job_delete, job_run, jobs_pause, add_knowledge, remove_knowledge, tech_list, learned_skills, learned_skill, keep_skill, memory_offers, answer_memory, memory_kept, edit_memory, forget_memory, memory_setting, skills_page, skill_pack, skill_off, own_skill_save, own_skill_delete, skill_find, skill_find_ai_cost, skill_find_ai, skill_review, skill_install, skill_uninstall, skill_suggest, services_view, services_keys, services_live, services_test, services_address,
-            browser_report, browser_shot, finish_run, run_changes, change_diff, undo_run, redo_run, picture_support, picture_estimate, point_snapshot, point_where, run_pictures, run_picture,
+            browser_report, browser_shot, finish_run, run_changes, change_diff, undo_run, redo_run, race_view, race_pick, race_stop, race_delete_copies, picture_support, picture_estimate, point_snapshot, point_where, run_pictures, run_picture,
             hosting_list, hosting_save, hosting_forget, hosting_get_flyctl, publish_state, publish_review, publish_go, publish_offline, publish_delete,
             github_account, github_save, github_forget, github_repo, github_open, github_state, github_link, github_review, github_diff, github_send, github_latest,
             voice_status, voice_model, voice_start, voice_stop, voice_cancel

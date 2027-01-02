@@ -245,6 +245,13 @@ pub fn slim_config(providers: &Value, settings: &Value) -> Value {
         "run_check": settings.get("run_check").and_then(Value::as_bool).unwrap_or(false),
         "run_check_ask": match settings.get("run_check_ask").and_then(Value::as_str) { Some(x @ ("never" | "run" | "each")) => x, _ => "never" },
         "run_check_supported": settings.get("run_check_ask").is_some(),
+        // Two AIs race (app 2.0.0b64): older apps don't know it, so Desktop hides it.
+        "race": settings.get("race").and_then(Value::as_bool).unwrap_or(false),
+        "race_ai": json!({
+            "provider": clip(settings.get("race_ai").and_then(|e| e.get("provider")).and_then(Value::as_str).unwrap_or(""), 40),
+            "model": clip(settings.get("race_ai").and_then(|e| e.get("model")).and_then(Value::as_str).unwrap_or(""), 80),
+        }),
+        "race_supported": settings.get("race").is_some(),
     })
 }
 
@@ -326,7 +333,7 @@ pub fn slim_models(code: u16, v: &Option<Value>) -> Value {
 }
 
 /// The settings Bubs Desktop may change, each checked for shape here and fully by the app (config.validate).
-pub const CONFIG_KEYS: &[&str] = &["provider", "model", "base_url", "run_cost_limit", "max_tokens", "max_tokens_ceiling", "model_tiers", "fallbacks", "team_ai", "role_ai", "split_ai", "prices", "voice", "voice_provider", "run_check", "run_check_ask"];
+pub const CONFIG_KEYS: &[&str] = &["provider", "model", "base_url", "run_cost_limit", "max_tokens", "max_tokens_ceiling", "model_tiers", "fallbacks", "team_ai", "role_ai", "split_ai", "prices", "voice", "voice_provider", "run_check", "run_check_ask", "race", "race_ai"];
 
 /// The kinds of task that may each have an AI of their own (the app's team_ai, 2.0.0b19).
 pub const TEAM_GROUPS: &[&str] = &["checking", "engineering", "product", "strategy", "growth", "operations", "core"];
@@ -364,6 +371,7 @@ fn model_names(k: &str, v: &Value) -> Vec<String> {
         "model_tiers" => if let Some(t) = v.as_object() { out.extend(t.values().filter_map(Value::as_str).map(str::to_string)) },
         "fallbacks" => if let Some(l) = v.as_array() { out.extend(l.iter().filter_map(|e| e.get("model")).filter_map(Value::as_str).map(str::to_string)) },
         "team_ai" | "role_ai" => if let Some(t) = v.as_object() { out.extend(t.values().filter_map(|e| e.get("model")).filter_map(Value::as_str).map(str::to_string)) },
+        "race_ai" => if let Some(m) = v.get("model").and_then(Value::as_str) { out.push(m.to_string()) },
         "prices" => if let Some(t) = v.as_object() { out.extend(t.keys().cloned()) },
         _ => {}
     }
@@ -479,6 +487,15 @@ pub fn check_config(patch: &Value) -> Result<Value, String> {
             "voice_provider" => match v.as_str() { Some(x @ ("openai" | "gemini")) => json!(x), _ => return Err("Voice can go through OpenAI or Gemini.".into()) },
             "run_check" => match v.as_bool() { Some(b) => json!(b), None => return Err("Running code is on or off.".into()) },
             "run_check_ask" => match v.as_str() { Some(x @ ("never" | "run" | "each")) => json!(x), _ => return Err("Pick how often Bubs asks before running code.".into()) },
+            // Two AIs race (app 2.0.0b64): the offer on new requests, and racer B's AI (empty = the main AI again).
+            "race" => match v.as_bool() { Some(b) => json!(b), None => return Err("Racing is on or off.".into()) },
+            "race_ai" => {
+                let p = v.get("provider").and_then(Value::as_str).unwrap_or("");
+                let mo = v.get("model").and_then(Value::as_str).unwrap_or("").trim();
+                if v.is_null() || p.is_empty() { json!({}) }
+                else if !ok_name(p) || !ok_name(mo) { return Err("The second racer's AI has characters model names don't have.".into()) }
+                else if mo.is_empty() { json!({"provider": p}) } else { json!({"provider": p, "model": mo}) }
+            }
             _ => unreachable!(),
         };
         out.insert(k.clone(), v);
@@ -685,6 +702,11 @@ mod tests {
         assert!(check_config(&json!({"team_ai": {"checking": {"provider": "open ai"}}})).is_err());
         assert!(check_config(&json!({"team_ai": "openai"})).is_err());
         assert_eq!(check_config(&json!({"model": ""})).unwrap()["model"], Value::Null);
+        let r = check_config(&json!({"race": true, "race_ai": {"provider": "groq", "model": " openai/gpt-oss-120b "}})).unwrap();
+        assert_eq!(r, json!({"race": true, "race_ai": {"provider": "groq", "model": "openai/gpt-oss-120b"}}));
+        assert_eq!(check_config(&json!({"race_ai": {"provider": ""}})).unwrap()["race_ai"], json!({}));
+        assert!(check_config(&json!({"race": "yes"})).is_err());
+        assert!(check_config(&json!({"race_ai": {"provider": "groq", "model": "gsk_0123456789abcdefghij0123"}})).is_err());
         let r = check_config(&json!({"split_ai": true, "role_ai": {"security": {"provider": "qwen", "model": " qwen4-max "}, "critic": {"provider": ""}},
             "prices": {"my-model": {"input": 0.5, "output": 1.5}}})).unwrap();
         assert_eq!(r["role_ai"], json!({"security": {"provider": "qwen", "model": "qwen4-max"}}));

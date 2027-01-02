@@ -19,6 +19,11 @@ big job. Please tell us what breaks.
 
 ## On main since beta 10 (not released yet)
 
+- **App 2.0.0b64 and Bubs Desktop 0.38.0:** two AIs race, off by default. Turn it on in Settings, pick the
+  second AI, and a "Race two AIs" switch appears for each request. Both AIs do the request, each in its own copy
+  of the folder, and a checker picks the better result: Bubs' own checks first, then a comparison that doesn't
+  know which AI made which. Only the pick reaches your folder, Undo takes it back, and you can use the other
+  one instead. A race costs about twice as much.
 - **App 2.0.0b63 and Bubs Desktop 0.37.0:** scheduled jobs. A new Jobs page in Bubs Desktop and the web app:
   a request Bubs starts by itself every day, on some weekdays, every few hours or once, each with its own cost
   limit per run (and per month if you like). Jobs run on your computer with your own key, only while Bubs is

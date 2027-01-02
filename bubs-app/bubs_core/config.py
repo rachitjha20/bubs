@@ -37,6 +37,8 @@ DEFAULTS = {
     "split_ai": None,             # "one AI for everything" (false) or "different AIs for different jobs" (true); None = on if team_ai or role_ai has any
     "team_ai": {},                # an AI of its own for a kind of task {"engineering": {"provider", "model"}, ...}; {} = the main AI for all
     "role_ai": {},                # an AI of its own for one helper {"security-engineer": {"provider", "model"}}; wins over team_ai
+    "race": False,                # two AIs race (2.0.0b64): offer "Race two AIs" per request; each race costs about twice as much
+    "race_ai": {},                # racer B's AI {"provider", "model"}; {} = the main AI again (a second try)
     "model_tiers": {},            # model per role size {"small": .., "medium": .., "large": ..}, or "auto"; {} = one model
     "run_token_limit": 0,         # most tokens one run (or one retry) may use; 0 = no limit
     "run_cost_limit": 0,          # most US dollars one run (or one retry) may spend at your prices; 0 = no limit
@@ -74,7 +76,7 @@ KEY_IN_SETTINGS = ("{k} has what looks like an API key in it. Keys aren't kept i
                    "paste it under Key for (Settings, AI); otherwise set it as an environment variable")
 
 # Settings that hold model names, where a key with no prefix (Mistral, older Together) is caught too.
-_MODEL_SETTINGS = ("model", "model_tiers", "team_ai", "role_ai", "fallbacks", "prices")
+_MODEL_SETTINGS = ("model", "model_tiers", "team_ai", "role_ai", "race_ai", "fallbacks", "prices")
 
 
 def _names(v):
@@ -258,6 +260,18 @@ def validate(changes):
                               "set to model names")
             else:
                 out[k] = {s: x.strip() for s, x in v.items() if x and x.strip()}
+        elif k == "race":
+            if not isinstance(v, bool):
+                errors.append("race must be true or false")
+            else:
+                out[k] = v
+        elif k == "race_ai":
+            c = _ai_entry(v, providers)
+            if c is False:
+                errors.append(f"race_ai must be {{\"provider\": one of {', '.join(providers.REGISTRY)}, "
+                              "\"model\": a model name or empty}, or empty for the main AI")
+            else:
+                out[k] = c or {}
         elif k == "split_ai":
             if v is not None and not isinstance(v, bool):
                 errors.append("split_ai must be true (different AIs for different jobs), false (one AI) or empty")
