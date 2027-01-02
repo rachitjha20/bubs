@@ -555,7 +555,8 @@ def _open_pr(rec, branch):
 
 def default_body(goals, files, sec):
     lines = ["## What was asked", ""]
-    lines += [f"- {g.strip()[:300]}" for g in goals[:10]] or ["- (changes made in Bubs)"]
+    lines += [f"- {g.strip()[:300]}" for g in goals[:10]] or \
+        ["- Nothing was asked in Bubs: these changes were made directly in the project folder."]
     lines += ["", "## What changed", ""]
     lines += [f"- `{f['path']}` ({f['status']})" for f in files[:40]]
     if len(files) > 40:
@@ -569,6 +570,34 @@ def default_body(goals, files, sec):
         lines.append(f"- Bubs' security check: {sec.get('text')}.")
     lines += ["", "Made with Bubs. Please review before merging."]
     return "\n".join(lines)
+
+
+def _branch_files(root, base):
+    """What the branch already changed against the base, as [{path, status}] (for a pull request's body)."""
+    try:
+        out = _git(["diff", "--name-status", "--no-renames", "-z", f"origin/{base}...HEAD"], cwd=root,
+                   what="reading the branch's changes")
+    except BubsError:
+        return []
+    parts, items = out.split("\0"), []
+    for code, path in zip(parts[0::2], parts[1::2]):
+        if path:
+            items.append({"path": path, "status": {"A": "added", "D": "deleted"}.get(code[:1], "changed")})
+    return items
+
+
+def _whole_pr(committed, files):
+    """The branch's committed changes plus the new ones, one entry per path (a file deleted now wins)."""
+    seen = {f["path"]: dict(f) for f in committed}
+    for f in files:
+        old = seen.get(f["path"])
+        if old and old["status"] == "added" and f["status"] != "deleted":
+            continue          # added by the pull request and changed again: still "added" for the PR
+        if old and old["status"] == "added" and f["status"] == "deleted":
+            seen.pop(f["path"])
+            continue
+        seen[f["path"]] = {"path": f["path"], "status": f["status"]}
+    return sorted(seen.values(), key=lambda f: f["path"])
 
 
 def review(project, title=None, body=None, branch=None, goals=(), checker=None):
@@ -628,8 +657,14 @@ def review(project, title=None, body=None, branch=None, goals=(), checker=None):
                                                                   "findings": [], "text": "Nothing to check"}
     if not sec["available"]:
         problems.append("The security check isn't available, so Send needs \"Send anyway\".")
+    # Bubs' own description covers the whole pull request, so a second send refreshes it; a description the
+    # person wrote is kept as it is.
+    all_goals = list(dict.fromkeys([*((existing or {}).get("goals") or []), *[g for g in goals if g.strip()]]))
+    pr_files = _whole_pr(_branch_files(root, base), files) if existing else files
+    auto = default_body(all_goals, pr_files, sec)[:MAX_BODY]
     if body is None or not str(body).strip():
-        body = (existing or {}).get("body") or default_body(list(goals), files, sec)
+        kept = existing and not existing.get("body_auto", str(existing.get("body") or "").startswith("## What was asked"))
+        body = existing["body"] if kept and existing.get("body") else auto
     body = str(body)[:MAX_BODY]
     digest = _digest(root, files, f"{br}|{base}|{title}|{hashlib.sha256(body.encode()).hexdigest()[:12]}")
     return {
@@ -639,7 +674,7 @@ def review(project, title=None, body=None, branch=None, goals=(), checker=None):
         "connected": connected, "account": account().get("account") if connected else None,
         "branch": br, "new_branch": not on_bubs_branch, "base": base, "current_branch": cur,
         "update": existing is not None, "pr": existing,
-        "title": title, "body": body, "files": files, "file_count": len(files), "left_out": left_out,
+        "title": title, "body": body, "body_auto": body == auto, "goals": all_goals[:20], "files": files, "file_count": len(files), "left_out": left_out,
         "security": sec, "problems": problems, "digest": digest,
         "can_send": connected and not problems and sec["available"] and sec["fix"] == 0,
         "_root": root,
@@ -703,7 +738,15 @@ def send(project, body, checker=None, goals=()):
         sha = _git(["rev-parse", "HEAD"], cwd=root, what="reading the commit").strip()
         if rv["update"] and rv["pr"]:
             pr = dict(rv["pr"])
-            pr.update({"head_sha": sha, "updated_at": time.time(), "state": "open"})
+            if rv["body"] != pr.get("body") or rv["title"] != pr.get("title"):
+                try:
+                    _api("PATCH", f"/repos/{rec['owner']}/{rec['repo']}/pulls/{int(pr['number'])}",
+                         {"title": rv["title"], "body": rv["body"]})
+                    pr.update({"title": rv["title"], "body": rv["body"]})
+                except BubsError:
+                    pass      # the commits went; an old description isn't worth failing the send for
+            pr.update({"head_sha": sha, "updated_at": time.time(), "state": "open",
+                       "body_auto": rv["body_auto"], "goals": rv["goals"]})
             kind = "updated"
         else:
             d = _api("POST", f"/repos/{rec['owner']}/{rec['repo']}/pulls",
@@ -711,6 +754,7 @@ def send(project, body, checker=None, goals=()):
                       "maintainer_can_modify": True}, ok=(201,))
             pr = {"number": d.get("number"), "url": d.get("html_url"), "title": rv["title"], "body": rv["body"],
                   "branch": rv["branch"], "base": rv["base"], "state": "open", "head_sha": sha,
+                  "body_auto": rv["body_auto"], "goals": rv["goals"],
                   "opened_at": time.time(), "updated_at": time.time()}
             kind = "opened"
         rec = link(pid)

@@ -73,6 +73,10 @@ class FakeGitHub:
             n = len(self.pulls) + 1
             self.pulls[n] = {**body, "number": n, "state": "open", "merged_at": None}
             return 201, {"number": n, "html_url": f"https://github.com/octo/shop/pull/{n}"}
+        if path.startswith("/repos/octo/shop/pulls/") and method == "PATCH":
+            n = int(path.rsplit("/", 1)[1])
+            self.pulls[n].update(body)
+            return 200, {"number": n}
         if path.startswith("/repos/octo/shop/pulls/") and method == "GET":
             n = int(path.rsplit("/", 1)[1])
             return (200, self.pulls[n]) if n in self.pulls else (404, {"message": "Not Found"})
@@ -296,6 +300,45 @@ class SendTest(Base):
         rec = github.link("p1")
         self.assertEqual(rec["prs"][0]["pressed_by"], "person")
         self.assertNotIn(TOKEN, json.dumps(rec))
+
+    def test_second_send_refreshes_bubs_own_description(self):
+        self.open_repo()
+        self.put("menu.html", "<h1>Menu</h1>\n")
+        self.send()
+        self.assertNotIn("about.html", self.gh.pulls[1]["body"])
+        self.put("about.html", "<h1>About</h1>\n")
+        self.put("menu.html", "<h1>Menu</h1>\n<p>Tea</p>\n")
+        rv = github.review(self.project, goals=["Add an about page"], checker=no_problems)
+        self.assertTrue(rv["update"])
+        github.send(self.project, {"confirm": True, "digest": rv["digest"], "branch": rv["branch"]},
+                    checker=no_problems, goals=["Add an about page"])
+        body = self.gh.pulls[1]["body"]
+        self.assertIn("`about.html` (added)", body)
+        self.assertIn("`menu.html` (added)", body)      # still new for the pull request as a whole
+        self.assertIn("Add a menu page", body)
+        self.assertIn("Add an about page", body)
+        self.assertEqual(github.link("p1")["prs"][0]["body"], body)
+
+    def test_a_description_the_person_wrote_is_kept(self):
+        self.open_repo()
+        self.put("menu.html", "<h1>Menu</h1>\n")
+        rv = github.review(self.project, body="My own words", checker=no_problems)
+        github.send(self.project, {"confirm": True, "digest": rv["digest"], "branch": rv["branch"],
+                                   "body": "My own words"}, checker=no_problems)
+        self.put("menu.html", "<h1>Menu</h1>\n<p>Tea</p>\n")
+        rv2 = github.review(self.project, checker=no_problems)
+        self.assertEqual(rv2["body"], "My own words")
+        github.send(self.project, {"confirm": True, "digest": rv2["digest"], "branch": rv2["branch"]},
+                    checker=no_problems)
+        self.assertEqual(self.gh.pulls[1]["body"], "My own words")
+        self.assertFalse(any(r["method"] == "PATCH" for r in self.gh.requests))
+
+    def test_hand_made_changes_say_so(self):
+        self.open_repo()
+        self.put("menu.html", "<h1>Menu</h1>\n")
+        rv = github.review(self.project, checker=no_problems)
+        self.assertIn("made directly in the project folder", rv["body"])
+        self.assertNotIn("(changes made in Bubs)", rv["body"])
 
     def test_press_after_the_minute_changes_still_matches(self):
         self.open_repo()
