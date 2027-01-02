@@ -1,4 +1,4 @@
-"""2.0.0b59: two AIs race on one request. Each racer works in its own copy of the folder (so neither can
+"""2.0.0b64: two AIs race on one request. Each racer works in its own copy of the folder (so neither can
 overwrite the other, nor the person's files), a checker picks the better result from Bubs' own checks first
 and one blind AI comparison second, and only the pick is copied into the person's folder, as a change set
 that Undo puts back. Off by default, because a race costs about twice as much. Local only: mock models."""

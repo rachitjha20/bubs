@@ -245,7 +245,7 @@ pub fn slim_config(providers: &Value, settings: &Value) -> Value {
         "run_check": settings.get("run_check").and_then(Value::as_bool).unwrap_or(false),
         "run_check_ask": match settings.get("run_check_ask").and_then(Value::as_str) { Some(x @ ("never" | "run" | "each")) => x, _ => "never" },
         "run_check_supported": settings.get("run_check_ask").is_some(),
-        // Two AIs race (app 2.0.0b59): older apps don't know it, so Desktop hides it.
+        // Two AIs race (app 2.0.0b64): older apps don't know it, so Desktop hides it.
         "race": settings.get("race").and_then(Value::as_bool).unwrap_or(false),
         "race_ai": json!({
             "provider": clip(settings.get("race_ai").and_then(|e| e.get("provider")).and_then(Value::as_str).unwrap_or(""), 40),
@@ -487,7 +487,7 @@ pub fn check_config(patch: &Value) -> Result<Value, String> {
             "voice_provider" => match v.as_str() { Some(x @ ("openai" | "gemini")) => json!(x), _ => return Err("Voice can go through OpenAI or Gemini.".into()) },
             "run_check" => match v.as_bool() { Some(b) => json!(b), None => return Err("Running code is on or off.".into()) },
             "run_check_ask" => match v.as_str() { Some(x @ ("never" | "run" | "each")) => json!(x), _ => return Err("Pick how often Bubs asks before running code.".into()) },
-            // Two AIs race (app 2.0.0b59): the offer on new requests, and racer B's AI (empty = the main AI again).
+            // Two AIs race (app 2.0.0b64): the offer on new requests, and racer B's AI (empty = the main AI again).
             "race" => match v.as_bool() { Some(b) => json!(b), None => return Err("Racing is on or off.".into()) },
             "race_ai" => {
                 let p = v.get("provider").and_then(Value::as_str).unwrap_or("");

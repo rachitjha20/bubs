@@ -12,7 +12,7 @@ import { friendlyError } from "./chat.js";
 export function groupChats(runs) {
   const list = Array.isArray(runs) ? runs : [];
   const byId = new Map(list.map((r) => [r.id, r]));
-  // Two AIs race (app 2.0.0b59): both racers' runs belong to racer A's place in the chat, which shows the race.
+  // Two AIs race (app 2.0.0b64): both racers' runs belong to racer A's place in the chat, which shows the race.
   const racerA = new Map(list.filter((r) => r.race && r.race_side === "a").map((r) => [r.race, r]));
   const asA = (r) => (r.race && r.race_side === "b" && racerA.get(r.race)) || r;
   const root = (r) => {

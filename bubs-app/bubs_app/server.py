@@ -504,7 +504,7 @@ def create_app(bubs=None, token=None, person=None):
         except BubsError as e:
             raise HTTPException(400, str(e))
 
-    # ---------------------------------------------------------------- two AIs race (2.0.0b59)
+    # ---------------------------------------------------------------- two AIs race (2.0.0b64)
     def _race_check(body):
         """A race is the person's to start, only with the setting on, and only for a whole request."""
         if body.get("race") is not True:

@@ -1060,7 +1060,7 @@ async function undoChanges(rid, paths, redo) {
   finally { st.busy = false; redrawChanges(); }
 }
 
-// ------------------------------------------------------------------ two AIs race (app 2.0.0b59)
+// ------------------------------------------------------------------ two AIs race (app 2.0.0b64)
 // Under racer A's answer: both racers, the checker's pick and why, and "Use B's work" to swap. Followed while
 // it races; the pick's copy then shows in the changes card below it, where Undo takes it back.
 async function loadRace(id) {

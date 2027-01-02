@@ -1,4 +1,4 @@
-// Two AIs race on one request (Bubs app 2.0.0b59), shown under racer A's answer in the chat.
+// Two AIs race on one request (Bubs app 2.0.0b64), shown under racer A's answer in the chat.
 //
 // The app does the race: each racer works in its own copy of the chat's folder, a checker picks the better
 // result (Bubs' own checks first, then one AI comparison that doesn't know which AI made which), and only the

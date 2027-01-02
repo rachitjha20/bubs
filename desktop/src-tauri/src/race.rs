@@ -1,4 +1,4 @@
-//! Two AIs race on one request (Bubs app 2.0.0b59). The app does the race: each racer works in its own copy of
+//! Two AIs race on one request (Bubs app 2.0.0b64). The app does the race: each racer works in its own copy of
 //! the folder, a checker picks, and only the pick is copied into the person's folder (Undo takes it back).
 //! Desktop only shows the race card and sends the person's presses.
 

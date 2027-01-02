@@ -348,7 +348,7 @@ pub struct RunPlace {
     pub pictures: Option<Value>,
     /// The person's yes, for this request only, to AI pictures on their OpenAI key (app 2.0.0b51).
     pub ai_pictures: Option<bool>,
-    /// Two AIs race on this request (app 2.0.0b59): each in its own copy of the folder, a checker picks.
+    /// Two AIs race on this request (app 2.0.0b64): each in its own copy of the folder, a checker picks.
     pub race: Option<bool>,
 }
 
@@ -564,7 +564,7 @@ pub fn slim_runs(v: &Value) -> Value {
             "project": r.get("project").and_then(Value::as_str).and_then(|p| crate::appprojects::check_project_id(p).ok()),
             "reply_run": r.get("reply_run").and_then(Value::as_str).and_then(|a| check_run_id(a).ok()),
             "reply_task": r.get("reply_task").and_then(Value::as_str).and_then(|t| check_task_id(t).ok()),
-            // Two AIs race (app 2.0.0b59): racer B's run is shown in racer A's race card, not as a chat of its own.
+            // Two AIs race (app 2.0.0b64): racer B's run is shown in racer A's race card, not as a chat of its own.
             "race": r.get("race").and_then(Value::as_str).and_then(|x| crate::race::check_race_id(x).ok()),
             "race_side": r.get("race_side").and_then(Value::as_str).filter(|x| *x == "a" || *x == "b"),
             "reply_role": r.get("reply_role").and_then(Value::as_str).filter(|x| x.len() <= 60 && x.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')),

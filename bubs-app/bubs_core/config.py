@@ -37,7 +37,7 @@ DEFAULTS = {
     "split_ai": None,             # "one AI for everything" (false) or "different AIs for different jobs" (true); None = on if team_ai or role_ai has any
     "team_ai": {},                # an AI of its own for a kind of task {"engineering": {"provider", "model"}, ...}; {} = the main AI for all
     "role_ai": {},                # an AI of its own for one helper {"security-engineer": {"provider", "model"}}; wins over team_ai
-    "race": False,                # two AIs race (2.0.0b59): offer "Race two AIs" per request; each race costs about twice as much
+    "race": False,                # two AIs race (2.0.0b64): offer "Race two AIs" per request; each race costs about twice as much
     "race_ai": {},                # racer B's AI {"provider", "model"}; {} = the main AI again (a second try)
     "model_tiers": {},            # model per role size {"small": .., "medium": .., "large": ..}, or "auto"; {} = one model
     "run_token_limit": 0,         # most tokens one run (or one retry) may use; 0 = no limit

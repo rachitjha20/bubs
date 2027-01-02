@@ -1,4 +1,4 @@
-"""Two AIs race on one request (2.0.0b59). Off by default: a race costs about twice what one request does.
+"""Two AIs race on one request (2.0.0b64). Off by default: a race costs about twice what one request does.
 
 How a race goes:
 

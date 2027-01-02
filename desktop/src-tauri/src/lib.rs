@@ -423,7 +423,7 @@ async fn redo_run(app: AppHandle, run_id: String) -> Result<Value, String> {
     changes::redo(&cfg(&app), &run_id).await
 }
 
-/// Two AIs race on one request (Bubs app 2.0.0b59): the race card, the pick, stop and deleting the copies.
+/// Two AIs race on one request (Bubs app 2.0.0b64): the race card, the pick, stop and deleting the copies.
 #[tauri::command]
 async fn race_view(app: AppHandle, race_id: String) -> Result<Value, String> {
     race::view(&cfg(&app), &race_id).await

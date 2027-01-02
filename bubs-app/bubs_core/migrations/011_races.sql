@@ -1,4 +1,4 @@
--- 011: two AIs race on one request (2.0.0b59). Each racer is a normal run in a copy of the folder of its
+-- 011: two AIs race on one request (2.0.0b64). Each racer is a normal run in a copy of the folder of its
 -- own; a checker compares the two and the better one's files are copied into the real folder, as a change
 -- set that Undo can put back.
 CREATE TABLE races (

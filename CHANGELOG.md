@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased: app 2.0.0b64 and Bubs Desktop 0.38.0, two AIs race
+
+Aditya (1 Jan) picked "two AIs race": two AIs do the same task and a checker picks the better result.
+
+- **Off by default.** Settings has "Two AIs race" and the second racer's AI (empty = the main AI again). With it
+  on, each request has a "Race two AIs" switch, which turns itself off after sending. A race costs about twice as
+  much and takes about twice as long (the racers take turns: Bubs runs one request at a time).
+- **They can't overwrite each other.** Each racer works in its own copy of the folder, in Bubs' own folder. Your
+  folder isn't touched during the race.
+- **The checker.** Bubs' own checks first (finished, browser test, security fixes still open, code check); when
+  those are close, one call to your main AI compares both answers and changes in a shuffled order, without knowing
+  which AI made which. A tie goes to the cheaper racer.
+- **Only the pick reaches your folder,** as a change of its own: the change view shows it and Undo takes it back.
+  "Use A's work" swaps. A file you changed during the race is left alone. With "save files without asking" the pick
+  goes in by itself; otherwise you pick. Only the person can start a race; a follow-up continues the pick.
+- Docs: bubs-app/docs/API.md (`/api/races`), bubs-app/docs/CHANGELOG.md.
+
 ## Unreleased: app 2.0.0b63 and Bubs Desktop 0.37.0, scheduled jobs
 
 Aditya (1 Jan) picked scheduled jobs: Bubs runs a task on its own at set times, such as a daily report, within
