@@ -1,5 +1,13 @@
 # Changelog (Bubs app)
 
+## Unreleased (version to be given): GitHub pull request descriptions
+
+Found in the real try on a private repository (2 Jan).
+- A pull request made from changes done by hand no longer says "(changes made in Bubs)" under "What was asked";
+  it says nothing was asked in Bubs and the changes were made directly in the project folder.
+- A second send to the same pull request now refreshes Bubs' own description on GitHub, so it lists every file
+  the pull request changes and every request since it opened. A description the person wrote is left as it is.
+
 ## 2.0.0b64 (2027-01-02): two AIs race on one request
 
 - `race.py` + migration `011_races.sql`: with the new setting `race` on (off by default), a request sent with
