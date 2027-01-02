@@ -248,6 +248,14 @@ On Windows 10 or 11 (64-bit), the installer sets Bubs up for your user, with no 
 
 On Windows and Mac it has run only on GitHub's machines so far. On Linux, tested in a virtual X display and on one real Linux desktop; GNOME, KDE, native Wayland and several monitors not checked yet. Install steps, checksums, Wayland notes and fixes are on [the Bubs Desktop page](https://bubs.getarq.in/desktop/).
 
+## Coming soon: a personal assistant
+
+An optional add-on for Bubs Desktop. You give it a name, talk to it or type, and it hands the work to the Bubs team. It shows who is on it while you wait, and tells you when the work is done. No date yet.
+
+A design, not a screenshot. Nova is only an example name.
+
+[See what's coming](https://bubs.getarq.in/assistant/)
+
 ## Questions
 
 Bubs is a free, open-source (Apache 2.0) plugin, skill set and app that turns one AI assistant into a small team: a Captain and 31 specialist roles, with 11 skills for common jobs. The Captain triages each request, picks the smallest team that can do it, and only marks work as verified after a different role checks it with evidence. The latest public beta is v2.0.0b54 (plugin 1.6.6, app 2.0.0b54, Bubs Desktop 0.28.0).
@@ -1116,6 +1124,54 @@ Only to the AI service you pick: your requests and the team's work go to that pr
 No. Bubs Desktop has the Bubs engine inside, so it works on its own. If you use the Claude Code plugin (1.5.7 or later), it shows those jobs too.
 
 Guides: [Claude Code](https://bubs.getarq.in/claude-code/), [ChatGPT](https://bubs.getarq.in/chatgpt/), [Gemini](https://bubs.getarq.in/gemini/), [Cursor](https://bubs.getarq.in/cursor/), [GitHub Copilot](https://bubs.getarq.in/copilot/), [Codex](https://bubs.getarq.in/codex/), [Windsurf](https://bubs.getarq.in/windsurf/), [Cline](https://bubs.getarq.in/cline/), [Local AI app](https://bubs.getarq.in/local-ai/), [Bubs Desktop](https://bubs.getarq.in/desktop/). Comparisons: [Bubs vs Claude Code subagents](https://bubs.getarq.in/compare/bubs-vs-claude-code-subagents/), [Bubs vs CrewAI and LangGraph](https://bubs.getarq.in/compare/bubs-vs-crewai-langgraph/). All results, including the bad ones, are in [the evaluation](https://bubs.getarq.in/evals/).
+
+---
+
+Source: https://bubs.getarq.in/assistant/
+
+# A personal assistant for Bubs Desktop, coming soon
+
+Give it a name, then talk to it or type. It hands your request to the Bubs team, lets you see who is working on what, and tells you when the work is done. It's an optional add-on inside Bubs Desktop.
+
+Coming soon, with no date yet. It isn't in any release, so there's nothing to download on this page. The pictures are designs, not screenshots, and Nova is only an example name.
+
+At rest: only the sphere, its name, a greeting and a box to talk or type. Nothing else is on screen.
+
+At work: once you ask for something, panels open to show what it's doing, who on the team is on it and which files are changing. They close when the work is done.
+
+## What comes first
+
+- You name it, and pick its look and its voice.
+
+- You talk to it or type. It answers in a few plain words.
+
+- It passes the work to the Bubs team: the Captain plans it, the specialists build it, and another role checks it.
+
+- It tells you when the work is done, and shows you what it's doing while you wait.
+
+## Later plans
+
+After that, we plan to let it find and change files for you and, only when you ask, use your computer for you. These are plans without dates. Before any of them ships, this page will say how you stay in control of it.
+
+## How to know when it's ready
+
+On GitHub, choose Watch, then Custom, then Releases on [the Bubs repository](https://github.com/rachitjha20/bubs), and you'll hear about the release that brings it. Until then, [Bubs Desktop](https://bubs.getarq.in/desktop/) already runs the same team on Linux, Windows and Mac.
+
+## Questions
+
+### When will the assistant be ready?
+
+There's no date yet. It will come in a Bubs Desktop release, and that release's notes will say so.
+
+### Is it a separate app?
+
+No. It's an optional add-on inside Bubs Desktop, which you can install today. Bubs Desktop works the same without it.
+
+### Is Nova its name?
+
+No. Nova is only the example name in these designs. When you turn the assistant on, you give it your own name.
+
+More: [Bubs Desktop](https://bubs.getarq.in/desktop/), [what Bubs does today](https://bubs.getarq.in/capabilities/), [install](https://bubs.getarq.in/install/), and [the evaluation](https://bubs.getarq.in/evals/), bad results included.
 
 ---
 
